@@ -36,10 +36,6 @@ if [ -z $SKIP_RSYNC_ON_STARTUP ]; then
 			--exclude /templates.local \
 			--exclude /themes.local \
 			$SRC_DIR/ $DST_DIR/
-
-		sudo -u app rsync -a --no-owner --delete \
-			$SRC_DIR/plugins.local/nginx_xaccel \
-			$DST_DIR/plugins.local/nginx_xaccel
 	fi
 else
 	echo "warning: working copy in $DST_DIR won't be updated, make sure you know what you're doing."
