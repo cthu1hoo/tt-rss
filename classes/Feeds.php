@@ -1178,7 +1178,11 @@ class Feeds extends Handler_Protected {
 		}
 	}
 
-	static function _get_title(int|string $id, int $owner_uid, bool $cat = false): string {
+	static function _get_title(int|string $id, ?int $owner_uid = null, bool $cat = false): string {
+
+		if (!$owner_uid)
+			$owner_uid = $_SESSION['uid'];
+
 		if ($cat) {
 			return self::_get_cat_title($id, $owner_uid);
 		} else if ($id == Feeds::FEED_STARRED) {
