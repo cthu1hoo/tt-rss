@@ -119,7 +119,7 @@ phpunit-integration:
       name: ${CI_REGISTRY}/${CI_PROJECT_PATH}/ttrss-web-nginx:${CI_COMMIT_SHORT_SHA}
       alias: web-nginx
   rules:
-    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_BRANCH && $CI_REGISTRY_USER != null
   needs:
     - job: ttrss-fpm-pgsql-static:push-commit-only-gitlab
     - job: ttrss-web-nginx:push-commit-only-gitlab
