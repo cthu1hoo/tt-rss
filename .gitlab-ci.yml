@@ -181,7 +181,9 @@ ttrss-fpm-pgsql-static:publish:
   needs:
     - job: ttrss-fpm-pgsql-static:build
     - job: phpunit-integration
+      optional: true
     - job: selenium
+      optional: true
 
 ttrss-fpm-pgsql-static:publish-docker-hub:
   stage: publish
@@ -191,7 +193,9 @@ ttrss-fpm-pgsql-static:publish-docker-hub:
   needs:
     - job: ttrss-fpm-pgsql-static:build
     - job: phpunit-integration
+      optional: true
     - job: selenium
+      optional: true
 
 ttrss-fpm-pgsql-static:publish-gitlab:
   stage: publish
@@ -201,7 +205,9 @@ ttrss-fpm-pgsql-static:publish-gitlab:
   needs:
     - job: ttrss-fpm-pgsql-static:build
     - job: phpunit-integration
+      optional: true
     - job: selenium
+      optional: true
 
 ttrss-web-nginx:publish:
   stage: publish
@@ -211,7 +217,9 @@ ttrss-web-nginx:publish:
   needs:
     - job: ttrss-web-nginx:build
     - job: phpunit-integration
+      optional: true
     - job: selenium
+      optional: true
 
 ttrss-web-nginx:publish-docker-hub:
   stage: publish
@@ -221,7 +229,9 @@ ttrss-web-nginx:publish-docker-hub:
   needs:
     - job: ttrss-web-nginx:build
     - job: phpunit-integration
+      optional: true
     - job: selenium
+      optional: true
 
 ttrss-web-nginx:publish-gitlab:
   stage: publish
@@ -231,7 +241,9 @@ ttrss-web-nginx:publish-gitlab:
   needs:
     - job: ttrss-web-nginx:build
     - job: phpunit-integration
+      optional: true
     - job: selenium
+      optional: true
 
 update-demo:
   stage: publish
