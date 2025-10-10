@@ -62,28 +62,28 @@ ttrss-web-nginx:push-commit-only-gitlab:
   needs:
     - job: ttrss-web-nginx:build
 
-phpdoc:build:
-  image: ${PHP_IMAGE}
-  stage: publish
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  script:
-    - php84 /phpDocumentor.phar -d classes -d include -t phpdoc --visibility=public
-  artifacts:
-    paths:
-      - phpdoc
+# phpdoc:build:
+#   image: ${PHP_IMAGE}
+#   stage: publish
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#   script:
+#     - php84 /phpDocumentor.phar -d classes -d include -t phpdoc --visibility=public
+#   artifacts:
+#     paths:
+#       - phpdoc
 
-phpdoc:publish:
-  extends: .build-docker-kaniko
-  stage: publish
-  needs:
-    - job: phpdoc:build
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $REGISTRY_USER != null && $REGISTRY_PASSWORD != null
-  variables:
-    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/phpdoc/Dockerfile
-    NAME: ttrss-phpdoc
-    VERSION: latest
+# phpdoc:publish:
+#   extends: .build-docker-kaniko
+#   stage: publish
+#   needs:
+#     - job: phpdoc:build
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $REGISTRY_USER != null && $REGISTRY_PASSWORD != null
+#   variables:
+#     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/phpdoc/Dockerfile
+#     NAME: ttrss-phpdoc
+#     VERSION: latest
 
 phpunit-integration:
   image: ${PHP_IMAGE}
