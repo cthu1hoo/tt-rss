@@ -708,31 +708,37 @@ const App = {
       this.setInitParam("default_dark_theme", __default_dark_theme);
 
       this.setupNightModeDetection(() => {
-         parser.parse();
+			// TODO figure out why this callback is called when night mode changes after application
+			// init and causes UI state loss
+			if (!App._night_mode_init_done) {
+				App._night_mode_init_done = true;
 
-         console.log('is_prefs', this.is_prefs);
+				parser.parse();
 
-         if (!this.checkBrowserFeatures())
-            return;
+				console.log('is_prefs', this.is_prefs);
 
-         this.setLoadingProgress(30);
-         this.initHotkeyActions();
+				if (!this.checkBrowserFeatures())
+					return;
 
-         const params = {
-            op: "RPC",
-            method: "sanityCheck",
-            clientTzOffset: new Date().getTimezoneOffset() * 60,
-            hasSandbox: "sandbox" in document.createElement("iframe"),
-            clientLocation: window.location.href
-         };
+				this.setLoadingProgress(30);
+				this.initHotkeyActions();
 
-         xhr.json("backend.php", params, (reply) => {
-            try {
-               this.backendSanityCallback(reply);
-            } catch (e) {
-               this.Error.report(e);
-            }
-         });
+				const params = {
+					op: "RPC",
+					method: "sanityCheck",
+					clientTzOffset: new Date().getTimezoneOffset() * 60,
+					hasSandbox: "sandbox" in document.createElement("iframe"),
+					clientLocation: window.location.href
+				};
+
+				xhr.json("backend.php", params, (reply) => {
+					try {
+						this.backendSanityCallback(reply);
+					} catch (e) {
+						this.Error.report(e);
+					}
+				});
+			}
       });
    },
    checkBrowserFeatures: function() {
