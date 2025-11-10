@@ -168,62 +168,51 @@ const App = {
 	setInitParam: function(k, v) {
 		this._initParams[k] = v;
 	},
-	nightModeChanged: function(is_night, link, retry = 0) {
-		console.log("nightModeChanged: night mode changed to", is_night, "retry", retry);
+	nightModeChanged: function(is_night, style) {
+		console.log("nightModeChanged: night mode changed to", is_night, "style", style);
 
-		if (link) {
-			if (retry < 15) {
-				window.clearTimeout(this._night_mode_retry_timeout);
-
-				this._night_mode_retry_timeout = window.setTimeout(
-					() => this.nightModeChanged(is_night, link, ++retry),
-					3000);
-			}
-
-			xhr.post("backend.php", {op: "RPC", method: "getRuntimeInfo"}, () => {
-				const css_override = is_night ? App.getInitParam("default_dark_theme") : App.getInitParam("default_light_theme");
-
-				link.setAttribute("href", css_override + "?" + Date.now());
-
-				window.clearTimeout(this._night_mode_retry_timeout);
-			});
-		}
+		const theme_css = is_night ? App.getInitParam("dark_theme_css") : App.getInitParam("light_theme_css");
+		style.textContent = theme_css;
 	},
-	setupNightModeDetection: function(callback) {
-		if (!App.byId("theme_css")) {
-			const mql = window.matchMedia('(prefers-color-scheme: dark)');
+	setupNightModeDetection: async function() {
+		const mql = window.matchMedia('(prefers-color-scheme: dark)');
 
-			try {
-				mql.addEventListener("change", () => {
-					this.nightModeChanged(mql.matches, App.byId("theme_auto_css"));
-				});
-			} catch (e) {
-				console.warn("exception while trying to set MQL event listener");
-			}
+		const style = document.createElement("style");
+		style.rel = "stylesheet";
+		style.type = "text/css";
 
-			const link = document.createElement("link");
-         link.rel = "stylesheet";
-         link.id = "theme_auto_css";
-
-			if (callback) {
-						link.onload = function() {
-							document.querySelector("body").removeClassName("css_loading");
-							callback();
-						};
-
-						link.onerror = function() {
-							alert("Fatal error while loading application stylesheet: " + link.getAttribute("href"));
-						}
-					}
-
-			this.nightModeChanged(mql.matches, link);
-
-			document.querySelector("head").appendChild(link);
-		} else {
-			document.querySelector("body").removeClassName("css_loading");
-
-			if (callback) callback();
+		try {
+			mql.addEventListener("change", () => {
+				this.nightModeChanged(mql.matches, style);
+			});
+		} catch (e) {
+			console.warn("exception while trying to set MQL event listener", e);
 		}
+
+		const darkResp = await fetch(App.getInitParam("default_dark_theme"));
+
+		if (!darkResp.ok) {
+			alert("Fatal error while fetching application stylesheet: " + darkResp.url);
+			return;
+		}
+
+		const lightResp = await fetch(App.getInitParam("default_light_theme"));
+
+		if (!lightResp.ok) {
+			alert("Fatal error while fetching application stylesheet: " + lightResp.url);
+			return;
+		}
+
+		App.setInitParam("dark_theme_css", await darkResp.text());
+		App.setInitParam("light_theme_css", await lightResp.text());
+
+		console.log(darkResp, lightResp);
+
+		this.nightModeChanged(mql.matches, style);
+
+		document.querySelector("head").appendChild(style);
+		document.querySelector("body").removeClassName("css_loading");
+
 	},
    postCurrentWindow: function(target, params) {
       const form = document.createElement("form");
@@ -699,7 +688,7 @@ const App = {
       const a = document.createElement('audio');
       return a.canPlayType(ctype);
    },
-   init: function(parser, is_prefs) {
+   init: async function(parser, is_prefs) {
       this.is_prefs = is_prefs;
       window.onerror = this.Error.onWindowError;
 
@@ -707,39 +696,33 @@ const App = {
       this.setInitParam("default_light_theme", __default_light_theme);
       this.setInitParam("default_dark_theme", __default_dark_theme);
 
-      this.setupNightModeDetection(() => {
-			// TODO figure out why this callback is called when night mode changes after application
-			// init and causes UI state loss
-			if (!App._night_mode_init_done) {
-				App._night_mode_init_done = true;
+		await this.setupNightModeDetection();
 
-				parser.parse();
+		parser.parse();
 
-				console.log('is_prefs', this.is_prefs);
+		console.log('is_prefs', this.is_prefs);
 
-				if (!this.checkBrowserFeatures())
-					return;
+		if (!this.checkBrowserFeatures())
+			return;
 
-				this.setLoadingProgress(30);
-				this.initHotkeyActions();
+		this.setLoadingProgress(30);
+		this.initHotkeyActions();
 
-				const params = {
-					op: "RPC",
-					method: "sanityCheck",
-					clientTzOffset: new Date().getTimezoneOffset() * 60,
-					hasSandbox: "sandbox" in document.createElement("iframe"),
-					clientLocation: window.location.href
-				};
+		const params = {
+			op: "RPC",
+			method: "sanityCheck",
+			clientTzOffset: new Date().getTimezoneOffset() * 60,
+			hasSandbox: "sandbox" in document.createElement("iframe"),
+			clientLocation: window.location.href
+		};
 
-				xhr.json("backend.php", params, (reply) => {
-					try {
-						this.backendSanityCallback(reply);
-					} catch (e) {
-						this.Error.report(e);
-					}
-				});
+		xhr.json("backend.php", params, (reply) => {
+			try {
+				this.backendSanityCallback(reply);
+			} catch (e) {
+				this.Error.report(e);
 			}
-      });
+		});
    },
    checkBrowserFeatures: function() {
       let errorMsg = "";
