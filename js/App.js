@@ -176,27 +176,20 @@ const App = {
 	},
 	setupNightModeDetection: async function() {
 		const mql = window.matchMedia('(prefers-color-scheme: dark)');
+		const ts = new Date().getTime();
 
 		const style = document.createElement("style");
 		style.rel = "stylesheet";
 		style.type = "text/css";
 
-		try {
-			mql.addEventListener("change", () => {
-				this.nightModeChanged(mql.matches, style);
-			});
-		} catch (e) {
-			console.warn("exception while trying to set MQL event listener", e);
-		}
-
-		const darkResp = await fetch(App.getInitParam("default_dark_theme"));
+		const darkResp = await fetch(App.getInitParam("default_dark_theme") + "?" + ts);
 
 		if (!darkResp.ok) {
 			alert("Fatal error while fetching application stylesheet: " + darkResp.url);
 			return;
 		}
 
-		const lightResp = await fetch(App.getInitParam("default_light_theme"));
+		const lightResp = await fetch(App.getInitParam("default_light_theme") + "?" + ts);
 
 		if (!lightResp.ok) {
 			alert("Fatal error while fetching application stylesheet: " + lightResp.url);
@@ -207,6 +200,14 @@ const App = {
 		App.setInitParam("light_theme_css", await lightResp.text());
 
 		console.log(darkResp, lightResp);
+
+		try {
+			mql.addEventListener("change", () => {
+				this.nightModeChanged(mql.matches, style);
+			});
+		} catch (e) {
+			console.warn("exception while trying to set MQL event listener", e);
+		}
 
 		this.nightModeChanged(mql.matches, style);
 
