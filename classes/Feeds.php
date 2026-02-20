@@ -1730,6 +1730,7 @@ class Feeds extends Handler_Protected {
 						author,score,
 						(SELECT count(label_id) FROM ttrss_user_labels2 WHERE article_id = ttrss_entries.id) AS num_labels,
 						(SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures,
+						".$pdo->quote(session_id())." AS view_session_id,
 						CURRENT_DATE AS view_created
 					FROM
 						$from_qpart
