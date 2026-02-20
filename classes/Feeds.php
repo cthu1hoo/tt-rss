@@ -1387,7 +1387,10 @@ class Feeds extends Handler_Protected {
 
 	/**
 	 * @param array<string, mixed> $params
+	 *
 	 * @return array<int, mixed> $result, $feed_title, $feed_site_url, $last_error, $last_updated, $highlight_words, $first_id, $is_vfeed, $query_error_override
+	 *
+	 * **NOTE** $firstid returned is always 1, first_id-related parameters are no longer used
 	 */
 	static function _get_headlines($params): array {
 		$pdo = Db::pdo();
@@ -1411,8 +1414,6 @@ class Feeds extends Handler_Protected {
 		$override_strategy = $params["override_strategy"] ?? false;
 		$override_vfeed = $params["override_vfeed"] ?? false;
 		$start_ts = $params["start_ts"] ?? false;
-		$check_first_id = $params["check_first_id"] ?? false;
-		$skip_first_id_check = $params["skip_first_id_check"] ?? false;
 		//$order_by = $params["order_by"] ?? false;
 
 		$ext_tables_part = "";
@@ -1662,8 +1663,6 @@ class Feeds extends Handler_Protected {
 			$start_ts_query_part = "";
 		}
 
-		$first_id = 0;
-
 		$yyiw_qpart = "to_char(date_entered, 'IYYY-IW') AS yyiw";
 
 		if (is_numeric($feed)) {
@@ -1697,11 +1696,6 @@ class Feeds extends Handler_Protected {
 
 			if ($vfeed_query_part) $vfeed_query_part .= "favicon_avg_color,";
 
-			$first_id_query_strategy_part = $query_strategy_part;
-
-			if ($feed == Feeds::FEED_FRESH)
-				$first_id_query_strategy_part = "true";
-
 			$distinct_columns = str_replace("desc", "", strtolower($order_by));
 			$distinct_qpart = "DISTINCT ON (id, $distinct_columns)";
 
@@ -1709,48 +1703,6 @@ class Feeds extends Handler_Protected {
 			if (Prefs::get(Prefs::HEADLINES_NO_DISTINCT, $owner_uid, $profile)
 				&& !($feed == Feeds::CATEGORY_LABELS && $cat_view)) {
 				$distinct_qpart = "";
-			}
-
-			if (!$search && !$skip_first_id_check) {
-				// if previous topmost article id changed that means our current pagination is no longer valid
-				$query = "SELECT
-							ttrss_entries.id,
-							date_entered,
-							$yyiw_qpart,
-							guid,
-							ttrss_entries.title,
-							ttrss_feeds.title,
-							updated,
-							score,
-							marked,
-							published,
-							last_marked,
-							last_published,
-							last_read
-						FROM
-							$from_qpart
-						WHERE
-						$feed_check_qpart
-						ttrss_user_entries.owner_uid = ".$pdo->quote($owner_uid)." AND
-						$search_query_part
-						$start_ts_query_part
-						$since_id_part
-						date_entered >= NOW() - INTERVAL '1 hour' AND
-						$first_id_query_strategy_part ORDER BY $order_by LIMIT 1";
-
-				if (!empty($_REQUEST["debug"])) {
-					print "\n*** FIRST ID QUERY ***\n$query\n";
-				}
-
-				$res = $pdo->query($query);
-
-				if (!empty($res) && $row = $res->fetch()) {
-					$first_id = (int)$row["id"];
-
-					if ($offset > 0 && $first_id && $check_first_id && $first_id != $check_first_id) {
-						return array(-1, $feed_title, $feed_site_url, $last_error, $last_updated, $search_words, $first_id, $vfeed_query_part != "", $query_error_override);
-					}
-				}
 			}
 
 			$query = "SELECT $distinct_qpart
@@ -1777,7 +1729,8 @@ class Feeds extends Handler_Protected {
 						$content_query_part
 						author,score,
 						(SELECT count(label_id) FROM ttrss_user_labels2 WHERE article_id = ttrss_entries.id) AS num_labels,
-						(SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures
+						(SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures,
+						CURRENT_DATE AS view_created
 					FROM
 						$from_qpart
 					WHERE
@@ -1787,16 +1740,21 @@ class Feeds extends Handler_Protected {
 					$start_ts_query_part
 					$view_query_part
 					$since_id_part
-					$query_strategy_part ORDER BY $order_by
-					$limit_query_part $offset_query_part";
+					$query_strategy_part ORDER BY $order_by";
 
-			//if ($_REQUEST["debug"]) print $query;
+			$materialized_view_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($query);
 
 			if (!empty($_REQUEST["debug"])) {
 				print "\n*** HEADLINES QUERY ***\n$query\n";
+				print "\n*** MATERIALIZED VIEW NAME $materialized_view_name ***\n";
 			}
 
-			$res = $pdo->query($query);
+			if ($offset == 0) {
+				$pdo->query("DROP MATERIALIZED VIEW IF EXISTS $materialized_view_name");
+				$pdo->query("CREATE MATERIALIZED VIEW $materialized_view_name AS $query");
+			}
+
+			$res = $pdo->query("SELECT * FROM $materialized_view_name $limit_query_part $offset_query_part");
 
 		} else {
 			// browsing by tag
@@ -1848,8 +1806,6 @@ class Feeds extends Handler_Protected {
 							$query_strategy_part ORDER BY $order_by
 							$limit_query_part $offset_query_part";
 
-			//if ($_REQUEST["debug"]) print $query;
-
 			if (!empty($_REQUEST["debug"])) {
 				print "\n*** TAGS QUERY ***\n$query\n";
 			}
@@ -1857,7 +1813,7 @@ class Feeds extends Handler_Protected {
 			$res = $pdo->query($query);
 		}
 
-		return array($res, $feed_title, $feed_site_url, $last_error, $last_updated, $search_words, $first_id, $vfeed_query_part != "", $query_error_override);
+		return array($res, $feed_title, $feed_site_url, $last_error, $last_updated, $search_words, 1, $vfeed_query_part != "", $query_error_override);
 	}
 
 	/**
