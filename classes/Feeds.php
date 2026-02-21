@@ -1743,7 +1743,7 @@ class Feeds extends Handler_Protected {
 					$since_id_part
 					$query_strategy_part ORDER BY $order_by";
 
-			$materialized_view_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($query);
+			$materialized_view_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($_SESSION['uid'] . "_" . $feed . "_" . $cat_view . "_" . $order_by);
 
 			if (!empty($_REQUEST["debug"])) {
 				print "\n*** HEADLINES QUERY ***\n$query\n";
@@ -1752,8 +1752,9 @@ class Feeds extends Handler_Protected {
 
 			if ($offset == 0) {
 				$pdo->query("DROP MATERIALIZED VIEW IF EXISTS $materialized_view_name");
-				$pdo->query("CREATE MATERIALIZED VIEW $materialized_view_name AS $query");
 			}
+
+			$pdo->query("CREATE MATERIALIZED VIEW IF NOT EXISTS $materialized_view_name AS $query");
 
 			$res = $pdo->query("SELECT * FROM $materialized_view_name $limit_query_part $offset_query_part");
 
