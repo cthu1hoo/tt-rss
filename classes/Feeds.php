@@ -1751,10 +1751,13 @@ class Feeds extends Handler_Protected {
 			}
 
 			if ($offset == 0) {
+				$pdo->beginTransaction();
 				$pdo->query("DROP MATERIALIZED VIEW IF EXISTS $materialized_view_name");
+				$pdo->query("CREATE MATERIALIZED VIEW $materialized_view_name AS $query");
+				$pdo->commit();
+			} else {
+				$pdo->query("CREATE MATERIALIZED VIEW IF NOT EXISTS $materialized_view_name AS $query");
 			}
-
-			$pdo->query("CREATE MATERIALIZED VIEW IF NOT EXISTS $materialized_view_name AS $query");
 
 			$res = $pdo->query("SELECT * FROM $materialized_view_name $limit_query_part $offset_query_part");
 
