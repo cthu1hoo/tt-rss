@@ -291,28 +291,7 @@ const Headlines = {
 		}
 	},
 	loadMore: function () {
-		const view_mode = dijit.byId("toolbar-main").getValues().view_mode;
-		const unread_in_buffer = App.findAll("#headlines-frame > div[id*=RROW][class*=Unread]").length;
-		const num_all = App.findAll("#headlines-frame > div[id*=RROW]").length;
-		const num_unread = Feeds.getUnread(Feeds.getActive(), Feeds.activeIsCat());
-
-		// TODO implement marked & published
-
-		let offset = num_all;
-
-		switch (view_mode) {
-			case "marked":
-			case "published":
-				console.warn("loadMore: ", view_mode, "not implemented");
-				break;
-			case "unread":
-				offset = unread_in_buffer;
-				break;
-			case "adaptive":
-				if (!(Feeds.getActive() == Feeds.FEED_STARRED && !Feeds.activeIsCat()))
-					offset = num_unread > 0 ? unread_in_buffer : num_all;
-				break;
-		}
+		const offset = App.findAll("#headlines-frame > div[id*=RROW]").length;
 
 		console.log("loadMore, offset=", offset);
 
