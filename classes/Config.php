@@ -214,6 +214,9 @@ class Config {
 	/** scheduled task to send digests, value should be valid cron expression */
 	const SCHEDULE_SEND_HEADLINES_DIGESTS = "SCHEDULE_SEND_HEADLINES_DIGESTS";
 
+	/** scheduled task to cleanup old material views, value should be valid cron expression */
+	const SCHEDULE_CLEANUP_MATERIAL_VIEWS = "SCHEDULE_CLEANUP_MATERIAL_VIEWS";
+
 	/** default (fallback) light theme path */
 	const DEFAULT_LIGHT_THEME = "DEFAULT_LIGHT_THEME";
 
@@ -286,6 +289,7 @@ class Config {
 		Config::SCHEDULE_EXPIRE_ERROR_LOG => ["@hourly", 			Config::T_STRING],
 		Config::SCHEDULE_EXPIRE_LOCK_FILES => ["@hourly", 			Config::T_STRING],
 		Config::SCHEDULE_SEND_HEADLINES_DIGESTS => ["@hourly", 	Config::T_STRING],
+		Config::SCHEDULE_CLEANUP_MATERIAL_VIEWS => ["@hourly",	Config::T_STRING],
 		Config::DEFAULT_LIGHT_THEME => [ "light.css",     			Config::T_STRING],
 		Config::DEFAULT_DARK_THEME => [ "night.css",     			Config::T_STRING],
 	];
