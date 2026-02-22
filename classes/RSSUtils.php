@@ -66,6 +66,37 @@ class RSSUtils {
 		}
 	}
 
+	static function cleanup_material_views(): void {
+		$pdo = Db::pdo();
+
+		$matviews_res = $pdo->query("SELECT matviewname FROM pg_matviews");
+		$views_found = 0;
+		$views_deleted = 0;
+
+		while ($list_row = $matviews_res->fetch()) {
+
+			$matview_name = $list_row["matviewname"];
+			$details_res = $pdo->query("SELECT view_session_id, view_created FROM " . $matview_name);
+
+			++$views_found;
+
+			if ($details_row = $details_res->fetch()) {
+				$view_session_id = $details_row["view_session_id"];
+				$view_age = time() - strtotime($details_row["view_created"]);
+
+				if (!Sessions::exists($view_session_id) || $view_age >= 86400 * 7 ) {
+					Debug::log("deleting orphan viewfeed materialized view: " . $matview_name);
+
+					$pdo->query("DROP MATERIALIZED VIEW " . $matview_name);
+
+					++$views_deleted;
+				}
+			}
+		}
+
+		Debug::log("finished cleaning up materialized views, found: $views_found, deleted: $views_deleted.");
+	}
+
 	/**
 	 * @param array<string, false|string> $options
 	 */
@@ -1736,6 +1767,14 @@ class RSSUtils {
 		$scheduler->add_scheduled_task('send_headlines_digests', Config::get(Config::SCHEDULE_SEND_HEADLINES_DIGESTS),
 			function() {
 				Digest::send_headlines_digests();
+
+				return 0;
+			}
+		);
+
+		$scheduler->add_scheduled_task('cleanup_material_views', Config::get(Config::SCHEDULE_CLEANUP_MATERIAL_VIEWS),
+			function() {
+				self::cleanup_material_views();
 
 				return 0;
 			}
