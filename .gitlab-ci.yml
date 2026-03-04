@@ -264,6 +264,9 @@ update-prod:
     ACCESS_TOKEN: ${PROD_HELM_TOKEN}
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PROD_HELM_TOKEN != null
+  needs:
+    - job: ttrss-web-nginx:publish
+    - job: ttrss-fpm-pgsql-static:publish
 
 # https://about.gitlab.com/blog/how-to-automatically-create-a-new-mr-on-gitlab-with-gitlab-ci/
 weblate-integration-auto-mr:
