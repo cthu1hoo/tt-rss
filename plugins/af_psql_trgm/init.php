@@ -273,20 +273,20 @@ class Af_Psql_Trgm extends Plugin {
 		$similarity = (float) $this->host->get($this, "similarity", $this->default_similarity);
 
 		if ($similarity < 0.01) {
-			Debug::log("af_psql_trgm: similarity is set too low ($similarity)", Debug::LOG_EXTENDED);
+			Debug::log("af_psql_trgm: similarity is set too low ($similarity)", Debug::LOG_VERBOSE);
 			return $article;
 		}
 
 		$min_title_length = (int) $this->host->get($this, "min_title_length", $this->default_min_length);
 
 		if (mb_strlen($article["title"]) < $min_title_length) {
-			Debug::log("af_psql_trgm: article title is too short (min: $min_title_length)", Debug::LOG_EXTENDED);
+			Debug::log("af_psql_trgm: article title is too short (min: $min_title_length)", Debug::LOG_VERBOSE);
 			return $article;
 		}
 
 		$owner_uid = $article["owner_uid"];
 		$entry_guid = $article["guid_hashed"];
-		$title_escaped = $article["title"];
+		$entry_title = $article["title"];
 
 		// trgm does not return similarity=1 for completely equal strings
 		// this seems to be no longer the case (fixed in upstream?)
@@ -315,15 +315,15 @@ class Af_Psql_Trgm extends Plugin {
 			guid != :guid AND
 			owner_uid = :uid");
 
-		$sth->execute(['title' => $title_escaped, 'guid' => $entry_guid, 'uid' => $owner_uid]);
+		$sth->execute(['title' => $entry_title, 'guid' => $entry_guid, 'uid' => $owner_uid]);
 
 		$row = $sth->fetch();
 		$similarity_result = $row['ms'];
 
-		Debug::log("af_psql_trgm: similarity result for $title_escaped: $similarity_result", Debug::LOG_EXTENDED);
+		Debug::log("af_psql_trgm: similarity result for $entry_title: $similarity_result", Debug::LOG_VERBOSE);
 
 		if ($similarity_result >= $similarity) {
-			Debug::log("af_psql_trgm: marking article as read ($similarity_result >= $similarity)", Debug::LOG_EXTENDED);
+			Debug::log("af_psql_trgm: marking article as read ($similarity_result >= $similarity)", Debug::LOG_VERBOSE);
 
 			$article["force_catchup"] = true;
 		}
