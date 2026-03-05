@@ -358,12 +358,6 @@ class Article extends Handler_Protected {
 			if ($rendered_enc) {
 				$rv['formatted'] .= $rendered_enc;
 			} else {
-				PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_ENCLOSURE_ENTRY,
-					function ($result) use (&$enc) {
-						$enc = $result;
-					},
-					$enc, $id, $rv);
-
 				array_push($rv['entries'], $enc);
 			}
 		}
@@ -425,11 +419,15 @@ class Article extends Handler_Protected {
 		return $tags;
 	}
 
-	function getmetadatabyid(): void {
-		$article = ORM::for_table('ttrss_entries')
+	static function _get_by_id(int $id, int $owner_uid): mixed {
+		return ORM::for_table('ttrss_entries')
 			->join('ttrss_user_entries', ['ref_id', '=', 'id'], 'ue')
-			->where('ue.owner_uid', $_SESSION['uid'])
-			->find_one((int)$_REQUEST['id']);
+			->where('ue.owner_uid', $owner_uid)
+			->find_one($id);
+	}
+
+	function getmetadatabyid(): void {
+		$article = self::_get_by_id($_REQUEST["id"], $_SESSION["uid"]);
 
 		if ($article) {
 			echo json_encode(["link" => $article->link, "title" => $article->title]);
@@ -450,14 +448,23 @@ class Article extends Handler_Protected {
 
 		$cache = DiskCache::instance("images");
 
-		foreach ($encs as $enc) {
-			$cache_key = sha1($enc->content_url);
+		// we pass enclosure as array to hooks so we need to drop ORM wrapper here
+		foreach ($encs as $enc_orm) {
+			$enc = $enc_orm->as_array();
+
+			PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_ENCLOSURE_ENTRY,
+				function ($result) use (&$enc) {
+					$enc = $result;
+				},
+				$enc, $id, $rv);
+
+			$cache_key = sha1($enc['content_url']);
 
 			if ($cache->exists($cache_key)) {
-				$enc->content_url = $cache->get_url($cache_key);
+				$enc['content_url'] = $cache->get_url($cache_key);
 			}
 
-			array_push($rv, $enc->as_array());
+			array_push($rv, $enc);
 		}
 
 		return $rv;
