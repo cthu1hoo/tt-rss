@@ -184,15 +184,15 @@ const Article = {
 								} else {
 									return `<p>
 										<a target="_blank" href="${App.escapeHtml(enc.content_url)}"
-											title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}"
-											rel="noopener noreferrer">${App.escapeHtml(enc.content_url)}</a>
+											title="${App.escapeHtml(enc.content_url)}"
+											rel="noopener noreferrer">${App.escapeHtml(enc.title ? enc.title : enc.content_url)}</a>
 										</p>`
 								}
 							} else {
 								return `<p>
 									<a target="_blank" href="${App.escapeHtml(enc.content_url)}"
-										title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}"
-										rel="noopener noreferrer">${App.escapeHtml(enc.content_url)}</a>
+										title="${App.escapeHtml(enc.content_url)}"
+										rel="noopener noreferrer">${App.escapeHtml(enc.title ? enc.title : enc.content_url)}</a>
 									</p>`
 							}
 						}).join("")}
