@@ -167,13 +167,30 @@ const Article = {
 						${enclosures.entries.map((enc) => {
 							if (!enclosures.inline_text_only) {
 								if (enc.content_type && enc.content_type.indexOf("image/") != -1) {
-									return `<p>
-										<img loading="lazy"
-											width="${enc.width ? enc.width : ''}"
-											height="${enc.height ? enc.height : ''}"
-											src="${App.escapeHtml(enc.content_url)}"
-											title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}"/>
-									</p>`
+									if (enc.collapse) {
+										return `<p>
+											<details>
+												<summary>
+													<a target="_blank" href="${App.escapeHtml(enc.content_url)}"
+														title="${App.escapeHtml(enc.content_url)}"
+														rel="noopener noreferrer">${App.escapeHtml(enc.title ? enc.title : enc.content_url)}</a>
+												</summary>
+												<img loading="lazy"
+													width="${enc.width ? enc.width : ''}"
+													height="${enc.height ? enc.height : ''}"
+													src="${App.escapeHtml(enc.content_url)}"
+													title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}"/>
+											</details>
+										</p>`;
+									} else {
+										return `<p>
+											<img loading="lazy"
+												width="${enc.width ? enc.width : ''}"
+												height="${enc.height ? enc.height : ''}"
+												src="${App.escapeHtml(enc.content_url)}"
+												title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}"/>
+										</p>`
+									}
 								} else if (enc.content_type && enc.content_type.indexOf("audio/") != -1 && App.audioCanPlay(enc.content_type)) {
 									return `<p class='inline-player' title="${App.escapeHtml(enc.content_url)}">
 										<audio preload="none" controls="controls">
