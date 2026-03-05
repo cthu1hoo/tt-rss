@@ -427,7 +427,7 @@ class Article extends Handler_Protected {
 	}
 
 	function getmetadatabyid(): void {
-		$article = self::_get_by_id($_REQUEST["id"], $_SESSION["owner_uid"]);
+		$article = self::_get_by_id($_REQUEST["id"], $_SESSION["uid"]);
 
 		if ($article) {
 			echo json_encode(["link" => $article->link, "title" => $article->title]);
