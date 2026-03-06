@@ -23,7 +23,7 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 			php_pkgs="$php_pkgs php${PHP_SUFFIX}-$p"; \
 		done; \
 		echo $php_pkgs) && \
-	sed -i 's/\(memory_limit =\) 128M/\1 256M/' /etc/php${PHP_SUFFIX}/php.ini && \
+	sed -i -e 's/\(memory_limit =\) 128M/\1 256M/' -e 's/;\(curl.cainfo =\).*/\1  \/etc\/ssl\/certs\/ca-certificates.crt/' /etc/php${PHP_SUFFIX}/php.ini && \
 	sed -i -e 's/^listen = 127.0.0.1:9000/listen = 9000/' \
 		-e 's/;\(clear_env\) = .*/\1 = no/i' \
 		-e 's/;\(pm.status_path = \/status\)/\1/i' \
@@ -33,6 +33,8 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 		-e 's/;\(php_admin_flag\[log_errors\]\) = .*/\1 = on/' \
 			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
 	mkdir -p /var/www ${SCRIPT_ROOT}/config.d ${SCRIPT_ROOT}/sql/post-init.d
+
+COPY .docker/fakecake-ca.crt /usr/local/share/ca-certificates/fakecake-ca.pem
 
 ARG CI_COMMIT_BRANCH
 ENV CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH}
