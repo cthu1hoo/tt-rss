@@ -1,6 +1,7 @@
 // Less configuration
 const gulp = require('gulp');
 const less = require('gulp-less');
+const minifyCSS = require('gulp-minify-css');
 const touch = require('gulp-touch-fd');
 
 function swallowError(error) {
@@ -15,6 +16,7 @@ gulp.task('less', function(cb) {
          'themes/light.less', 'themes/light-high-contrast.less', 'themes/night_blue.less', 'themes/night.less'])
     .pipe(less({javascriptEnabled: true}))
     .on('error', swallowError)
+		.pipe(minifyCSS())
     .pipe(
       gulp.dest(function(f) {
         return f.base;
