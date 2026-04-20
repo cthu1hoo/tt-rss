@@ -16,7 +16,7 @@ gulp.task('less', function(cb) {
          'themes/light.less', 'themes/light-high-contrast.less', 'themes/night_blue.less', 'themes/night.less'])
     .pipe(less({javascriptEnabled: true}))
     .on('error', swallowError)
-		.pipe(minifyCSS())
+    .pipe(minifyCSS())
     .pipe(
       gulp.dest(function(f) {
         return f.base;
