@@ -70,6 +70,10 @@ class Cache_Local implements Cache_Adapter {
 			return null;
 	}
 
+	public function get_url(string $filename): ?string {
+		return null;
+	}
+
 	/**
 	 * @param mixed $data
 	 *

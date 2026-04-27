@@ -775,12 +775,18 @@ class Handler_Public extends Handler {
 		$cache = DiskCache::instance($cache_dir);
 
 		if ($cache->exists($filename)) {
-			$size = $cache->get_size($filename);
+			$cached_url = $cache->get_adapter_url($filename);
 
-			if ($size && $size > 0)
-				header("Content-Length: $size");
+			if ($cached_url) {
+				header("Location: $cached_url");
+			} else {
+				$size = $cache->get_size($filename);
 
-			$cache->send($filename);
+				if ($size && $size > 0)
+					header("Content-Length: $size");
+
+				$cache->send($filename);
+			}
 		} else {
 			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
 			echo "File not found.";
