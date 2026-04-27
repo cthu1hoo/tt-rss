@@ -10,7 +10,7 @@ class DiskCache implements Cache_Adapter {
 	 *
 	 * @var array<string, string>
 	 */
-	private array $mimeMap = [
+	private static array $mimeMap = [
 		'video/3gpp2'                                                               => '3g2',
 		'video/3gp'                                                                 => '3gp',
 		'video/3gpp'                                                                => '3gp',
@@ -381,9 +381,20 @@ class DiskCache implements Cache_Adapter {
 		$mimetype = $this->adapter->get_mime_type(basename($filename));
 
 		if ($mimetype)
-			return $this->mimeMap[$mimetype] ?? "";
+			return self::$mimeMap[$mimetype] ?? "";
 		else
 			return "";
+	}
+
+	public static function get_fake_extension_for_mime_type(string $mimetype): string {
+		if ($mimetype)
+			return self::$mimeMap[$mimetype] ?? "";
+		else
+			return "";
+	}
+
+	public function get_adapter_url(string $filename): ?string {
+		return $this->adapter->get_url($filename);
 	}
 
 	public function get_url(string $filename): string {
