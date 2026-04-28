@@ -1,6 +1,8 @@
 <?php
 class Router {
-	function handle_request($request) {
+
+	/** @return void */
+	function handle_request(mixed $request) {
 
 		$op = $request['op'] ?? '';
 		$method = !empty($request['subop']) ?
