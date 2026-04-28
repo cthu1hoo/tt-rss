@@ -25,6 +25,7 @@ return array(
     '88e3b63cfb48eb8ea316a8a85a5f5c5f' => $vendorDir . '/open-telemetry/sdk/_autoload.php',
     '157bbd0180425c7142fbaf1b1646bec3' => $vendorDir . '/open-telemetry/exporter-otlp/_register.php',
     '59735ab2af2d186e2fc4ce08816a60f8' => $vendorDir . '/open-telemetry/opentelemetry-auto-guzzle/_register.php',
+    'f99e631f091e088f0fda113096c8cb8f' => $vendorDir . '/open-telemetry/opentelemetry-auto-io/_register.php',
     '9ed2f81cfd036362dee12c1eeaff3efb' => $vendorDir . '/open-telemetry/opentelemetry-auto-pdo/_register.php',
     '58ecdc6bc6b585138831611aa769a744' => $vendorDir . '/open-telemetry/opentelemetry-auto-psr18/_register.php',
     'dfdb213a5229dd55e621055ca8fd74e1' => $vendorDir . '/open-telemetry/opentelemetry-auto-slim/_register.php',
