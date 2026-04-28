@@ -2,6 +2,13 @@
 class Router_Public extends Router {
 	/** @return void */
 	function handle_request(mixed $request) {
+		require_once "sessions.php";
+
+		Config::sanity_check();
+
+		startup_gettext();
+
+		if (!init_plugins()) return;
 
 		$method = (string)clean($_REQUEST["op"]);
 

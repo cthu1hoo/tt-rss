@@ -3,13 +3,6 @@
 		get_include_path());
 
 	require_once "autoload.php";
-	require_once "sessions.php";
-
-	Config::sanity_check();
-
-	startup_gettext();
-
-	if (!init_plugins()) return;
 
 	$router = new Router_Public();
 
