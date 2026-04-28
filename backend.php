@@ -11,28 +11,6 @@
 		return;
 	}
 
-	header("Content-Type: application/json; charset=utf-8");
-
-	if (Config::get(Config::SINGLE_USER_MODE)) {
-		UserHelper::authenticate("admin", null);
-	}
-
-	if (!empty($_SESSION["uid"])) {
-		if (!Sessions::validate_session()) {
-			header("Content-Type: application/json");
-			print Errors::to_json(Errors::E_UNAUTHORIZED);
-
-			return;
-		}
-		UserHelper::load_user_plugins($_SESSION["uid"]);
-	}
-
-	if (Config::is_migration_needed()) {
-		print Errors::to_json(Errors::E_SCHEMA_MISMATCH);
-
-		return;
-	}
-
 	$purge_intervals = array(
 		0  => __("Use default"),
 		-1 => __("Never purge"),
