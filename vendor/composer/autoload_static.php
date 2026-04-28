@@ -10,11 +10,12 @@ class ComposerStaticInit19fc2ff1c0f9a92279c7979386bb2056
         '5897ea0ac4cccf14d323035e65887801' => __DIR__ . '/..' . '/symfony/polyfill-php82/bootstrap.php',
         '8e92226780215d0ec758aa7b73e0ede9' => __DIR__ . '/..' . '/open-telemetry/context/fiber/initialize_fiber_handler.php',
         'c7b4a5d8b94d270f0f9a84f81e1dd63d' => __DIR__ . '/..' . '/open-telemetry/api/Trace/functions.php',
-        '253c157292f75eb38082b5acb06f3f01' => __DIR__ . '/..' . '/nikic/fast-route/src/functions.php',
         '7b11c4dc42b3b3023073cb14e519683c' => __DIR__ . '/..' . '/ralouphie/getallheaders/src/getallheaders.php',
-        'e39a8b23c42d4e1452234d762b03835a' => __DIR__ . '/..' . '/ramsey/uuid/src/functions.php',
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
         '0e6d7bf4a5811bfa5cf40c5ccd6fae6a' => __DIR__ . '/..' . '/symfony/polyfill-mbstring/bootstrap.php',
+        '253c157292f75eb38082b5acb06f3f01' => __DIR__ . '/..' . '/nikic/fast-route/src/functions.php',
+        'e39a8b23c42d4e1452234d762b03835a' => __DIR__ . '/..' . '/ramsey/uuid/src/functions.php',
+        '37a3dc5111fe8f707ab4c132ef1dbc62' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/functions_include.php',
         '6124b4c8570aa390c21fafd04a26c69f' => __DIR__ . '/..' . '/myclabs/deep-copy/src/DeepCopy/deep_copy.php',
         'c695cb998ba36e4bafc3d028efc7d113' => __DIR__ . '/..' . '/open-telemetry/sdk/Common/Util/functions.php',
         'd991bdbfe253499825156f17c4a721db' => __DIR__ . '/..' . '/open-telemetry/sdk/Logs/Exporter/_register.php',
@@ -23,8 +24,9 @@ class ComposerStaticInit19fc2ff1c0f9a92279c7979386bb2056
         '2cc49ecec7e065b3a5423e964c0275e6' => __DIR__ . '/..' . '/open-telemetry/sdk/Trace/SpanExporter/_register.php',
         '062120a429d7568eacd495a8c34fcf09' => __DIR__ . '/..' . '/open-telemetry/sdk/Common/Dev/Compatibility/_load.php',
         '88e3b63cfb48eb8ea316a8a85a5f5c5f' => __DIR__ . '/..' . '/open-telemetry/sdk/_autoload.php',
-        '37a3dc5111fe8f707ab4c132ef1dbc62' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/functions_include.php',
         '157bbd0180425c7142fbaf1b1646bec3' => __DIR__ . '/..' . '/open-telemetry/exporter-otlp/_register.php',
+        '59735ab2af2d186e2fc4ce08816a60f8' => __DIR__ . '/..' . '/open-telemetry/opentelemetry-auto-guzzle/_register.php',
+        '9ed2f81cfd036362dee12c1eeaff3efb' => __DIR__ . '/..' . '/open-telemetry/opentelemetry-auto-pdo/_register.php',
         '58ecdc6bc6b585138831611aa769a744' => __DIR__ . '/..' . '/open-telemetry/opentelemetry-auto-psr18/_register.php',
         'dfdb213a5229dd55e621055ca8fd74e1' => __DIR__ . '/..' . '/open-telemetry/opentelemetry-auto-slim/_register.php',
         '9b38cf48e83f5d8f60375221cd213eee' => __DIR__ . '/..' . '/phpstan/phpstan/bootstrap.php',
@@ -78,6 +80,8 @@ class ComposerStaticInit19fc2ff1c0f9a92279c7979386bb2056
             'OpenTelemetry\\Contrib\\Otlp\\' => 27,
             'OpenTelemetry\\Contrib\\Instrumentation\\Slim\\' => 43,
             'OpenTelemetry\\Contrib\\Instrumentation\\Psr18\\' => 44,
+            'OpenTelemetry\\Contrib\\Instrumentation\\PDO\\' => 42,
+            'OpenTelemetry\\Contrib\\Instrumentation\\Guzzle\\' => 45,
             'OpenTelemetry\\Context\\' => 22,
             'OpenTelemetry\\API\\' => 18,
             'OTPHP\\' => 6,
@@ -224,6 +228,14 @@ class ComposerStaticInit19fc2ff1c0f9a92279c7979386bb2056
         'OpenTelemetry\\Contrib\\Instrumentation\\Psr18\\' => 
         array (
             0 => __DIR__ . '/..' . '/open-telemetry/opentelemetry-auto-psr18/src',
+        ),
+        'OpenTelemetry\\Contrib\\Instrumentation\\PDO\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/open-telemetry/opentelemetry-auto-pdo/src',
+        ),
+        'OpenTelemetry\\Contrib\\Instrumentation\\Guzzle\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/open-telemetry/opentelemetry-auto-guzzle/src',
         ),
         'OpenTelemetry\\Context\\' => 
         array (
