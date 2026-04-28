@@ -798,7 +798,14 @@ class Handler_Public extends Handler {
 		$cache = DiskCache::instance('feed-icons');
 
 		if ($cache->exists((string)$id)) {
-			$cache->send((string)$id);
+
+			$cached_url = $cache->get_adapter_url((string)$id);
+
+			if ($cached_url) {
+				header("Location: $cached_url");
+			} else {
+				$cache->send((string)$id);
+			}
 		} else {
 			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
 			echo "File not found.";

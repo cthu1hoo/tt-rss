@@ -14,8 +14,94 @@
 	if (extension_loaded("opentelemetry")) {
 
 		hook(
+			class: null,
+			function: 'init_plugins',
+			pre: static function ($sender, array $params, ?string $class, string $function, ?string $filename, ?int $lineno) {
+				static $instrumentation;
+
+				$instrumentation ??= new CachedInstrumentation(
+					'org.fox.tt-rss.rssutils',
+					null,
+					'https://opentelemetry.io/schemas/1.32.0'
+				);
+
+				$parentContext = Context::getCurrent();
+
+				$spanBuilder = $instrumentation
+							->tracer()
+							->spanBuilder($function)
+							->setParent($parentContext)
+							->setSpanKind(SpanKind::KIND_CLIENT)
+							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, $function)
+							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
+							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
+
+				$span = $spanBuilder->startSpan();
+				$context = $span->storeInContext($parentContext);
+
+				Context::storage()->attach($context);
+			},
+			post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
+				$scope = Context::storage()->scope();
+				$scope->detach();
+
+				$span = Span::fromContext($scope->context());
+
+				if ($exception) {
+					$span->recordException($exception);
+					$span->setStatus(StatusCode::STATUS_ERROR);
+				}
+
+				$span->end();
+			}
+		);
+
+		hook(
 			class: PluginHost::class,
 			function: 'load',
+			pre: static function ($sender, array $params, string $class, string $function, ?string $filename, ?int $lineno) {
+				static $instrumentation;
+
+				$instrumentation ??= new CachedInstrumentation(
+					'org.fox.tt-rss.rssutils',
+					null,
+					'https://opentelemetry.io/schemas/1.32.0'
+				);
+
+				$parentContext = Context::getCurrent();
+
+				$spanBuilder = $instrumentation
+							->tracer()
+							->spanBuilder(get_class($sender) . "::{$function}")
+							->setParent($parentContext)
+							->setSpanKind(SpanKind::KIND_CLIENT)
+							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
+							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
+							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
+
+				$span = $spanBuilder->startSpan();
+				$context = $span->storeInContext($parentContext);
+
+				Context::storage()->attach($context);
+			},
+			post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
+				$scope = Context::storage()->scope();
+				$scope->detach();
+
+				$span = Span::fromContext($scope->context());
+
+				if ($exception) {
+					$span->recordException($exception);
+					$span->setStatus(StatusCode::STATUS_ERROR);
+				}
+
+				$span->end();
+			}
+		);
+
+		hook(
+			class: Db::class,
+			function: 'pdo_connect',
 			pre: static function ($sender, array $params, string $class, string $function, ?string $filename, ?int $lineno) {
 				static $instrumentation;
 
@@ -176,6 +262,8 @@
 							->setSpanKind(SpanKind::KIND_CLIENT)
 							->setAttribute('op', $op)
 							->setAttribute('method', $method)
+							->setAttribute('id', $params[0]['id'] ?? '')
+							->setAttribute(TraceAttributes::URL_QUERY, $_SERVER["REQUEST_URI"])
 							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
 							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
 							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
