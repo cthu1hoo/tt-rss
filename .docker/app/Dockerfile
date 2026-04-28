@@ -19,7 +19,7 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	apk add --no-cache ca-certificates dcron git postgresql-client rsync sudo tzdata \
 		php${PHP_SUFFIX} \
 		$(for p in ctype curl dom exif fileinfo fpm gd iconv intl json mbstring opcache \
-			openssl pcntl pdo pdo_pgsql pecl-apcu pecl-xdebug phar posix session simplexml sockets sodium tokenizer xml xmlwriter zip; do \
+			openssl pcntl pdo pdo_pgsql pecl-apcu pecl-xdebug phar posix session simplexml sockets sodium tokenizer xml xmlwriter zip pecl-opentelemetry; do \
 			php_pkgs="$php_pkgs php${PHP_SUFFIX}-$p"; \
 		done; \
 		echo $php_pkgs) && \
@@ -98,5 +98,11 @@ ENV TTRSS_DB_PORT="5432"
 
 ENV TTRSS_PHP_EXECUTABLE="/usr/bin/php${PHP_SUFFIX}"
 ENV TTRSS_PLUGINS="auth_internal, note, nginx_xaccel"
+
+ENV OTEL_SERVICE_NAME=tt-rss
+ENV OTEL_PHP_AUTOLOAD_ENABLED=false
+ENV OTEL_TRACES_EXPORTER=none
+ENV OTEL_METRICS_EXPORTER=none
+ENV OTEL_LOGS_EXPORTER=none
 
 CMD ${SCRIPT_ROOT}/startup.sh

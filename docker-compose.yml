@@ -18,7 +18,7 @@ services:
       - POSTGRES_DB=${TTRSS_DB_NAME}
 
   app:
-    image: cthulhoo/ttrss-fpm-pgsql-static:latest
+    image: ttrss-fpm-pgsql-static:latest
     environment:
       SKIP_RSYNC_ON_STARTUP: true
     build:
@@ -33,7 +33,7 @@ services:
       - db
 
   updater:
-    image: cthulhoo/ttrss-fpm-pgsql-static:latest
+    image: ttrss-fpm-pgsql-static:latest
     build:
       dockerfile: .docker/app/Dockerfile
       context: .
@@ -47,7 +47,7 @@ services:
     command: /opt/tt-rss/updater.sh
 
   web-nginx:
-    image: cthulhoo/ttrss-web-nginx:latest
+    image: ttrss-web-nginx:latest
     build:
       dockerfile: .docker/web-nginx/Dockerfile
       context: .
