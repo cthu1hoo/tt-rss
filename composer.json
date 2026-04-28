@@ -2,14 +2,15 @@
 	"config": {
 		"platform-check": false,
 		"allow-plugins": {
-			"php-http/discovery": true
+			"php-http/discovery": true,
+			"tbachert/spi": true
 		}
 	},
 	"repositories": [
 		{
 			"name": "j4mie/idiorm",
 			"type": "vcs",
-			"url": "https://git.tt-rss.org/fox/idiorm.git"
+			"url": "https://gitlab.fakecake.org/pub/libraries/idiorm.git"
 		}
 	],
 	"autoload": {
@@ -27,7 +28,11 @@
 		"j4mie/idiorm": "dev-master",
 		"soundasleep/html2text": "^2.1",
 		"guzzlehttp/guzzle": "^7.0",
-		"dragonmantank/cron-expression": "^3.4"
+		"dragonmantank/cron-expression": "^3.4",
+		"open-telemetry/sdk": "^1.14",
+		"open-telemetry/exporter-otlp": "^1.4",
+		"open-telemetry/opentelemetry-auto-slim": "^1.4",
+		"open-telemetry/opentelemetry-auto-psr18": "^1.2"
 	},
 	"require-dev": {
 		"phpstan/phpstan": "2.1.13",
