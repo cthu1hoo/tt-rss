@@ -13,264 +13,56 @@
 
 	if (extension_loaded("opentelemetry")) {
 
-		hook(
-			class: null,
-			function: 'init_plugins',
-			pre: static function ($sender, array $params, ?string $class, string $function, ?string $filename, ?int $lineno) {
-				static $instrumentation;
+		$instrumentation ??= new CachedInstrumentation(
+				'org.fox.tt-rss',
+				null,
+				'https://opentelemetry.io/schemas/1.32.0'
+			);
 
-				$instrumentation ??= new CachedInstrumentation(
-					'org.fox.tt-rss.rssutils',
-					null,
-					'https://opentelemetry.io/schemas/1.32.0'
-				);
+		function _hook(CachedInstrumentation $instrumentation, ?string $class, string $function): void {
+			hook(
+				class: $class,
+				function: $function,
+				pre: static function ($sender, array $params, ?string $class, string $function, ?string $filename, ?int $lineno) use ($instrumentation) {
+					$parentContext = Context::getCurrent();
 
-				$parentContext = Context::getCurrent();
+					$sender_class_name = is_object($sender) ? get_class($sender) : $sender;
 
-				$spanBuilder = $instrumentation
-							->tracer()
-							->spanBuilder($function)
-							->setParent($parentContext)
-							->setSpanKind(SpanKind::KIND_CLIENT)
-							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, $function)
-							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
-							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
+					$spanBuilder = $instrumentation
+								->tracer()
+								->spanBuilder("{$sender_class_name}:{$function}")
+								->setParent($parentContext)
+								->setSpanKind(SpanKind::KIND_CLIENT)
+								->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, $function)
+								->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
+								->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
 
-				$span = $spanBuilder->startSpan();
-				$context = $span->storeInContext($parentContext);
+					$span = $spanBuilder->startSpan();
+					$context = $span->storeInContext($parentContext);
 
-				Context::storage()->attach($context);
-			},
-			post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
-				$scope = Context::storage()->scope();
-				$scope->detach();
+					Context::storage()->attach($context);
+				},
+				post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
+					$scope = Context::storage()->scope();
+					$scope->detach();
 
-				$span = Span::fromContext($scope->context());
+					$span = Span::fromContext($scope->context());
 
-				if ($exception) {
-					$span->recordException($exception);
-					$span->setStatus(StatusCode::STATUS_ERROR);
+					if ($exception) {
+						$span->recordException($exception);
+						$span->setStatus(StatusCode::STATUS_ERROR);
+					}
+
+					$span->end();
 				}
+			);
+		}
 
-				$span->end();
-			}
-		);
+		foreach ([Plugin::class, PluginHost::class, Sanitizer::class, Db::class, RSSUtils::class, UrlHelper::class, Cache_Adapter::class, DiskCache::class] as $cl)
+			foreach (array_diff(get_class_methods($cl), ["getInstance"]) as $method)
+				_hook($instrumentation, $cl, $method);
 
-		hook(
-			class: PluginHost::class,
-			function: 'load',
-			pre: static function ($sender, array $params, string $class, string $function, ?string $filename, ?int $lineno) {
-				static $instrumentation;
-
-				$instrumentation ??= new CachedInstrumentation(
-					'org.fox.tt-rss.rssutils',
-					null,
-					'https://opentelemetry.io/schemas/1.32.0'
-				);
-
-				$parentContext = Context::getCurrent();
-
-				$spanBuilder = $instrumentation
-							->tracer()
-							->spanBuilder(get_class($sender) . "::{$function}")
-							->setParent($parentContext)
-							->setSpanKind(SpanKind::KIND_CLIENT)
-							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
-							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
-							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
-
-				$span = $spanBuilder->startSpan();
-				$context = $span->storeInContext($parentContext);
-
-				Context::storage()->attach($context);
-			},
-			post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
-				$scope = Context::storage()->scope();
-				$scope->detach();
-
-				$span = Span::fromContext($scope->context());
-
-				if ($exception) {
-					$span->recordException($exception);
-					$span->setStatus(StatusCode::STATUS_ERROR);
-				}
-
-				$span->end();
-			}
-		);
-
-		hook(
-			class: PluginHost::class,
-			function: 'chain_hooks_callback',
-			pre: static function ($sender, array $params, string $class, string $function, ?string $filename, ?int $lineno) {
-				static $instrumentation;
-
-				$instrumentation ??= new CachedInstrumentation(
-					'org.fox.tt-rss.rssutils',
-					null,
-					'https://opentelemetry.io/schemas/1.32.0'
-				);
-
-				$parentContext = Context::getCurrent();
-
-				$spanBuilder = $instrumentation
-							->tracer()
-							->spanBuilder(get_class($sender) . "::{$function}")
-							->setParent($parentContext)
-							->setSpanKind(SpanKind::KIND_CLIENT)
-							->setAttribute('params', json_encode($params))
-							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
-							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
-							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
-
-				$span = $spanBuilder->startSpan();
-				$context = $span->storeInContext($parentContext);
-
-				Context::storage()->attach($context);
-			},
-			post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
-				$scope = Context::storage()->scope();
-				$scope->detach();
-
-				$span = Span::fromContext($scope->context());
-
-				if ($exception) {
-					$span->recordException($exception);
-					$span->setStatus(StatusCode::STATUS_ERROR);
-				}
-
-				$span->end();
-			}
-		);
-
-		hook(
-			class: Db::class,
-			function: 'pdo_connect',
-			pre: static function ($sender, array $params, string $class, string $function, ?string $filename, ?int $lineno) {
-				static $instrumentation;
-
-				$instrumentation ??= new CachedInstrumentation(
-					'org.fox.tt-rss.rssutils',
-					null,
-					'https://opentelemetry.io/schemas/1.32.0'
-				);
-
-				$parentContext = Context::getCurrent();
-
-				$spanBuilder = $instrumentation
-							->tracer()
-							->spanBuilder(get_class($sender) . "::{$function}")
-							->setParent($parentContext)
-							->setSpanKind(SpanKind::KIND_CLIENT)
-							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
-							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
-							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
-
-				$span = $spanBuilder->startSpan();
-				$context = $span->storeInContext($parentContext);
-
-				Context::storage()->attach($context);
-			},
-			post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
-				$scope = Context::storage()->scope();
-				$scope->detach();
-
-				$span = Span::fromContext($scope->context());
-
-				if ($exception) {
-					$span->recordException($exception);
-					$span->setStatus(StatusCode::STATUS_ERROR);
-				}
-
-				$span->end();
-			}
-		);
-
-		hook(
-			class: Plugin::class,
-			function: 'init',
-			pre: static function ($sender, array $params, string $class, string $function, ?string $filename, ?int $lineno) {
-				static $instrumentation;
-
-				$instrumentation ??= new CachedInstrumentation(
-					'org.fox.tt-rss.rssutils',
-					null,
-					'https://opentelemetry.io/schemas/1.32.0'
-				);
-
-				$parentContext = Context::getCurrent();
-
-				$spanBuilder = $instrumentation
-							->tracer()
-							->spanBuilder(get_class($sender) . "::{$function}")
-							->setParent($parentContext)
-							->setSpanKind(SpanKind::KIND_CLIENT)
-							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
-							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
-							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
-
-				$span = $spanBuilder->startSpan();
-				$context = $span->storeInContext($parentContext);
-
-				Context::storage()->attach($context);
-			},
-			post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
-				$scope = Context::storage()->scope();
-				$scope->detach();
-
-				$span = Span::fromContext($scope->context());
-
-				if ($exception) {
-					$span->recordException($exception);
-					$span->setStatus(StatusCode::STATUS_ERROR);
-				}
-
-				$span->end();
-			}
-		);
-
-		hook(
-			class: RSSUtils::class,
-			function: 'update_rss_feed',
-			pre: static function ($sender, array $params, string $class, string $function, ?string $filename, ?int $lineno) {
-				static $instrumentation;
-
-				$instrumentation ??= new CachedInstrumentation(
-					'org.fox.tt-rss.rssutils',
-					null,
-					'https://opentelemetry.io/schemas/1.32.0'
-				);
-
-				$parentContext = Context::getCurrent();
-
-				$spanBuilder = $instrumentation
-							->tracer()
-							->spanBuilder("{$class}::{$function}")
-							->setParent($parentContext)
-							->setSpanKind(SpanKind::KIND_CLIENT)
-							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
-							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
-							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
-
-				$span = $spanBuilder->startSpan();
-				$context = $span->storeInContext($parentContext);
-
-				Context::storage()->attach($context);
-			},
-			post: static function ($sender, array $params, $returnValue, ?Throwable $exception) {
-				$scope = Context::storage()->scope();
-				$scope->detach();
-
-				$span = Span::fromContext($scope->context());
-
-				if ($exception) {
-					$span->recordException($exception);
-					$span->setStatus(StatusCode::STATUS_ERROR);
-				}
-
-				$span->end();
-			}
-		);
+		_hook($instrumentation, RSSUtils::class, 'update_rss_feed');
 
 		hook(
 			class: Router::class,
