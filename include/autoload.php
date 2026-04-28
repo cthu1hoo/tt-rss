@@ -262,6 +262,7 @@
 							->setSpanKind(SpanKind::KIND_CLIENT)
 							->setAttribute('op', $op)
 							->setAttribute('method', $method)
+							->setAttribute('id', $params[0]['id'] ?? '')
 							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
 							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
 							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
