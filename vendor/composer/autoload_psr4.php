@@ -32,6 +32,7 @@ return array(
     'OpenTelemetry\\Contrib\\Instrumentation\\Slim\\' => array($vendorDir . '/open-telemetry/opentelemetry-auto-slim/src'),
     'OpenTelemetry\\Contrib\\Instrumentation\\Psr18\\' => array($vendorDir . '/open-telemetry/opentelemetry-auto-psr18/src'),
     'OpenTelemetry\\Contrib\\Instrumentation\\PDO\\' => array($vendorDir . '/open-telemetry/opentelemetry-auto-pdo/src'),
+    'OpenTelemetry\\Contrib\\Instrumentation\\IO\\' => array($vendorDir . '/open-telemetry/opentelemetry-auto-io/src'),
     'OpenTelemetry\\Contrib\\Instrumentation\\Guzzle\\' => array($vendorDir . '/open-telemetry/opentelemetry-auto-guzzle/src'),
     'OpenTelemetry\\Context\\' => array($vendorDir . '/open-telemetry/context'),
     'OpenTelemetry\\API\\' => array($vendorDir . '/open-telemetry/api'),
