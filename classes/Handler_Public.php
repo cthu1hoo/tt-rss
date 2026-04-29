@@ -766,8 +766,53 @@ class Handler_Public extends Handler {
 		<?php
 	}
 
+	private function cache_is_public(string $cache_dir) : bool {
+		return $cache_dir === "images"; // only one for now
+	}
+
+	function cached_redirect(): void {
+		$cache_dir = clean($_REQUEST["d"]);
+
+		if (!$this->cache_is_public($cache_dir)) {
+			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
+			echo "File not found.";
+
+			return;
+		}
+
+		$url = $_REQUEST["url"];
+
+		$filename = sha1($url);
+
+		$cache = DiskCache::instance($cache_dir);
+
+		if ($cache->exists($filename)) {
+			$cached_url = $cache->get_adapter_url($filename);
+
+			if ($cached_url) {
+				header("Location: $cached_url");
+			} else {
+				$size = $cache->get_size($filename);
+
+				if ($size && $size > 0)
+					header("Content-Length: $size");
+
+				$cache->send($filename);
+			}
+		} else {
+			Header("Location: $url");
+		}
+	}
+
 	function cached(): void {
 		list ($cache_dir, $filename) = explode("/", $_GET["file"], 2);
+
+		if (!$this->cache_is_public($cache_dir)) {
+			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
+			echo "File not found.";
+
+			return;
+		}
 
 		// we do not allow files with extensions at the moment
 		$filename = str_replace(".", "", $filename);

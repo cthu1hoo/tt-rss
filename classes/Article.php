@@ -458,11 +458,7 @@ class Article extends Handler_Protected {
 				},
 				$enc, $id, $rv);
 
-			$cache_key = sha1($enc['content_url']);
-
-			if ($cache->exists($cache_key)) {
-				$enc['content_url'] = $cache->get_url($cache_key);
-			}
+			$enc['content_url'] = $cache->get_redirect_url($enc['content_url']);
 
 			array_push($rv, $enc);
 		}
@@ -643,11 +639,11 @@ class Article extends Handler_Protected {
 
 		$cache = DiskCache::instance("images");
 
-		if ($article_image && $cache->exists(sha1($article_image)))
-			$article_image = $cache->get_url(sha1($article_image));
+		if ($article_image)
+			$article_image = $cache->get_redirect_url($article_image);
 
-		if ($article_stream && $cache->exists(sha1($article_stream)))
-			$article_stream = $cache->get_url(sha1($article_stream));
+		if ($article_stream)
+			$article_stream = $cache->get_redirect_url($article_stream);
 
 		return [$article_image, $article_stream, $article_kind];
 	}
