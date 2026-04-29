@@ -33,6 +33,7 @@
 								->spanBuilder("{$sender_class_name}:{$function}")
 								->setParent($parentContext)
 								->setSpanKind(SpanKind::KIND_CLIENT)
+								->setAttribute('params', json_encode($params))
 								->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, $function)
 								->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
 								->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
@@ -58,11 +59,10 @@
 			);
 		}
 
-		foreach ([Plugin::class, PluginHost::class, Sanitizer::class, Db::class, RSSUtils::class, UrlHelper::class, Cache_Adapter::class, DiskCache::class] as $cl)
+		foreach ([Plugin::class, PluginHost::class, Sanitizer::class, Db::class, Handler::class,
+				RSSUtils::class, UrlHelper::class, Cache_Adapter::class, DiskCache::class] as $cl)
 			foreach (array_diff(get_class_methods($cl), ["getInstance"]) as $method)
 				_hook($instrumentation, $cl, $method);
-
-		_hook($instrumentation, RSSUtils::class, 'update_rss_feed');
 
 		hook(
 			class: Router::class,
