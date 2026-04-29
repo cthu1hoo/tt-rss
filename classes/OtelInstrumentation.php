@@ -36,14 +36,16 @@ class OtelInstrumentation {
 				else
 					$method = strtolower($method);
 
-				$span_name = "{$sender_class_name}::{$function}";
+					$span_name = "{$sender_class_name}::{$function}";
 
-				if ($op) {
-					$span_name .= ": {$op}/{$method}";
+					if (is_object($sender) && $sender instanceof Router) {
+						if ($op) {
+							$span_name .= ": {$op}/{$method}";
 
-					if ($id)
-						$span_name .= "/{$id}";
-				}
+							if ($id)
+								$span_name .= "/{$id}";
+						}
+					}
 
 				$spanBuilder = $instrumentation
 							->tracer()
@@ -86,6 +88,15 @@ class OtelInstrumentation {
 			'https://opentelemetry.io/schemas/1.32.0');
 
 		foreach ([Handler::class, Plugin::class, Router::class] as $cl)
+			foreach (array_diff(get_class_methods($cl), ["__construct"]) as $method)
+				self::_hook($this->instrumentation, $cl, $method);
+
+		self::_hook($this->instrumentation, PluginHost::class, "chain_hooks_callback");
+		self::_hook($this->instrumentation, PluginHost::class, "run_hooks_callback");
+		self::_hook($this->instrumentation, PluginHost::class, "run_hooks_until");
+		self::_hook($this->instrumentation, PluginHost::class, "run_hooks");
+
+		foreach ([Feeds::class, Article::class, API::class, RPC::class] as $cl)
 			foreach (array_diff(get_class_methods($cl), ["__construct"]) as $method)
 				self::_hook($this->instrumentation, $cl, $method);
 
