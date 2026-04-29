@@ -98,6 +98,7 @@
 		"user-enable-api:" => ["USER:BOOL", "enables or disables API access of specified USER"],
 		"user-exists:" => ["USER", "returns 0 if specified USER exists in the database"],
 		"force-yes" => "assume 'yes' to all queries",
+		"max-time:" => "set max_execution_time (seconds)",
 		"help" => "",
 	];
 
@@ -160,6 +161,11 @@
 			Debug::set_loglevel(Debug::LOG_DISABLED);
         }
     }
+
+	if (isset($options["max-time"])) {
+		Debug::log("Setting max execution time to {$options["max-time"]} seconds.");
+		ini_set("max_execution_time", (int)$options["max-time"]);
+	}
 
 	if (!isset($options["daemon"])) {
 		$lock_filename = "update.lock";

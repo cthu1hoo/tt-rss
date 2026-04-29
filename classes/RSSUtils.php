@@ -108,6 +108,11 @@ class RSSUtils {
 			exit(1);
 		}
 
+		if (isset($options["max-time"])) {
+			Debug::log("Setting max execution time to {$options["max-time"]} seconds.");
+			ini_set("max_execution_time", (int)$options["max-time"]);
+		}
+
 		self::init_housekeeping_tasks();
 
 		$pdo = Db::pdo();
@@ -225,12 +230,13 @@ class RSSUtils {
 				$quiet = (isset($options["quiet"])) ? "--quiet" : "";
 				$log = function_exists("flock") && isset($options['log']) ? '--log '.$options['log'] : '';
 				$log_level = isset($options['log-level']) ? '--log-level '.$options['log-level'] : '';
+				$max_time = isset($options['max-time']) ? '--max-time '.$options['max-time'] : '';
 
 				/* shared hosting may have this disabled and it's not strictly required */
 				if (self::function_enabled('passthru')) {
 					$exit_code = 0;
 
-					passthru(Config::get(Config::PHP_EXECUTABLE) . " update.php --update-feed " . $tline["id"] . " --pidlock feed-" . $tline["id"] . " $quiet $log $log_level", $exit_code);
+					passthru(Config::get(Config::PHP_EXECUTABLE) . " update.php --update-feed " . $tline["id"] . " --pidlock feed-" . $tline["id"] . " $quiet $log $log_level $max_time", $exit_code);
 
 					Debug::log(sprintf("<= %.4f (sec) exit code: %d", microtime(true) - $fstarted, $exit_code));
 
