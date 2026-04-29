@@ -439,9 +439,7 @@ class DiskCache implements Cache_Adapter {
 					if ($entry->hasAttribute($attr)) {
 						$url = $entry->getAttribute($attr);
 
-						$url = $cache->get_redirect_url($url);
-
-						$entry->setAttribute($attr, $url);
+						$entry->setAttribute($attr, $cache->get_redirect_url($url));
 						$entry->removeAttribute("srcset");
 
 						$need_saving = true;

@@ -6,6 +6,7 @@ use OpenTelemetry\Context\Context;
 use OpenTelemetry\SemConv\TraceAttributes;
 use OpenTelemetry\API\Globals;
 use OpenTelemetry\API\Trace\SpanKind;
+use OpenTelemetry\SDK\Trace\SpanBuilder;
 
 use function OpenTelemetry\Instrumentation\hook;
 
@@ -55,10 +56,13 @@ class OtelInstrumentation {
 							->setAttribute('id', $id)
 							->setParent($parentContext)
 							->setSpanKind(SpanKind::KIND_CLIENT)
-							->setAttribute('params', json_encode($params))
 							->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, $function)
 							->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
 							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
+
+				for ($i = 0; $i < count($params); $i++)
+					if (!is_object($params[$i]))
+						$spanBuilder->setAttribute("param_{$i}", $params[$i]);
 
 				$span = $spanBuilder->startSpan();
 				$context = $span->storeInContext($parentContext);
@@ -88,7 +92,7 @@ class OtelInstrumentation {
 			'https://opentelemetry.io/schemas/1.32.0');
 
 		foreach ([Handler::class, Plugin::class, Router::class] as $cl)
-			foreach (array_diff(get_class_methods($cl), ["__construct"]) as $method)
+			foreach (array_diff(get_class_methods($cl), ["about", "api_version", "init", "__construct"]) as $method)
 				self::_hook($this->instrumentation, $cl, $method);
 
 		self::_hook($this->instrumentation, PluginHost::class, "chain_hooks_callback");
