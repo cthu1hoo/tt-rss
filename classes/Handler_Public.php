@@ -807,7 +807,7 @@ class Handler_Public extends Handler {
 				$cache->send((string)$id);
 			}
 		} else {
-			$blank_icon = Config::get_self_url() . "/images/blank_icon.gif";
+			$blank_icon = Config::get_self_url() . "/images/rss_feed.svg";
 			header("Location: $blank_icon");
 
 			// header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");

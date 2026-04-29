@@ -744,14 +744,9 @@ const	Feeds = {
 		dialog.show();
 
 	},
-	// TODO figure out a way to fallback/placeholder to feed icon on blank icon returned from backend
 	renderIcon: function(feed_id) {
 		const icon_url = App.getInitParam("icons_url") + '?' + dojo.objectToQuery({op: 'feed_icon', id: feed_id});
 
 		return `<img class="icon" src="${App.escapeHtml(icon_url)}">`;
-
-		/* return feed_id && exists ?
-			`<img class="icon" src="${App.escapeHtml(icon_url)}">` :
-				`<i class='icon-no-feed material-icons'>rss_feed</i>`; */
 	}
 };
