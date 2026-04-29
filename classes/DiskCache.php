@@ -401,6 +401,18 @@ class DiskCache implements Cache_Adapter {
 		return Config::get_self_url() . "/public.php?op=cached&file=" . basename($this->adapter->get_dir()) . "/" . basename($filename);
 	}
 
+	/** this redirects to either cached version of the file (if it exists) or to original URL if not,
+	 * which is faster than checking if cached file exists and changing URL afterwards
+	 */
+	public function get_redirect_url(string $orig_url): string {
+		return Config::get_self_url() . "/public.php?" .
+			http_build_query([
+				"op" => "cached_redirect",
+				"url" => $orig_url,
+				"d" => $this->adapter->get_dir()
+			]);
+	}
+
 	// check for locally cached (media) URLs and rewrite to local versions
 	// this is called separately after sanitize() and plugin render article hooks to allow
 	// plugins work on original source URLs used before caching
@@ -426,16 +438,13 @@ class DiskCache implements Cache_Adapter {
 				foreach (array('src', 'poster') as $attr) {
 					if ($entry->hasAttribute($attr)) {
 						$url = $entry->getAttribute($attr);
-						$cached_filename = sha1($url);
 
-						if ($cache->exists($cached_filename)) {
-							$url = $cache->get_url($cached_filename);
+						$url = $cache->get_redirect_url($url);
 
-							$entry->setAttribute($attr, $url);
-							$entry->removeAttribute("srcset");
+						$entry->setAttribute($attr, $url);
+						$entry->removeAttribute("srcset");
 
-							$need_saving = true;
-						}
+						$need_saving = true;
 					}
 				}
 
@@ -443,13 +452,9 @@ class DiskCache implements Cache_Adapter {
 					$matches = RSSUtils::decode_srcset($entry->getAttribute('srcset'));
 
 					for ($i = 0; $i < count($matches); $i++) {
-						$cached_filename = sha1($matches[$i]["url"]);
+						$matches[$i]["url"] = $cache->get_redirect_url($matches[$i]["url"]);
 
-						if ($cache->exists($cached_filename)) {
-							$matches[$i]["url"] = $cache->get_url($cached_filename);
-
-							$need_saving = true;
-						}
+						$need_saving = true;
 					}
 
 					$entry->setAttribute("srcset", RSSUtils::encode_srcset($matches));
