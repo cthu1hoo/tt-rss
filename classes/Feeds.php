@@ -442,7 +442,7 @@ class Feeds extends Handler_Protected {
 
 		$reply = array();
 
-		$feed = $_REQUEST["id"];
+		$feed = $_REQUEST["feed"];
 		$method = $_REQUEST["m"] ?? "";
 		$view_mode = $_REQUEST["view_mode"] ?? "";
 		$limit = 30;
