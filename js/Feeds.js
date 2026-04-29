@@ -405,7 +405,7 @@ const	Feeds = {
 			}, 10 * 1000);
 		}
 
-		let query = {...{op: "Feeds", method: "view", feed: feed}, ...dojo.formToObject("toolbar-main")};
+		let query = {...{op: "Feeds", method: "view", id: feed}, ...dojo.formToObject("toolbar-main")};
 
 		if (method) query.m = method;
 
