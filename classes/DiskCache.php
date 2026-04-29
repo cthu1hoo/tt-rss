@@ -452,7 +452,7 @@ class DiskCache implements Cache_Adapter {
 					$matches = RSSUtils::decode_srcset($entry->getAttribute('srcset'));
 
 					for ($i = 0; $i < count($matches); $i++) {
-						$matches[$i]["url"] = $cache->get_redirect_url($url);
+						$matches[$i]["url"] = $cache->get_redirect_url($matches[$i]["url"]);
 
 						$need_saving = true;
 					}
