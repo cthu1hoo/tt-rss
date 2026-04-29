@@ -1102,17 +1102,13 @@ class Feeds extends Handler_Protected {
 		return $favicon_cache->get_full_path((string)$feed_id);
 	}
 
-	static function _get_icon_url(int $feed_id, string $fallback_url = "") : string {
-		if (self::_has_icon($feed_id)) {
-			$icon_url = Config::get_self_url() . "/public.php?" . http_build_query([
-				'op' => 'feed_icon',
-				'id' => $feed_id,
-			]);
+	static function _get_icon_url(int $feed_id) : string {
+		$icon_url = Config::get_self_url() . "/public.php?" . http_build_query([
+			'op' => 'feed_icon',
+			'id' => $feed_id,
+		]);
 
-			return $icon_url;
-		}
-
-		return $fallback_url;
+		return $icon_url;
 	}
 
 	static function _has_icon(int $feed_id): bool {

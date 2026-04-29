@@ -807,8 +807,11 @@ class Handler_Public extends Handler {
 				$cache->send((string)$id);
 			}
 		} else {
-			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
-			echo "File not found.";
+			$blank_icon = Config::get_self_url() . "/images/blank_icon.gif";
+			header("Location: $blank_icon");
+
+			// header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
+			// echo "File not found.";
 		}
 	}
 

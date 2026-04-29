@@ -69,7 +69,7 @@ class Pref_Users extends Handler_Administrative {
 					<?php foreach ($user_owned_feeds as $feed) { ?>
 						<li>
 							<?php
-								$icon_url = Feeds::_get_icon_url($feed->id, 'images/blank_icon.gif');
+								$icon_url = Feeds::_get_icon_url($feed->id);
 							?>
 
 							<img class="icon" src="<?= htmlspecialchars($icon_url) ?>">
