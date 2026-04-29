@@ -1,8 +1,7 @@
 <?php
 class Router_Backend extends Router {
 
-	/** @return void */
-	function handle_request(mixed $request) {
+	function handle_request(mixed $request) : void {
 
 		require_once "sessions.php";
 
