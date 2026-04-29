@@ -744,11 +744,9 @@ const	Feeds = {
 		dialog.show();
 
 	},
-	renderIcon: function(feed_id, exists) {
+	renderIcon: function(feed_id) {
 		const icon_url = App.getInitParam("icons_url") + '?' + dojo.objectToQuery({op: 'feed_icon', id: feed_id});
 
-		return feed_id && exists ?
-			`<img class="icon" src="${App.escapeHtml(icon_url)}">` :
-				`<i class='icon-no-feed material-icons'>rss_feed</i>`;
+		return `<img class="icon" src="${App.escapeHtml(icon_url)}">`;
 	}
 };

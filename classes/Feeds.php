@@ -341,8 +341,6 @@ class Feeds extends Handler_Protected {
 
 				//$line["tags"] = Article::_get_tags($line["id"], false, $line["tag_cache"]);
 
-				$line['has_icon'] = self::_has_icon($feed_id);
-
 			    //setting feed headline background color, needs to change text color based on dark/light
 				$fav_color = $line['favicon_avg_color'] ?? false;
 
@@ -1102,17 +1100,13 @@ class Feeds extends Handler_Protected {
 		return $favicon_cache->get_full_path((string)$feed_id);
 	}
 
-	static function _get_icon_url(int $feed_id, string $fallback_url = "") : string {
-		if (self::_has_icon($feed_id)) {
-			$icon_url = Config::get_self_url() . "/public.php?" . http_build_query([
-				'op' => 'feed_icon',
-				'id' => $feed_id,
-			]);
+	static function _get_icon_url(int $feed_id) : string {
+		$icon_url = Config::get_self_url() . "/public.php?" . http_build_query([
+			'op' => 'feed_icon',
+			'id' => $feed_id,
+		]);
 
-			return $icon_url;
-		}
-
-		return $fallback_url;
+		return $icon_url;
 	}
 
 	static function _has_icon(int $feed_id): bool {

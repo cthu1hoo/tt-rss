@@ -183,7 +183,7 @@ class Counters {
 				'counter' => (int) $feed->count,
 				'markedcounter' => (int) $feed->count_marked,
 				'publishedcounter' => (int) $feed->count_published,
-				'ts' => Feeds::_has_icon($feed->id) ? (int) filemtime(Feeds::_get_icon_file($feed->id)) : 0,
+				'ts' => time(),
 			];
 		}
 
