@@ -11,7 +11,7 @@
 
 	require_once "vendor/autoload.php";
 
-	if (extension_loaded("opentelemetry")) {
+	if (extension_loaded("opentelemetry") && getenv("OTEL_PHP_AUTOLOAD_ENABLED") === "true") {
 
 		$instrumentation ??= new CachedInstrumentation(
 				'org.fox.tt-rss',
@@ -30,7 +30,7 @@
 
 					$spanBuilder = $instrumentation
 								->tracer()
-								->spanBuilder("{$sender_class_name}:{$function}")
+								->spanBuilder("{$sender_class_name}::{$function}")
 								->setParent($parentContext)
 								->setSpanKind(SpanKind::KIND_CLIENT)
 								->setAttribute('params', json_encode($params))
@@ -59,10 +59,14 @@
 			);
 		}
 
-		foreach ([Plugin::class, PluginHost::class, Sanitizer::class, Db::class, Handler::class,
-				RSSUtils::class, UrlHelper::class, Cache_Adapter::class, DiskCache::class] as $cl)
-			foreach (array_diff(get_class_methods($cl), ["getInstance"]) as $method)
+		foreach ([Handler::class, Plugin::class] as $cl)
+			foreach (array_diff(get_class_methods($cl), ["__construct"]) as $method)
 				_hook($instrumentation, $cl, $method);
+
+		/* _hook($instrumentation, null, "parse_url");
+		_hook($instrumentation, null, "preg_match");
+		_hook($instrumentation, null, "with_trailing_slash");
+		_hook($instrumentation, null, "str_starts_with"); */
 
 		hook(
 			class: Router::class,
