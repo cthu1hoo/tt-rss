@@ -128,6 +128,7 @@ class CLI extends Router {
 			"user-exists:" => ["USER", "returns 0 if specified USER exists in the database"],
 			"force-yes" => "assume 'yes' to all queries",
 			"max-time:" => "set max_execution_time (seconds)",
+			"no-fork" => "skip forking new process for updating every feed",
 			"help" => "",
 		];
 

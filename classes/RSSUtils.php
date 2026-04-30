@@ -231,9 +231,10 @@ class RSSUtils {
 				$log = function_exists("flock") && isset($options['log']) ? '--log '.$options['log'] : '';
 				$log_level = isset($options['log-level']) ? '--log-level '.$options['log-level'] : '';
 				$max_time = isset($options['max-time']) ? '--max-time '.$options['max-time'] : '';
+				$no_fork = isset($options['no-fork']);
 
 				/* shared hosting may have this disabled and it's not strictly required */
-				if (self::function_enabled('passthru')) {
+				if (self::function_enabled('passthru') && !$no_fork) {
 					$exit_code = 0;
 
 					passthru(Config::get(Config::PHP_EXECUTABLE) . " update.php --update-feed " . $tline["id"] . " --pidlock feed-" . $tline["id"] . " $quiet $log $log_level $max_time", $exit_code);
