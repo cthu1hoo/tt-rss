@@ -70,11 +70,16 @@ class PluginHost {
 	/** @see Plugin::hook_hotkey_map() */
 	const HOOK_HOTKEY_MAP = "hook_hotkey_map";
 
-	/** @see Plugin::hook_render_article() */
+	/** @see Plugin::hook_render_article()
+	 * @deprecated removed
+	 */
 	const HOOK_RENDER_ARTICLE = "hook_render_article";
 
 	/** @see Plugin::hook_render_article_cdm() */
 	const HOOK_RENDER_ARTICLE_CDM = "hook_render_article_cdm";
+
+	/** @see Plugin::hook_render_article_content() */
+	const HOOK_RENDER_ARTICLE_CONTENT = "hook_render_article_content";
 
 	/** @see Plugin::hook_feed_fetched() */
 	const HOOK_FEED_FETCHED = "hook_feed_fetched";

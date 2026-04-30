@@ -358,6 +358,9 @@ class Feeds extends Handler_Protected {
 				    $line['feed_bg_color'] = 'rgba(' . implode(",", $rgba_cache[$feed_id]) . ',0.3)';
 				}
 
+				// 0 - WEB
+				self::render_article_content($line, 0);
+
 				PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_RENDER_ARTICLE_CDM,
 					function ($result, $plugin) use (&$line) {
 						$line = $result;
@@ -721,6 +724,30 @@ class Feeds extends Handler_Protected {
 		</html>
 		<?php
 
+	}
+
+	/**
+	 *
+	 * @param mixed &$line
+	 * @param int $mode (0 - UI, 1 - API)
+	 */
+	static function render_article_content(&$line, $mode) : void {
+		$doc = new DOMDocument();
+
+		if (!empty($line["content"]) && @$doc->loadHTML($line["content"])) {
+			$xpath = new DOMXPath($doc);
+			$modified = false;
+
+			PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_RENDER_ARTICLE_CONTENT,
+				function ($result, $plugin) use (&$modified) {
+					if ($result)
+						$modified = true;
+				},
+				$doc, $xpath, $line, $mode);
+
+			if ($modified)
+				$line["content"] = $doc->saveXML();
+		}
 	}
 
 	/**
