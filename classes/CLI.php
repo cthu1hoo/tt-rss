@@ -90,6 +90,8 @@ class CLI extends Router {
 	}
 
 	function handle_request(mixed $request) {
+		global $argv;
+
 		Config::sanity_check();
 
 		$pdo = Db::pdo();
