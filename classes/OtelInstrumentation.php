@@ -92,7 +92,8 @@ class OtelInstrumentation {
 			'https://opentelemetry.io/schemas/1.32.0');
 
 		foreach ([Handler::class, Plugin::class, Router::class, Scheduler::class, RSSUtils::class, CLI::class] as $cl)
-			foreach (array_diff(get_class_methods($cl), ["about", "api_version", "init", "__construct"]) as $method)
+			foreach (array_diff(get_class_methods($cl),
+					["about", "api_version", "init", "__construct", "getInstance", "add_scheduled_task"]) as $method)
 				self::_hook($this->instrumentation, $cl, $method);
 
 		self::_hook($this->instrumentation, PluginHost::class, "chain_hooks_callback");
