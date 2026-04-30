@@ -1678,12 +1678,17 @@ class Feeds extends Handler_Protected {
 				}
 			}
 
+			$matview_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($_SESSION['uid'] . "_" . $feed . "_" . $cat_view . "_" . $order_by);
+
 			if (!$allow_archived) {
-				$from_qpart = "{$ext_tables_part}ttrss_entries LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id), ttrss_feeds";
+				$from_qpart_matview = "{$ext_tables_part}ttrss_entries LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id), ttrss_feeds";
+				$from_qpart_query = "{$ext_tables_part}$matview_name mv LEFT JOIN ttrss_entries ON (mv.id = ttrss_entries.id) LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id), ttrss_feeds";
 				$feed_check_qpart = "ttrss_user_entries.feed_id = ttrss_feeds.id AND";
 
 			} else {
-				$from_qpart = "{$ext_tables_part}ttrss_entries LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
+				$from_qpart_matview = "{$ext_tables_part}ttrss_entries LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
+						LEFT JOIN ttrss_feeds ON (feed_id = ttrss_feeds.id)";
+				$from_qpart_query = "{$ext_tables_part}$matview_name mv LEFT JOIN ttrss_entries ON (mv.id = ttrss_entries.id) LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
 						LEFT JOIN ttrss_feeds ON (feed_id = ttrss_feeds.id)";
 				$feed_check_qpart = "";
 			}
@@ -1699,10 +1704,25 @@ class Feeds extends Handler_Protected {
 				$distinct_qpart = "";
 			}
 
-			$query = "SELECT $distinct_qpart
+			$matview_query = "SELECT $distinct_qpart
 						ttrss_entries.id AS id,
-						date_entered,
 						$yyiw_qpart,
+						".$pdo->quote(session_id())." AS view_session_id,
+						CURRENT_DATE AS view_created
+					FROM
+						$from_qpart_matview
+					WHERE
+					$feed_check_qpart
+					ttrss_user_entries.owner_uid = ".$pdo->quote($owner_uid)." AND
+					$search_query_part
+					$start_ts_query_part
+					$view_query_part
+					$since_id_part
+					$query_strategy_part ORDER BY $order_by";
+
+			$query = "SELECT $distinct_qpart
+						mv.id,
+						date_entered,
 						guid,
 						ttrss_entries.title,
 						updated,
@@ -1723,11 +1743,9 @@ class Feeds extends Handler_Protected {
 						$content_query_part
 						author,score,
 						(SELECT count(label_id) FROM ttrss_user_labels2 WHERE article_id = ttrss_entries.id) AS num_labels,
-						(SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures,
-						".$pdo->quote(session_id())." AS view_session_id,
-						CURRENT_DATE AS view_created
+						(SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures
 					FROM
-						$from_qpart
+						$from_qpart_query
 					WHERE
 					$feed_check_qpart
 					ttrss_user_entries.owner_uid = ".$pdo->quote($owner_uid)." AND
@@ -1735,25 +1753,24 @@ class Feeds extends Handler_Protected {
 					$start_ts_query_part
 					$view_query_part
 					$since_id_part
-					$query_strategy_part ORDER BY $order_by";
-
-			$materialized_view_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($_SESSION['uid'] . "_" . $feed . "_" . $cat_view . "_" . $order_by);
+					$query_strategy_part";
 
 			if (!empty($_REQUEST["debug"])) {
+				print "\n*** MATERIALIZED VIEW QUERY ***\n$matview_query\n";
 				print "\n*** HEADLINES QUERY ***\n$query\n";
-				print "\n*** MATERIALIZED VIEW NAME $materialized_view_name ***\n";
+				print "\n*** MATERIALIZED VIEW NAME $matview_name ***\n";
 			}
 
 			if ($offset == 0) {
 				$pdo->beginTransaction();
-				$pdo->query("DROP MATERIALIZED VIEW IF EXISTS $materialized_view_name");
-				$pdo->query("CREATE MATERIALIZED VIEW $materialized_view_name AS $query");
+				$pdo->query("DROP MATERIALIZED VIEW IF EXISTS $matview_name");
+				$pdo->query("CREATE MATERIALIZED VIEW $matview_name AS $matview_query");
 				$pdo->commit();
 			} else {
-				$pdo->query("CREATE MATERIALIZED VIEW IF NOT EXISTS $materialized_view_name AS $query");
+				$pdo->query("CREATE MATERIALIZED VIEW IF NOT EXISTS $matview_name AS $matview_query");
 			}
 
-			$res = $pdo->query("SELECT * FROM $materialized_view_name $limit_query_part $offset_query_part");
+			$res = $pdo->query("$query $limit_query_part $offset_query_part");
 
 		} else {
 			// browsing by tag
