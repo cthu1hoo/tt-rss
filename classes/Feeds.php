@@ -1753,7 +1753,7 @@ class Feeds extends Handler_Protected {
 					$start_ts_query_part
 					$view_query_part
 					$since_id_part
-					$query_strategy_part ORDER BY $order_by";
+					$query_strategy_part";
 
 			if (!empty($_REQUEST["debug"])) {
 				print "\n*** MATERIALIZED VIEW QUERY ***\n$matview_query\n";
