@@ -61,7 +61,7 @@ class OtelInstrumentation {
 							->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
 
 				for ($i = 0; $i < count($params); $i++)
-					if (!is_object($params[$i]))
+					if (!is_object($params[$i]) && !is_array($params[$i]))
 						$spanBuilder->setAttribute("param_{$i}", $params[$i]);
 
 				$span = $spanBuilder->startSpan();
@@ -91,7 +91,7 @@ class OtelInstrumentation {
 			null,
 			'https://opentelemetry.io/schemas/1.32.0');
 
-		foreach ([Handler::class, Plugin::class, Router::class] as $cl)
+		foreach ([Handler::class, Plugin::class, Router::class, Scheduler::class, RSSUtils::class, CLI::class] as $cl)
 			foreach (array_diff(get_class_methods($cl), ["about", "api_version", "init", "__construct"]) as $method)
 				self::_hook($this->instrumentation, $cl, $method);
 
