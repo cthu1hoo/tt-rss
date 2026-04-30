@@ -51,6 +51,7 @@ class Db {
 		$pdo->query("set datestyle = 'ISO, european'");
 		$pdo->query("set TIME ZONE 0");
 		$pdo->query("set cpu_tuple_cost = 0.5");
+		$pdo->query("set synchronous_commit = off");
 
 		return $pdo;
 	}

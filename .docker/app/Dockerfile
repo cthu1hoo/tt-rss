@@ -34,8 +34,6 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
 	mkdir -p /var/www ${SCRIPT_ROOT}/config.d ${SCRIPT_ROOT}/sql/post-init.d
 
-COPY .docker/fakecake-ca.crt /usr/local/share/ca-certificates/fakecake-ca.pem
-
 ARG CI_COMMIT_BRANCH
 ENV CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH}
 
