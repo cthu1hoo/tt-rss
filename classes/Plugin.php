@@ -207,6 +207,7 @@ abstract class Plugin {
 	}
 
 	/** Invoked when article is rendered by backend (before it gets passed to frontent JS code) - three panel mode
+	 * @deprecated removed
 	 * @param array<string, mixed> $article
 	 * @return array<string, mixed>
 	 * @see PluginHost::HOOK_RENDER_ARTICLE
@@ -218,6 +219,7 @@ abstract class Plugin {
 	}
 
 	/** Invoked when article is rendered by backend (before it gets passed to frontent JS code) - combined mode
+	 * @deprecated please use Plugin::hook_render_article_content() instead
 	 * @param array<string, mixed> $article
 	 * @return array<string, mixed>
 	 * @see PluginHost::HOOK_RENDER_ARTICLE_CDM
@@ -226,6 +228,19 @@ abstract class Plugin {
 		user_error("Dummy method invoked.", E_USER_ERROR);
 
 		return [];
+	}
+
+	/** Invoked before article is rendered allowing to process its content as pre-parsed DOMDocument, a faster alternative to other HOOK_RENDER_ARTICLE_* hooks
+	 * @param DOMDocument $doc
+	 * @param DOMXPath $xpath
+	 * @param array<string, mixed> $article
+	 * @param int $mode (0 - UI, 1 - API)
+	 * @return bool if document was modified
+	 */
+	function hook_render_article_content(&$doc, $xpath, $article, $mode) {
+		user_error("Dummy method invoked.", E_USER_ERROR);
+
+		return false;
 	}
 
 	/** Invoked when raw feed XML data has been successfully downloaded (but not parsed yet)
