@@ -1,8 +1,11 @@
+// @ts-check
+
 'use strict'
 
 /* global require, App */
 
 /* exported Plugins */
+// @ts-ignore
 const Plugins = {};
 
 require(["dojo/_base/kernel",

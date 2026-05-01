@@ -1,6 +1,8 @@
+// @ts-check
+
 'use strict'
 
-/* global __, App, Headlines, xhr, dojo, dijit, fox, PluginHost, Notify, fox */
+/* global __, App, Headlines, xhr, dojo, dijit, fox, PluginHost, Notify, fox, ElementUtils */
 
 const	Feeds = {
 	FEED_ARCHIVED: 0,
@@ -32,9 +34,9 @@ const	Feeds = {
 				//console.log('feeds',entry.target, entry.intersectionRatio);
 
 				if (entry.intersectionRatio == 0)
-					Feeds.onHide(entry);
+					Feeds.onHide();
 				else
-					Feeds.onShow(entry);
+					Feeds.onShow();
 			});
 		},
 		{threshold: [0, 1], root: document.querySelector("body")}
@@ -153,7 +155,7 @@ const	Feeds = {
 			this.open({feed: feed, is_cat: is_cat});
 	},
 	toggle: function() {
-		Element.toggle("feeds-holder");
+		ElementUtils.toggle("feeds-holder");
 	},
 	cancelFilter: function() {
 		this._filter_query = "";
@@ -175,7 +177,7 @@ const	Feeds = {
 	},
 	reload: function() {
 		try {
-			Element.show("feedlistLoading");
+			ElementUtils.show("feedlistLoading");
 
 			this.resetCounters();
 
@@ -229,7 +231,7 @@ const	Feeds = {
 
 			const tmph2 = dojo.connect(tree, 'onLoad', function () {
 				dojo.disconnect(tmph2);
-				Element.hide("feedlistLoading");
+				ElementUtils.hide("feedlistLoading");
 
 				try {
 					Feeds.init();
@@ -348,7 +350,7 @@ const	Feeds = {
 
 		// TODO @deprecated: these two should be removed (replaced with data- attributes below)
 		container.setAttribute("feed-id", id);
-		container.setAttribute("is-cat", is_cat ? 1 : 0);
+		container.setAttribute("is-cat", is_cat ? "1" : "0");
 		// ^
 
 		container.setAttribute("data-feed-id", id);
@@ -465,7 +467,7 @@ const	Feeds = {
 	catchupFeed: function(feed, is_cat, mode) {
 		is_cat = is_cat || false;
 
-		let str = false;
+		let str = "";
 
 		switch (mode) {
 			case "1day":

@@ -1,5 +1,6 @@
-// based on http://www.velvetcache.org/2010/08/19/a-simple-javascript-hooks-system
+// @ts-check
 
+// based on http://www.velvetcache.org/2010/08/19/a-simple-javascript-hooks-system
 
 /* exported PluginHost */
 const PluginHost = {

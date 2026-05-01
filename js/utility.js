@@ -1,4 +1,6 @@
-/* global UtilityApp */
+// @ts-check
+
+/* global UtilityApp, __default_dark_theme, __default_light_theme */
 
 /* TODO: this should probably be something like night_mode.js since it does nothing specific to utility scripts */
 
@@ -17,7 +19,6 @@ window.addEventListener("load", function() {
 			const ts = new Date().getTime();
 
 			const style = document.createElement("style");
-			style.rel = "stylesheet";
 			style.type = "text/css";
 
 			// those two may not be defined on all utility pages
@@ -45,7 +46,7 @@ window.addEventListener("load", function() {
 
 			try {
                 mql.addEventListener("change", () => {
-                    UtilityJS.apply_night_mode(mql.matches, link);
+                    UtilityJS.apply_night_mode(mql.matches, style);
                 });
             } catch (e) {
                 console.warn("exception while trying to set MQL event listener");

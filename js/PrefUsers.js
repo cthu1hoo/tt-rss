@@ -1,3 +1,5 @@
+// @ts-check
+
 'use strict'
 
 /* global __, xhr, dijit, Notify, Tables, App, fox */

@@ -1,3 +1,5 @@
+// @ts-check
+
 'use strict';
 
 /* global __, ngettext, Article, App */

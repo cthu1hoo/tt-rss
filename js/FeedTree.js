@@ -1,5 +1,6 @@
+// @ts-check
 /* eslint-disable prefer-rest-params */
-/* global __, dojo, dijit, define, App, Feeds, CommonDialogs */
+/* global __, dojo, dijit, define, App, Feeds, CommonDialogs, ElementUtils */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/cookie", "dijit/Tree", "dijit/Menu"], function (declare, domConstruct, array, cookie) {
 
@@ -98,7 +99,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 					menu.addChild(new dijit.MenuItem({
 						label: __("Edit feed"),
 						onClick: function() {
-							CommonDialogs.editFeed(this.getParent().row_id, false);
+							CommonDialogs.editFeed(this.getParent().row_id);
 						}}));
 
 					menu.addChild(new dijit.MenuItem({
@@ -414,7 +415,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 					const row = box[0].rowNode;
 					const cat = box[0].rowNode.parentNode.parentNode;
 
-					if (Element.visible(cat) && Element.visible(row)) {
+					if (ElementUtils.visible(cat) && ElementUtils.visible(row)) {
 						return items[i];
 					}
 				}
@@ -460,7 +461,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 					const row = box[0].rowNode;
 					const cat = box[0].rowNode.parentNode.parentNode;
 
-					if (Element.visible(cat) && Element.visible(row)) {
+					if (ElementUtils.visible(cat) && ElementUtils.visible(row)) {
 						return items[i];
 					}
 				}
