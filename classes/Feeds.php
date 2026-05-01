@@ -1710,14 +1710,14 @@ class Feeds extends Handler_Protected {
 			if (!$allow_archived) {
 				$from_qpart_matview = "{$ext_tables_part}ttrss_entries LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id), ttrss_feeds";
 				$from_qpart_query = "{$ext_tables_part}$matview_name mv LEFT JOIN ttrss_entries ON (mv.id = ttrss_entries.id) LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id), ttrss_feeds";
-				$feed_check_qpart = "ttrss_user_entries.feed_id = ttrss_feeds.id AND";
+				$feed_id_check_qpart = "ttrss_user_entries.feed_id = ttrss_feeds.id AND";
 
 			} else {
 				$from_qpart_matview = "{$ext_tables_part}ttrss_entries LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
 						LEFT JOIN ttrss_feeds ON (feed_id = ttrss_feeds.id)";
 				$from_qpart_query = "{$ext_tables_part}$matview_name mv LEFT JOIN ttrss_entries ON (mv.id = ttrss_entries.id) LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
 						LEFT JOIN ttrss_feeds ON (feed_id = ttrss_feeds.id)";
-				$feed_check_qpart = "";
+				$feed_id_check_qpart = "";
 			}
 
 			if ($vfeed_query_part) $vfeed_query_part .= "favicon_avg_color,";
@@ -1739,13 +1739,13 @@ class Feeds extends Handler_Protected {
 					FROM
 						$from_qpart_matview
 					WHERE
-					$feed_check_qpart
-					ttrss_user_entries.owner_uid = {$pdo->quote($owner_uid)} AND
-					$search_query_part
-					$start_ts_query_part
-					$view_query_part
-					$since_id_part
-					$query_strategy_part ORDER BY $order_by";
+						$feed_id_check_qpart
+						ttrss_user_entries.owner_uid = {$pdo->quote($owner_uid)} AND
+						$search_query_part
+						$start_ts_query_part
+						$view_query_part
+						$since_id_part
+						$query_strategy_part ORDER BY $order_by";
 
 			$query = "SELECT $distinct_qpart
 						mv.id,
