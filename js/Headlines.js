@@ -3,7 +3,7 @@
 'use strict';
 
 /* global __, ngettext, Article, App */
-/* global dojo, dijit, PluginHost, Notify, xhr, Feeds */
+/* global dojo, dijit, PluginHost, Notify, xhr, Feeds, ElementUtils */
 /* global CommonDialogs */
 
 const Headlines = {
@@ -288,7 +288,7 @@ const Headlines = {
 			clearTimeout(this._headlines_scroll_timeout);
 			this._headlines_scroll_timeout = window.setTimeout(function () {
 				//console.log('done scrolling', event);
-				Headlines.scrollHandler(event);
+				Headlines.scrollHandler();
 			}, 50);
 		}
 	},
@@ -382,7 +382,7 @@ const Headlines = {
 
 		container.addClassName(App.isCombinedMode() ? "cdm" : "normal");
 		container.setAttribute("data-enable-grid", App.getInitParam("cdm_enable_grid") ? "true" : "false");
-		container.setAttribute("data-headlines-count", parseInt(headlines_count));
+		container.setAttribute("data-headlines-count", parseInt(headlines_count).toString());
 		container.setAttribute("data-is-cdm", App.isCombinedMode() ? "true" : "false");
 		container.setAttribute("data-is-cdm-expanded", App.getInitParam("cdm_expanded"));
 
@@ -596,11 +596,11 @@ const Headlines = {
 		if (App.byId("feed_current_unread")) {
 			const feed_unread = Feeds.getUnread(Feeds.getActive(), Feeds.activeIsCat());
 
-			if (feed_unread > 0 && !Element.visible("feeds-holder")) {
+			if (feed_unread > 0 && !ElementUtils.visible("feeds-holder")) {
 				App.byId("feed_current_unread").innerText = feed_unread;
-				Element.show("feed_current_unread");
+				ElementUtils.show("feed_current_unread");
 			} else {
-				Element.hide("feed_current_unread");
+				ElementUtils.hide("feed_current_unread");
 			}
 		}
 	},
@@ -747,7 +747,7 @@ const Headlines = {
 
 				/** TODO: remove @deprecated */
 				App.byId("headlines-frame").setAttribute("is-vfeed",
-					reply['headlines']['is_vfeed'] ? 1 : 0);
+					reply['headlines']['is_vfeed'] ? "1" : "0");
 
 				App.byId("headlines-frame").setAttribute("data-is-vfeed",
 					reply['headlines']['is_vfeed'] ? "true" : "false");
@@ -990,14 +990,18 @@ const Headlines = {
 		const force_previous = params.force_previous || this.default_force_previous;
 		const force_to_top = params.force_to_top || this.default_force_to_top;
 
-		let prev_id = false;
-		let next_id = false;
+		let prev_id = 0;
+		let next_id = 0;
 		let current_id = Article.getActive();
 
 		if (!Headlines.isChildVisible(App.byId(`RROW-${current_id}`))) {
 			console.log('active article is obscured, resetting to first visible...');
 			current_id = Headlines.firstVisible();
+
+			// @ts-ignore
 			prev_id = current_id;
+
+			// @ts-ignore
 			next_id = current_id;
 		} else {
 			const rows = Headlines.getLoaded();
@@ -1040,7 +1044,7 @@ const Headlines = {
 					const next = row.nextSibling;
 
 					// hsp has half-screen height in auto catchup mode therefore we use its first child (normally A element)
-					if (next && Element.visible(next) && next.id == "headlines-spacer" && next.firstChild) {
+					if (next && ElementUtils.visible(next) && next.id == "headlines-spacer" && next.firstChild) {
 						const offset = App.byId("headlines-spacer").offsetTop - App.byId("headlines-frame").offsetHeight + next.firstChild.offsetHeight;
 
 						// don't jump back either
@@ -1081,7 +1085,7 @@ const Headlines = {
 			elem.innerHTML = ngettext("%d article selected",
 				"%d articles selected", count).replace("%d", count);
 
-			count > 0 ? Element.show(elem) : Element.hide(elem);
+			count > 0 ? ElementUtils.show(elem) : ElementUtils.hide(elem);
 		}
 	},
 	toggleUnread: function (id, cmode) {
@@ -1187,7 +1191,7 @@ const Headlines = {
 		const children = App.findAll("#headlines-frame > div[id*=RROW-]");
 
 		children.forEach(function (child) {
-			if (Element.visible(child)) {
+			if (ElementUtils.visible(child)) {
 				rv.push(child.getAttribute("data-article-id"));
 			}
 		});
@@ -1560,7 +1564,7 @@ const Headlines = {
 			menu.addChild(new dijit.MenuItem({
 				label: __("Edit feed"),
 				onClick: function() {
-					CommonDialogs.editFeed(this.getParent().currentTarget.getAttribute("data-feed-id"), false);
+					CommonDialogs.editFeed(this.getParent().currentTarget.getAttribute("data-feed-id"));
 				}}));
 
 			menu.addChild(new dijit.MenuItem({
