@@ -1,9 +1,10 @@
 // @ts-check
+/// <reference path="./@types/index.d.ts" />
 
 'use strict';
 
 /* eslint-disable new-cap */
-/* global __, Article, Headlines, Filters, fox */
+/* global __, Article, Headlines, Filters, fox, ElementUtils, __default_light_theme, __default_dark_theme */
 /* global xhr, dojo, dijit, PluginHost, Notify, Feeds, Cookie */
 /* global CommonDialogs, Plugins */
 
@@ -181,7 +182,6 @@ const App = {
 		const ts = new Date().getTime();
 
 		const style = document.createElement("style");
-		style.rel = "stylesheet";
 		style.type = "text/css";
 
 		const darkResp = await fetch(App.getInitParam("default_dark_theme") + "?" + ts);
@@ -345,12 +345,12 @@ const App = {
 
 			this.hotkey_prefix = keychar;
 			App.byId("cmdline").innerHTML = keychar;
-			Element.show("cmdline");
+			ElementUtils.show("cmdline");
 
 			window.clearTimeout(this.hotkey_prefix_timeout);
 			this.hotkey_prefix_timeout = window.setTimeout(() => {
 				this.hotkey_prefix = false;
-				Element.hide("cmdline");
+				ElementUtils.hide("cmdline");
 			}, 3 * 1000);
 
 			event.stopPropagation();
@@ -358,7 +358,7 @@ const App = {
 			return false;
 		}
 
-		Element.hide("cmdline");
+		ElementUtils.hide("cmdline");
 
 		let hotkey_name = "";
 
@@ -430,19 +430,15 @@ const App = {
             }
             text = container.innerHTML;
          }
-      } else if (typeof document.selection != "undefined") {
-         if (document.selection.type == "Text") {
-            text = document.selection.createRange().textText;
-         }
       }
 
       return text.stripTags();
    },
    displayIfChecked: function(checkbox, elemId) {
       if (checkbox.checked) {
-         Element.show(elemId);
+         ElementUtils.show(elemId);
       } else {
-         Element.hide(elemId);
+         ElementUtils.hide(elemId);
       }
    },
    hotkeyHelp: function() {

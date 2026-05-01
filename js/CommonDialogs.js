@@ -1,11 +1,12 @@
 // @ts-check
+/// <reference path="@types/index.d.ts" />
 
 'use strict'
 
 /* eslint-disable new-cap */
 /* eslint-disable no-new */
 
-/* global __, dojo, dijit, Notify, App, Feeds, xhr, Tables, fox */
+/* global __, dojo, dijit, Notify, App, Feeds, xhr, Tables, fox, ElementUtils */
 
 /* exported CommonDialogs */
 const	CommonDialogs = {
@@ -125,7 +126,7 @@ const	CommonDialogs = {
 
 								elem.innerHTML = `${msg}${additional_info ? `<br><br><h4>${__('Additional information')}</h4>${additional_info}` : ''}`;
 
-								Element.show(elem);
+								ElementUtils.show(elem);
 							},
 							execute: function () {
 								if (this.validate()) {
@@ -133,14 +134,14 @@ const	CommonDialogs = {
 
 									const feed_url = this.attr('value').feed;
 
-									Element.show("feed_add_spinner");
-									Element.hide("fadd_error_message");
+									ElementUtils.show("feed_add_spinner");
+									ElementUtils.hide("fadd_error_message");
 
 									xhr.json("backend.php", this.attr('value'), (reply) => {
 										try {
 
 											if (!reply) {
-												Element.hide("feed_add_spinner");
+												ElementUtils.hide("feed_add_spinner");
 												alert(__("Failed to parse output. This can indicate server timeout and/or network issues. Backend output was logged to browser console."));
 												return;
 											}
@@ -148,7 +149,7 @@ const	CommonDialogs = {
 											const rc = reply['result'];
 
 											Notify.close();
-											Element.hide("feed_add_spinner");
+											ElementUtils.hide("feed_add_spinner");
 
 											console.log(rc);
 
@@ -176,7 +177,7 @@ const	CommonDialogs = {
 													{
 														const feeds = rc['feeds'];
 
-														Element.show("fadd_multiple_notify");
+														ElementUtils.show("fadd_multiple_notify");
 
 														const select = dijit.byId("feedDlg_feedContainerSelect");
 
@@ -191,7 +192,7 @@ const	CommonDialogs = {
 															}
 														}
 
-														Element.show('feedDlg_feedsContainer');
+														ElementUtils.show('feedDlg_feedsContainer');
 													}
 													break;
 												case 5:

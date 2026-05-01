@@ -1,6 +1,6 @@
 // @ts-check
 /* eslint-disable prefer-rest-params */
-/* global __, lib, dijit, define, dojo, CommonDialogs, Notify, Tables, xhr, fox, App */
+/* global __, lib, dijit, define, dojo, CommonDialogs, Notify, Tables, xhr, fox, App, ElementUtils */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_base/array", "dojo/cookie"],
 	function (declare, domConstruct, checkBoxTree, array, cookie) {
@@ -234,14 +234,14 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
 		checkErrorFeeds: function() {
 			xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (reply) => {
 				if (reply.length > 0) {
-					Element.show(dijit.byId("pref_feeds_errors_btn").domNode);
+					ElementUtils.show(dijit.byId("pref_feeds_errors_btn").domNode);
 				}
 			});
 		},
 		checkInactiveFeeds: function() {
 			xhr.json("backend.php", {op: "Pref_Feeds", method: "inactivefeeds"}, (reply) => {
 				if (reply.length > 0) {
-					Element.show(dijit.byId("pref_feeds_inactive_btn").domNode);
+					ElementUtils.show(dijit.byId("pref_feeds_inactive_btn").domNode);
 				}
 			});
 		},

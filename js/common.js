@@ -124,35 +124,89 @@ Element.prototype.visible = function() {
 	return window.getComputedStyle(this).display != "none"; //&& this.offsetHeight != 0 && this.offsetWidth != 0;
 }
 
+class ElementUtilsClass {
+	visible(elem) {
+		if (typeof elem == "string")
+			elem = document.getElementById(elem);
+		return elem.visible();
+	}
+
+	show(elem) {
+		if (typeof elem == "string")
+			elem = document.getElementById(elem);
+
+		return elem.show();
+	}
+
+	hide(elem) {
+		if (typeof elem == "string")
+			elem = document.getElementById(elem);
+
+		return elem.hide();
+	}
+
+	toggle(elem) {
+		if (typeof elem == "string")
+			elem = document.getElementById(elem);
+
+		return elem.toggle();
+	}
+
+	hasClassName(elem, className) {
+		if (typeof elem == "string")
+			elem = document.getElementById(elem);
+
+		return elem.hasClassName(className);
+	}
+}
+
+/* exported ElementUtils */
+const ElementUtils = new ElementUtilsClass();
+
+// @ts-ignore
 Element.visible = function(elem) {
+	console.warn("this function is deprecated");
+
 	if (typeof elem == "string")
 		elem = document.getElementById(elem);
 
 	return elem.visible();
 }
 
+// @ts-ignore
 Element.show = function(elem) {
+	console.warn("this function is deprecated");
+
 	if (typeof elem == "string")
 		elem = document.getElementById(elem);
 
 	return elem.show();
 }
 
+// @ts-ignore
 Element.hide = function(elem) {
+	console.warn("this function is deprecated");
+
 	if (typeof elem == "string")
 		elem = document.getElementById(elem);
 
 	return elem.hide();
 }
 
+// @ts-ignore
 Element.toggle = function(elem) {
+	console.warn("this function is deprecated");
+
 	if (typeof elem == "string")
 		elem = document.getElementById(elem);
 
 	return elem.toggle();
 }
 
+// @ts-ignore
 Element.hasClassName = function (elem, className) {
+	console.warn("this function is deprecated");
+
 	if (typeof elem == "string")
 		elem = document.getElementById(elem);
 

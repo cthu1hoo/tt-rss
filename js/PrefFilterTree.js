@@ -121,7 +121,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree"], functio
 
 			this.hideOrShowFilterRules(hide);
 
-			localStorage.setItem("ttrss:hide-filter-rules", hide ? 1 : 0);
+			localStorage.setItem("ttrss:hide-filter-rules", hide ? "1" : "0");
 		},
 		resetFilterOrder: function() {
 			Notify.progress("Loading, please wait...");
