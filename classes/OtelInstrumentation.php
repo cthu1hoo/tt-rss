@@ -8,6 +8,7 @@ use OpenTelemetry\API\Globals;
 use OpenTelemetry\API\Trace\SpanKind;
 use OpenTelemetry\SDK\Trace\SpanBuilder;
 
+/** @disregard	P1010 */
 use function OpenTelemetry\Instrumentation\hook;
 
 class OtelInstrumentation {
