@@ -1,3 +1,5 @@
+// @ts-check
+
 'use strict';
 
 /* eslint-disable no-new */

@@ -1,3 +1,4 @@
+// @ts-check
 /* global dijit, define */
 
 define(["dojo/_base/declare", "dijit/Toolbar"], function (declare) {

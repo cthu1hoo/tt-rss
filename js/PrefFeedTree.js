@@ -1,3 +1,4 @@
+// @ts-check
 /* eslint-disable prefer-rest-params */
 /* global __, lib, dijit, define, dojo, CommonDialogs, Notify, Tables, xhr, fox, App */
 

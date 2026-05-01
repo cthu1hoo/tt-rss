@@ -1,3 +1,5 @@
+// @ts-check
+
 'use strict';
 
 /* global dijit, App, dojo, __csrf_token */

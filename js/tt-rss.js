@@ -1,3 +1,5 @@
+// @ts-check
+
 'use strict'
 
 /* global require, App, dojo */

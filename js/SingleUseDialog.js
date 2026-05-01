@@ -1,3 +1,4 @@
+// @ts-check
 /* eslint-disable prefer-rest-params */
 /* global dijit, define */
 define(["dojo/_base/declare", "dijit/Dialog"], function (declare) {

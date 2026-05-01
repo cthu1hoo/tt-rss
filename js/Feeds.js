@@ -1,3 +1,5 @@
+// @ts-check
+
 'use strict'
 
 /* global __, App, Headlines, xhr, dojo, dijit, fox, PluginHost, Notify, fox */
