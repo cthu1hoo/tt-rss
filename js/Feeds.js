@@ -22,7 +22,7 @@ const	Feeds = {
 	_active_feed_id: undefined,
 	_active_feed_is_cat: false,
 	infscroll_in_progress: 0,
-	infscroll_disabled: 0,
+	infscroll_disabled: false,
 	_infscroll_timeout: false,
 	_filter_query: false, // TODO: figure out the UI for this
 	_search_query: null,

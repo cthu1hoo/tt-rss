@@ -68,9 +68,8 @@ const App = {
          return this.button_tag(value, "", {...{onclick: "App.dialogOf(this).hide()"}, ...attributes});
       },
       checkbox_tag: function(name, checked = false, value = "", attributes = {}, id = "") {
-         // checked !== '0' prevents mysql "boolean" false to be implicitly cast as true
          return `<input dojoType="dijit.form.CheckBox" type="checkbox" name="${App.escapeHtml(name)}"
-                     ${checked !== '0' && checked ? "checked" : ""}
+                     ${checked ? "checked" : ""}
                      ${value ? `value="${App.escapeHtml(value)}"` : ""}
                      ${this.attributes_to_string(attributes)} id="${App.escapeHtml(id)}">`
       },
@@ -87,7 +86,7 @@ const App = {
 			let keys = Object.keys(values);
 
 			if (params.numeric_sort)
-				keys = keys.sort((a,b) => a - b);
+				keys = keys.sort((a,b) => parseInt(a) - parseInt(b));
 
          return `
             <select name="${name}" dojoType="fox.form.Select" id="${App.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
@@ -338,18 +337,18 @@ const App = {
 		const keychar = String.fromCharCode(keycode);
 
 		if (keycode == 27) { // escape and drop prefix
-			this.hotkey_prefix = false;
+			this.hotkey_prefix = 0;
 		}
 
 		if (!this.hotkey_prefix && hotkeys_map[0].indexOf(keychar) != -1) {
 
-			this.hotkey_prefix = keychar;
+			this.hotkey_prefix = parseInt(keychar);
 			App.byId("cmdline").innerHTML = keychar;
 			ElementUtils.show("cmdline");
 
 			window.clearTimeout(this.hotkey_prefix_timeout);
 			this.hotkey_prefix_timeout = window.setTimeout(() => {
-				this.hotkey_prefix = false;
+				this.hotkey_prefix = 0;
 				ElementUtils.hide("cmdline");
 			}, 3 * 1000);
 
@@ -375,7 +374,7 @@ const App = {
 		}
 
 		let hotkey_full = this.hotkey_prefix ? this.hotkey_prefix + " " + hotkey_name : hotkey_name;
-		this.hotkey_prefix = false;
+		this.hotkey_prefix = 0;
 
 		let action_name = this.getActionByHotkeySequence(hotkey_full);
 
@@ -1017,13 +1016,13 @@ const App = {
          };
          this.hotkey_actions["next_article_or_scroll"] = (event) => {
             if (this.isCombinedMode())
-               Headlines.scroll(Headlines.line_scroll_offset, event);
+               Headlines.scroll(Headlines.line_scroll_offset);
             else
                Headlines.move('next');
          };
          this.hotkey_actions["prev_article_or_scroll"] = (event) => {
             if (this.isCombinedMode())
-               Headlines.scroll(-Headlines.line_scroll_offset, event);
+               Headlines.scroll(-Headlines.line_scroll_offset);
             else
                Headlines.move('prev');
          };
@@ -1073,33 +1072,33 @@ const App = {
          };
          this.hotkey_actions["article_scroll_down"] = (event) => {
             if (this.isCombinedMode())
-               Headlines.scroll(Headlines.line_scroll_offset, event);
+               Headlines.scroll(Headlines.line_scroll_offset);
             else
-               Article.scroll(Headlines.line_scroll_offset, event);
+               Article.scroll(Headlines.line_scroll_offset);
          };
          this.hotkey_actions["article_scroll_up"] = (event) => {
             if (this.isCombinedMode())
-               Headlines.scroll(-Headlines.line_scroll_offset, event);
+               Headlines.scroll(-Headlines.line_scroll_offset);
             else
-               Article.scroll(-Headlines.line_scroll_offset, event);
+               Article.scroll(-Headlines.line_scroll_offset);
          };
          this.hotkey_actions["next_headlines_page"] = (event) => {
-            Headlines.scrollByPages(1, event);
+            Headlines.scrollByPages(1);
          };
          this.hotkey_actions["prev_headlines_page"] = (event) => {
-            Headlines.scrollByPages(-1, event);
+            Headlines.scrollByPages(-1);
          };
          this.hotkey_actions["article_page_down"] = (event) => {
             if (this.isCombinedMode())
-               Headlines.scrollByPages(1, event);
+               Headlines.scrollByPages(1);
             else
-               Article.scrollByPages(1, event);
+               Article.scrollByPages(1);
          };
          this.hotkey_actions["article_page_up"] = (event) => {
             if (this.isCombinedMode())
-               Headlines.scrollByPages(-1, event);
+               Headlines.scrollByPages(-1);
             else
-               Article.scrollByPages(-1, event);
+               Article.scrollByPages(-1);
          };
          this.hotkey_actions["close_article"] = () => {
             if (this.isCombinedMode()) {

@@ -25,6 +25,7 @@ declare var dijit: {
 	byId: Function,
 	getEnclosingWidget: Function,
 	Dialog: any,
+	PopupMenuItem,
 	Menu: any,
 	MenuItem: any,
 	MenuSeparator: any,
@@ -32,6 +33,7 @@ declare var dijit: {
 	Tree: any,
 	_TreeNode: any,
 	tree: any,
+	byNode: any,
 }
 
 declare var fox: {
@@ -46,6 +48,16 @@ declare var lib: {
 
 declare interface HTMLElement {
 	value: string,
+}
+
+declare interface EventTarget {
+	value: string,
+}
+
+declare interface ChildNode {
+	offsetTop: any,
+	offsetHeight: any,
+	id: any,
 }
 
 declare interface Node {
