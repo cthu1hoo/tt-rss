@@ -342,7 +342,7 @@ const App = {
 
 		if (!this.hotkey_prefix && hotkeys_map[0].indexOf(keychar) != -1) {
 
-			this.hotkey_prefix = parseInt(keychar);
+			this.hotkey_prefix = keychar;
 			App.byId("cmdline").innerHTML = keychar;
 			ElementUtils.show("cmdline");
 
