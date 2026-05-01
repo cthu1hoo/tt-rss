@@ -1740,7 +1740,7 @@ class Feeds extends Handler_Protected {
 						$from_qpart_matview
 					WHERE
 					$feed_check_qpart
-					ttrss_user_entries.owner_uid = ".$pdo->quote($owner_uid)." AND
+					ttrss_user_entries.owner_uid = {$pdo->quote($owner_uid)} AND
 					$search_query_part
 					$start_ts_query_part
 					$view_query_part
@@ -1772,15 +1772,7 @@ class Feeds extends Handler_Protected {
 						(SELECT count(label_id) FROM ttrss_user_labels2 WHERE article_id = ttrss_entries.id) AS num_labels,
 						(SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures
 					FROM
-						$from_qpart_query
-					WHERE
-					$feed_check_qpart
-					ttrss_user_entries.owner_uid = ".$pdo->quote($owner_uid)." AND
-					$search_query_part
-					$start_ts_query_part
-					$view_query_part
-					$since_id_part
-					$query_strategy_part";
+						$from_qpart_query";
 
 			if (!empty($_REQUEST["debug"])) {
 				print "\n*** MATERIALIZED VIEW QUERY ***\n$matview_query\n";
