@@ -7,7 +7,7 @@ module.exports = {
     },
     "extends": "eslint:recommended",
     "parserOptions": {
-        "ecmaVersion": 2020
+        "ecmaVersion": 2022
     },
     "rules": {
         "accessor-pairs": "error",
@@ -79,7 +79,7 @@ module.exports = {
         ],
         "lines-around-comment": "off",
         "lines-around-directive": "error",
-        "lines-between-class-members": "error",
+        "lines-between-class-members": "off",
         "max-classes-per-file": "off",
         "max-depth": "off",
         "max-len": "off",
