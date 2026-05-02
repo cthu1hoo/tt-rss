@@ -124,44 +124,42 @@ Element.prototype.visible = function() {
 	return window.getComputedStyle(this).display != "none"; //&& this.offsetHeight != 0 && this.offsetWidth != 0;
 }
 
-class ElementUtilsClass {
-	visible(elem) {
+/* exported ElementUtils */
+class ElementUtils {
+	static visible(elem) {
 		if (typeof elem == "string")
 			elem = document.getElementById(elem);
 		return elem.visible();
 	}
 
-	show(elem) {
+	static show(elem) {
 		if (typeof elem == "string")
 			elem = document.getElementById(elem);
 
 		return elem.show();
 	}
 
-	hide(elem) {
+	static hide(elem) {
 		if (typeof elem == "string")
 			elem = document.getElementById(elem);
 
 		return elem.hide();
 	}
 
-	toggle(elem) {
+	static toggle(elem) {
 		if (typeof elem == "string")
 			elem = document.getElementById(elem);
 
 		return elem.toggle();
 	}
 
-	hasClassName(elem, className) {
+	static hasClassName(elem, className) {
 		if (typeof elem == "string")
 			elem = document.getElementById(elem);
 
 		return elem.hasClassName(className);
 	}
 }
-
-/* exported ElementUtils */
-const ElementUtils = new ElementUtilsClass();
 
 // @ts-ignore
 Element.visible = function(elem) {
