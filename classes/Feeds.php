@@ -1749,7 +1749,7 @@ class Feeds extends Handler_Protected {
 						$start_ts_query_part
 						$view_query_part
 						$since_id_part
-						$query_strategy_part ORDER BY $order_by";
+						$query_strategy_part";
 
 			$query = "SELECT $distinct_qpart
 						mv.id,
@@ -1776,7 +1776,7 @@ class Feeds extends Handler_Protected {
 						(SELECT count(label_id) FROM ttrss_user_labels2 WHERE article_id = ttrss_entries.id) AS num_labels,
 						(SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures
 					FROM
-						$from_qpart_query";
+						$from_qpart_query ORDER BY $order_by";
 
 			if (!empty($_REQUEST["debug"])) {
 				print "\n*** MATERIALIZED VIEW QUERY ***\n$matview_query\n";
