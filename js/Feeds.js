@@ -4,48 +4,51 @@
 
 /* global __, App, Headlines, xhr, dojo, dijit, fox, PluginHost, Notify, fox, ElementUtils */
 
-const	Feeds = {
-	FEED_ARCHIVED: 0,
-	FEED_STARRED: -1,
-	FEED_PUBLISHED: -2,
-	FEED_FRESH: -3,
-	FEED_ALL: -4,
-	FEED_RECENTLY_READ: -6,
-	FEED_ERROR: -7,
-	CATEGORY_UNCATEGORIZED: 0,
-	CATEGORY_SPECIAL: -1,
-	CATEGORY_LABELS: -2,
-	CATEGORY_ALL_EXCEPT_VIRTUAL: -3,
-	CATEGORY_ALL: -4,
-	_default_feed_id: -3,
-	counters_last_request: 0,
-	_active_feed_id: undefined,
-	_active_feed_is_cat: false,
-	infscroll_in_progress: 0,
-	infscroll_disabled: false,
-	_infscroll_timeout: false,
-	_filter_query: false, // TODO: figure out the UI for this
-	_search_query: null,
-	last_search_query: [],
-	_viewfeed_wait_timeout: false,
-	_feeds_holder_observer: new IntersectionObserver(
+/* exported Feeds */
+class Feeds {
+	static FEED_ARCHIVED = 0;
+	static FEED_STARRED = -1;
+	static FEED_PUBLISHED = -2;
+	static FEED_FRESH = -3;
+	static FEED_ALL = -4;
+	static FEED_RECENTLY_READ = -6;
+	static FEED_ERROR = -7;
+
+	static CATEGORY_UNCATEGORIZED = 0;
+	static CATEGORY_SPECIAL = -1;
+	static CATEGORY_LABELS = -2;
+	static CATEGORY_ALL_EXCEPT_VIRTUAL = -3;
+	static CATEGORY_ALL = -4;
+
+	static _default_feed_id = -3;
+	static counters_last_request = 0;
+	static _active_feed_id = undefined;
+	static _active_feed_is_cat = false;
+	static infscroll_in_progress = 0;
+	static infscroll_disabled = false;
+	static _infscroll_timeout = -1;
+	static _filter_query = ""; // TODO: figure out the UI for this
+	static _search_query = null;
+	static _last_search_query = [];
+	static _viewfeed_wait_timeout = -1;
+
+	static _feeds_holder_observer = new IntersectionObserver(
 		(entries/*, observer*/) => {
 			entries.forEach((entry) => {
 				//console.log('feeds',entry.target, entry.intersectionRatio);
 
 				if (entry.intersectionRatio == 0)
-					Feeds.onHide();
+					this.onHide();
 				else
-					Feeds.onShow();
+					this.onShow();
 			});
 		},
 		{threshold: [0, 1], root: document.querySelector("body")}
-	),
-	_counters_prev: [],
-	// NOTE: this implementation is incomplete
-	// for general objects but good enough for counters
-	// http://adripofjavascript.com/blog/drips/object-equality-in-javascript.html
-	counterEquals: function(a, b) {
+	);
+
+	static _counters_prev = [];
+
+	static counterEquals(a, b) {
 		// Create arrays of property names
 		const aProps = Object.getOwnPropertyNames(a);
 		const bProps = Object.getOwnPropertyNames(b);
@@ -69,16 +72,18 @@ const	Feeds = {
 		// If we made it this far, objects
 		// are considered equivalent
 		return true;
-	},
-	resetCounters: function () {
+	}
+
+	static resetCounters() {
 		this._counters_prev = [];
-	},
-	parseCounters: function (elems) {
+	}
+
+	static parseCounters(elems) {
 		PluginHost.run(PluginHost.HOOK_COUNTERS_RECEIVED, elems);
 
 		for (let l = 0; l < elems.length; l++) {
 
-			if (Feeds._counters_prev[l] && this.counterEquals(elems[l], this._counters_prev[l])) {
+			if (this._counters_prev[l] && this.counterEquals(elems[l], this._counters_prev[l])) {
 				continue;
 			}
 
@@ -130,43 +135,51 @@ const	Feeds = {
 		this._counters_prev = elems;
 
 		PluginHost.run(PluginHost.HOOK_COUNTERS_PROCESSED, elems);
-	},
-	reloadCurrent: function(method) {
+	}
+
+	static reloadCurrent(method) {
 		if (this.getActive() != undefined) {
 			console.log("reloadCurrent", this.getActive(), this.activeIsCat(), method);
 
 			this.open({feed: this.getActive(), is_cat: this.activeIsCat(), method: method});
 		}
-	},
-	openDefaultFeed: function() {
+	}
+
+	static openDefaultFeed() {
 		this.open({feed: this._default_feed_id});
-	},
-   onViewModeChanged: function() {
+	}
+
+   static onViewModeChanged() {
 		// TODO: is this still needed?
       App.find("body").setAttribute("view-mode",
 			dijit.byId("toolbar-main").getValues().view_mode);
 
-      return Feeds.reloadCurrent('');
-   },
-	openNextUnread: function() {
+      return this.reloadCurrent('');
+   }
+
+	static openNextUnread() {
 		const [feed, is_cat] = this.getNextUnread(this.getActive(), this.activeIsCat());
 
 		if (feed !== false)
 			this.open({feed: feed, is_cat: is_cat});
-	},
-	toggle: function() {
+	}
+
+	static toggle() {
 		ElementUtils.toggle("feeds-holder");
-	},
-	cancelFilter: function() {
+	}
+
+	static cancelFilter() {
 		this._filter_query = "";
 		this.reload();
-	},
-	cancelSearch: function() {
+	}
+
+	static cancelSearch() {
 		this._search_query = null;
 		this.reloadCurrent();
-	},
+	}
+
 	// null = get all data, [] would give empty response for specific type
-	requestCounters: function(feed_ids = null, label_ids = null) {
+	static requestCounters(feed_ids = null, label_ids = null) {
 		xhr.json("backend.php", {op: "RPC",
 							method: "getAllCounters",
 							"feed_ids[]": feed_ids,
@@ -174,8 +187,9 @@ const	Feeds = {
 							"label_ids[]": label_ids,
 							"label_id_count": label_ids ? label_ids.length : -1,
 							seq: App.next_seq()});
-	},
-	reload: function() {
+	}
+
+	static reload() {
 		try {
 			ElementUtils.show("feedlistLoading");
 
@@ -209,11 +223,11 @@ const	Feeds = {
 			// noinspection JSUnresolvedFunction
 			const tree = new fox.FeedTree({
 				model: treeModel,
-				onClick: function (item/*, node*/) {
+				onClick: (item/*, node*/) => {
 					const id = String(item.id);
 					const is_cat = id.match("^CAT:");
 					const feed = id.substr(id.indexOf(":") + 1);
-					Feeds.open({feed: feed, is_cat: is_cat});
+					this.open({feed: feed, is_cat: is_cat});
 					return false;
 				},
 				openOnClick: false,
@@ -229,12 +243,12 @@ const	Feeds = {
 
 			App.byId("feeds-holder").appendChild(tree.domNode);
 
-			const tmph2 = dojo.connect(tree, 'onLoad', function () {
+			const tmph2 = dojo.connect(tree, 'onLoad', () => {
 				dojo.disconnect(tmph2);
 				ElementUtils.hide("feedlistLoading");
 
 				try {
-					Feeds.init();
+					this.init();
 					App.setLoadingProgress(25);
 				} catch (e) {
 					App.Error.report(e);
@@ -245,20 +259,23 @@ const	Feeds = {
 		} catch (e) {
 			App.Error.report(e);
 		}
-	},
-	onHide: function() {
+	}
+
+	static onHide() {
 		App.byId("feeds-holder_splitter").hide();
 
 		dijit.byId("main").resize();
 		Headlines.updateCurrentUnread();
-	},
-	onShow: function() {
+	}
+
+	static onShow() {
 		App.byId("feeds-holder_splitter").show();
 
 		dijit.byId("main").resize();
 		Headlines.updateCurrentUnread();
-	},
-	init: function() {
+	}
+
+	static init() {
 		console.log("in feedlist init");
 
 		this._feeds_holder_observer.observe(App.byId("feeds-holder"));
@@ -312,7 +329,7 @@ const	Feeds = {
 		}
 
 		dojo.connect(dijit.byId("main-catchup-dropdown"), 'onItemClick',
-			(item) => Feeds.catchupCurrent(item.option.value)
+			(item) => this.catchupCurrent(item.option.value)
 		);
 
 		// bw_limit disables timeout() so we request initial counters separately
@@ -324,22 +341,25 @@ const	Feeds = {
 				setInterval(() => { this.requestCounters(); }, 60 * 1000)
 			}, 250);
 		}
-	},
-	activeIsCat: function() {
+	}
+
+	static activeIsCat() {
 		return !!this._active_feed_is_cat;
-	},
-	getActive: function() {
+	}
+
+	static getActive() {
 		return this._active_feed_id;
-	},
-	setActive: function(id, is_cat) {
+	}
+
+	static setActive(id, is_cat) {
 		console.log('setActive', id, is_cat);
 
 		window.requestIdleCallback(() => {
 			App.Hash.set({
 				f: id,
 				c: is_cat ? 1 : 0,
-				query: Feeds._search_query?.query,
-				search_language: Feeds._search_query?.search_language,
+				query: this._search_query?.query,
+				search_language: this._search_query?.search_language,
 			});
 		});
 
@@ -359,21 +379,24 @@ const	Feeds = {
 		this.select(id, is_cat);
 
 		PluginHost.run(PluginHost.HOOK_FEED_SET_ACTIVE, [this._active_feed_id, this._active_feed_is_cat]);
-	},
-	select: function(feed, is_cat) {
+	}
+
+	static select(feed, is_cat) {
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.selectFeed(feed, is_cat);
-	},
-	toggleUnread: function() {
+	}
+
+	static toggleUnread() {
 		const hide = !App.getInitParam("hide_read_feeds");
 
 		xhr.post("backend.php", {op: "RPC", method: "setpref", key: "HIDE_READ_FEEDS", value: hide}, () => {
 			this.hideOrShowFeeds(hide);
 			App.setInitParam("hide_read_feeds", hide);
 		});
-	},
-	hideOrShowFeeds: function (hide) {
+	}
+
+	static hideOrShowFeeds(hide) {
 		/*const tree = dijit.byId("feedTree");
 
 		if (tree)
@@ -381,8 +404,9 @@ const	Feeds = {
 
 		App.findAll("body")[0].setAttribute("hide-read-feeds", !!hide);
 		App.findAll("body")[0].setAttribute("hide-read-shows-special", !!App.getInitParam("hide_read_shows_special"));
-	},
-	open: function(params) {
+	}
+
+	static open(params) {
 		const feed = params.feed;
 		const is_cat = !!params.is_cat || false;
 		const offset = params.offset || 0;
@@ -448,8 +472,9 @@ const	Feeds = {
 				}
 			});
 		}, delayed ? 250 : 0);
-	},
-	catchupAll: function() {
+	}
+
+	static catchupAll() {
 		const str = __("Mark all articles as read?");
 
 		if (App.getInitParam("confirm_feed_catchup") != 1 || confirm(str)) {
@@ -463,8 +488,9 @@ const	Feeds = {
 			App.global_unread = 0;
 			App.updateTitle();
 		}
-	},
-	catchupFeed: function(feed, is_cat, mode) {
+	}
+
+	static catchupFeed(feed, is_cat, mode) {
 		is_cat = is_cat || false;
 
 		let str = "";
@@ -483,7 +509,7 @@ const	Feeds = {
 				str = __("Mark %w in %s as read?");
 		}
 
-		const mark_what = this.last_search_query && this.last_search_query[0] ? __("search results") : __("all articles");
+		const mark_what = this._last_search_query && this._last_search_query[0] ? __("search results") : __("all articles");
 		const fn = this.getName(feed, is_cat);
 
 		str = str.replace("%s", fn)
@@ -495,8 +521,8 @@ const	Feeds = {
 
 		const catchup_query = {
 			op: 'RPC', method: 'catchupFeed', feed_id: feed,
-			is_cat: is_cat, mode: mode, search_query: this.last_search_query[0],
-			search_lang: this.last_search_query[1]
+			is_cat: is_cat, mode: mode, search_query: this._last_search_query[0],
+			search_lang: this._last_search_query[1]
 		};
 
 		Notify.progress("Loading, please wait...", true);
@@ -517,11 +543,13 @@ const	Feeds = {
 
 			Notify.close();
 		});
-	},
-	catchupCurrent: function(mode) {
+	}
+
+	static catchupCurrent(mode) {
 		this.catchupFeed(this.getActive(), this.activeIsCat(), mode);
-	},
-	catchupFeedInGroup: function(id) {
+	}
+
+	static catchupFeedInGroup(id) {
 		const title = this.getName(id);
 
 		const str = __("Mark all articles in %s as read?").replace("%s", title);
@@ -534,8 +562,9 @@ const	Feeds = {
 				row.removeClassName("Unread");
 			})
 		}
-	},
-	getUnread: function(feed, is_cat) {
+	}
+
+	static getUnread(feed, is_cat) {
 		try {
 			const tree = dijit.byId("feedTree");
 
@@ -547,8 +576,9 @@ const	Feeds = {
 		}
 
 		return -1;
-	},
-	getCategory: function(feed) {
+	}
+
+	static getCategory(feed) {
 		try {
 			const tree = dijit.byId("feedTree");
 
@@ -560,22 +590,25 @@ const	Feeds = {
 		}
 
 		return false;
-	},
-	getName: function(feed, is_cat) {
+	}
+
+	static getName(feed, is_cat) {
 		if (isNaN(feed)) return feed; // it's a tag
 
 		const tree = dijit.byId("feedTree");
 
 		if (tree && tree.model)
 			return tree.model.getFeedValue(feed, is_cat, 'name');
-	},
-	setUnread: function(feed, is_cat, unread) {
+	}
+
+	static setUnread(feed, is_cat, unread) {
 		const tree = dijit.byId("feedTree");
 
 		if (tree && tree.model)
 			return tree.model.setFeedUnread(feed, is_cat, unread);
-	},
-	setValue: function(feed, is_cat, key, value) {
+	}
+
+	static setValue(feed, is_cat, key, value) {
 		try {
 			const tree = dijit.byId("feedTree");
 
@@ -585,8 +618,9 @@ const	Feeds = {
 		} catch (e) {
 			//
 		}
-	},
-	getValue: function(feed, is_cat, key) {
+	}
+
+	static getValue(feed, is_cat, key) {
 		try {
 			const tree = dijit.byId("feedTree");
 
@@ -597,41 +631,47 @@ const	Feeds = {
 			//
 		}
 		return '';
-	},
-	setIcon: function(feed, is_cat, src) {
+	}
+
+	static setIcon(feed, is_cat, src) {
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.setIcon(feed, is_cat, src);
-	},
-	showLoading: function(feed, is_cat, show) {
+	}
+
+	static showLoading(feed, is_cat, show) {
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.showLoading(feed, is_cat, show);
 
 		return false;
-	},
-	getNextFeed: function(feed, is_cat, unread_only = false) {
+	}
+
+	static getNextFeed(feed, is_cat, unread_only = false) {
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.getNextFeed(feed, is_cat, unread_only);
 
 		return [false, false];
-	},
-	getPreviousFeed: function(feed, is_cat, unread_only = false) {
+	}
+
+	static getPreviousFeed(feed, is_cat, unread_only = false) {
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.getPreviousFeed(feed, is_cat, unread_only);
 
 		return [false, false];
-	},
-	getNextUnread: function(feed, is_cat) {
+	}
+
+	static getNextUnread(feed, is_cat) {
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.getNextUnread(feed, is_cat);
 
 		return [false, false];
-	},
-	search: function() {
+	}
+
+	static search() {
 		xhr.json("backend.php",
 					{op: "Feeds", method: "search"},
 					(reply) => {
@@ -643,7 +683,7 @@ const	Feeds = {
 											<fieldset>
 												<input dojoType='dijit.form.ValidationTextBox' id='search_query'
 													style='font-size : 16px; width : 540px;'
-													placeHolder="${__("Search %s...").replace("%s", Feeds.getName(Feeds.getActive(), Feeds.activeIsCat()))}"
+													placeHolder="${__("Search %s...").replace("%s", this.getName(this.getActive(), this.activeIsCat()))}"
 													name='query' type='search' value=''>
 											</fieldset>
 
@@ -683,17 +723,17 @@ const	Feeds = {
 								},
 							});
 
-							const tmph = dojo.connect(dialog, 'onShow', function () {
+							const tmph = dojo.connect(dialog, 'onShow', () => {
 								dojo.disconnect(tmph);
 
-								if (Feeds._search_query) {
-									if (Feeds._search_query.query)
+								if (this._search_query) {
+									if (this._search_query.query)
 										dijit.byId('search_query')
-											.attr('value', Feeds._search_query.query);
+											.attr('value', this._search_query.query);
 
-									if (Feeds._search_query.search_language)
+									if (this._search_query.search_language)
 										dijit.byId('search_language')
-											.attr('value', Feeds._search_query.search_language);
+											.attr('value', this._search_query.search_language);
 								}
 							});
 
@@ -703,8 +743,9 @@ const	Feeds = {
 						}
 					});
 
-	},
-	filter: function() {
+	}
+
+	static filter() {
 		const dialog = new fox.SingleUseDialog({
 			content: `
 				<form onsubmit='return false'>
@@ -724,31 +765,32 @@ const	Feeds = {
 				</form>
 			`,
 			title: __("Search feeds"),
-			execute: function () {
-				if (this.validate()) {
-					Feeds._filter_query = this.attr('value');
+			execute: () => {
+				if (dialog.validate()) {
+					this._filter_query = dialog.attr('value');
 
-					this.hide();
-					Feeds.reload();
+					dialog.hide();
+					this.reload();
 				}
 			},
 		});
 
-		const tmph = dojo.connect(dialog, 'onShow', function () {
+		const tmph = dojo.connect(dialog, 'onShow', () => {
 			dojo.disconnect(tmph);
 
-			if (Feeds._filter_query && Feeds._filter_query.search) {
+			if (this._filter_query && this._filter_query.search) {
 				dijit.byId('filter_query')
-					.attr('value', Feeds._filter_query.search);
+					.attr('value', this._filter_query.search);
 			}
 		});
 
 		dialog.show();
 
-	},
-	renderIcon: function(feed_id) {
+	}
+
+	static renderIcon(feed_id) {
 		const icon_url = App.getInitParam("icons_url") + '?' + dojo.objectToQuery({op: 'feed_icon', id: feed_id});
 
 		return `<img class="icon" src="${App.escapeHtml(icon_url)}">`;
 	}
-};
+}
