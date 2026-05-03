@@ -247,112 +247,122 @@ class AppError {
 	}
 }
 
-const App = {
-   _initParams: [],
-	_rpc_seq: 0,
-	hotkey_prefix: 0,
-	hotkey_prefix_pressed: false,
-	hotkey_prefix_timeout: 0,
-   global_unread: -1,
-   _widescreen_mode: false,
-   _loading_progress: 0,
-   _night_mode_retry_timeout: false,
-   hotkey_actions: {},
-   is_prefs: false,
-   LABEL_BASE_INDEX: -1024,
+class App {
+   static _initParams = [];
+   static _rpc_seq = 0;
+   static hotkey_prefix = 0;
+   static hotkey_prefix_pressed = false;
+   static hotkey_prefix_timeout = 0;
+   static global_unread = -1;
+   static _widescreen_mode = false;
+   static _loading_progress = 0;
+   static _night_mode_retry_timeout = false;
+   static hotkey_actions = {};
+   static is_prefs = false;
+   static LABEL_BASE_INDEX = -1024;
 
-	UserAccessLevels: {
-		ACCESS_LEVEL_READONLY: -1
-	},
+   static UserAccessLevels = {
+      ACCESS_LEVEL_READONLY: -1
+   };
 
-	Hash: Hash,
-	l10n: L10N,
-	FormFields: new FormFields(this),
-	Scrollable: Scrollable,
-	Error: new AppError(),
+   static Hash = Hash;
+   static l10n = L10N;
+   static FormFields = new FormFields(this);
+   static Scrollable = Scrollable;
+   static Error = new AppError();
 
-   byId: function(id) {
+   static byId(id) {
       return document.getElementById(id);
-   },
-   find: function(query) {
-      return document.querySelector(query)
-   },
-   findAll: function(query) {
-      return document.querySelectorAll(query);
-   },
-   dialogOf: function (elem) {
+   }
 
+   static find(query) {
+      return document.querySelector(query);
+   }
+
+   static findAll(query) {
+      return document.querySelectorAll(query);
+   }
+
+   static dialogOf(elem) {
       // elem could be a Dijit widget
       elem = elem.domNode ? elem.domNode : elem;
 
       return dijit.getEnclosingWidget(elem.closest('.dijitDialog'));
-   },
-   getPhArgs(plugin, method, args = {}) {
+   }
+
+   static getPhArgs(plugin, method, args = {}) {
       return {...{op: "PluginHandler", plugin: plugin, method: method}, ...args};
-   },
-   label_to_feed_id: function(label) {
+   }
+
+   static label_to_feed_id(label) {
       return this.LABEL_BASE_INDEX - 1 - Math.abs(label);
-   },
-   feed_to_label_id: function(feed) {
+   }
+
+   static feed_to_label_id(feed) {
       return this.LABEL_BASE_INDEX - 1 + Math.abs(feed);
-   },
-   getInitParam: function(k) {
-		return this._initParams[k];
-	},
-	setInitParam: function(k, v) {
-		this._initParams[k] = v;
-	},
-	nightModeChanged: function(is_night, style) {
-		console.log("nightModeChanged: night mode changed to", is_night, "style", style);
+   }
 
-		const theme_css = is_night ? App.getInitParam("dark_theme_css") : App.getInitParam("light_theme_css");
-		style.textContent = theme_css;
-	},
-	setupNightModeDetection: async function() {
-		const mql = window.matchMedia('(prefers-color-scheme: dark)');
-		const ts = new Date().getTime();
+   static getInitParam(k) {
+      return this._initParams[k];
+   }
 
-		const style = document.createElement("style");
-		style.type = "text/css";
+   static setInitParam(k, v) {
+      this._initParams[k] = v;
+   }
 
-		const darkResp = await fetch(App.getInitParam("default_dark_theme") + "?" + ts);
+   static nightModeChanged(is_night, style) {
+      console.log("nightModeChanged: night mode changed to", is_night, "style", style);
 
-		if (!darkResp.ok) {
-			alert("Fatal error while fetching application stylesheet: " + darkResp.url);
-			return;
-		}
+      const theme_css = is_night ? this.getInitParam("dark_theme_css") : this.getInitParam("light_theme_css");
+      style.textContent = theme_css;
+   }
 
-		const lightResp = await fetch(App.getInitParam("default_light_theme") + "?" + ts);
+   static async setupNightModeDetection() {
+      const mql = window.matchMedia('(prefers-color-scheme: dark)');
+      const ts = new Date().getTime();
 
-		if (!lightResp.ok) {
-			alert("Fatal error while fetching application stylesheet: " + lightResp.url);
-			return;
-		}
+      const style = document.createElement("style");
+      style.type = "text/css";
 
-		App.setInitParam("dark_theme_css", await darkResp.text());
-		App.setInitParam("light_theme_css", await lightResp.text());
+      const darkResp = await fetch(this.getInitParam("default_dark_theme") + "?" + ts);
 
-		console.log(darkResp, lightResp);
+      if (!darkResp.ok) {
+         alert("Fatal error while fetching application stylesheet: " + darkResp.url);
+         return;
+      }
 
-		try {
-			mql.addEventListener("change", () => {
-				this.nightModeChanged(mql.matches, style);
-			});
-		} catch (e) {
-			console.warn("exception while trying to set MQL event listener", e);
-		}
+      const lightResp = await fetch(this.getInitParam("default_light_theme") + "?" + ts);
 
-		this.nightModeChanged(mql.matches, style);
+      if (!lightResp.ok) {
+         alert("Fatal error while fetching application stylesheet: " + lightResp.url);
+         return;
+      }
 
-		document.querySelector("head").appendChild(style);
-		document.querySelector("body").removeClassName("css_loading");
+      this.setInitParam("dark_theme_css", await darkResp.text());
+      this.setInitParam("light_theme_css", await lightResp.text());
 
-	},
-   postCurrentWindow: function(target, params) {
+      console.log(darkResp, lightResp);
+
+      try {
+         mql.addEventListener("change", () => {
+            this.nightModeChanged(mql.matches, style);
+         });
+      } catch (e) {
+         console.warn("exception while trying to set MQL event listener", e);
+      }
+
+      this.nightModeChanged(mql.matches, style);
+
+      document.querySelector("head").appendChild(style);
+      document.querySelector("body").removeClassName("css_loading");
+
+   }
+
+   static postCurrentWindow(target, params) {
       const form = document.createElement("form");
 
       form.setAttribute("method", "post");
-      form.setAttribute("action", App.getInitParam("self_url_prefix") + "/" + target);
+      form.setAttribute("action", this.getInitParam("self_url_prefix") + "/" + target);
 
       for (const [k,v] of Object.entries(params)) {
          const field = document.createElement("input");
@@ -369,172 +379,180 @@ const App = {
       form.submit();
 
       form.parentNode.removeChild(form);
-   },
-   postOpenWindow: function(target, params) {
+   }
+
+   static postOpenWindow(target, params) {
       const w = window.open("");
 
-		if (w) {
-			w.opener = null;
+      if (w) {
+         w.opener = null;
 
-			const form = document.createElement("form");
+         const form = document.createElement("form");
 
-			form.setAttribute("method", "post");
-			form.setAttribute("action", App.getInitParam("self_url_prefix") + "/" + target);
+         form.setAttribute("method", "post");
+         form.setAttribute("action", App.getInitParam("self_url_prefix") + "/" + target);
 
-			for (const [k,v] of Object.entries(params)) {
-				const field = document.createElement("input");
+         for (const [k,v] of Object.entries(params)) {
+            const field = document.createElement("input");
 
-				field.setAttribute("name", k);
-				field.setAttribute("value", v);
-				field.setAttribute("type", "hidden");
+            field.setAttribute("name", k);
+            field.setAttribute("value", v);
+            field.setAttribute("type", "hidden");
 
-				form.appendChild(field);
-			}
+            form.appendChild(field);
+         }
 
-			w.document.body.appendChild(form);
-			form.submit();
-		}
+         w.document.body.appendChild(form);
+         form.submit();
+      }
+   }
 
-   },
-	urlParam: function(name) {
-		try {
+   static urlParam(name) {
+      try {
          const results = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.href);
          return decodeURIComponent(results[1].replace(/\+/g, " ")) || 0;
       } catch (e) {
          return 0;
       }
-	},
-	next_seq: function() {
-		this._rpc_seq += 1;
-		return this._rpc_seq;
-	},
-	get_seq: function() {
-		return this._rpc_seq;
-	},
-	setLoadingProgress: function(p) {
-		this._loading_progress += p;
+   }
 
-		if (dijit.byId("loading_bar"))
-			dijit.byId("loading_bar").update({progress: this._loading_progress});
+   static next_seq() {
+      this._rpc_seq += 1;
+      return this._rpc_seq;
+   }
 
-		if (this._loading_progress >= 90) {
-			App.byId("overlay").hide();
-		}
+   static get_seq() {
+      return this._rpc_seq;
+   }
 
-	},
-	isCombinedMode: function() {
-		return !!this.getInitParam("combined_display_mode");
-	},
-	setCombinedMode: function(combined) {
-		const value = combined ? "true" : "false";
+   static setLoadingProgress(p) {
+      this._loading_progress += p;
 
-		xhr.post("backend.php", {op: "RPC", method: "setpref", key: "COMBINED_DISPLAY_MODE", value: value}, () => {
-			this.setInitParam("combined_display_mode",
-				!this.getInitParam("combined_display_mode"));
+      if (dijit.byId("loading_bar"))
+         dijit.byId("loading_bar").update({progress: this._loading_progress});
 
-			Article.close();
-			Headlines.renderAgain();
-		})
-	},
-	isExpandedMode: function() {
-		return !!this.getInitParam("cdm_expanded");
-	},
-	setExpandedMode: function(expand) {
-		if (App.isCombinedMode()) {
-			const value = expand ? "true" : "false";
+      if (this._loading_progress >= 90) {
+         this.byId("overlay").hide();
+      }
+   }
 
-			xhr.post("backend.php", {op: "RPC", method: "setpref", key: "CDM_EXPANDED", value: value}, () => {
-				this.setInitParam("cdm_expanded", !this.getInitParam("cdm_expanded"));
-				Headlines.renderAgain();
-			});
-		} else {
-			alert(__("This function is only available in combined mode."));
-		}
-	},
-	getActionByHotkeySequence: function(sequence) {
-		const hotkeys_map = this.getInitParam("hotkeys");
+   static isCombinedMode() {
+      return !!this.getInitParam("combined_display_mode");
+   }
 
-		for (const seq in hotkeys_map[1]) {
-			if (hotkeys_map[1].hasOwnProperty(seq)) {
-				if (seq == sequence) {
-					return hotkeys_map[1][seq];
-				}
-			}
-		}
-	},
-	keyeventToAction: function(event) {
+   static setCombinedMode(combined) {
+      const value = combined ? "true" : "false";
 
-		const hotkeys_map = this.getInitParam("hotkeys");
-		const keycode = event.which;
-		const keychar = String.fromCharCode(keycode);
+      xhr.post("backend.php", {op: "RPC", method: "setpref", key: "COMBINED_DISPLAY_MODE", value: value}, () => {
+         this.setInitParam("combined_display_mode",
+            !this.getInitParam("combined_display_mode"));
 
-		if (keycode == 27) { // escape and drop prefix
-			this.hotkey_prefix = 0;
-		}
+         Article.close();
+         Headlines.renderAgain();
+      })
+   }
 
-		if (!this.hotkey_prefix && hotkeys_map[0].indexOf(keychar) != -1) {
+   static isExpandedMode() {
+      return !!this.getInitParam("cdm_expanded");
+   }
+   static setExpandedMode(expand) {
+      if (this.isCombinedMode()) {
+         const value = expand ? "true" : "false";
 
-			// @ts-ignore
-			this.hotkey_prefix = keychar;
-			App.byId("cmdline").innerHTML = keychar;
-			ElementUtils.show("cmdline");
+         xhr.post("backend.php", {op: "RPC", method: "setpref", key: "CDM_EXPANDED", value: value}, () => {
+            this.setInitParam("cdm_expanded", !this.getInitParam("cdm_expanded"));
+            Headlines.renderAgain();
+         });
+      } else {
+         alert(__("This function is only available in combined mode."));
+      }
+   }
+   static getActionByHotkeySequence(sequence) {
+      const hotkeys_map = this.getInitParam("hotkeys");
 
-			window.clearTimeout(this.hotkey_prefix_timeout);
-			this.hotkey_prefix_timeout = window.setTimeout(() => {
-				this.hotkey_prefix = 0;
-				ElementUtils.hide("cmdline");
-			}, 3 * 1000);
+      for (const seq in hotkeys_map[1]) {
+         if (hotkeys_map[1].hasOwnProperty(seq)) {
+            if (seq == sequence) {
+               return hotkeys_map[1][seq];
+            }
+         }
+      }
+   }
+   static keyeventToAction(event) {
 
-			event.stopPropagation();
+      const hotkeys_map = this.getInitParam("hotkeys");
+      const keycode = event.which;
+      const keychar = String.fromCharCode(keycode);
 
-			return false;
-		}
+      if (keycode == 27) { // escape and drop prefix
+         this.hotkey_prefix = 0;
+      }
 
-		ElementUtils.hide("cmdline");
+      if (!this.hotkey_prefix && hotkeys_map[0].indexOf(keychar) != -1) {
 
-		let hotkey_name = "";
+         // @ts-ignore
+         this.hotkey_prefix = keychar;
+         this.byId("cmdline").innerHTML = keychar;
+         ElementUtils.show("cmdline");
 
-		if (event.type == "keydown") {
-			hotkey_name = "(" + keycode + ")";
+         window.clearTimeout(this.hotkey_prefix_timeout);
+         this.hotkey_prefix_timeout = window.setTimeout(() => {
+            this.hotkey_prefix = 0;
+            ElementUtils.hide("cmdline");
+         }, 3 * 1000);
 
-			// ensure ^*char notation
-			if (event.shiftKey) hotkey_name = "*" + hotkey_name;
-			if (event.ctrlKey) hotkey_name = "^" + hotkey_name;
-			if (event.altKey) hotkey_name = "+" + hotkey_name;
-			if (event.metaKey) hotkey_name = "%" + hotkey_name;
-		} else {
-			hotkey_name = keychar ? keychar : "(" + keycode + ")";
-		}
+         event.stopPropagation();
 
-		let hotkey_full = this.hotkey_prefix ? this.hotkey_prefix + " " + hotkey_name : hotkey_name;
-		this.hotkey_prefix = 0;
+         return false;
+      }
 
-		let action_name = this.getActionByHotkeySequence(hotkey_full);
+      ElementUtils.hide("cmdline");
 
-		// check for mode-specific hotkey
-		if (!action_name) {
-			hotkey_full = (this.isCombinedMode() ? "{C}" : "{3}") + hotkey_full;
+      let hotkey_name = "";
 
-			action_name = this.getActionByHotkeySequence(hotkey_full);
-		}
+      if (event.type == "keydown") {
+         hotkey_name = "(" + keycode + ")";
 
-		console.log('keyeventToAction', hotkey_full, '=>', action_name);
+         // ensure ^*char notation
+         if (event.shiftKey) hotkey_name = "*" + hotkey_name;
+         if (event.ctrlKey) hotkey_name = "^" + hotkey_name;
+         if (event.altKey) hotkey_name = "+" + hotkey_name;
+         if (event.metaKey) hotkey_name = "%" + hotkey_name;
+      } else {
+         hotkey_name = keychar ? keychar : "(" + keycode + ")";
+      }
 
-		return action_name;
-	},
-	cleanupMemory: function(root) {
-		const dijits = dojo.query("[widgetid]", dijit.byId(root).domNode).map(dijit.byNode);
+      let hotkey_full = this.hotkey_prefix ? this.hotkey_prefix + " " + hotkey_name : hotkey_name;
+      this.hotkey_prefix = 0;
 
-		dijits.forEach(function (d) {
-			dojo.destroy(d.domNode);
-		});
+      let action_name = this.getActionByHotkeySequence(hotkey_full);
 
-		App.findAll("#" + root + " *").forEach(function (i) {
-			i.parentNode ? i.parentNode.removeChild(i) : true;
-		});
-   },
+      // check for mode-specific hotkey
+      if (!action_name) {
+         hotkey_full = (this.isCombinedMode() ? "{C}" : "{3}") + hotkey_full;
+
+         action_name = this.getActionByHotkeySequence(hotkey_full);
+      }
+
+      console.log('keyeventToAction', hotkey_full, '=>', action_name);
+
+      return action_name;
+   }
+
+   static cleanupMemory(root) {
+      const dijits = dojo.query("[widgetid]", dijit.byId(root).domNode).map(dijit.byNode);
+
+      dijits.forEach(function (d) {
+         dojo.destroy(d.domNode);
+      });
+
+      this.findAll("#" + root + " *").forEach(function (i) {
+         i.parentNode ? i.parentNode.removeChild(i) : true;
+      });
+   }
+
    // htmlspecialchars()-alike for headlines data-content attribute
-   escapeHtml: function(p) {
+   static escapeHtml(p) {
       if (typeof p == "string") {
          const map = {
             '&': '&amp;',
@@ -548,9 +566,10 @@ const App = {
       } else {
          return p;
       }
-   },
+   }
+
    // http://stackoverflow.com/questions/6251937/how-to-get-selecteduser-highlighted-text-in-contenteditable-element-and-replac
-   getSelectedText: function() {
+   static getSelectedText() {
       let text = "";
 
       if (typeof window.getSelection != "undefined") {
@@ -565,15 +584,16 @@ const App = {
       }
 
       return text.stripTags();
-   },
-   displayIfChecked: function(checkbox, elemId) {
+   }
+
+   static displayIfChecked(checkbox, elemId) {
       if (checkbox.checked) {
          ElementUtils.show(elemId);
       } else {
          ElementUtils.hide(elemId);
       }
-   },
-   hotkeyHelp: function() {
+   }
+   static hotkeyHelp() {
       xhr.post("backend.php", {op: "RPC", method: "hotkeyHelp"}, (reply) => {
          const dialog = new fox.SingleUseDialog({
             title: __("Keyboard shortcuts"),
@@ -582,10 +602,11 @@ const App = {
 
          dialog.show();
       });
-   },
-	handleRpcJson: function(reply) {
+   }
 
-		const netalert = App.find(".net-alert");
+   static handleRpcJson(reply) {
+
+      const netalert = this.find(".net-alert");
 
       if (reply) {
          const error = reply['error'];
@@ -628,10 +649,11 @@ const App = {
          Notify.error("Communication problem with server.");
 
          return false;
-		}
-	},
-	parseRuntimeInfo: function(data) {
-		Object.keys(data).forEach((k) => {
+      }
+   }
+
+   static parseRuntimeInfo(data) {
+      Object.keys(data).forEach((k) => {
          const v = data[k];
 
          console.log("RI:", k, "=>", v);
@@ -642,7 +664,7 @@ const App = {
          }
 
          if (k == "recent_log_events") {
-            const alert = App.find(".log-alert");
+            const alert = this.find(".log-alert");
 
             if (alert) {
                v > 0 ? alert.show() : alert.hide();
@@ -664,28 +686,29 @@ const App = {
          }
 
          this.setInitParam(k, v);
-		});
+      });
 
-		PluginHost.run(PluginHost.HOOK_RUNTIME_INFO_LOADED, data);
-	},
-	backendSanityCallback: function(reply) {
-		console.log("sanity check ok");
+      PluginHost.run(PluginHost.HOOK_RUNTIME_INFO_LOADED, data);
+   }
 
-		const params = reply['init-params'];
+   static backendSanityCallback(reply) {
+      console.log("sanity check ok");
 
-		if (params) {
-			console.log('reading init-params...');
+      const params = reply['init-params'];
 
-			Object.keys(params).forEach((k) => {
+      if (params) {
+         console.log('reading init-params...');
+
+         Object.keys(params).forEach((k) => {
             switch (k) {
                case "label_base_index":
                   this.LABEL_BASE_INDEX = parseInt(params[k]);
                   break;
                case "cdm_auto_catchup":
                   {
-                     const headlines = App.byId("headlines-frame");
+                     const headlines = this.byId("headlines-frame");
 
-                  // we could be in preferences
+                     // we could be in preferences
                      if (headlines)
                         headlines.setAttribute("data-auto-catchup", params[k] ? "true" : "false");
                   }
@@ -708,65 +731,69 @@ const App = {
 
             console.log("IP:", k, "=>", params[k]);
             this.setInitParam(k, params[k]);
-			});
+         });
 
-			// PluginHost might not be available on non-index pages
-			if (typeof PluginHost !== 'undefined')
-				PluginHost.run(PluginHost.HOOK_PARAMS_LOADED, this._initParams);
-		}
+         // PluginHost might not be available on non-index pages
+         if (typeof PluginHost !== 'undefined')
+            PluginHost.run(PluginHost.HOOK_PARAMS_LOADED, this._initParams);
+      }
 
       const translations = reply['translations'];
 
       if (translations) {
          console.log('reading translations...');
-         App.l10n.setTranslations(translations);
+         this.l10n.setTranslations(translations);
       }
 
-		this.initSecondStage();
-	},
-	isPrefs() {
-		return this.is_prefs;
-   },
-   audioCanPlay: function(ctype) {
+      this.initSecondStage();
+   }
+
+   static isPrefs() {
+      return this.is_prefs;
+   }
+
+   static audioCanPlay(ctype) {
       const a = document.createElement('audio');
       return a.canPlayType(ctype);
-   },
-   init: async function(parser, is_prefs) {
+   }
+
+   static async init(parser, is_prefs) {
       this.is_prefs = is_prefs;
 
       this.setInitParam("csrf_token", __csrf_token);
       this.setInitParam("default_light_theme", __default_light_theme);
       this.setInitParam("default_dark_theme", __default_dark_theme);
 
-		await this.setupNightModeDetection();
+      await this.setupNightModeDetection();
 
-		parser.parse();
+      parser.parse();
 
-		console.log('is_prefs', this.is_prefs);
+      console.log('is_prefs', this.is_prefs);
 
-		if (!this.checkBrowserFeatures())
-			return;
+      if (!this.checkBrowserFeatures())
+         return;
 
-		this.setLoadingProgress(30);
-		this.initHotkeyActions();
+      this.setLoadingProgress(30);
+      this.initHotkeyActions();
 
-		const params = {
-			op: "RPC",
-			method: "sanityCheck",
-			clientTzOffset: new Date().getTimezoneOffset() * 60,
-			hasSandbox: "sandbox" in document.createElement("iframe"),
-			clientLocation: window.location.href
-		};
+      const params = {
+         op: "RPC",
+         method: "sanityCheck",
+         clientTzOffset: new Date().getTimezoneOffset() * 60,
+         hasSandbox: "sandbox" in document.createElement("iframe"),
+         clientLocation: window.location.href
+      };
 
-		xhr.json("backend.php", params, (reply) => {
-			try {
-				this.backendSanityCallback(reply);
-			} catch (e) {
-				this.Error.report(e);
-			}
-		});
-   },
-   checkBrowserFeatures: function() {
+      xhr.json("backend.php", params, (reply) => {
+         try {
+            this.backendSanityCallback(reply);
+         } catch (e) {
+            this.Error.report(e);
+         }
+      });
+   }
+
+   static checkBrowserFeatures() {
       let errorMsg = "";
 
       ['MutationObserver', 'requestIdleCallback'].forEach((t) => {
@@ -782,13 +809,15 @@ const App = {
       }
 
       return errorMsg == "";
-   },
-   updateRuntimeInfo: function() {
+   }
+
+   static updateRuntimeInfo() {
       xhr.json("backend.php", {op: "RPC", method: "getruntimeinfo"}, () => {
          // handled by xhr.json()
       });
-   },
-   initSecondStage: function() {
+   }
+
+   static initSecondStage() {
 
       document.onkeydown = (event) => this.hotkeyHandler(event);
       document.onkeypress = (event) => this.hotkeyHandler(event);
@@ -830,9 +859,9 @@ const App = {
             }
          }
 
-         dojo.connect(dijit.byId("pref-tabs"), "selectChild", function (elem) {
+         dojo.connect(dijit.byId("pref-tabs"), "selectChild", (elem) => {
             localStorage.setItem("ttrss:prefs-tab", elem.id);
-            App.updateRuntimeInfo();
+            this.updateRuntimeInfo();
          });
 
       } else {
@@ -857,7 +886,7 @@ const App = {
          dojo.connect(dijit.byId('content-insert'), 'resize',
             (args) => {
                if (args && args.w >= 0 && args.h >= 0) {
-						const cookie_suffix = this._widescreen_mode ? "wide" : "normal";
+                  const cookie_suffix = this._widescreen_mode ? "wide" : "normal";
 
                   Cookie.set("ttrss_ci_width:" + cookie_suffix, args.w, this.getInitParam("cookie_lifetime"));
                   Cookie.set("ttrss_ci_height:" + cookie_suffix, args.h, this.getInitParam("cookie_lifetime"));
@@ -887,24 +916,25 @@ const App = {
 
       if (!this.getInitParam("bw_limit"))
          window.setInterval(() => {
-            App.updateRuntimeInfo();
+            this.updateRuntimeInfo();
          }, 60 * 1000)
 
-		if (App.getInitParam("safe_mode") && this.isPrefs()) {
-			CommonDialogs.safeModeWarning();
-		}
+      if (this.getInitParam("safe_mode") && this.isPrefs()) {
+         CommonDialogs.safeModeWarning();
+      }
 
       console.log("second stage ok");
 
-   },
-   checkForUpdates: function() {
+   }
+
+   static checkForUpdates() {
       console.log('checking for updates...');
 
       xhr.json("backend.php", {op: 'RPC', method: 'checkforupdates'})
          .then((reply) => {
             console.log('update reply', reply);
 
-            const icon = App.byId("updates-available");
+            const icon = this.byId("updates-available");
 
             if (reply.changeset.id || reply.plugins.length > 0) {
                icon.show();
@@ -923,8 +953,9 @@ const App = {
                icon.hide();
             }
          });
-   },
-   updateTitle: function() {
+   }
+
+   static updateTitle() {
       let tmp = "Tiny Tiny RSS";
 
       if (this.global_unread > 0) {
@@ -932,8 +963,9 @@ const App = {
       }
 
       document.title = tmp;
-   },
-   hotkeyHandler: function(event) {
+   }
+
+   static hotkeyHandler(event) {
       if (event.target.nodeName == "INPUT" || event.target.nodeName == "TEXTAREA") return;
 
       // Arrow buttons and escape are not reported via keypress, handle them via keydown.
@@ -951,21 +983,23 @@ const App = {
             return false;
          }
       }
-   },
-	isWideScreenMode: function() {
-		return !!this._widescreen_mode;
-	},
-   setWideScreenMode: function(wide, quiet = false) {
+   }
 
-		if (this.isCombinedMode() && !quiet) {
-			alert(__("Widescreen is not available in combined mode."));
-			return;
-		}
+   static isWideScreenMode() {
+      return !!this._widescreen_mode;
+   }
 
-		this._widescreen_mode = wide;
+   static setWideScreenMode(wide, quiet = false) {
+
+      if (this.isCombinedMode() && !quiet) {
+         alert(__("Widescreen is not available in combined mode."));
+         return;
+      }
+
+      this._widescreen_mode = wide;
 
       const article_id = Article.getActive();
-      const headlines_frame = App.byId("headlines-frame");
+      const headlines_frame = this.byId("headlines-frame");
       const content_insert = dijit.byId("content-insert");
 
       // TODO: setStyle stuff should probably be handled by CSS
@@ -1008,8 +1042,9 @@ const App = {
       if (article_id) Article.view(article_id);
 
       xhr.post("backend.php", {op: "RPC", method: "setWidescreen", wide: wide ? 1 : 0});
-   },
-   initHotkeyActions: function() {
+   }
+
+   static initHotkeyActions() {
       if (this.is_prefs) {
 
          this.hotkey_actions["feed_subscribe"] = () => {
@@ -1034,37 +1069,37 @@ const App = {
             const [feed, is_cat] = Feeds.getNextFeed(
                Feeds.getActive(), Feeds.activeIsCat());
 
-				if (feed !== false)
-					Feeds.open({feed: feed, is_cat: is_cat, delayed: true})
+            if (feed !== false)
+               Feeds.open({feed: feed, is_cat: is_cat, delayed: true})
          };
          this.hotkey_actions["next_unread_feed"] = () => {
             const [feed, is_cat] = Feeds.getNextFeed(
                Feeds.getActive(), Feeds.activeIsCat(), true);
 
-				if (feed !== false)
-					Feeds.open({feed: feed, is_cat: is_cat, delayed: true})
+            if (feed !== false)
+               Feeds.open({feed: feed, is_cat: is_cat, delayed: true})
          };
          this.hotkey_actions["prev_feed"] = () => {
             const [feed, is_cat] = Feeds.getPreviousFeed(
                Feeds.getActive(), Feeds.activeIsCat());
 
-				if (feed !== false)
-					Feeds.open({feed: feed, is_cat: is_cat, delayed: true})
+            if (feed !== false)
+               Feeds.open({feed: feed, is_cat: is_cat, delayed: true})
          };
          this.hotkey_actions["prev_unread_feed"] = () => {
             const [feed, is_cat] = Feeds.getPreviousFeed(
                Feeds.getActive(), Feeds.activeIsCat(), true);
 
-				if (feed !== false)
-					Feeds.open({feed: feed, is_cat: is_cat, delayed: true})
+            if (feed !== false)
+               Feeds.open({feed: feed, is_cat: is_cat, delayed: true})
          };
-         this.hotkey_actions["next_article_or_scroll"] = (event) => {
-            if (this.isCombinedMode())
+         this.hotkey_actions["next_article_or_scroll"] = () => {
+            if (App.isCombinedMode())
                Headlines.scroll(Headlines.line_scroll_offset);
             else
                Headlines.move('next');
          };
-         this.hotkey_actions["prev_article_or_scroll"] = (event) => {
+         this.hotkey_actions["prev_article_or_scroll"] = () => {
             if (this.isCombinedMode())
                Headlines.scroll(-Headlines.line_scroll_offset);
             else
@@ -1114,31 +1149,31 @@ const App = {
          this.hotkey_actions["catchup_above"] = () => {
             Headlines.catchupRelativeTo(0);
          };
-         this.hotkey_actions["article_scroll_down"] = (event) => {
+         this.hotkey_actions["article_scroll_down"] = () => {
             if (this.isCombinedMode())
                Headlines.scroll(Headlines.line_scroll_offset);
             else
                Article.scroll(Headlines.line_scroll_offset);
          };
-         this.hotkey_actions["article_scroll_up"] = (event) => {
+         this.hotkey_actions["article_scroll_up"] = () => {
             if (this.isCombinedMode())
                Headlines.scroll(-Headlines.line_scroll_offset);
             else
                Article.scroll(-Headlines.line_scroll_offset);
          };
-         this.hotkey_actions["next_headlines_page"] = (event) => {
+         this.hotkey_actions["next_headlines_page"] = () => {
             Headlines.scrollByPages(1);
          };
-         this.hotkey_actions["prev_headlines_page"] = (event) => {
+         this.hotkey_actions["prev_headlines_page"] = () => {
             Headlines.scrollByPages(-1);
          };
-         this.hotkey_actions["article_page_down"] = (event) => {
+         this.hotkey_actions["article_page_down"] = () => {
             if (this.isCombinedMode())
                Headlines.scrollByPages(1);
             else
                Article.scrollByPages(1);
          };
-         this.hotkey_actions["article_page_up"] = (event) => {
+         this.hotkey_actions["article_page_up"] = () => {
             if (this.isCombinedMode())
                Headlines.scrollByPages(-1);
             else
@@ -1191,7 +1226,7 @@ const App = {
             if (!Feeds.activeIsCat() && parseInt(Feeds.getActive()) > 0) {
 
                /* global __csrf_token */
-               App.postOpenWindow("backend.php", {op: "Feeds", method: "updatedebugger",
+               this.postOpenWindow("backend.php", {op: "Feeds", method: "updatedebugger",
                   feed_id: Feeds.getActive(), csrf_token: __csrf_token});
 
             } else {
@@ -1201,19 +1236,19 @@ const App = {
 
          this.hotkey_actions["feed_debug_viewfeed"] = () => {
 
-				let query = {
-					...{op: "Feeds", method: "view", feed: Feeds.getActive(), timestamps: 1,
-							debug: 1, cat: Feeds.activeIsCat(), csrf_token: __csrf_token},
-					...dojo.formToObject("toolbar-main")
-				};
+            let query = {
+               ...{op: "Feeds", method: "view", feed: Feeds.getActive(), timestamps: 1,
+                  debug: 1, cat: Feeds.activeIsCat(), csrf_token: __csrf_token},
+               ...dojo.formToObject("toolbar-main")
+            };
 
-				if (Feeds._search_query) {
-					query = Object.assign(query, Feeds._search_query);
-				}
+            if (Feeds._search_query) {
+               query = Object.assign(query, Feeds._search_query);
+            }
 
-				console.log('debug_viewfeed', query);
+            console.log('debug_viewfeed', query);
 
-				App.postOpenWindow("backend.php", query);
+            this.postOpenWindow("backend.php", query);
          };
 
          this.hotkey_actions["feed_edit"] = () => {
@@ -1232,7 +1267,7 @@ const App = {
          };
          this.hotkey_actions["feed_toggle_grid"] = () => {
             xhr.json("backend.php", {op: "RPC", method: "togglepref", key: "CDM_ENABLE_GRID"}, (reply) => {
-               App.setInitParam("cdm_enable_grid", reply.value);
+               this.setInitParam("cdm_enable_grid", reply.value);
                Headlines.renderAgain();
             })
          };
@@ -1265,12 +1300,12 @@ const App = {
             Feeds.open({feed: Feeds.FEED_PUBLISHED});
          };
          this.hotkey_actions["goto_prefs"] = () => {
-            App.openPreferences();
+            this.openPreferences();
          };
          this.hotkey_actions["select_article_cursor"] = () => {
             const id = Article.getUnderPointer();
             if (id) {
-               const row = App.byId(`RROW-${id}`);
+               const row = this.byId(`RROW-${id}`);
 
                if (row)
                   row.toggleClassName("Selected");
@@ -1294,32 +1329,34 @@ const App = {
             }
          };
          this.hotkey_actions["toggle_widescreen"] = () => {
-				this.setWideScreenMode(!this.isWideScreenMode());
+            this.setWideScreenMode(!this.isWideScreenMode());
          };
          this.hotkey_actions["help_dialog"] = () => {
             this.hotkeyHelp();
          };
          this.hotkey_actions["toggle_combined_mode"] = () => {
-				App.setCombinedMode(!App.isCombinedMode());
+            this.setCombinedMode(!this.isCombinedMode());
          };
          this.hotkey_actions["toggle_cdm_expanded"] = () => {
-				App.setExpandedMode(!App.isExpandedMode());
+            this.setExpandedMode(!this.isExpandedMode());
          };
          this.hotkey_actions["article_span_grid"] = () => {
             Article.cdmToggleGridSpan(Article.getActive());
          };
       }
-   },
-   openPreferences: function(tab) {
+   }
+
+   static openPreferences(tab) {
       document.location.href = "prefs.php" + (tab ? "?tab=" + tab : "");
-   },
-   onActionSelected: function(opid) {
+   }
+
+   static onActionSelected(opid) {
       switch (opid) {
          case "qmcPrefs":
-            App.openPreferences();
+            this.openPreferences();
             break;
          case "qmcLogout":
-            App.postCurrentWindow("public.php", {op: "logout", csrf_token: __csrf_token});
+            this.postCurrentWindow("public.php", {op: "logout", csrf_token: __csrf_token});
             break;
          case "qmcSearch":
             Feeds.search();
@@ -1367,20 +1404,19 @@ const App = {
             Feeds.toggleUnread();
             break;
          case "qmcToggleWidescreen":
-            App.setWideScreenMode(!App.isWideScreenMode());
+            this.setWideScreenMode(!this.isWideScreenMode());
             break;
-			case "qmcToggleCombined":
-				App.setCombinedMode(!App.isCombinedMode());
-				break;
-			case "qmcToggleExpanded":
-				App.setExpandedMode(!App.isExpandedMode());
-				break;
+         case "qmcToggleCombined":
+            this.setCombinedMode(!this.isCombinedMode());
+            break;
+         case "qmcToggleExpanded":
+            this.setExpandedMode(!this.isExpandedMode());
+            break;
          case "qmcHKhelp":
             this.hotkeyHelp()
             break;
          default:
             console.log("quickMenuGo: unknown action: " + opid);
       }
-   },
+   }
 }
-
