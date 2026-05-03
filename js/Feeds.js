@@ -793,4 +793,8 @@ class Feeds {
 
 		return `<img class="icon" src="${App.escapeHtml(icon_url)}">`;
 	}
+
+	static setLastSearchQuery(lsq) {
+		this._last_search_query = lsq;
+	}
 }
