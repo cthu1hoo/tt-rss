@@ -4,7 +4,7 @@
         "module": "amd"
     },
     "include": [
-        "js/*.js",
+        "src/*.js",
         "plugins/**/*.js"
     ]
 }
