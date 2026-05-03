@@ -593,6 +593,7 @@ class App {
          ElementUtils.hide(elemId);
       }
    }
+
    static hotkeyHelp() {
       xhr.post("backend.php", {op: "RPC", method: "hotkeyHelp"}, (reply) => {
          const dialog = new fox.SingleUseDialog({
