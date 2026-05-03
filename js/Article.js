@@ -5,9 +5,11 @@
 /* eslint-disable no-new */
 /* global __, ngettext, App, Headlines, xhr, dojo, dijit, PluginHost, Notify, fox */
 
-const Article = {
-	_scroll_reset_timeout: false,
-	getScoreClass: function (score) {
+/* exported Article */
+class Article {
+	static _scroll_reset_timeout = false;
+
+	static getScoreClass(score) {
 		if (score > 500) {
 			return "score-high";
 		} else if (score > 0) {
@@ -19,8 +21,9 @@ const Article = {
 		} else {
 			return "score-neutral";
 		}
-	},
-	getScorePic: function (score) {
+	}
+
+	static getScorePic(score) {
 		if (score > 500) {
 			return "trending_up";
 		} else if (score > 0) {
@@ -30,8 +33,9 @@ const Article = {
 		} else {
 			return "trending_neutral";
 		}
-	},
-	selectionSetScore: function () {
+	}
+
+	static selectionSetScore() {
 		const ids = Headlines.getSelected();
 
 		if (ids.length > 0) {
@@ -46,7 +50,7 @@ const Article = {
 
 						const pic = row.querySelector(".icon-score");
 
-						pic.innerHTML = Article.getScorePic(score);
+						pic.innerHTML = this.getScorePic(score);
 						pic.setAttribute("title", score);
 
 						["score-low", "score-high", "score-half-low", "score-half-high", "score-neutral"]
@@ -55,7 +59,7 @@ const Article = {
 									row.removeClassName(scl);
 							});
 
-						row.addClassName(Article.getScoreClass(score));
+						row.addClassName(this.getScoreClass(score));
 					}
 				});
 			}
@@ -63,8 +67,9 @@ const Article = {
 		} else {
 			alert(__("No articles selected."));
 		}
-	},
-	setScore: function (id, pic) {
+	}
+
+	static setScore(id, pic) {
 		const row = pic.closest("div[id*=RROW]");
 
 		if (row) {
@@ -76,7 +81,7 @@ const Article = {
 
 				const pic = row.querySelector(".icon-score");
 
-				pic.innerHTML = Article.getScorePic(score);
+				pic.innerHTML = this.getScorePic(score);
 				pic.setAttribute("title", score);
 
 				["score-low", "score-high", "score-half-low", "score-half-high", "score-neutral"]
@@ -85,17 +90,19 @@ const Article = {
 							row.removeClassName(scl);
 					});
 
-				row.addClassName(Article.getScoreClass(score));
+				row.addClassName(this.getScoreClass(score));
 			}
 		}
-	},
-	popupOpenUrl: function(url) {
+	}
+
+	static popupOpenUrl(url) {
 		const w = window.open("");
 
 		w.opener = null;
 		w.location = url;
-	},
-	cdmToggleGridSpan: function(id) {
+	}
+
+	static cdmToggleGridSpan(id) {
 		const row = App.byId(`RROW-${id}`);
 
 		if (row) {
@@ -104,9 +111,10 @@ const Article = {
 			this.setActive(id);
 			this.cdmMoveToId(id);
 		}
-	},
-	cdmUnsetActive: function (event) {
-		const row = App.byId(`RROW-${Article.getActive()}`);
+	}
+
+	static cdmUnsetActive(event) {
+		const row = App.byId(`RROW-${this.getActive()}`);
 
 		if (row) {
 			row.removeClassName("active");
@@ -116,41 +124,47 @@ const Article = {
 
 			return false;
 		}
-	},
-	close: function () {
+	}
+
+	static close() {
 		if (dijit.byId("content-insert"))
 			dijit.byId("headlines-wrap-inner").removeChild(
 				dijit.byId("content-insert"));
 
-		Article.setActive(0);
-	},
-	displayUrl: function (id) {
+		this.setActive(0);
+	}
+
+	static displayUrl(id) {
 		const hl = Headlines.objectById(id);
 
 		if (hl?.link)
 			prompt(__("Article URL:"), hl.link);
 		else
 			alert(__("No URL could be displayed for this article."));
-	},
-	openInNewWindow: function (id) {
+	}
+
+	static openInNewWindow(id) {
 		/* global __csrf_token */
 		App.postOpenWindow("backend.php",
 			{ "op": "Article", "method": "redirect", "id": id, "csrf_token": __csrf_token });
 
 		Headlines.toggleUnread(id, 0);
-	},
-	renderNote: function (id, note) {
+	}
+
+	static renderNote(id, note) {
 		return `<div class="article-note" data-note-for="${id}" style="display : ${note ? "" : "none"}">
 				${App.FormFields.icon('note')} <div onclick class='body'>${note ? App.escapeHtml(note) : ""}</div>
 			</div>`;
-	},
-	renderTags: function (id, tags) {
+	}
+
+	static renderTags(id, tags) {
 		return `<span class="tags" title="${tags.join(", ")}" data-tags-for="${id}">
 			${tags.length > 0 ? tags.map((tag) => `
 				<a href="#" onclick="Feeds.open({feed: '${tag.trim()}'})" class="tag">${tag}</a>`
 			).join(", ") : `${__("no tags")}`}</span>`;
-	},
-	renderLabels: function(id, labels) {
+	}
+
+	static renderLabels(id, labels) {
 		return `<span class="labels" data-labels-for="${id}">
 			${labels.map((label) => `
 				<a href="#" class="label" data-label-id="${label[0]}"
@@ -160,8 +174,9 @@ const Article = {
 				</a>`
 			).join("")}
 		</span>`;
-	},
-	renderEnclosures: function (enclosures) {
+	}
+
+	static renderEnclosures(enclosures) {
 		return `
 				${enclosures.formatted}
 				${enclosures.can_inline ?
@@ -229,8 +244,9 @@ const Article = {
 					</div>
 				</div>` : ''}
 			`
-	},
-	render: function (article) {
+	}
+
+	static render(article) {
 		App.cleanupMemory("content-insert");
 
 		dijit.byId("headlines-wrap-inner").addChild(
@@ -252,8 +268,9 @@ const Article = {
 			c.focus();
 		} catch (e) {
 		}
-	},
-	formatComments: function(hl) {
+	}
+
+	static formatComments(hl) {
 		let comments = "";
 
 		if (hl.comments || hl.num_comments > 0) {
@@ -267,8 +284,9 @@ const Article = {
 		}
 
 		return comments;
-	},
-	unpack: function(row) {
+	}
+
+	static unpack(row) {
 		if (row.getAttribute("data-is-packed") == "1") {
 			console.log("unpacking: " + row.id);
 
@@ -290,8 +308,9 @@ const Article = {
 
 			PluginHost.run(PluginHost.HOOK_ARTICLE_RENDERED_CDM, row);
 		}
-	},
-	pack: function(row) {
+	}
+
+	static pack(row) {
 		if (row.getAttribute("data-is-packed") != "1") {
 			console.log("packing", row.id);
 			row.setAttribute("data-is-packed", "1");
@@ -304,8 +323,9 @@ const Article = {
 					${__("Loading, please wait...")}
 				</div>`
 		}
-	},
-	view: function (id, no_expand) {
+	}
+
+	static view(id, no_expand) {
 		this.setActive(id);
 		Headlines.scrollToArticleId(id);
 
@@ -329,16 +349,16 @@ const Article = {
 							<div class="comments">${comments}</div>
 							<div class="author">${hl.author}</div>
 							<i class="material-icons">label_outline</i>
-							${Article.renderTags(hl.id, hl.tags)}
+							${this.renderTags(hl.id, hl.tags)}
 							&nbsp;<a title="${__("Edit tags for this article")}" href="#"
 								onclick="Article.editTags(${hl.id})">(+)</a>
 							<div class="buttons right">${hl.buttons}</div>
 						</div>
 					</div>
-					${Article.renderNote(hl.id, hl.note)}
+					${this.renderNote(hl.id, hl.note)}
 					<div class="content" lang="${hl.lang ? hl.lang : 'en'}">
 						${hl.content}
-						${Article.renderEnclosures(hl.enclosures)}
+						${this.renderEnclosures(hl.enclosures)}
 					</div>
 					</div>`;
 
@@ -348,8 +368,9 @@ const Article = {
 		}
 
 		return false;
-	},
-	autocompleteInject: function(elem, targetId) {
+	}
+
+	static autocompleteInject(elem, targetId) {
 		const target = App.byId(targetId);
 
 		if (!target)
@@ -362,8 +383,9 @@ const Article = {
 			.join(', ') + ', ';
 
 		target.focus();
-	},
-	editTags: function (id) {
+	}
+
+	static editTags(id) {
 		const dialog = new fox.SingleUseDialog({
 			title: __("Article tags"),
 			content: `
@@ -431,8 +453,9 @@ const Article = {
 
 		dialog.show();
 
-	},
-	cdmMoveToId: function (id, params = {}) {
+	}
+
+	static cdmMoveToId(id, params = {}) {
 		const force_to_top = params.force_to_top || false;
 
 		const ctr = App.byId("headlines-frame");
@@ -445,22 +468,23 @@ const Article = {
 				ctr.scrollTop = row.offsetTop - grid_gap;
 			}
 		}
-	},
-	setActive: function (id) {
-		if (id != Article.getActive()) {
-			console.log("setActive", id, "was", Article.getActive());
+	}
+
+	static setActive(id) {
+		if (id != this.getActive()) {
+			console.log("setActive", id, "was", this.getActive());
 
 			App.findAll("div[id*=RROW][class*=active]").forEach((row) => {
 				row.removeClassName("active");
 
 				if (App.isCombinedMode() && !App.getInitParam("cdm_expanded"))
-					Article.pack(row);
+					this.pack(row);
 			});
 
 			const row = App.byId(`RROW-${id}`);
 
 			if (row) {
-				Article.unpack(row);
+				this.unpack(row);
 
 				row.removeClassName("Unread");
 				row.addClassName("active");
@@ -468,28 +492,34 @@ const Article = {
 				PluginHost.run(PluginHost.HOOK_ARTICLE_SET_ACTIVE, row.getAttribute("data-article-id"));
 			}
 		}
-	},
-	getActive: function () {
+	}
+
+	static getActive() {
 		const row = document.querySelector("#headlines-frame > div[id*=RROW][class*=active]");
 
 		if (row)
 			return row.getAttribute("data-article-id");
 		else
 			return 0;
-	},
-	scrollByPages: function (page_offset) {
+	}
+
+	static scrollByPages(page_offset) {
 		App.Scrollable.scrollByPages(App.byId("content-insert"), page_offset);
-	},
-	scroll: function (offset) {
+	}
+
+	static scroll(offset) {
 		App.Scrollable.scroll(App.byId("content-insert"), offset);
-	},
-	mouseIn: function (id) {
+	}
+
+	static mouseIn(id) {
 		this.post_under_pointer = id;
-	},
-	mouseOut: function (/* id */) {
+	}
+
+	static mouseOut(/* id */) {
 		this.post_under_pointer = false;
-	},
-	getUnderPointer: function () {
+	}
+
+	static getUnderPointer() {
 		return this.post_under_pointer;
 	}
 }

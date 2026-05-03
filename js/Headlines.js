@@ -6,18 +6,21 @@
 /* global dojo, dijit, PluginHost, Notify, xhr, Feeds, ElementUtils */
 /* global CommonDialogs */
 
-const Headlines = {
-	vgroup_last_feed: undefined,
-	_headlines_scroll_timeout: 0,
+/* exported Headlines */
+class Headlines {
+	static vgroup_last_feed = undefined;
+	static _headlines_scroll_timeout = 0;
 	//_observer_counters_timeout: 0,
-	headlines: [],
-	current_first_id: 0,
-	_scroll_reset_timeout: false,
-	default_force_previous: false,
-	default_force_to_top: false,
-	default_move_on_expand: true,
-	line_scroll_offset: 120, /* px */
-	sticky_header_observer: new IntersectionObserver(
+	static headlines = [];
+	static current_first_id = 0;
+	static _scroll_reset_timeout = false;
+	static default_force_previous = false;
+	static default_force_to_top = false;
+	static default_move_on_expand = true;
+	static line_scroll_offset = 120; /* px */
+	static _headlinesSelectClickHandle;
+
+	static sticky_header_observer = new IntersectionObserver(
 		(entries, observer) => {
 			entries.forEach((entry) => {
 				const header = entry.target.closest('.cdm').querySelector(".header");
@@ -32,8 +35,9 @@ const Headlines = {
 			});
 		},
 		{threshold: [0, 1], root: document.querySelector("#headlines-frame")}
-	),
-	sticky_content_observer: new IntersectionObserver(
+	);
+
+	static sticky_content_observer = new IntersectionObserver(
 		(entries, observer) => {
 			entries.forEach((entry) => {
 				const header = entry.target.closest('.cdm').querySelector(".header");
@@ -44,8 +48,9 @@ const Headlines = {
 			});
 		},
 		{threshold: [0, 1], root: document.querySelector("#headlines-frame")}
-	),
-	unpack_observer: new IntersectionObserver(
+	);
+
+	static unpack_observer = new IntersectionObserver(
 		(entries, observer) => {
 			entries.forEach((entry) => {
 				if (entry.intersectionRatio > 0)
@@ -53,8 +58,9 @@ const Headlines = {
 			});
 		},
 		{threshold: [0], root: document.querySelector("#headlines-frame")}
-	),
-	row_observer: new MutationObserver((mutations) => {
+	);
+
+	static row_observer = new MutationObserver((mutations) => {
 		const modified = [];
 
 		mutations.forEach((m) => {
@@ -63,8 +69,8 @@ const Headlines = {
 				const row = m.target;
 				const id = row.getAttribute("data-article-id");
 
-				if (Headlines.headlines[id]) {
-					const hl = Headlines.headlines[id];
+				if (this.headlines[id]) {
+					const hl = this.headlines[id];
 
 					if (hl) {
 						const hl_old = {...{}, ...hl};
@@ -87,13 +93,14 @@ const Headlines = {
 
 		PluginHost.run(PluginHost.HOOK_HEADLINE_MUTATIONS, mutations);
 
-		Headlines.updateSelectedPrompt();
+		this.updateSelectedPrompt();
 
 		window.requestIdleCallback(() => {
-			Headlines.syncModified(modified);
+			this.syncModified(modified);
 		});
-	}),
-	syncModified: function (modified) {
+	});
+
+	static syncModified(modified) {
 		const ops = {
 			tmark: [],
 			tpub: [],
@@ -213,22 +220,23 @@ const Headlines = {
 
 			PluginHost.run(PluginHost.HOOK_HEADLINE_MUTATIONS_SYNCED, results);
 		});
-	},
-	click: function (event, id, in_body) {
+	}
+
+	static click(event, id, in_body) {
 		in_body = in_body || false;
 
 		if (event.shiftKey && Article.getActive()) {
-			Headlines.select('none');
+			this.select('none');
 
-			const ids = Headlines.getRange(Article.getActive(), id);
+			const ids = this.getRange(Article.getActive(), id);
 
 			console.log(Article.getActive(), id, ids);
 
 			for (let i = 0; i < ids.length; i++)
-				Headlines.select('all', ids[i]);
+				this.select('all', ids[i]);
 
 		} else if (event.ctrlKey) {
-			Headlines.select('invert', id);
+			this.select('invert', id);
 		} else {
 			// eslint-disable-next-line no-lonely-if
 			if (App.isCombinedMode()) {
@@ -236,11 +244,11 @@ const Headlines = {
 				if (event.altKey && !in_body) {
 
 					Article.openInNewWindow(id);
-					Headlines.toggleUnread(id, 0);
+					this.toggleUnread(id, 0);
 
 				} else if (Article.getActive() != id) {
 
-					Headlines.select('none');
+					this.select('none');
 
 					const scroll_position_A = App.byId(`RROW-${id}`).offsetTop - App.byId("headlines-frame").scrollTop;
 
@@ -251,7 +259,7 @@ const Headlines = {
 						if (!in_body)
 							Article.openInNewWindow(id);
 
-						Headlines.toggleUnread(id, 0);
+						this.toggleUnread(id, 0);
 					} else {
 						const scroll_position_B = App.byId(`RROW-${id}`).offsetTop - App.byId("headlines-frame").scrollTop;
 
@@ -263,7 +271,7 @@ const Headlines = {
 					}
 
 				} else if (in_body) {
-					Headlines.toggleUnread(id, 0);
+					this.toggleUnread(id, 0);
 				} else { /* !in body */
 					Article.openInNewWindow(id);
 				}
@@ -273,36 +281,40 @@ const Headlines = {
 				// eslint-disable-next-line no-lonely-if
 				if (event.altKey) {
 					Article.openInNewWindow(id);
-					Headlines.toggleUnread(id, 0);
+					this.toggleUnread(id, 0);
 				} else {
-					Headlines.select('none');
+					this.select('none');
 					Article.view(id);
 				}
 			}
 		}
 
 		return false;
-	},
-	initScrollHandler: function () {
+	}
+
+	static initScrollHandler() {
 		App.byId("headlines-frame").onscroll = (event) => {
 			clearTimeout(this._headlines_scroll_timeout);
-			this._headlines_scroll_timeout = window.setTimeout(function () {
+			this._headlines_scroll_timeout = window.setTimeout(() => {
 				//console.log('done scrolling', event);
-				Headlines.scrollHandler();
+				this.scrollHandler();
 			}, 50);
 		}
-	},
-	loadMore: function () {
+	}
+
+	static loadMore() {
 		const offset = App.findAll("#headlines-frame > div[id*=RROW]").length;
 
 		console.log("loadMore, offset=", offset);
 
 		Feeds.open({feed: Feeds.getActive(), is_cat: Feeds.activeIsCat(), offset: offset, append: true});
-	},
-	isChildVisible: function (elem) {
+	}
+
+	static isChildVisible(elem) {
 		return App.Scrollable.isChildVisible(elem, App.byId("headlines-frame"));
-	},
-	firstVisible: function () {
+	}
+
+	static firstVisible() {
 		const rows = App.findAll("#headlines-frame > div[id*=RROW]");
 
 		for (let i = 0; i < rows.length; i++) {
@@ -312,8 +324,9 @@ const Headlines = {
 				return row.getAttribute("data-article-id");
 			}
 		}
-	},
-	unpackVisible: function(container) {
+	}
+
+	static unpackVisible(container) {
 		const rows = App.findAll("#headlines-frame > div[id*=RROW][data-content].cdm");
 
 		for (let i = 0; i < rows.length; i++) {
@@ -322,8 +335,9 @@ const Headlines = {
 				Article.unpack(rows[i]);
 			}
 		}
-	},
-	scrollHandler: function (/*event*/) {
+	}
+
+	static scrollHandler(/*event*/) {
 		try {
 			if (!Feeds.infscroll_disabled && !Feeds.infscroll_in_progress) {
 				const hsp = App.byId("headlines-spacer");
@@ -336,7 +350,7 @@ const Headlines = {
 					if (Article.getActive() == last_row.getAttribute("data-article-id") || last_row.offsetTop - 250 <= container.scrollTop + container.offsetHeight) {
 						hsp.innerHTML = `<span class='text-muted text-small text-center'><img class="icon-three-dots" src="${App.getInitParam('icon_three_dots')}"> ${__("Loading, please wait...")}</span>`;
 
-						Headlines.loadMore();
+						this.loadMore();
 						return;
 					}
 				}
@@ -347,7 +361,7 @@ const Headlines = {
 
 				/* don't do anything until there was some scrolling */
 				if (container.scrollTop > 0)
-					Headlines.unpackVisible(container);
+					this.unpackVisible(container);
 			}
 
 			if (App.getInitParam("cdm_auto_catchup")) {
@@ -370,11 +384,13 @@ const Headlines = {
 		} catch (e) {
 			console.warn("scrollHandler", e);
 		}
-	},
-	objectById: function (id) {
+	}
+
+	static objectById(id) {
 		return this.headlines[id];
-	},
-	setCommonClasses: function (headlines_count) {
+	}
+
+	static setCommonClasses(headlines_count) {
 		const container = App.byId("headlines-frame");
 
 		container.removeClassName("cdm");
@@ -392,10 +408,10 @@ const Headlines = {
 
 		if (App.isCombinedMode())
 			App.byId("main").addClassName(App.getInitParam("cdm_expanded") ? "expanded" : "expandable");
-	},
-	renderAgain: function () {
-		// TODO: wrap headline elements into a knockoutjs model to prevent all this stuff
-		Headlines.setCommonClasses(this.headlines.filter((h) => h.id).length);
+	}
+
+	static renderAgain() {
+		this.setCommonClasses(this.headlines.filter((h) => h.id).length);
 
 		App.findAll("#headlines-frame > div[id*=RROW]").forEach((row) => {
 			const id = row.getAttribute("data-article-id");
@@ -436,8 +452,9 @@ const Headlines = {
 		dijit.byId('main').resize();
 
 		PluginHost.run(PluginHost.HOOK_HEADLINES_RENDERED);
-	},
-	render: function (headlines, hl) {
+	}
+
+	static render(headlines, hl) {
 		let row = null;
 
 		let row_class = "";
@@ -591,8 +608,9 @@ const Headlines = {
 		PluginHost.run(PluginHost.HOOK_HEADLINE_RENDERED, tmp.firstChild);
 
 		return tmp.firstChild;
-	},
-	updateCurrentUnread: function () {
+	}
+
+	static updateCurrentUnread() {
 		if (App.byId("feed_current_unread")) {
 			const feed_unread = Feeds.getUnread(Feeds.getActive(), Feeds.activeIsCat());
 
@@ -603,8 +621,9 @@ const Headlines = {
 				ElementUtils.hide("feed_current_unread");
 			}
 		}
-	},
-	renderToolbar: function(headlines) {
+	}
+
+	static renderToolbar(headlines) {
 
 		const tb = headlines['toolbar'];
 		const search_query = Feeds._search_query ? Feeds._search_query.query : "";
@@ -680,34 +699,34 @@ const Headlines = {
 
 				switch (action) {
 					case 'headlines_select_all':
-						Headlines.select('all');
+						this.select('all');
 						break;
 					case 'headlines_select_unread':
-						Headlines.select('unread');
+						this.select('unread');
 						break;
 					case 'headlines_select_invert':
-						Headlines.select('invert');
+						this.select('invert');
 						break;
 					case 'headlines_select_none':
-						Headlines.select('none');
+						this.select('none');
 						break;
 					case 'headlines_selectionToggleUnread':
-						Headlines.selectionToggleUnread();
+						this.selectionToggleUnread();
 						break;
 					case 'headlines_selectionToggleMarked':
-						Headlines.selectionToggleMarked();
+						this.selectionToggleMarked();
 						break;
 					case 'headlines_selectionTogglePublished':
-						Headlines.selectionTogglePublished();
+						this.selectionTogglePublished();
 						break;
 					case 'headlines_catchupSelection':
-						Headlines.catchupSelection();
+						this.catchupSelection();
 						break;
 					case 'article_selectionSetScore':
 						Article.selectionSetScore();
 						break;
 					case 'headlines_deleteSelection':
-						Headlines.deleteSelection();
+						this.deleteSelection();
 						break;
 					default:
 						if (!PluginHost.run_until(PluginHost.HOOK_HEADLINE_TOOLBAR_SELECT_MENU_ITEM2, true, action))
@@ -715,18 +734,19 @@ const Headlines = {
 				}
 			}
 		);
-	},
-	onLoaded: function (reply, offset, append) {
+	}
+
+	static onLoaded(reply, offset, append) {
 		console.log("Headlines.onLoaded: offset=", offset, "append=", append);
 
 		let is_cat = false;
-		let feed_id = false;
+		let feed_id = 0;
 
 		if (reply) {
 
 			is_cat = reply['headlines']['is_cat'];
 			feed_id = reply['headlines']['id'];
-			Feeds.last_search_query = reply['headlines']['search_query'];
+			Feeds.setLastSearchQuery(reply['headlines']['search_query']);
 
 			if (feed_id != Feeds.FEED_ERROR && (feed_id != Feeds.getActive() || is_cat != Feeds.activeIsCat()))
 				return;
@@ -743,7 +763,7 @@ const Headlines = {
 				console.log('infscroll_disabled=', Feeds.infscroll_disabled);
 
 				// also called in renderAgain() after view mode switch
-				Headlines.setCommonClasses(headlines_count);
+				this.setCommonClasses(headlines_count);
 
 				/** TODO: remove @deprecated */
 				App.byId("headlines-frame").setAttribute("is-vfeed",
@@ -766,10 +786,10 @@ const Headlines = {
 				this.vgroup_last_feed = undefined;
 
 				/*dojo.html.set(App.byId("toolbar-headlines"),
-					reply['headlines']['toolbar'],
+					reply['headlines']['content'],
 					{parseContent: true});*/
 
-				Headlines.renderToolbar(reply['headlines']);
+				this.renderToolbar(reply['headlines']);
 
 				if (typeof reply['headlines']['content'] == 'string') {
 					App.byId("headlines-frame").innerHTML = reply['headlines']['content'];
@@ -810,7 +830,7 @@ const Headlines = {
 						"</span>";
 				} */
 
-				Headlines.updateCurrentUnread();
+				this.updateCurrentUnread();
 
 			} else if (headlines_count > 0 && feed_id == Feeds.getActive() && is_cat == Feeds.activeIsCat()) {
 				const c = dijit.byId("headlines-frame");
@@ -907,8 +927,9 @@ const Headlines = {
 		PluginHost.run(PluginHost.HOOK_HEADLINES_RENDERED);
 
 		Notify.close();
-	},
-	reverse: function () {
+	}
+
+	static reverse() {
 		const toolbar = dijit.byId("toolbar-main");
 		let order_by = toolbar.getValues().order_by;
 
@@ -918,11 +939,12 @@ const Headlines = {
 			order_by = App.getInitParam("default_view_order_by");
 
 		toolbar.setValues({order_by: order_by});
-	},
-	selectionToggleUnread: function (params = {}) {
+	}
+
+	static selectionToggleUnread(params = {}) {
 		const cmode = params.cmode != undefined ? params.cmode : 2;
 		const no_error = params.no_error || false;
-		const ids = params.ids || Headlines.getSelected();
+		const ids = params.ids || this.getSelected();
 
 		if (ids.length == 0) {
 			if (!no_error)
@@ -947,9 +969,10 @@ const Headlines = {
 				}
 			}
 		});
-	},
-	selectionToggleMarked: function (ids) {
-		ids = ids || Headlines.getSelected();
+	}
+
+	static selectionToggleMarked(ids) {
+		ids = ids || this.getSelected();
 
 		if (ids.length == 0) {
 			alert(__("No articles selected."));
@@ -959,9 +982,10 @@ const Headlines = {
 		ids.forEach((id) => {
 			this.toggleMark(id);
 		});
-	},
-	selectionTogglePublished: function (ids) {
-		ids = ids || Headlines.getSelected();
+	}
+
+	static selectionTogglePublished(ids) {
+		ids = ids || this.getSelected();
 
 		if (ids.length == 0) {
 			alert(__("No articles selected."));
@@ -971,21 +995,24 @@ const Headlines = {
 		ids.forEach((id) => {
 			this.togglePub(id);
 		});
-	},
-	toggleMark: function (id) {
+	}
+
+	static toggleMark(id) {
 		const row = App.byId(`RROW-${id}`);
 
 		if (row)
 			row.toggleClassName("marked");
 
-	},
-	togglePub: function (id) {
+	}
+
+	static togglePub(id) {
 		const row = App.byId(`RROW-${id}`);
 
 		if (row)
 			row.toggleClassName("published");
-	},
-	move: function (mode, params = {}) {
+	}
+
+	static move(mode, params = {}) {
 		const no_expand = params.no_expand || false;
 		const force_previous = params.force_previous || this.default_force_previous;
 		const force_to_top = params.force_to_top || this.default_force_to_top;
@@ -994,9 +1021,9 @@ const Headlines = {
 		let next_id = 0;
 		let current_id = Article.getActive();
 
-		if (!Headlines.isChildVisible(App.byId(`RROW-${current_id}`))) {
+		if (!this.isChildVisible(App.byId(`RROW-${current_id}`))) {
 			console.log('active article is obscured, resetting to first visible...');
-			current_id = Headlines.firstVisible();
+			current_id = this.firstVisible();
 
 			// @ts-ignore
 			prev_id = current_id;
@@ -1004,7 +1031,7 @@ const Headlines = {
 			// @ts-ignore
 			next_id = current_id;
 		} else {
-			const rows = Headlines.getLoaded();
+			const rows = this.getLoaded();
 
 			for (let i = 0; i < rows.length; i++) {
 				if (rows[i] == current_id) {
@@ -1076,9 +1103,10 @@ const Headlines = {
 				}
 			}
 		}
-	},
-	updateSelectedPrompt: function () {
-		const count = Headlines.getSelected().length;
+	}
+
+	static updateSelectedPrompt() {
+		const count = this.getSelected().length;
 		const elem = App.byId("selected_prompt");
 
 		if (elem) {
@@ -1087,8 +1115,9 @@ const Headlines = {
 
 			count > 0 ? ElementUtils.show(elem) : ElementUtils.hide(elem);
 		}
-	},
-	toggleUnread: function (id, cmode) {
+	}
+
+	static toggleUnread(id, cmode) {
 		const row = App.byId(`RROW-${id}`);
 
 		if (row) {
@@ -1106,9 +1135,10 @@ const Headlines = {
 					break;
 			}
 		}
-	},
-	selectionRemoveLabel: function (id, ids) {
-		if (!ids) ids = Headlines.getSelected();
+	}
+
+	static selectionRemoveLabel(id, ids) {
+		if (!ids) ids = this.getSelected();
 
 		if (ids.length == 0) {
 			alert(__("No articles selected."));
@@ -1123,9 +1153,10 @@ const Headlines = {
 		xhr.json("backend.php", query, (reply) => {
 			this.onLabelsUpdated(reply);
 		});
-	},
-	selectionAssignLabel: function (id, ids) {
-		if (!ids) ids = Headlines.getSelected();
+	}
+
+	static selectionAssignLabel(id, ids) {
+		if (!ids) ids = this.getSelected();
 
 		if (ids.length == 0) {
 			alert(__("No articles selected."));
@@ -1140,9 +1171,10 @@ const Headlines = {
 		xhr.json("backend.php", query, (reply) => {
 			this.onLabelsUpdated(reply);
 		});
-	},
-	deleteSelection: function () {
-		const rows = Headlines.getSelected();
+	}
+
+	static deleteSelection() {
+		const rows = this.getSelected();
 
 		if (rows.length == 0) {
 			alert(__("No articles selected."));
@@ -1170,8 +1202,9 @@ const Headlines = {
 		xhr.json("backend.php", query, () => {
 			Feeds.reloadCurrent();
 		});
-	},
-	getSelected: function () {
+	}
+
+	static getSelected() {
 		const rv = [];
 
 		App.findAll("#headlines-frame > div[id*=RROW][class*=Selected]").forEach(
@@ -1184,8 +1217,9 @@ const Headlines = {
 			rv.push(Article.getActive());
 
 		return rv.uniq();
-	},
-	getLoaded: function () {
+	}
+
+	static getLoaded() {
 		const rv = [];
 
 		const children = App.findAll("#headlines-frame > div[id*=RROW-]");
@@ -1197,8 +1231,9 @@ const Headlines = {
 		});
 
 		return rv;
-	},
-	onRowChecked: function (elem) {
+	}
+
+	static onRowChecked(elem) {
 		const row = elem.domNode.closest("div[id*=RROW]");
 
 		// do not allow unchecking active article checkbox
@@ -1212,8 +1247,9 @@ const Headlines = {
 		} else {
 			row.removeClassName("Selected");
 		}
-	},
-	getRange: function (start, stop) {
+	}
+
+	static getRange(start, stop) {
 		if (start == stop)
 			return [start];
 
@@ -1239,8 +1275,9 @@ const Headlines = {
 		}
 
 		return results;
-	},
-	select: function (mode, articleId) {
+	}
+
+	static select(mode, articleId) {
 		// mode = all,none,unread,invert,marked,published
 		let query = "#headlines-frame > div[id*=RROW]";
 
@@ -1277,9 +1314,10 @@ const Headlines = {
 					row.addClassName("Selected");
 			}
 		});
-	},
-	catchupSelection: function () {
-		const rows = Headlines.getSelected();
+	}
+
+	static catchupSelection() {
+		const rows = this.getSelected();
 
 		if (rows.length == 0) {
 			alert(__("No articles selected."));
@@ -1297,9 +1335,10 @@ const Headlines = {
 			return;
 		}
 
-		Headlines.selectionToggleUnread({ids: rows, cmode: 0});
-	},
-	catchupRelativeTo: function (below, id) {
+		this.selectionToggleUnread({ids: rows, cmode: 0});
+	}
+
+	static catchupRelativeTo(below, id) {
 
 		if (!id) id = Article.getActive();
 
@@ -1351,8 +1390,9 @@ const Headlines = {
 				}
 			}
 		}
-	},
-	onTagsUpdated: function (data) {
+	}
+
+	static onTagsUpdated(data) {
 		if (data) {
 			if (this.headlines[data.id]) {
 				this.headlines[data.id].tags = data.tags;
@@ -1362,9 +1402,10 @@ const Headlines = {
 				ctr.innerHTML = Article.renderTags(data.id, data.tags);
 			});
 		}
-	},
+	}
+
 	// TODO: maybe this should cause article to be rendered again, although it might cause flicker etc
-	onLabelsUpdated: function (data) {
+	static onLabelsUpdated(data) {
 		if (data) {
 			data["labels-for"].forEach((row) => {
 				if (this.headlines[row.id]) {
@@ -1376,8 +1417,9 @@ const Headlines = {
 				});
 			});
 		}
-	},
-	scrollToArticleId: function (id) {
+	}
+
+	static scrollToArticleId(id) {
 		const container = App.byId("headlines-frame");
 		const row = App.byId(`RROW-${id}`);
 
@@ -1396,8 +1438,9 @@ const Headlines = {
 		} else if (rel_offset_bottom > viewport) {
 			container.scrollTop = row.offsetTop + row.offsetHeight - viewport;
 		}
-	},
-	headlinesMenuCommon: function (menu) {
+	}
+
+	static headlinesMenuCommon(menu) {
 
 		menu.addChild(new dijit.MenuItem({
 			label: __("Open original article"),
@@ -1419,7 +1462,7 @@ const Headlines = {
 			label: __("Toggle unread"),
 			onClick: function () {
 
-				let ids = Headlines.getSelected();
+				let ids = this.getSelected();
 				// cast to string
 				const id = (this.getParent().currentTarget.getAttribute("data-article-id")) + "";
 				ids = ids.length != 0 && ids.indexOf(id) != -1 ? ids : [id];
@@ -1524,14 +1567,17 @@ const Headlines = {
 			}));
 
 		}
-	},
-	scrollByPages: function (page_offset) {
+	}
+
+	static scrollByPages(page_offset) {
 		App.Scrollable.scrollByPages(App.byId("headlines-frame"), page_offset);
-	},
-	scroll: function (offset) {
+	}
+
+	static scroll(offset) {
 		App.Scrollable.scroll(App.byId("headlines-frame"), offset);
-	},
-	initHeadlinesMenu: function () {
+	}
+
+	static initHeadlinesMenu() {
 		if (!dijit.byId("headlinesMenu")) {
 
 			const menu = new dijit.Menu({
