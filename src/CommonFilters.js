@@ -8,8 +8,8 @@
 /* global xhr, dojo, dijit, Notify, Feeds */
 
 /* exported Filters */
-const	Filters = {
-	edit: function(filter_id = null) { // if no id, new filter dialog
+class	Filters {
+	static edit(filter_id = null) { // if no id, new filter dialog
 
 		const dialog = new fox.SingleUseDialog({
 			id: "filterEditDlg",
@@ -561,5 +561,5 @@ const	Filters = {
 		});
 
 		dialog.show();
-	},
-};
+	}
+}

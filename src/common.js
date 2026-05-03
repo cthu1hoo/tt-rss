@@ -32,6 +32,7 @@ function $$(query) {
 }
 
 // polyfill for safari https://raw.githubusercontent.com/pladaria/requestidlecallback-polyfill/master/index.js
+// @ts-ignore
 window.requestIdleCallback =
 	window.requestIdleCallback ||
 		function (callback) {
@@ -162,54 +163,19 @@ class ElementUtils {
 }
 
 // @ts-ignore
-Element.visible = function(elem) {
-	console.warn("this function is deprecated");
-
-	if (typeof elem == "string")
-		elem = document.getElementById(elem);
-
-	return elem.visible();
-}
+Element.visible = ElementUtils.visible
 
 // @ts-ignore
-Element.show = function(elem) {
-	console.warn("this function is deprecated");
-
-	if (typeof elem == "string")
-		elem = document.getElementById(elem);
-
-	return elem.show();
-}
+Element.show = ElementUtils.show
 
 // @ts-ignore
-Element.hide = function(elem) {
-	console.warn("this function is deprecated");
-
-	if (typeof elem == "string")
-		elem = document.getElementById(elem);
-
-	return elem.hide();
-}
+Element.hide = ElementUtils.hide
 
 // @ts-ignore
-Element.toggle = function(elem) {
-	console.warn("this function is deprecated");
-
-	if (typeof elem == "string")
-		elem = document.getElementById(elem);
-
-	return elem.toggle();
-}
+Element.toggle = ElementUtils.toggle
 
 // @ts-ignore
-Element.hasClassName = function (elem, className) {
-	console.warn("this function is deprecated");
-
-	if (typeof elem == "string")
-		elem = document.getElementById(elem);
-
-	return elem.hasClassName(className);
-}
+Element.hasClassName = ElementUtils.hasClassName
 
 Array.prototype.remove = function(s) {
 	for (let i=0; i < this.length; i++) {
