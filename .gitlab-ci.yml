@@ -6,7 +6,7 @@ stages:
   - publish
 
 variables:
-  ESLINT_PATHS: js plugins
+  ESLINT_PATHS: src plugins
   REGISTRY_PROJECT: cthulhoo
   IMAGE_TAR_FPM: image-fpm.tar
   IMAGE_TAR_WEB: image-web.tar
