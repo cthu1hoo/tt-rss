@@ -8,6 +8,245 @@
 /* global xhr, dojo, dijit, PluginHost, Notify, Feeds, Cookie */
 /* global CommonDialogs, Plugins */
 
+class Hash {
+	static get() {
+		return dojo.queryToObject(window.location.hash.substring(1));
+	}
+
+	static set(params) {
+		const obj = dojo.queryToObject(window.location.hash.substring(1));
+		window.location.hash = dojo.objectToQuery({...obj, ...params});
+	}
+}
+
+class L10N {
+	static _translations = [];
+
+	static ngettext(msg1, msg2, n) {
+		return this.__((parseInt(n) > 1) ? msg2 : msg1);
+	}
+
+	static __(msg) {
+		return this._translations[msg] ? this._translations[msg] : msg;
+	}
+
+	static setTranslations(translations) {
+		this._translations = translations;
+	}
+}
+
+class FormFields {
+	_app;
+
+	constructor(app) {
+		this._app = app;
+	}
+
+	attributes_to_string(attributes) {
+		return Object.keys(attributes).map((k) =>
+			`${this._app.escapeHtml(k)}="${this._app.escapeHtml(attributes[k])}"`)
+			.join(" ");
+	}
+
+	hidden_tag(name, value, attributes = {}, id = "") {
+		return `<input id="${this._app.escapeHtml(id)}" dojoType="dijit.form.TextBox" ${this.attributes_to_string(attributes)}
+			style="display : none" name="${name}" value="${this._app.escapeHtml(value)}"></input>`
+	}
+
+	// allow html inside because of icons
+	button_tag(value, type, attributes = {}) {
+		return `<button dojoType="dijit.form.Button" ${this.attributes_to_string(attributes)}
+			type="${type}">${value}</button>`
+
+	}
+
+	icon(icon, attributes = {}) {
+		return `<i class="material-icons" ${this.attributes_to_string(attributes)}>${icon}</i>`;
+	}
+
+	submit_tag(value, attributes = {}) {
+		return this.button_tag(value, "submit", {...{class: "alt-primary"}, ...attributes});
+	}
+
+	cancel_dialog_tag(value, attributes = {}) {
+		return this.button_tag(value, "", {...{onclick: "App.dialogOf(this).hide()"}, ...attributes});
+	}
+
+	checkbox_tag(name, checked = false, value = "", attributes = {}, id = "") {
+		return `<input dojoType="dijit.form.CheckBox" type="checkbox" name="${this._app.escapeHtml(name)}"
+						${checked ? "checked" : ""}
+						${value ? `value="${this._app.escapeHtml(value)}"` : ""}
+						${this.attributes_to_string(attributes)} id="${this._app.escapeHtml(id)}">`
+	}
+
+	select_tag(name, value, values = [], attributes = {}, id = "") {
+		return `
+			<select name="${name}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
+				${values.map((v) =>
+					`<option ${v == value ? 'selected="selected"' : ''} value="${this._app.escapeHtml(v)}">${this._app.escapeHtml(v)}</option>`
+				).join("")}
+			</select>
+		`
+	}
+
+	select_hash(name, value, values = {}, attributes = {}, id = "", params = {}) {
+		let keys = Object.keys(values);
+
+		if (params.numeric_sort)
+			keys = keys.sort((a,b) => parseInt(a) - parseInt(b));
+
+		return `
+			<select name="${name}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
+				${keys.map((vk) =>
+						`<option ${vk == value ? 'selected="selected"' : ''} value="${this._app.escapeHtml(vk)}">${this._app.escapeHtml(values[vk])}</option>`
+				).join("")}
+			</select>
+		`
+	}
+}
+
+class Scrollable {
+	static scrollByPages(elem, page_offset) {
+		if (!elem) return;
+
+		/* keep a line or so from the previous page  */
+		const offset = (elem.offsetHeight - (page_offset > 0 ? 50 : -50)) * page_offset;
+
+		this.scroll(elem, offset);
+	}
+
+	static scroll(elem, offset) {
+		if (!elem) return;
+
+		elem.scrollTop += offset;
+	}
+
+	static isChildVisible(elem, ctr) {
+		if (!elem) return;
+
+		const ctop = ctr.scrollTop;
+		const cbottom = ctop + ctr.offsetHeight;
+
+		const etop = elem.offsetTop;
+		const ebottom = etop + elem.offsetHeight;
+
+		return etop >= ctop && ebottom <= cbottom ||
+			etop < ctop && ebottom > ctop || ebottom > cbottom && etop < cbottom;
+	}
+
+	static fitsInContainer(elem, ctr) {
+		if (!elem) return;
+
+		return elem.offsetTop + elem.offsetHeight <= ctr.scrollTop + ctr.offsetHeight &&
+			elem.offsetTop >= ctr.scrollTop;
+	}
+
+	static scrollTo(elem, ctr, params = {}) {
+		const force_to_top = params.force_to_top || false;
+
+		if (!elem || !ctr) return;
+
+		if (force_to_top || !App.Scrollable.fitsInContainer(elem, ctr)) {
+			ctr.scrollTop = elem.offsetTop;
+		}
+	}
+}
+
+class AppError {
+	static E_SUCCESS = "E_SUCCESS";
+	static E_UNAUTHORIZED = "E_UNAUTHORIZED";
+	static E_SCHEMA_MISMATCH = "E_SCHEMA_MISMATCH";
+	static E_URL_SCHEME_MISMATCH = "E_URL_SCHEME_MISMATCH";
+
+	constructor() {
+		window.onerror = this.onWindowError;
+	}
+
+	fatal(error, params = {}) {
+		if (error == AppError.E_UNAUTHORIZED) {
+			window.location.href = "index.php";
+			return;
+		} else if (error == AppError.E_SCHEMA_MISMATCH) {
+			window.location.href = "public.php?op=dbupdate";
+			return;
+		} else if (error == AppError.E_URL_SCHEME_MISMATCH) {
+			params.description = __("URL scheme reported by your browser (%a) doesn't match server-configured SELF_URL_PATH (%b), check X-Forwarded-Proto.")
+				.replace("%a", params.client_scheme)
+				.replace("%b", params.server_scheme);
+			params.info = `SELF_URL_PATH: ${params.self_url_path}\nCLIENT_LOCATION: ${document.location.href}`
+		}
+
+		return this.report(error,
+			{...{title: __("Fatal error")}, ...params});
+	}
+
+	report(error, params = {}) {
+		if (!error) return;
+
+		console.error("error.report:", error, params);
+
+		const message = params.message ? params.message : error.toString();
+
+		try {
+			xhr.post("backend.php",
+				{op: "RPC", method: "log",
+					file: params.filename ? params.filename : error.fileName,
+					line: params.lineno ? params.lineno : error.lineNumber,
+					msg: message,
+					context: error.stack},
+				(reply) => {
+					console.warn("[Error.report] log response", reply);
+				});
+		} catch (re) {
+			console.error("[Error.report] exception while saving logging error on server", re);
+		}
+
+		try {
+			const dialog = new fox.SingleUseDialog({
+				title: params.title || __("Unhandled exception"),
+				content: `
+				<div class='exception-contents'>
+					<h3>${message}</h3>
+
+					${params.description ? `<p>${params.description}</p>` : ''}
+
+					${error.stack ?
+					`<header>${__('Stack trace')}</header>
+					<section>
+						<textarea readonly='readonly'>${error.stack}</textarea>
+					</section>` : ''}
+
+					${params && params.info ?
+						`
+						<header>${__('Additional information')}</header>
+						<section>
+							<textarea readonly='readonly'>${params.info}</textarea>
+						</section>
+						` : ''}
+				</div>
+				<footer class='text-center'>
+					<button dojoType="dijit.form.Button" class='alt-primary' type='submit'>
+						${__('Close this window')}
+					</button>
+				</footer>
+			</div>`
+			});
+
+			dialog.show();
+		} catch (de) {
+			console.error("[Error.report] exception while showing error dialog", de);
+
+			alert(error.stack ? error.stack : message);
+		}
+	}
+
+	onWindowError(message, filename, lineno, colno, error) {
+		// called without context (this) from window.onerror
+		this.report(error,
+			{message: message, filename: filename, lineno: lineno, colno: colno});
+	}
+}
+
 const App = {
    _initParams: [],
 	_rpc_seq: 0,
@@ -21,124 +260,17 @@ const App = {
    hotkey_actions: {},
    is_prefs: false,
    LABEL_BASE_INDEX: -1024,
+
 	UserAccessLevels: {
 		ACCESS_LEVEL_READONLY: -1
 	},
-   _translations: {},
-   Hash: {
-      get: function() {
-         return dojo.queryToObject(window.location.hash.substring(1));
-      },
-      set: function(params) {
-         const obj = dojo.queryToObject(window.location.hash.substring(1));
-         window.location.hash = dojo.objectToQuery({...obj, ...params});
-      }
-   },
-   l10n: {
-      ngettext: function(msg1, msg2, n) {
-         return self.__((parseInt(n) > 1) ? msg2 : msg1);
-      },
-      __: function(msg) {
-         return App._translations[msg] ? App._translations[msg] : msg;
-      }
-   },
-   FormFields: {
-      attributes_to_string: function(attributes) {
-         return Object.keys(attributes).map((k) =>
-            `${App.escapeHtml(k)}="${App.escapeHtml(attributes[k])}"`)
-            .join(" ");
-      },
-      hidden_tag: function(name, value, attributes = {}, id = "") {
-         return `<input id="${App.escapeHtml(id)}" dojoType="dijit.form.TextBox" ${this.attributes_to_string(attributes)}
-            style="display : none" name="${name}" value="${App.escapeHtml(value)}"></input>`
-      },
-      // allow html inside because of icons
-      button_tag: function(value, type, attributes = {}) {
-         return `<button dojoType="dijit.form.Button" ${this.attributes_to_string(attributes)}
-            type="${type}">${value}</button>`
 
-      },
-      icon: function(icon, attributes = {}) {
-         return `<i class="material-icons" ${this.attributes_to_string(attributes)}>${icon}</i>`;
-      },
-      submit_tag: function(value, attributes = {}) {
-         return this.button_tag(value, "submit", {...{class: "alt-primary"}, ...attributes});
-      },
-      cancel_dialog_tag: function(value, attributes = {}) {
-         return this.button_tag(value, "", {...{onclick: "App.dialogOf(this).hide()"}, ...attributes});
-      },
-      checkbox_tag: function(name, checked = false, value = "", attributes = {}, id = "") {
-         return `<input dojoType="dijit.form.CheckBox" type="checkbox" name="${App.escapeHtml(name)}"
-                     ${checked ? "checked" : ""}
-                     ${value ? `value="${App.escapeHtml(value)}"` : ""}
-                     ${this.attributes_to_string(attributes)} id="${App.escapeHtml(id)}">`
-      },
-      select_tag: function(name, value, values = [], attributes = {}, id = "") {
-         return `
-            <select name="${name}" dojoType="fox.form.Select" id="${App.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
-               ${values.map((v) =>
-                  `<option ${v == value ? 'selected="selected"' : ''} value="${App.escapeHtml(v)}">${App.escapeHtml(v)}</option>`
-               ).join("")}
-            </select>
-         `
-      },
-      select_hash: function(name, value, values = {}, attributes = {}, id = "", params = {}) {
-			let keys = Object.keys(values);
+	Hash: Hash,
+	l10n: L10N,
+	FormFields: new FormFields(this),
+	Scrollable: Scrollable,
+	Error: new AppError(),
 
-			if (params.numeric_sort)
-				keys = keys.sort((a,b) => parseInt(a) - parseInt(b));
-
-         return `
-            <select name="${name}" dojoType="fox.form.Select" id="${App.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
-               ${keys.map((vk) =>
-                     `<option ${vk == value ? 'selected="selected"' : ''} value="${App.escapeHtml(vk)}">${App.escapeHtml(values[vk])}</option>`
-               ).join("")}
-            </select>
-         `
-      }
-   },
-   Scrollable: {
-		scrollByPages: function (elem, page_offset) {
-			if (!elem) return;
-
-			/* keep a line or so from the previous page  */
-			const offset = (elem.offsetHeight - (page_offset > 0 ? 50 : -50)) * page_offset;
-
-			this.scroll(elem, offset);
-		},
-		scroll: function(elem, offset) {
-			if (!elem) return;
-
-			elem.scrollTop += offset;
-		},
-		isChildVisible: function(elem, ctr) {
-			if (!elem) return;
-
-			const ctop = ctr.scrollTop;
-			const cbottom = ctop + ctr.offsetHeight;
-
-			const etop = elem.offsetTop;
-			const ebottom = etop + elem.offsetHeight;
-
-			return etop >= ctop && ebottom <= cbottom ||
-				etop < ctop && ebottom > ctop || ebottom > cbottom && etop < cbottom;
-		},
-		fitsInContainer: function (elem, ctr) {
-			if (!elem) return;
-
-			return elem.offsetTop + elem.offsetHeight <= ctr.scrollTop + ctr.offsetHeight &&
-				elem.offsetTop >= ctr.scrollTop;
-		},
-      scrollTo: function (elem, ctr, params = {}) {
-         const force_to_top = params.force_to_top || false;
-
-         if (!elem || !ctr) return;
-
-         if (force_to_top || !App.Scrollable.fitsInContainer(elem, ctr)) {
-            ctr.scrollTop = elem.offsetTop;
-         }
-      }
-   },
    byId: function(id) {
       return document.getElementById(id);
    },
@@ -462,7 +594,7 @@ const App = {
          const counters = reply['counters'];
          const runtime_info = reply['runtime-info'];
 
-         if (error && error.code && error.code != App.Error.E_SUCCESS) {
+         if (error && error.code && error.code != AppError.E_SUCCESS) {
             console.warn("handleRpcJson: fatal error", error);
             this.Error.fatal(error.code, error.params);
             return false;
@@ -587,98 +719,10 @@ const App = {
 
       if (translations) {
          console.log('reading translations...');
-         App._translations = translations;
+         App.l10n.setTranslations(translations);
       }
 
 		this.initSecondStage();
-	},
-	Error: {
-      E_SUCCESS: "E_SUCCESS",
-      E_UNAUTHORIZED: "E_UNAUTHORIZED",
-      E_SCHEMA_MISMATCH: "E_SCHEMA_MISMATCH",
-      E_URL_SCHEME_MISMATCH: "E_URL_SCHEME_MISMATCH",
-		fatal: function (error, params = {}) {
-         if (error == App.Error.E_UNAUTHORIZED) {
-            window.location.href = "index.php";
-            return;
-         } else if (error == App.Error.E_SCHEMA_MISMATCH) {
-            window.location.href = "public.php?op=dbupdate";
-            return;
-         } else if (error == App.Error.E_URL_SCHEME_MISMATCH) {
-            params.description = __("URL scheme reported by your browser (%a) doesn't match server-configured SELF_URL_PATH (%b), check X-Forwarded-Proto.")
-               .replace("%a", params.client_scheme)
-               .replace("%b", params.server_scheme);
-            params.info = `SELF_URL_PATH: ${params.self_url_path}\nCLIENT_LOCATION: ${document.location.href}`
-         }
-
-			return this.report(error,
-				{...{title: __("Fatal error")}, ...params});
-		},
-		report: function(error, params = {}) {
-			if (!error) return;
-
-			console.error("error.report:", error, params);
-
-			const message = params.message ? params.message : error.toString();
-
-			try {
-				xhr.post("backend.php",
-					{op: "RPC", method: "log",
-						file: params.filename ? params.filename : error.fileName,
-						line: params.lineno ? params.lineno : error.lineNumber,
-						msg: message,
-						context: error.stack},
-					(reply) => {
-						console.warn("[Error.report] log response", reply);
-					});
-			} catch (re) {
-				console.error("[Error.report] exception while saving logging error on server", re);
-			}
-
-			try {
-				const dialog = new fox.SingleUseDialog({
-					title: params.title || __("Unhandled exception"),
-					content: `
-               <div class='exception-contents'>
-                  <h3>${message}</h3>
-
-                  ${params.description ? `<p>${params.description}</p>` : ''}
-
-                  ${error.stack ?
-                  `<header>${__('Stack trace')}</header>
-                  <section>
-                     <textarea readonly='readonly'>${error.stack}</textarea>
-                  </section>` : ''}
-
-                  ${params && params.info ?
-                     `
-                     <header>${__('Additional information')}</header>
-                     <section>
-                        <textarea readonly='readonly'>${params.info}</textarea>
-                     </section>
-                     ` : ''}
-               </div>
-               <footer class='text-center'>
-                  <button dojoType="dijit.form.Button" class='alt-primary' type='submit'>
-                     ${__('Close this window')}
-                  </button>
-               </footer>
-            </div>`
-				});
-
-				dialog.show();
-			} catch (de) {
-				console.error("[Error.report] exception while showing error dialog", de);
-
-				alert(error.stack ? error.stack : message);
-			}
-
-		},
-		onWindowError: function (message, filename, lineno, colno, error) {
-			// called without context (this) from window.onerror
-			App.Error.report(error,
-				{message: message, filename: filename, lineno: lineno, colno: colno});
-		},
 	},
 	isPrefs() {
 		return this.is_prefs;
@@ -689,7 +733,6 @@ const App = {
    },
    init: async function(parser, is_prefs) {
       this.is_prefs = is_prefs;
-      window.onerror = this.Error.onWindowError;
 
       this.setInitParam("csrf_token", __csrf_token);
       this.setInitParam("default_light_theme", __default_light_theme);
