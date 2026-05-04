@@ -159,10 +159,14 @@ class AppError {
 	static E_URL_SCHEME_MISMATCH = "E_URL_SCHEME_MISMATCH";
 
 	constructor() {
-		window.onerror = this.onWindowError;
+		// called without context (this) from window.onerror
+		window.onerror = (message, filename, lineno, colno, error) => {
+			AppError.report(error,
+				{message: message, filename: filename, lineno: lineno, colno: colno});
+		};
 	}
 
-	fatal(error, params = {}) {
+	static fatal(error, params = {}) {
 		if (error == AppError.E_UNAUTHORIZED) {
 			window.location.href = "index.php";
 			return;
@@ -180,7 +184,7 @@ class AppError {
 			{...{title: __("Fatal error")}, ...params});
 	}
 
-	report(error, params = {}) {
+	static report(error, params = {}) {
 		if (!error) return;
 
 		console.error("error.report:", error, params);
@@ -240,11 +244,6 @@ class AppError {
 		}
 	}
 
-	onWindowError(message, filename, lineno, colno, error) {
-		// called without context (this) from window.onerror
-		this.report(error,
-			{message: message, filename: filename, lineno: lineno, colno: colno});
-	}
 }
 
 class App {
