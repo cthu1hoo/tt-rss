@@ -28,7 +28,7 @@ class Feeds {
 	static infscroll_disabled = false;
 	static _infscroll_timeout = -1;
 	static _filter_query = ""; // TODO: figure out the UI for this
-	static _search_query = null;
+	static _search_query = {};
 	static _last_search_query = [];
 	static _viewfeed_wait_timeout = -1;
 
@@ -174,7 +174,7 @@ class Feeds {
 	}
 
 	static cancelSearch() {
-		this._search_query = null;
+		this._search_query = {};
 		this.reloadCurrent();
 	}
 
@@ -715,7 +715,7 @@ class Feeds {
 
 										// disallow empty queries
 										if (!Feeds._search_query.query)
-											Feeds._search_query = null;
+											Feeds._search_query = {};
 
 										this.hide();
 										Feeds.reloadCurrent();

@@ -159,7 +159,13 @@ class AppError {
 	static E_URL_SCHEME_MISMATCH = "E_URL_SCHEME_MISMATCH";
 
 	constructor() {
-		window.onerror = this.onWindowError;
+		const self = this;
+
+		// called without context (this) from window.onerror
+		window.onerror = (message, filename, lineno, colno, error) => {
+			self.report(error,
+				{message: message, filename: filename, lineno: lineno, colno: colno});
+		};
 	}
 
 	fatal(error, params = {}) {
@@ -240,11 +246,6 @@ class AppError {
 		}
 	}
 
-	onWindowError(message, filename, lineno, colno, error) {
-		// called without context (this) from window.onerror
-		this.report(error,
-			{message: message, filename: filename, lineno: lineno, colno: colno});
-	}
 }
 
 class App {
