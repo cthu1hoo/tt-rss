@@ -3,7 +3,7 @@
 'use strict';
 
 /* eslint-disable no-new */
-/* global __, dijit, dojo, Tables, Notify, xhr, App, fox */
+/* global __, dijit, dojo, Tables, Notify, xhr, App, fox, ElementUtils */
 
 const	Helpers = {
 	AppPasswords: {
@@ -266,7 +266,7 @@ const	Helpers = {
 				title: __("Customize stylesheet"),
 				apply: function() {
 					xhr.post("backend.php", this.attr('value'), () => {
-						Element.show("css_edit_apply_msg");
+						ElementUtils.show("css_edit_apply_msg");
 						App.byId("user_css_style").innerText = this.attr('value');
 					});
 				},
@@ -343,7 +343,7 @@ const	Helpers = {
 		},
 	},
 	Plugins: {
-		_list_of_plugins: [],
+		_list_of_plugins: {},
 		_search_query: "",
 		enableSelected: function() {
 			const form = dijit.byId("changePluginsForm");
@@ -829,6 +829,7 @@ const	Helpers = {
 					dialog.show();
 				};
 
+				// @ts-ignore
 				xhr.send(new FormData(App.byId("opml_import_form")));
 
 				return false;
