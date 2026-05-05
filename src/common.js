@@ -192,9 +192,10 @@ String.prototype.stripTags = function() {
 }
 
 /* exported xhr */
-const xhr = {
-	_ts: 0,
-	post: function(url, params = {}, complete = undefined, failed = undefined) {
+class xhr {
+	static _ts = 0;
+
+	static post(url, params = {}, complete = undefined, failed = undefined) {
 		this._ts = new Date().getTime();
 
 		console.log('xhr.post', '>>>', params);
@@ -222,8 +223,9 @@ const xhr = {
 				}}
 			);
 		});
-	},
-	json: function(url, params = {}, complete = undefined, failed = undefined) {
+	}
+
+	static json(url, params = {}, complete = undefined, failed = undefined) {
 		return new Promise((resolve, reject) =>
 			this.post(url, params, null, failed).then((data) => {
 				let obj = null;
@@ -258,7 +260,7 @@ const xhr = {
 			}
 		));
 	}
-};
+}
 
 /* exported xhrPost */
 function xhrPost(url, params = {}, complete = undefined) {
@@ -291,8 +293,8 @@ function xhrJson(url, params = {}, complete = undefined) {
 /* common helpers not worthy of separate Dojo modules */
 
 /* exported Lists */
-const Lists = {
-	onRowChecked: function(elem) {
+class Lists {
+	static onRowChecked(elem) {
 		const checked = elem.domNode ? elem.attr("checked") : elem.checked;
 		// account for dojo checkboxes
 		elem = elem.domNode || elem;
@@ -301,8 +303,9 @@ const Lists = {
 
 		if (row)
 			checked ? row.addClassName("Selected") : row.removeClassName("Selected");
-	},
-	select: function(elem, selected) {
+	}
+
+	static select(elem, selected) {
 		if (typeof elem == "string")
 			elem = document.getElementById(elem);
 
@@ -320,8 +323,9 @@ const Lists = {
 				this.onRowChecked(widget);
 			}
 		});
-	},
-	getSelected: function(elem) {
+	}
+
+	static getSelected(elem) {
 		const rv = [];
 
 		if (typeof elem == "string")
@@ -345,11 +349,11 @@ const Lists = {
 
 		return rv;
 	}
-};
+}
 
 /* exported Tables */
-const Tables = {
-	onRowChecked: function(elem) {
+class Tables {
+	static onRowChecked(elem) {
 		// account for dojo checkboxes
 		const checked = elem.domNode ? elem.attr("checked") : elem.checked;
 		elem = elem.domNode || elem;
@@ -359,8 +363,9 @@ const Tables = {
 		if (row)
 			checked ? row.addClassName("Selected") : row.removeClassName("Selected");
 
-	},
-	select: function(elem, selected) {
+	}
+
+	static select(elem, selected) {
 		if (typeof elem == "string")
 			elem = document.getElementById(elem);
 
@@ -378,8 +383,9 @@ const Tables = {
 				this.onRowChecked(widget);
 			}
 		});
-	},
-	getSelected: function(elem) {
+	}
+
+	static getSelected(elem) {
 		const rv = [];
 
 		if (typeof elem == "string")
@@ -403,17 +409,18 @@ const Tables = {
 
 		return rv;
 	}
-};
+}
 
 /* exported Cookie */
-const Cookie = {
-	set: function (name, value, lifetime) {
+class Cookie {
+	static set(name, value, lifetime) {
 		const d = new Date();
 		d.setTime(d.getTime() + lifetime * 1000);
 		const expires = "expires=" + d.toUTCString();
 		document.cookie = name + "=" + encodeURIComponent(value) + "; " + expires;
-	},
-	get: function (name) {
+	}
+
+	static get(name) {
 		name = name + "=";
 		const ca = document.cookie.split(';');
 		for (let i=0; i < ca.length; i++) {
@@ -422,26 +429,30 @@ const Cookie = {
 			if (c.indexOf(name) == 0) return decodeURIComponent(c.substring(name.length, c.length));
 		}
 		return "";
-	},
-	delete: function(name) {
+	}
+
+	static delete(name) {
 		const expires = "expires=Thu, 01-Jan-1970 00:00:01 GMT";
 		document.cookie = name + "=; " + expires;
 	}
-};
+}
 
 /* runtime notifications */
 /* exported Notify */
-const Notify = {
-	KIND_GENERIC: 0,
-	KIND_INFO: 1,
-	KIND_ERROR: 2,
-	KIND_PROGRESS: 3,
-	timeout: 0,
-	default_timeout: 5 * 1000,
-	close: function() {
+class Notify {
+	static KIND_GENERIC = 0;
+	static KIND_INFO = 1;
+	static KIND_ERROR = 2;
+	static KIND_PROGRESS = 3;
+
+	static timeout = 0;
+	static default_timeout = 5 * 1000;
+
+	static close() {
 		this.msg("");
-	},
-	msg: function(msg, keep, kind) {
+	}
+
+	static msg(msg, keep, kind) {
 		kind = kind || this.KIND_GENERIC;
 		keep = keep || false;
 
@@ -495,18 +506,20 @@ const Notify = {
 				notify.removeClassName("visible");
 			}, this.default_timeout);
 
-	},
-	info: function(msg, keep) {
+	}
+
+	static info(msg, keep) {
 		keep = keep || false;
 		this.msg(msg, keep, this.KIND_INFO);
-	},
-	progress: function(msg, keep) {
+	}
+
+	static progress(msg, keep) {
 		keep = keep || true;
 		this.msg(msg, keep, this.KIND_PROGRESS);
-	},
-	error: function(msg, keep) {
+	}
+
+	static error(msg, keep) {
 		keep = keep || true;
 		this.msg(msg, keep, this.KIND_ERROR);
 	}
-};
-
+}
