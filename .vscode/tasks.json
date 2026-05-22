@@ -32,10 +32,10 @@
 			"problemMatcher": []
 		},
 		{
-			"type": "gulp",
-			"task": "default",
+			"type": "npm",
+			"script": "watch",
 			"problemMatcher": [],
-			"label": "gulp: default",
+			"label": "esbuild (watcher)",
 			"options": {
 				"env": {
 					"PATH": "${workspaceRoot}/node_modules/.bin:$PATH"

@@ -1,1 +1,1 @@
-define(["dojo/_base/declare","dojo/data/ItemFileWriteStore"],(function(e){return e("fox.PrefFilterStore",dojo.data.ItemFileWriteStore,{_saveEverything:function(e,o,r){dojo.xhrPost({url:"backend.php",content:{op:"Pref_Filters",method:"savefilterorder",payload:r},error:o,load:e})}})}));
+define(["dojo/_base/declare","dojo/data/ItemFileWriteStore"],function(e){return e("fox.PrefFilterStore",dojo.data.ItemFileWriteStore,{_saveEverything:function(o,r,t){dojo.xhrPost({url:"backend.php",content:{op:"Pref_Filters",method:"savefilterorder",payload:t},error:r,load:o})}})});
