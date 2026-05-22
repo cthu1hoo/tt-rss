@@ -2,7 +2,6 @@
   "name": "tt-rss",
   "version": "1.0.0",
   "description": "",
-  "type": "module",
   "scripts": {
     "build": "node build.js",
     "watch": "node build.js --watch"
