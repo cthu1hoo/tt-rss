@@ -55,7 +55,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
 					cookie(this.cookieName, null, { expires: -1 });
 				}
 				if (oreo){
-					array.forEach(oreo.split(','), function(item){
+					array.forEach(oreo.split(','), (item) => {
 						this._openedNodes[item] = true;
 					}, this);
 				}
@@ -304,7 +304,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
 			if (rows.length > 1) {
 				return this.editMultiple();
 			} else {
-				CommonDialogs.editFeed(rows[0], {});
+				CommonDialogs.editFeed(rows[0]);
 			}
 		},
 		editMultiple: function() {

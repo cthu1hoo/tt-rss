@@ -32,7 +32,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 					cookie(this.cookieName, null, { expires: -1 });
 				}
 				if (oreo){
-					array.forEach(oreo.split(','), function(item){
+					array.forEach(oreo.split(','), (item) => {
 						this._openedNodes[item] = true;
 					}, this);
 				}

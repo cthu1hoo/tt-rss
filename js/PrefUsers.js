@@ -1,1 +1,73 @@
-"use strict";const Users={reload:function(t){return new Promise((e,n)=>{const s=App.byId("user_search"),o=s?s.value:"";xhr.post("backend.php",{op:"Pref_Users",sort:t,search:o},t=>{dijit.byId("usersTab").attr("content",t),Notify.close(),e()},t=>{n(t)})})},add:function(){const t=prompt(__("Please enter username:"),"");t&&(Notify.progress("Adding user..."),xhr.post("backend.php",{op:"Pref_Users",method:"add",login:t},t=>{Users.reload().then(()=>{Notify.info(t)})}))},edit:function(t){xhr.json("backend.php",{op:"Pref_Users",method:"edit",id:t},t=>{const e=t.user,n=1==e.id,s=new fox.SingleUseDialog({id:"userEditDlg",title:__("Edit user"),execute:function(){this.validate()&&(Notify.progress("Saving data...",!0),xhr.post("backend.php",this.attr("value"),t=>{s.hide(),Users.reload().then(()=>{Notify.info(t)})}))},content:`\n\t\t\t\t\t<form onsubmit='return false'>\n\n\t\t\t\t\t\t${App.FormFields.hidden_tag("id",e.id.toString())}\n\t\t\t\t\t\t${App.FormFields.hidden_tag("op","Pref_Users")}\n\t\t\t\t\t\t${App.FormFields.hidden_tag("method","editSave")}\n\n\t\t\t\t\t\t<div dojoType="dijit.layout.TabContainer" style="height : 400px">\n\t\t\t\t\t\t\t<div dojoType="dijit.layout.ContentPane" title="${__("Edit user")}">\n\n\t\t\t\t\t\t\t\t<section>\n\t\t\t\t\t\t\t\t\t<fieldset>\n\t\t\t\t\t\t\t\t\t\t<label>${__("Login:")}</label>\n\t\t\t\t\t\t\t\t\t\t<input style='font-size : 16px'\n\t\t\t\t\t\t\t\t\t\t\t${n?"disabled='1'":""}\n\t\t\t\t\t\t\t\t\t\t\tdojoType='dijit.form.ValidationTextBox' required='1'\n\t\t\t\t\t\t\t\t\t\t\tname='login' value="${App.escapeHtml(e.login)}">\n\n\t\t\t\t\t\t\t\t\t\t${n?App.FormFields.hidden_tag("login",e.login):""}\n\t\t\t\t\t\t\t\t\t</fieldset>\n\n\t\t\t\t\t\t\t\t\t<hr/>\n\n\t\t\t\t\t\t\t\t\t<fieldset>\n\t\t\t\t\t\t\t\t\t\t<label>${__("Access level: ")}</label>\n\t\t\t\t\t\t\t\t\t\t${App.FormFields.select_hash("access_level",e.access_level,t.access_level_names,{disabled:n.toString()},"",{numeric_sort:!0})}\n\n\t\t\t\t\t\t\t\t\t\t${n?App.FormFields.hidden_tag("access_level",e.access_level.toString()):""}\n\t\t\t\t\t\t\t\t\t</fieldset>\n\t\t\t\t\t\t\t\t\t<fieldset>\n\t\t\t\t\t\t\t\t\t\t<label>${__("New password:")}</label>\n\t\t\t\t\t\t\t\t\t\t<input dojoType='dijit.form.TextBox' type='password' size='20'\n\t\t\t\t\t\t\t\t\t\t\tplaceholder='${__("Change password")}' name='password'>\n\t\t\t\t\t\t\t\t\t</fieldset>\n\t\t\t\t\t\t\t\t\t<fieldset>\n\t\t\t\t\t\t\t\t\t<label></label>\n\t\t\t\t\t\t\t\t\t<label class="checkbox">\n\t\t\t\t\t\t\t\t\t\t${App.FormFields.checkbox_tag("otp_enabled",e.otp_enabled)}\n\t\t\t\t\t\t\t\t\t\t${__("OTP enabled")}\n\t\t\t\t\t\t\t\t\t</fieldset>\n\n\t\t\t\t\t\t\t\t\t<hr/>\n\n\t\t\t\t\t\t\t\t\t<fieldset>\n\t\t\t\t\t\t\t\t\t\t<label>${__("E-mail:")}</label>\n\t\t\t\t\t\t\t\t\t\t<input dojoType='dijit.form.TextBox' size='30' name='email'\n\t\t\t\t\t\t\t\t\t\t\tvalue="${App.escapeHtml(e.email)}">\n\t\t\t\t\t\t\t\t\t</fieldset>\n\t\t\t\t\t\t\t\t</section>\n\t\t\t\t\t\t\t</div>\n\t\t\t\t\t\t\t<div dojoType="dijit.layout.ContentPane" title="${__("User details")}">\n\t\t\t\t\t\t\t\t<script type='dojo/method' event='onShow' args='evt'>\n\t\t\t\t\t\t\t\t\tif (this.domNode.querySelector('.loading')) {\n\t\t\t\t\t\t\t\t\t\txhr.post("backend.php", {op: 'Pref_Users', method: 'userdetails', id: ${e.id}}, (reply) => {\n\t\t\t\t\t\t\t\t\t\t\tthis.attr('content', reply);\n\t\t\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t<\/script>\n\t\t\t\t\t\t\t\t<span class='loading'>${__("Loading, please wait...")}</span>\n\t\t\t\t\t\t\t</div>\n\t\t\t\t\t\t</div>\n\n\t\t\t\t\t\t<footer>\n\t\t\t\t\t\t\t<button dojoType='dijit.form.Button' class='alt-primary' type='submit' onclick='App.dialogOf(this).execute()'>\n\t\t\t\t\t\t\t\t${App.FormFields.icon("save")}\n\t\t\t\t\t\t\t\t${__("Save")}\n\t\t\t\t\t\t\t</button>\n\t\t\t\t\t\t\t<button dojoType='dijit.form.Button' onclick='App.dialogOf(this).hide()'>\n\t\t\t\t\t\t\t\t${__("Cancel")}\n\t\t\t\t\t\t\t</button>\n\t\t\t\t\t\t</footer>\n\t\t\t\t\t</form>\n\t\t\t\t`});s.show()})},resetSelected:function(){const t=this.getSelection();if(0!=t.length){if(t.length>1)alert(__("Please select one user."));else if(confirm(__("Reset password of selected user?"))){Notify.progress("Resetting password for selected user...");const e=t[0];xhr.post("backend.php",{op:"Pref_Users",method:"resetPass",id:e},t=>{Notify.close(),Notify.info(t,!0)})}}else alert(__("No users selected."))},removeSelected:function(){const t=this.getSelection();if(t.length>0){if(confirm(__("Remove selected users? Neither default admin nor your account will be removed."))){Notify.progress("Removing selected users...");const e={op:"Pref_Users",method:"remove",ids:t.toString()};xhr.post("backend.php",e,()=>{this.reload()})}}else alert(__("No users selected."))},getSelection:function(){return Tables.getSelected("users-list")}};
+"use strict";const Users={reload:function(e){return new Promise((s,t)=>{const o=App.byId("user_search"),l=o?o.value:"";xhr.post("backend.php",{op:"Pref_Users",sort:e,search:l},i=>{dijit.byId("usersTab").attr("content",i),Notify.close(),s()},i=>{t(i)})})},add:function(){const e=prompt(__("Please enter username:"),"");e&&(Notify.progress("Adding user..."),xhr.post("backend.php",{op:"Pref_Users",method:"add",login:e},s=>{Users.reload().then(()=>{Notify.info(s)})}))},edit:function(e){xhr.json("backend.php",{op:"Pref_Users",method:"edit",id:e},s=>{const t=s.user,o=t.id==1,l=new fox.SingleUseDialog({id:"userEditDlg",title:__("Edit user"),execute:function(){this.validate()&&(Notify.progress("Saving data...",!0),xhr.post("backend.php",this.attr("value"),i=>{l.hide(),Users.reload().then(()=>{Notify.info(i)})}))},content:`
+					<form onsubmit='return false'>
+
+						${App.FormFields.hidden_tag("id",t.id.toString())}
+						${App.FormFields.hidden_tag("op","Pref_Users")}
+						${App.FormFields.hidden_tag("method","editSave")}
+
+						<div dojoType="dijit.layout.TabContainer" style="height : 400px">
+							<div dojoType="dijit.layout.ContentPane" title="${__("Edit user")}">
+
+								<section>
+									<fieldset>
+										<label>${__("Login:")}</label>
+										<input style='font-size : 16px'
+											${o?"disabled='1'":""}
+											dojoType='dijit.form.ValidationTextBox' required='1'
+											name='login' value="${App.escapeHtml(t.login)}">
+
+										${o?App.FormFields.hidden_tag("login",t.login):""}
+									</fieldset>
+
+									<hr/>
+
+									<fieldset>
+										<label>${__("Access level: ")}</label>
+										${App.FormFields.select_hash("access_level",t.access_level,s.access_level_names,{disabled:o.toString()},"",{numeric_sort:!0})}
+
+										${o?App.FormFields.hidden_tag("access_level",t.access_level.toString()):""}
+									</fieldset>
+									<fieldset>
+										<label>${__("New password:")}</label>
+										<input dojoType='dijit.form.TextBox' type='password' size='20'
+											placeholder='${__("Change password")}' name='password'>
+									</fieldset>
+									<fieldset>
+									<label></label>
+									<label class="checkbox">
+										${App.FormFields.checkbox_tag("otp_enabled",t.otp_enabled)}
+										${__("OTP enabled")}
+									</fieldset>
+
+									<hr/>
+
+									<fieldset>
+										<label>${__("E-mail:")}</label>
+										<input dojoType='dijit.form.TextBox' size='30' name='email'
+											value="${App.escapeHtml(t.email)}">
+									</fieldset>
+								</section>
+							</div>
+							<div dojoType="dijit.layout.ContentPane" title="${__("User details")}">
+								<script type='dojo/method' event='onShow' args='evt'>
+									if (this.domNode.querySelector('.loading')) {
+										xhr.post("backend.php", {op: 'Pref_Users', method: 'userdetails', id: ${t.id}}, (reply) => {
+											this.attr('content', reply);
+										});
+									}
+								<\/script>
+								<span class='loading'>${__("Loading, please wait...")}</span>
+							</div>
+						</div>
+
+						<footer>
+							<button dojoType='dijit.form.Button' class='alt-primary' type='submit' onclick='App.dialogOf(this).execute()'>
+								${App.FormFields.icon("save")}
+								${__("Save")}
+							</button>
+							<button dojoType='dijit.form.Button' onclick='App.dialogOf(this).hide()'>
+								${__("Cancel")}
+							</button>
+						</footer>
+					</form>
+				`});l.show()})},resetSelected:function(){const e=this.getSelection();if(e.length==0){alert(__("No users selected."));return}if(e.length>1){alert(__("Please select one user."));return}if(confirm(__("Reset password of selected user?"))){Notify.progress("Resetting password for selected user...");const s=e[0];xhr.post("backend.php",{op:"Pref_Users",method:"resetPass",id:s},t=>{Notify.close(),Notify.info(t,!0)})}},removeSelected:function(){const e=this.getSelection();if(e.length>0){if(confirm(__("Remove selected users? Neither default admin nor your account will be removed."))){Notify.progress("Removing selected users...");const s={op:"Pref_Users",method:"remove",ids:e.toString()};xhr.post("backend.php",s,()=>{this.reload()})}}else alert(__("No users selected."))},getSelection:function(){return Tables.getSelected("users-list")}};

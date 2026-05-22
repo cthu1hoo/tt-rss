@@ -1,1 +1,1 @@
-define(["dojo/_base/declare","dijit/form/ComboButton"],(function(o){return o("fox.form.ComboButton",dijit.form.ComboButton,{startup:function(){this.inherited(arguments),this.dropDown.autoFocus=!0},focus:function(){}})}));
+define(["dojo/_base/declare","dijit/form/ComboButton"],function(o){return o("fox.form.ComboButton",dijit.form.ComboButton,{startup:function(){this.inherited(arguments),this.dropDown.autoFocus=!0},focus:function(){}})});
