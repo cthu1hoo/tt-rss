@@ -69,22 +69,21 @@ async function build() {
 	console.log('build done.');
 }
 
-build();
+await build();
 
 const isWatch = process.argv.includes('--watch') || process.argv.includes('-w');
 
 if (isWatch) {
 	console.log('watching for changes...');
 
-	const lessWatcher = chokidar.watch('themes/**/*.less', { ignoreInitial: true });
-	const jsWatcher = chokidar.watch('src/**/*.js', { ignoreInitial: true });
+	chokidar.watch('themes/**/*.less', { ignoreInitial: true })
+		.on('change', (file) => {
+			if (LESS_FILES.includes(file))
+				buildCSSfile(file);
+			else
+				buildCSS();
+		});
 
-	lessWatcher.on('change', (file) => {
-		if (LESS_FILES.includes(file))
-			buildCSSfile(file);
-		else
-			buildCSS();
-	});
-
-	jsWatcher.on('change', () => { buildJS() });
+	chokidar.watch('src/**/*.js', { ignoreInitial: true })
+		.on('change', () => { buildJS() });
 }
