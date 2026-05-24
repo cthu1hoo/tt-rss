@@ -16,10 +16,6 @@ class Config {
 	 *
 	 * TTRSS_DB_TYPE=pgsql
 	 *
-	 * or config.php:
-	 *
-	 * putenv('TTRSS_DB_HOST=my-patroni.example.com');
-	 *
 	 * note lack of quotes and spaces before and after "=".
 	 *
 	*/

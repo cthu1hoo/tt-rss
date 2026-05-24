@@ -55,7 +55,6 @@ ADD .docker/app/backup.sh /etc/periodic/weekly/backup
 RUN chmod 0755 ${SCRIPT_ROOT}/*.sh /etc/periodic/weekly/backup
 
 ADD .docker/app/index.php ${SCRIPT_ROOT}
-ADD .docker/app/config.docker.php ${SCRIPT_ROOT}
 
 COPY . ${SRC_DIR}
 

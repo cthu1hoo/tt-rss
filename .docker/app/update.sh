@@ -55,9 +55,6 @@ for d in cache lock feed-icons; do
 	chmod -R u=rwX,g=rX,o=rX $DST_DIR/$d
 done
 
-sudo -u app cp ${SCRIPT_ROOT}/config.docker.php $DST_DIR/config.php
-chmod 644 $DST_DIR/config.php
-
 if [ ! -z "${TTRSS_XDEBUG_ENABLED}" ]; then
 	if [ -z "${TTRSS_XDEBUG_HOST}" ]; then
 		export TTRSS_XDEBUG_HOST=$(ip ro sh 0/0 | cut -d " " -f 3)

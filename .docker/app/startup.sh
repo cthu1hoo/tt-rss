@@ -66,9 +66,6 @@ for d in cache lock feed-icons; do
 	chmod -R u=rwX,g=rX,o=rX $DST_DIR/$d
 done
 
-sudo -u app cp ${SCRIPT_ROOT}/config.docker.php $DST_DIR/config.php
-chmod 644 $DST_DIR/config.php
-
 chown -R $OWNER_UID:$OWNER_GID $DST_DIR \
 	/var/log/php${PHP_SUFFIX}
 
@@ -92,9 +89,6 @@ fi
 PSQL="psql -q -h $TTRSS_DB_HOST -p $TTRSS_DB_PORT -U $TTRSS_DB_USER $TTRSS_DB_NAME"
 
 $PSQL -c "create extension if not exists pg_trgm"
-
-# this was previously generated
-rm -f $DST_DIR/config.php.bak
 
 if [ ! -z "${TTRSS_XDEBUG_ENABLED}" ]; then
 	if [ -z "${TTRSS_XDEBUG_HOST}" ]; then
