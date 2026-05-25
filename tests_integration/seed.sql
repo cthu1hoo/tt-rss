@@ -13,6 +13,15 @@ INSERT INTO ttrss_feed_categories (id, owner_uid, title) VALUES
 
 SELECT setval(pg_get_serial_sequence('ttrss_feed_categories', 'id'), (SELECT MAX(id) FROM ttrss_feed_categories));
 
+DELETE FROM ttrss_labels2;
+
+-- 2b. Labels
+INSERT INTO ttrss_labels2 (id, owner_uid, caption) VALUES
+(1, 1, 'test-label-1'),
+(2, 1, 'test-label-2');
+
+SELECT setval(pg_get_serial_sequence('ttrss_labels2', 'id'), (SELECT MAX(id) FROM ttrss_labels2));
+
 DELETE FROM ttrss_feeds;
 
 -- 3. Feeds
