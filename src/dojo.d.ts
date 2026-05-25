@@ -241,6 +241,8 @@ interface DialogConstructor {
 
 // ---- Menu System ----
 interface Menu extends DijitWidget {
+	row_id: number;
+
 	/** Add a child item to the menu */
 	addChild(child: MenuItem | MenuSeparator | PopupMenuItem, beforeNode?: Node): void;
 	/** Bind the menu to a DOM node (for context menus) */
@@ -249,6 +251,8 @@ interface Menu extends DijitWidget {
 	show(x?: number, y?: number): void;
 	/** Close the menu */
 	hide(): void;
+
+	currentTarget: Element;
 }
 
 interface MenuConstructor {
@@ -256,11 +260,12 @@ interface MenuConstructor {
 }
 
 interface MenuItemConstructor {
-	new (props?: { ownerMenu?: Menu }): Menu;
+	new (props?: { ownerMenu?: Menu; getParent(): Menu; label: string; }): Menu;
 }
 
 interface MenuItem extends DijitWidget {
 	label: string;
+	row_id: number;
 	/** Constructor with label and/or onClick */
 	new (props: { label?: string; onClick?: (event: MouseEvent) => void }): MenuItem;
 }

@@ -137,7 +137,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 				menu.addChild(new dijit.MenuItem({
 					label: __("(Un)collapse"),
 					onClick: function() {
-						dijit.byId("feedTree").collapseCat(this.getParent().row_id);
+						/** @type {FeedTree} */ (dijit.byId("feedTree")).collapseCat(this.getParent().row_id);
 					}}));
 
 				menu.bindDomNode(tnode.domNode);

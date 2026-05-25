@@ -398,11 +398,6 @@ class Feeds {
 	}
 
 	static hideOrShowFeeds(hide) {
-		/*const tree = dijit.byId("feedTree");
-
-		if (tree)
-			return tree.hideRead(hide, App.getInitParam("hide_read_shows_special"));*/
-
 		App.findAll("body")[0].setAttribute("hide-read-feeds", !!hide);
 		App.findAll("body")[0].setAttribute("hide-read-shows-special", !!App.getInitParam("hide_read_shows_special"));
 	}

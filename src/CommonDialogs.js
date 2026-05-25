@@ -493,7 +493,7 @@ class	CommonDialogs {
 						Notify.close();
 
 						if (App.isPrefs()) {
-							/** @type {Tree} */
+							/** @type {FeedTree} */
 							const feedTree = dijit.byId("feedTree");
 
 							if (feedTree) feedTree.reload();

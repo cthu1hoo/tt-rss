@@ -1283,7 +1283,7 @@ class App {
          };
          this.hotkey_actions["cat_toggle_collapse"] = () => {
             if (Feeds.activeIsCat()) {
-               dijit.byId("feedTree").collapseCat(Feeds.getActive());
+					/** @type {FeedTree} */ (dijit.byId("feedTree")).collapseCat(Feeds.getActive());
             }
          };
          this.hotkey_actions["goto_read"] = () => {
