@@ -77,6 +77,8 @@ final class ApiTest extends IntegrationTestCase {
 		$resp = $this->api(["op" => "subscribeToFeed", "feed_url" => $feed_url]);
 		$this->common_assertions($resp);
 
+		print_r($resp);
+
 		$feed_id = $resp['content']['status']['feed_id'];
 		$this->assertIsInt($feed_id);
 

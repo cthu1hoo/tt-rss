@@ -4,12 +4,16 @@
 -- Run after schema migration, before tests.
 --
 
+DELETE FROM ttrss_feed_categories;
+
 -- 2. Feed categories
 INSERT INTO ttrss_feed_categories (id, owner_uid, title) VALUES
 (1, 1, 'Technology'),
 (2, 1, 'Science & Nature');
 
 SELECT setval(pg_get_serial_sequence('ttrss_feed_categories', 'id'), (SELECT MAX(id) FROM ttrss_feed_categories));
+
+DELETE FROM ttrss_feeds;
 
 -- 3. Feeds
 -- Columns: id, owner_uid, title, cat_id, feed_url, update_interval, purge_interval, site_url
@@ -20,6 +24,8 @@ INSERT INTO ttrss_feeds (id, owner_uid, title, cat_id, feed_url, update_interval
 (4, 1, 'MIT Tech Review', 2, 'https://www.technologyreview.com/feed/', 120, 0, 'https://www.technologyreview.com');
 
 SELECT setval(pg_get_serial_sequence('ttrss_feeds', 'id'), (SELECT MAX(id) FROM ttrss_feeds));
+
+DELETE FROM ttrss_entries;
 
 -- 4. Articles (ttrss_entries)
 INSERT INTO ttrss_entries (id, title, guid, link, updated, content, content_hash, date_entered, date_updated) VALUES
@@ -105,6 +111,8 @@ INSERT INTO ttrss_entries (id, title, guid, link, updated, content, content_hash
  '2026-05-23 15:00:00', '2026-05-23 15:00:00');
 
 SELECT setval(pg_get_serial_sequence('ttrss_entries', 'id'), (SELECT MAX(id) FROM ttrss_entries));
+
+DELETE FROM ttrss_user_entries;
 
 -- 5. User entries (ttrss_user_entries) — mix of read/unread
 -- Columns: ref_id, uuid, feed_id, owner_uid, unread, marked, tag_cache, label_cache

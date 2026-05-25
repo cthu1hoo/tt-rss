@@ -164,8 +164,8 @@ $PHP_BIN ./update.php --update-schema=force-yes || true
 $PHP_BIN ./update.php --user-enable-api admin:true || true
 
 # Step 3b: Seed synthetic test data
-log "Step 3b/5: Seeding test data ..."
-psql -h localhost -p "$PG_PORT" -U "$PG_USER" -d "$PG_DB" -f "$SCRIPT_DIR/seed.sql"
+# log "Step 3b/5: Seeding test data ..."
+# psql -h localhost -p "$PG_PORT" -U "$PG_USER" -d "$PG_DB" -f "$SCRIPT_DIR/seed.sql"
 
 # Step 4: Start PHP development server
 log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."
