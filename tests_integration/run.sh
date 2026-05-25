@@ -158,6 +158,7 @@ export OTEL_PHP_AUTOLOAD_ENABLED=false
 export OTEL_TRACES_EXPORTER=none
 export OTEL_METRICS_EXPORTER=none
 export OTEL_LOGS_EXPORTER=none
+export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 export IS_INTEGRATION_TESTING=true
 
 $PHP_BIN ./update.php --update-schema=force-yes || true
