@@ -12,53 +12,15 @@
 #   pg_helper.sh status      — print status
 #
 # Environment variables (with defaults):
-#   TT_RSS_PG_PORT        — port for the test PG instance (default: 55432)
-#   TT_RSS_PG_DATA_DIR    — temp data directory (default: auto-created in /tmp)
-#   TT_RSS_PG_USER        — database user (default: ttrss_test)
-#   TT_RSS_PG_PASS        — database password (default: ttrss_test)
-#   TT_RSS_PG_DB          — database name (default: ttrss_test)
-#   TT_RSS_PG_BIN_DIR     — PostgreSQL bin directory (default: detected)
+#   __TTRSS_PG_PORT        — port for the test PG instance (default: 55432)
+#   __TTRSS_PG_DATA_DIR    — temp data directory (default: auto-created in /tmp)
+#   __TTRSS_PG_USER        — database user (default: ttrss_test)
+#   __TTRSS_PG_PASS        — database password (default: ttrss_test)
+#   __TTRSS_PG_DB          — database name (default: ttrss_test)
+#   __TTRSS_PG_BIN_DIR     — PostgreSQL bin directory (default: detected)
 #
 
 set -euo pipefail
-
-# ── Configuration ────────────────────────────────────────────────────────────
-
-PG_PORT="${TT_RSS_PG_PORT:-55432}"
-PG_USER="${TT_RSS_PG_USER:-ttrss_test}"
-PG_PASS="${TT_RSS_PG_PASS:-ttrss_test}"
-PG_DB="${TT_RSS_PG_DB:-ttrss_test}"
-
-# Superuser for admin operations (created by initdb, matches OS user)
-PG_SUPERUSER="${TT_RSS_PG_SUPERUSER:-$(whoami)}"
-
-# Auto-detect PG bin directory
-if [[ -n "${TT_RSS_PG_BIN_DIR:-}" ]]; then
-	PG_BIN_DIR="$TT_RSS_PG_BIN_DIR"
-else
-	# Try common locations for PostgreSQL 16
-	for candidate in \
-		"/usr/lib/postgresql/16/bin" \
-		"/usr/local/pgsql/bin" \
-	; do
-		if [[ -x "$candidate/pg_ctl" ]]; then
-			PG_BIN_DIR="$candidate"
-			break
-		fi
-	done
-	[[ -z "${PG_BIN_DIR:-}" ]] && die "Cannot find pg_ctl. Set TT_RSS_PG_BIN_DIR."
-fi
-
-# Create a unique temp data directory (use PID to avoid collisions)
-if [[ -n "${TT_RSS_PG_DATA_DIR:-}" ]]; then
-	PG_DATA_DIR="$TT_RSS_PG_DATA_DIR"
-else
-	# Use a deterministic name based on port so init/start/use all share the same dir
-	PG_DATA_DIR="/tmp/ttrss-pg-${PG_PORT}"
-fi
-
-PG_LOG_FILE="$PG_DATA_DIR/pg.log"
-PG_PID_FILE="$PG_DATA_DIR/postmaster.pid"
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -83,6 +45,45 @@ wait_for_pg() {
 		(( waited++ ))
 	done
 }
+
+# ── Configuration ────────────────────────────────────────────────────────────
+
+PG_PORT="${__TTRSS_PG_PORT:-55432}"
+PG_USER="${__TTRSS_PG_USER:-ttrss_test}"
+PG_PASS="${__TTRSS_PG_PASS:-ttrss_test}"
+PG_DB="${__TTRSS_PG_DB:-ttrss_test}"
+
+# Superuser for admin operations (created by initdb, matches OS user)
+PG_SUPERUSER="${__TTRSS_PG_SUPERUSER:-$(whoami)}"
+
+# Auto-detect PG bin directory
+if [[ -n "${__TTRSS_PG_BIN_DIR:-}" ]]; then
+	PG_BIN_DIR="$__TTRSS_PG_BIN_DIR"
+else
+	# Try common locations for PostgreSQL
+	for candidate in \
+		"/usr/bin" \
+		"/usr/lib/postgresql/16/bin" \
+		"/usr/local/pgsql/bin" \
+	; do
+		if [[ -x "$candidate/pg_ctl" ]]; then
+			PG_BIN_DIR="$candidate"
+			break
+		fi
+	done
+	[[ -z "${PG_BIN_DIR:-}" ]] && die "Cannot find pg_ctl. Set __TTRSS_PG_BIN_DIR."
+fi
+
+# Create a unique temp data directory (use PID to avoid collisions)
+if [[ -n "${__TTRSS_PG_DATA_DIR:-}" ]]; then
+	PG_DATA_DIR="$__TTRSS_PG_DATA_DIR"
+else
+	# Use a deterministic name based on port so init/start/use all share the same dir
+	PG_DATA_DIR="/tmp/ttrss-pg-${PG_PORT}"
+fi
+
+PG_LOG_FILE="$PG_DATA_DIR/pg.log"
+PG_PID_FILE="$PG_DATA_DIR/postmaster.pid"
 
 # ── Commands ─────────────────────────────────────────────────────────────────
 

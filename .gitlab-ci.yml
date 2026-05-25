@@ -30,6 +30,11 @@ phpunit:
   variables:
     PHPUNIT_ARGS: --exclude integration --coverage-filter classes --coverage-filter include
 
+phpunit:integration:
+  extends: .phpunit
+  script:
+    - ./tests_integration/run.sh
+
 eslint:
   extends: .eslint
 

@@ -18,6 +18,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# ── Helpers ──────────────────────────────────────────────────────────────────
+
+log() {
+	echo "[$(date '+%H:%M:%S')] [run] $*"
+}
+
 # ── Configuration ────────────────────────────────────────────────────────────
 
 export PG_PORT=55432
@@ -28,11 +34,27 @@ export PG_USER="ttrss_test"
 export PG_PASS="ttrss_test"
 export PG_DB="ttrss_test"
 
-if [[ -n "${TT_RSS_PG_DATA_DIR:-}" ]]; then
-	export PG_DATA_DIR="$TT_RSS_PG_DATA_DIR"
+if [[ -n "${__TTRSS_PG_DATA_DIR:-}" ]]; then
+	export PG_DATA_DIR="$__TTRSS_PG_DATA_DIR"
 fi
 
-PHP_BIN="${TT_RSS_PHP_BIN:-$(which php)}"
+PHP_BIN=""
+
+if [[ -n "${__TTRSS_PHP_BIN:-}" ]]; then
+	PHP_BIN="${__TTRSS_PHP_BIN}"
+else
+	# Try common locations for php
+	for candidate in \
+		"php84" \
+		"php8.4" \
+		"php" \
+	; do
+		if command -v ${PHP_BIN}; then
+			PHP_BIN=$(command -v $candidate)
+			break
+		fi
+	done
+fi
 
 CLEANUP_ONLY=false
 KEEP_DB=false
@@ -49,10 +71,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 # ── Functions ────────────────────────────────────────────────────────────────
-
-log() {
-	echo "[$(date '+%H:%M:%S')] [run] $*"
-}
 
 cleanup() {
 	log "Cleaning up ..."
