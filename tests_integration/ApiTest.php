@@ -157,14 +157,61 @@ final class ApiTest extends IntegrationTestCase {
 		$this->assertFalse($article['marked'], "Article should now be unmarked");
 	}
 
+	public function test_subscribeUnsubscribeLifecycle() : void {
+		$feed_url = $this->app_url . "/tests_integration/feed.xml";
+
+		// 1. Subscribe to a feed
+		$resp = $this->api(["op" => "subscribeToFeed", "feed_url" => $feed_url]);
+		$this->common_assertions($resp);
+		$this->assertArrayHasKey("feed_id", $resp['content']['status']);
+
+		$feed_id = $resp['content']['status']['feed_id'];
+		$this->assertIsInt($feed_id);
+
+		// 2. Verify the feed appears in getFeedTree
+		$resp = $this->api(["op" => "getFeedTree"]);
+		$this->common_assertions($resp);
+
+		$found = false;
+		foreach ($resp['content']['categories']['items'] as $cat) {
+			foreach ($cat['items'] as $feed) {
+				if (($feed['bare_id'] ?? -1) === $feed_id) {
+					$found = true;
+					$this->assertIsString($feed['name']);
+					$this->assertArrayHasKey("unread", $feed);
+					break 2;
+				}
+			}
+		}
+		$this->assertTrue($found, "Subscribed feed should appear in getFeedTree");
+
+		// 3. Unsubscribe from the feed
+		$resp = $this->api(["op" => "unsubscribeFeed", "feed_id" => $feed_id]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// 4. Verify the feed no longer appears in getFeedTree
+		$resp = $this->api(["op" => "getFeedTree"]);
+		$this->common_assertions($resp);
+
+		$found = false;
+		foreach ($resp['content']['categories']['items'] as $cat) {
+			foreach ($cat['items'] as $feed) {
+				if (($feed['bare_id'] ?? -1) === $feed_id) {
+					$found = true;
+					break 2;
+				}
+			}
+		}
+		$this->assertFalse($found, "Unsubscribed feed should not appear in getFeedTree");
+	}
+
 	public function test_catchupFeed() : void {
 		$feed_url = $this->app_url . "/tests_integration/feed.xml";
 
 		// Subscribe to a feed to get a valid feed_id
 		$resp = $this->api(["op" => "subscribeToFeed", "feed_url" => $feed_url]);
 		$this->common_assertions($resp);
-
-		print_r($resp);
 
 		$feed_id = $resp['content']['status']['feed_id'];
 		$this->assertIsInt($feed_id);
