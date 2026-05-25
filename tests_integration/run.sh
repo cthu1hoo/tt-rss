@@ -73,6 +73,8 @@ done
 # ── Functions ────────────────────────────────────────────────────────────────
 
 cleanup() {
+	local RC=$?
+
 	log "Cleaning up ..."
 
 	# Stop PHP server
@@ -96,10 +98,13 @@ cleanup() {
 		fi
 	fi
 
-	# cat "$PROJECT_ROOT/tests_integration/php_server1.log"
+	if [ $RC != 0 ]; then
+		cat "$PROJECT_ROOT/tests_integration/php_server1.log"
+		cat "$PROJECT_ROOT/tests_integration/php_server2.log"
+	fi
 
-	rm -vf -- "$PROJECT_ROOT/tests_integration/php_server1.log"
-	rm -vf -- "$PROJECT_ROOT/tests_integration/php_server2.log"
+	rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
+	rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
 }
 
 # ── Main ─────────────────────────────────────────────────────────────────────
