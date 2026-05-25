@@ -49,7 +49,7 @@ else
 		"php8.4" \
 		"php" \
 	; do
-		if command -v ${PHP_BIN}; then
+		if command -v $candidate; then
 			PHP_BIN=$(command -v $candidate)
 			break
 		fi
