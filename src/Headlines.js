@@ -6,7 +6,7 @@
 /* global dojo, dijit, PluginHost, Notify, xhr, Feeds, ElementUtils */
 /* global CommonDialogs */
 
-/* exported Headlines */
+/* eslint-disable-next-line no-unused-vars */
 class Headlines {
 	static vgroup_last_feed = undefined;
 	static _headlines_scroll_timeout = 0;

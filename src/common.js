@@ -5,7 +5,7 @@
 /* global dijit, App, dojo, __csrf_token */
 /* eslint-disable no-new */
 
-/* exported __ */
+/* eslint-disable-next-line no-unused-vars */
 function __(msg) {
 	if (typeof App != "undefined") {
 		return App.l10n.__(msg);
@@ -14,18 +14,18 @@ function __(msg) {
 	}
 }
 
-/* exported ngettext */
+/* eslint-disable-next-line no-unused-vars */
 function ngettext(msg1, msg2, n) {
 	return __((parseInt(n) > 1) ? msg2 : msg1);
 }
 
-/* exported $ */
+/* eslint-disable-next-line no-unused-vars */
 function $(id) {
 	console.warn("FIXME: please use App.byId() or document.getElementById() instead of $():", id);
 	return document.getElementById(id);
 }
 
-/* exported $$ */
+/* eslint-disable-next-line no-unused-vars */
 function $$(query) {
 	console.warn("FIXME: please use App.findAll() or document.querySelectorAll() instead of $$():", query);
 	return document.querySelectorAll(query);
@@ -125,7 +125,7 @@ Element.prototype.visible = function() {
 	return window.getComputedStyle(this).display != "none"; //&& this.offsetHeight != 0 && this.offsetWidth != 0;
 }
 
-/* exported ElementUtils */
+/* eslint-disable-next-line no-unused-vars */
 class ElementUtils {
 	static visible(elem) {
 		if (typeof elem == "string")
@@ -191,7 +191,7 @@ String.prototype.stripTags = function() {
 	return this.replace(/<\w+(\s+("[^"]*"|'[^']*'|[^>])+)?(\/)?>|<\/\w+>/gi, '');
 }
 
-/* exported xhr */
+/* eslint-disable-next-line no-unused-vars */
 class xhr {
 	static _ts = 0;
 
@@ -262,7 +262,7 @@ class xhr {
 	}
 }
 
-/* exported xhrPost */
+/* eslint-disable-next-line no-unused-vars */
 function xhrPost(url, params = {}, complete = undefined) {
 	console.log("xhrPost:", params);
 
@@ -285,14 +285,14 @@ function xhrPost(url, params = {}, complete = undefined) {
 	});
 }
 
-/* exported xhrJson */
+/* eslint-disable-next-line no-unused-vars */
 function xhrJson(url, params = {}, complete = undefined) {
 	return xhr.json(url, params, complete);
 }
 
 /* common helpers not worthy of separate Dojo modules */
 
-/* exported Lists */
+/* eslint-disable-next-line no-unused-vars */
 class Lists {
 	static onRowChecked(elem) {
 		const checked = elem.domNode ? elem.attr("checked") : elem.checked;
@@ -351,7 +351,7 @@ class Lists {
 	}
 }
 
-/* exported Tables */
+/* eslint-disable-next-line no-unused-vars */
 class Tables {
 	static onRowChecked(elem) {
 		// account for dojo checkboxes
@@ -411,7 +411,7 @@ class Tables {
 	}
 }
 
-/* exported Cookie */
+/* eslint-disable-next-line no-unused-vars */
 class Cookie {
 	static set(name, value, lifetime) {
 		const d = new Date();
@@ -438,7 +438,7 @@ class Cookie {
 }
 
 /* runtime notifications */
-/* exported Notify */
+/* eslint-disable-next-line no-unused-vars */
 class Notify {
 	static KIND_GENERIC = 0;
 	static KIND_INFO = 1;

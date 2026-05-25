@@ -1,0 +1,630 @@
+/**
+ * Inferred types for global dojo and dijit objects
+ * based on usages across src/ in the tt-rss project.
+ *
+ * These are DOJO 1.x / Dijit 1.x global types, inferred from
+ * how the application code actually uses them.
+ */
+
+// ============================================================================
+// DOJO GLOBAL
+// ============================================================================
+
+interface DojoNodeList extends Array<Node> {
+	/** Map each node through a function, returning new NodeList */
+	map<T>(callback: (node: Node, index: number, arr: Node[]) => T): T[];
+}
+
+declare var dojo: DojoStatic;
+
+interface DojoStatic {
+	// ---- Core / DOM ----
+	/** Reference to the current document */
+	doc: Document;
+
+	/**
+	 * Create a new DOM element.
+	 * Usage: `dojo.create("i", { className: "...", innerHTML: "..." })`
+	 */
+	create<K extends keyof HTMLElementTagNameMap>(
+		tagName: K,
+		attrs?: Partial<HTMLElementTagNameMap[K]> & Record<string, unknown>,
+		container?: Node | string,
+		position?: "only" | "first" | "last" | "before" | "after" | number
+	): HTMLElementTagNameMap[K];
+	create(
+		tagName: string,
+		attrs?: Record<string, unknown>,
+		container?: Node | string,
+		position?: "only" | "first" | "last" | "before" | "after" | number
+	): HTMLElement;
+
+	/** Destroy a DOM node and its children */
+	destroy(node: Node | string): void;
+
+	// ---- Query / Traversal ----
+	/**
+	 * Query for elements using CSS selectors.
+	 * Overload with context: `dojo.query("[widgetid]", containerDomNode)`
+	 */
+	query(selector: string): DojoNodeList;
+	query(selector: string, context: Node | string): DojoNodeList;
+
+	// ---- Event / Signal ----
+	/**
+	 * Connect a handler to an event/signal.
+	 * Usage: `dojo.connect(obj, "eventName", handler)`
+	 *        `dojo.connect(obj, "eventName", null, handler)` (on(obj) style)
+	 * Returns a handle string/number used by `dojo.disconnect`.
+	 */
+	connect(
+		obj: unknown,
+		event: string,
+		handler: (...args: unknown[]) => void
+	): string | number;
+	connect(
+		obj: unknown,
+		event: string,
+		context: null,
+		handler: (...args: unknown[]) => void
+	): string | number;
+
+	/** Disconnect a previously connected handler */
+	disconnect(handle: string | number): void;
+
+	// ---- Data / Serialization ----
+	/** Convert an object to a URL-encoded query string */
+	objectToQuery(obj: Record<string, unknown>): string;
+
+	/** Convert a URL-encoded query string to an object */
+	queryToObject(query: string): Record<string, string>;
+
+	/** Convert a form element to a plain object (non-dijit form) */
+	formToObject(form: string | HTMLFormElement): Record<string, unknown>;
+
+	/** Convert a form element to JSON string */
+	formToJson(form: string | HTMLFormElement): string;
+
+	/** Convert a form element to a URL-encoded query string */
+	formToQuery(form: string | HTMLFormElement): string;
+
+	/** JSON.stringify wrapper */
+	toJson(obj: unknown): string;
+
+	// ---- Parser ----
+	/**
+	 * Parse Dojo widgets declared via `dojoType` attributes in HTML.
+	 * Can parse a string ID, a DOM node, or an HTML string.
+	 */
+	parser: {
+		parse(
+			nodeOrIdOrHtml: string | Node | HTMLElement | HTMLLIElement | string,
+			scope?: unknown
+		): Promise<unknown[]> | unknown[];
+	};
+
+	// ---- XHR ----
+	/**
+	 * Send an HTTP POST request.
+	 * Returns an XMLHttpRequest object (promises not used in this codebase).
+	 */
+	xhrPost(
+		args: {
+			url: string;
+			postData: string;
+			load?: (response: string, ioArgs: unknown) => void;
+			error?: (response: unknown, ioArgs: unknown) => void;
+			handleAs?: "json" | "text" | "xml" | "script" | "json-script" | "json-indirect" | "javascript" | "text" | "xml";
+			sync?: boolean;
+			timeout?: number;
+			headers?: Record<string, string>;
+		}
+	): XMLHttpRequest;
+
+	// ---- Data Store ----
+	data: {
+		/**
+		 * ItemFileWriteStore — a read/write data store backed by JSON.
+		 * Used as a base class for custom stores and for creating feed filter stores.
+		 */
+		ItemFileWriteStore: ItemFileWriteStoreConstructor;
+	};
+
+	// ---- HTML (legacy, rarely used) ----
+	html: {
+		/** Set innerHTML of an element (legacy API, largely superseded) */
+		set(
+			node: Node | string,
+			value: string,
+			options?: Record<string, unknown>
+		): void;
+	};
+}
+
+/** Constructor for dojo.data.ItemFileWriteStore */
+interface ItemFileWriteStoreConstructor {
+	new (args: { url?: string; data?: Record<string, unknown> }): ItemFileWriteStore;
+}
+
+interface ItemFileWriteStore {
+	/** Fetch items from the store */
+	getItems(query: unknown, callback: (items: unknown[]) => void): void;
+	/** Get an attribute value from an item */
+	get(item: unknown, attr: string): unknown;
+	/** Get all attribute names for an item */
+	identity(item: unknown): string;
+	/** Get all labels for an item */
+	getLabel(item: unknown): string;
+	/** Check if an item matches a query */
+	isItem(item: unknown): boolean;
+	/** Check if an item matches a query */
+	isItemMatch(item: unknown, queryAttrValue: unknown): boolean;
+	/** Get all items matching a query */
+	getItems(query: Record<string, unknown>): unknown[];
+	/** Create a new item */
+	newItem(attrs: Record<string, unknown>): unknown;
+	/** Delete an item */
+	deleteItem(item: unknown): void;
+	/** Save the store */
+	save(): void;
+	/** Undo last save */
+	cancel(): void;
+	/** Get all items */
+	getFeatures(): Record<string, boolean>;
+	/** Get an attribute value */
+	getValues(item: unknown, attr: string): unknown[];
+}
+
+// ============================================================================
+// DIJIT GLOBAL
+// ============================================================================
+
+// ---- Widget Base ----
+/** Base Dijit widget interface inferred from usage */
+interface DijitWidget {
+	/** The DOM node owned by this widget */
+	domNode: HTMLElement;
+
+	/**
+	 * Get or set a widget property.
+	 * Single-arg: getter → returns the property value.
+	 * Two-arg: setter → returns `this` for chaining.
+	 * Commonly used properties in this codebase:
+	 *   - 'value' (form widgets)
+	 *   - 'content' (ContentPane, Dialog)
+	 *   - 'checked' (CheckBox)
+	 *   - 'disabled' (all widgets)
+	 *   - 'design' (ContentPane)
+	 *   - 'region' (ContentPane in TabContainer)
+	 */
+	attr(name: string): unknown;
+	attr(name: string, value: unknown): this;
+
+	/** Destroy the widget and its children */
+	destroyRecursive(): void;
+
+	/** Resize the widget (for layout containers) */
+	resize(): void;
+
+	/** Show the widget (Dialog, Tooltip) */
+	show(): void;
+
+	/** Hide the widget (Dialog, Tooltip) */
+	hide(): void;
+
+	setValues(values: object): void;
+
+	selectChild(child: DijitWidget|Element): void;
+
+	update(args: object): void;
+}
+
+// ---- Dialog ----
+interface Dialog extends DijitWidget {
+	/** Show the dialog */
+	show(): void;
+	/** Hide the dialog */
+	hide(): void;
+	/** Dialog content property */
+	attr(name: 'content'): string;
+	attr(name: 'content', value: string): this;
+	attr(name: string): unknown;
+	attr(name: string, value: unknown): this;
+	/** Fired when dialog is shown */
+	onShow?: () => void;
+}
+
+interface DialogConstructor {
+	new (props?: Record<string, unknown>): Dialog;
+}
+
+// ---- Menu System ----
+interface Menu extends DijitWidget {
+	/** Add a child item to the menu */
+	addChild(child: MenuItem | MenuSeparator | PopupMenuItem, beforeNode?: Node): void;
+	/** Bind the menu to a DOM node (for context menus) */
+	bindDomNode(node: Node): void;
+	/** Open the menu */
+	show(x?: number, y?: number): void;
+	/** Close the menu */
+	hide(): void;
+}
+
+interface MenuConstructor {
+	new (props?: { ownerMenu?: Menu }): Menu;
+}
+
+interface MenuItemConstructor {
+	new (props?: { ownerMenu?: Menu }): Menu;
+}
+
+interface MenuItem extends DijitWidget {
+	label: string;
+	/** Constructor with label and/or onClick */
+	new (props: { label?: string; onClick?: (event: MouseEvent) => void }): MenuItem;
+}
+
+interface MenuSeparator extends DijitWidget {}
+
+interface MenuSeparatorConstructor {
+	new (): MenuSeparator;
+}
+
+interface PopupMenuItem extends DijitWidget {
+	/** Constructor with label and popup menu */
+	new (props: { label?: string; popup?: Menu }): PopupMenuItem;
+}
+
+interface PopupMenuItemConstructor {
+	new (props: { label?: string; popup?: Menu }): PopupMenuItem;
+}
+
+// ---- Tree ----
+interface Tree extends DijitWidget {
+	/** Custom method: edit a category by ID and item */
+	editCategory(bareId: string | number, item: unknown): void;
+	/** Custom method: remove a category */
+	removeCategory(bareId: string | number, item: unknown): void;
+	/** Custom method: collapse a category */
+	collapseCat(bareId: string | number): void;
+	/** Tree model */
+	model: ForestStoreModel;
+	/** Tree store */
+	store: ItemFileWriteStore;
+	/** Tree item */
+	item: unknown;
+
+	reload(): void;
+}
+
+interface TreeConstructor {
+	new (props?: Record<string, unknown>): Tree;
+}
+
+interface _TreeNode extends DijitWidget {
+	/** Loading indicator node */
+	loadingNode: HTMLImageElement;
+	/** Counter nodes for display */
+	markedCounterNode: HTMLSpanElement;
+	publishedCounterNode: HTMLSpanElement;
+	auxCounterNode: HTMLSpanElement;
+	unreadCounterNode: HTMLSpanElement;
+	/** The tree this node belongs to */
+	tree: Tree;
+	/** The tree item this node represents */
+	item: unknown;
+	/** Row ID */
+	row_id: string | number;
+	/** Get the parent TreeNode */
+	getParent(): _TreeNode | null;
+}
+
+interface _TreeNodeConstructor {
+	new (args: { tree: Tree; item: unknown }): _TreeNode;
+}
+
+interface ForestStoreModel {
+	/** The underlying data store */
+	store: ItemFileWriteStore;
+	/** Query to filter items */
+	query: Record<string, unknown>;
+	/** Label attribute */
+	labelAttr?: string;
+	/** Children attribute */
+	childrenAttr?: string;
+	/** Whether to fetch children lazily */
+	fetchChildren?: boolean;
+	/** Get children of an item */
+	getChildren(parent: unknown): unknown[];
+	/** Get label for an item */
+	getLabel(item: unknown): string;
+	/** Whether an item is a container (has children) */
+	isItem(item: unknown): boolean;
+	/** Whether an item is a leaf */
+	isLeaf(item: unknown): boolean;
+}
+
+interface ForestStoreModelConstructor {
+	new (props: {
+		store: ItemFileWriteStore;
+		query?: Record<string, unknown>;
+		labelAttr?: string;
+		childrenAttr?: string;
+		fetchChildren?: boolean;
+	}): ForestStoreModel;
+}
+
+// ---- Layout ----
+interface TabContainer extends DijitWidget {
+	/** Select a child pane by widget reference */
+	selectChild(child: ContentPane): void;
+	/** Select a child pane by ID */
+	selectChild(child: string): void;
+}
+
+interface TabContainerConstructor {
+	new (props?: Record<string, unknown>): TabContainer;
+}
+
+interface ContentPane extends DijitWidget {
+	/** Set/get the content (HTML string) */
+	attr(name: 'content'): string;
+	attr(name: 'content', value: string): this;
+	/** Set/get the design (sidebar / main) */
+	attr(name: 'design'): 'sidebar' | 'main';
+	attr(name: 'design', value: 'sidebar' | 'main'): this;
+	/** Set/get the region (leading / trailing / top / bottom / center) */
+	attr(name: 'region'): string;
+	attr(name: 'region', value: string): this;
+}
+
+interface ContentPaneConstructor {
+	new (props?: Record<string, unknown>): ContentPane;
+}
+
+// ---- Form Widgets ----
+interface TextBox extends DijitWidget {
+	attr(name: 'value'): string;
+	attr(name: 'value', value: string): this;
+}
+
+interface TextBoxConstructor {
+	new (props?: { name?: string; placeHolder?: string; value?: string }): TextBox;
+}
+
+interface ValidationTextBox extends TextBox {
+	attr(name: 'value'): string;
+	attr(name: 'value', value: string): this;
+	/** Get all form values */
+	getValues(): Record<string, string>;
+	/** Set all form values */
+	setValues(values: Record<string, string>): this;
+}
+
+interface ValidationTextBoxConstructor {
+	new (props?: {
+		name?: string;
+		required?: string;
+		validate?: boolean;
+		placeHolder?: string;
+		value?: string;
+		id?: string;
+	}): ValidationTextBox;
+}
+
+interface CheckBox extends DijitWidget {
+	attr(name: 'checked'): boolean;
+	attr(name: 'checked', value: boolean): this;
+	attr(name: 'value'): string;
+	attr(name: 'value', value: string): this;
+}
+
+interface CheckBoxConstructor {
+	new (props?: { name?: string; type?: string; checked?: boolean }): CheckBox;
+}
+
+interface Button extends DijitWidget {
+	/** Execute the button's action */
+	execute(): void;
+}
+
+interface ButtonConstructor {
+	new (props?: { onclick?: () => void; type?: string }): Button;
+}
+
+interface SimpleTextarea extends DijitWidget {
+	attr(name: 'value'): string;
+	attr(name: 'value', value: string): this;
+}
+
+interface SimpleTextareaConstructor {
+	new (props?: { rows?: number; disabled?: boolean; value?: string; name?: string }): SimpleTextarea;
+}
+
+interface DropDownButton extends DijitWidget {
+	/** Open the dropdown */
+	openDropDown(): void;
+	/** Close the dropdown */
+	closeDropDown(): void;
+}
+
+interface DropDownButtonConstructor {
+	new (props?: Record<string, unknown>): DropDownButton;
+}
+
+interface ComboButton extends DijitWidget {
+	/** Open the popup */
+	openPopup(): void;
+	/** Close the popup */
+	closePopup(): void;
+}
+
+interface ComboButtonConstructor {
+	new (props?: Record<string, unknown>): ComboButton;
+}
+
+interface Select extends DijitWidget {
+	attr(name: 'value'): string;
+	attr(name: 'value', value: string): this;
+	getOptions(): object[];
+	removeOption(index: number): void;
+	addOption(option: object): void;
+}
+
+interface SelectConstructor {
+	new (props?: Record<string, unknown>): Select;
+}
+
+// ---- Toolbar ----
+interface Toolbar extends DijitWidget {
+	/** Get all form-like values from the toolbar */
+	getValues(): Record<string, unknown>;
+	/** Set all form-like values on the toolbar */
+	setValues(values: Record<string, unknown>): this;
+}
+
+interface ToolbarConstructor {
+	new (props?: Record<string, unknown>): Toolbar;
+}
+
+// ---- Tooltip ----
+interface Tooltip extends DijitWidget {
+	/** Show the tooltip */
+	show(): void;
+	/** Hide the tooltip */
+	hide(): void;
+}
+
+interface TooltipConstructor {
+	new (props?: { connectId?: string; position?: string }): Tooltip;
+}
+
+// ---- InlineEditBox ----
+interface InlineEditBox extends DijitWidget {
+	/** Get current value */
+	attr(name: 'value'): string;
+	attr(name: 'value', value: string): this;
+}
+
+interface InlineEditBoxConstructor {
+	new (props?: { width?: string; autoSave?: boolean }): InlineEditBox;
+}
+
+// ---- ColorPalette ----
+interface ColorPalette extends DijitWidget {
+	attr(name: 'value'): string;
+	attr(name: 'value', value: string): this;
+}
+
+interface ColorPaletteConstructor {
+	new (props?: Record<string, unknown>): ColorPalette;
+}
+
+// ============================================================================
+// DIJIT STATIC (top-level references only)
+// ============================================================================
+
+declare var dijit: DijitStatic;
+
+interface DijitStatic {
+	// ---- Widget Registry ----
+	/**
+	 * Get a widget by its DOM node ID.
+	 * Returns any Dijit widget type (Dialog, Tree, Menu, form widgets, etc.)
+	 * or `undefined` if not found.
+	 */
+	byId<T extends DijitWidget = DijitWidget>(id: string): T | undefined;
+
+	/**
+	 * Get the widget instance that owns a DOM node.
+	 * Used to find the enclosing dijit widget from a raw DOM element.
+	 */
+	getEnclosingWidget(node: Node | string): DijitWidget | undefined;
+
+	/**
+	 * Get a widget from a DOM node (reverse of dijit.byId).
+	 * Usage: `dojo.query("[widgetid]", ...).map(dijit.byNode)`
+	 */
+	byNode(node: Node): DijitWidget | undefined;
+
+	// ---- Registry (not used in this codebase, but available) ----
+	registry: {
+		/** Iterate over all registered widgets */
+		forEach(callback: (widget: DijitWidget, index: number, arr: DijitWidget[]) => void): void;
+		/** Get widget by ID */
+		get<T extends DijitWidget = DijitWidget>(id: string): T | undefined;
+		/** All registered widgets */
+		toArray(): DijitWidget[];
+	};
+
+	// ---- Dialog ----
+	Dialog: DialogConstructor;
+
+	// ---- Menu System ----
+	Menu: MenuConstructor;
+	MenuItem: MenuItemConstructor;
+	MenuSeparator: MenuSeparatorConstructor;
+	PopupMenuItem: PopupMenuItemConstructor;
+
+	// ---- Tree ----
+	Tree: TreeConstructor;
+	_FreeNode: _TreeNodeConstructor;
+	tree: { ForestStoreModel: ForestStoreModelConstructor };
+
+	// ---- Layout ----
+	layout: {
+		/** TabContainer — used via dojoType in HTML */
+		TabContainer: TabContainerConstructor;
+		/** ContentPane — used via dojoType in HTML */
+		ContentPane: ContentPaneConstructor;
+	};
+
+	// ---- Form Widgets ----
+	form: {
+		/** TextBox — basic text input */
+		TextBox: TextBoxConstructor;
+		/** ValidationTextBox — text input with validation */
+		ValidationTextBox: ValidationTextBoxConstructor;
+		/** CheckBox — checkbox input */
+		CheckBox: CheckBoxConstructor;
+		/** Button — styled button */
+		Button: ButtonConstructor;
+		/** SimpleTextarea — simple textarea */
+		SimpleTextarea: SimpleTextareaConstructor;
+		/** DropDownButton — button that opens a dropdown */
+		DropDownButton: DropDownButtonConstructor;
+		/** ComboButton — button with popup menu */
+		ComboButton: ComboButtonConstructor;
+		/** Select — dropdown select */
+		Select: SelectConstructor;
+	};
+
+	// ---- Toolbar ----
+	Toolbar: ToolbarConstructor;
+
+	// ---- Tooltip ----
+	Tooltip: TooltipConstructor;
+
+	// ---- InlineEditBox ----
+	InlineEditBox: InlineEditBoxConstructor;
+
+	// ---- ColorPalette ----
+	ColorPalette: ColorPaletteConstructor;
+}
+
+// ============================================================================
+// INLINED NAMESPACE HELPERS
+// ============================================================================
+
+declare namespace dijit.tree {
+	// interface ForestStoreModel extends DijitStatic['tree']['ForestStoreModel'] {}
+	// const ForestStoreModel: DijitStatic['tree']['ForestStoreModelConstructor'];
+}
+
+declare namespace dijit.form {
+	// Form widgets are already defined under DijitStatic.form
+}
+
+declare namespace dijit.layout {
+	// Layout widgets are already defined under DijitStatic.layout
+}

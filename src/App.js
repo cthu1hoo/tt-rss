@@ -1,5 +1,4 @@
 // @ts-check
-/// <reference path="./@types/index.d.ts" />
 
 'use strict';
 
@@ -851,10 +850,10 @@ class App {
                }
             }
          } else {
-            let tab = localStorage.getItem("ttrss:prefs-tab");
+            const tab_id = localStorage.getItem("ttrss:prefs-tab");
 
-            if (tab) {
-               tab = dijit.byId(tab);
+            if (tab_id) {
+               const tab = dijit.byId(tab_id);
                if (tab) {
                   dijit.byId("pref-tabs").selectChild(tab);
                }

@@ -4,7 +4,7 @@
 
 /* global __, App, Headlines, xhr, dojo, dijit, fox, PluginHost, Notify, fox, ElementUtils */
 
-/* exported Feeds */
+/* eslint-disable-next-line no-unused-vars */
 class Feeds {
 	static FEED_ARCHIVED = 0;
 	static FEED_STARRED = -1;
@@ -152,7 +152,7 @@ class Feeds {
    static onViewModeChanged() {
 		// TODO: is this still needed?
       App.find("body").setAttribute("view-mode",
-			dijit.byId("toolbar-main").getValues().view_mode);
+			/** @type {Toolbar} */ (dijit.byId("toolbar-main")).getValues().view_mode);
 
       return this.reloadCurrent('');
    }
@@ -382,6 +382,7 @@ class Feeds {
 	}
 
 	static select(feed, is_cat) {
+		/** @type {FeedTree} */
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.selectFeed(feed, is_cat);

@@ -3,8 +3,9 @@
     "allowJs": true,
     "checkJs": true,
     "noImplicitAny": false,
+    "strictNullChecks": false,
     "noEmit": true,
-    "types": ["jquery"]
+    "types": [""]
   },
   "include": ["src/**/*"]
 }
