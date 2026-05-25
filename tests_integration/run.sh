@@ -10,13 +10,13 @@
 #   5. Clean up everything
 #
 # Usage:
-#   ./tests/integration/run.sh [--cleanup-only] [--keep-db] [phpunit args...]
+#   ./tests_integration/run.sh [--cleanup-only] [--keep-db] [phpunit args...]
 #
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # ── Configuration ────────────────────────────────────────────────────────────
 
@@ -78,10 +78,10 @@ cleanup() {
 		fi
 	fi
 
-	# cat "$PROJECT_ROOT/tests/integration/php_server1.log"
+	# cat "$PROJECT_ROOT/tests_integration/php_server1.log"
 
-	rm -vf -- "$PROJECT_ROOT/tests/integration/php_server1.log"
-	rm -vf -- "$PROJECT_ROOT/tests/integration/php_server2.log"
+	rm -vf -- "$PROJECT_ROOT/tests_integration/php_server1.log"
+	rm -vf -- "$PROJECT_ROOT/tests_integration/php_server2.log"
 }
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -146,12 +146,12 @@ log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2.
 
 # Start PHP server in background, redirect its output
 nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT1" -t "$PROJECT_ROOT" \
-	> "$PROJECT_ROOT/tests/integration/php_server1.log" 2>&1 &
+	> "$PROJECT_ROOT/tests_integration/php_server1.log" 2>&1 &
 PHP_SERVER1_PID=$!
 
 # Since it is single-threaded we need to run another one for mock outgoing requests
 nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT2" -t "$PROJECT_ROOT" \
-	> "$PROJECT_ROOT/tests/integration/php_server2.log" 2>&1 &
+	> "$PROJECT_ROOT/tests_integration/php_server2.log" 2>&1 &
 PHP_SERVER2_PID=$!
 
 # Wait for PHP server to be ready
@@ -163,7 +163,7 @@ for i in $(seq 1 30); do
 	fi
 	if (( i == 30 )); then
 		log "PHP server did not start in time. Logs:"
-		cat "$PROJECT_ROOT/tests/integration/php_server1.log" >&2
+		cat "$PROJECT_ROOT/tests_integration/php_server1.log" >&2
 		exit 1
 	fi
 	sleep 0.5
@@ -177,7 +177,7 @@ for i in $(seq 1 30); do
 	fi
 	if (( i == 30 )); then
 		log "PHP server did not start in time. Logs:"
-		cat "$PROJECT_ROOT/tests/integration/php_server2.log" >&2
+		cat "$PROJECT_ROOT/tests_integration/php_server2.log" >&2
 		exit 1
 	fi
 	sleep 0.5

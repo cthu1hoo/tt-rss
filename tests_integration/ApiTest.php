@@ -92,7 +92,7 @@ final class ApiTest extends TestCase {
 
 	public function test_subscribeToFeed() : void {
 
-		$feed_url = $this->app_url . "/tests/integration/feed.xml";
+		$feed_url = $this->app_url . "/tests_integration/feed.xml";
 
 		$resp = $this->api(["op" => "subscribeToFeed", "feed_url" => $feed_url]);
 		$this->common_assertions($resp);
