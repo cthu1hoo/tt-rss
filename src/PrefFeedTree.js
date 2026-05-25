@@ -4,7 +4,7 @@
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_base/array", "dojo/cookie"],
 	function (declare, domConstruct, checkBoxTree, array, cookie) {
-
+	// @ts-ignore-next-line
 	return declare("fox.PrefFeedTree", lib.CheckBoxTree, {
 		postCreate: function() {
 			this.inherited(arguments);

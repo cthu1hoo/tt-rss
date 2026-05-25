@@ -2,7 +2,7 @@
 /* global define, dojo */
 
 define(["dojo/_base/declare", "dojo/data/ItemFileWriteStore"], function (declare) {
-
+	// @ts-ignore-next-line
 	return declare("fox.PrefFeedStore", dojo.data.ItemFileWriteStore, {
 
 		_saveEverything: function(saveCompleteCallback, saveFailedCallback, newFileContentString) {

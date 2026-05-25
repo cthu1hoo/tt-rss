@@ -3,7 +3,7 @@
 /* global __, define, lib, dijit, dojo, xhr, App, Notify, Filters */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree"], function (declare, domConstruct) {
-
+	// @ts-ignore-next-line
 	return declare("fox.PrefFilterTree", lib.CheckBoxTree, {
 		postCreate: function() {
 			this.inherited(arguments);

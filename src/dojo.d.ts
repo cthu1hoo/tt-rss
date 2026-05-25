@@ -7,6 +7,28 @@
  */
 
 // ============================================================================
+// AMD LOADER — define() / require()
+// ============================================================================
+
+/**
+ * AMD define function (global, from dojo/_base/loader or dojo/requirejs).
+ * Usage: `define(["dep1", "dep2"], function (dep1, dep2) { ... })`
+ */
+declare function define(
+	deps: string[],
+	callback: (...modules: unknown[]) => unknown
+): void;
+
+/**
+ * AMD require function (global, from dojo/_base/loader or dojo/requirejs).
+ * Usage: `require(["dep1", "dep2"], function (dep1, dep2) { ... })`
+ */
+declare function require(
+	deps: string[],
+	callback: (...modules: unknown[]) => void
+): void;
+
+// ============================================================================
 // DOJO GLOBAL
 // ============================================================================
 
@@ -18,6 +40,14 @@ interface DojoNodeList extends Array<Node> {
 declare var dojo: DojoStatic;
 
 interface DojoStatic {
+	// ---- Core / Class Declaration / Module Loading ----
+
+	/**
+	 * Legacy synchronous module loader (deprecated in favor of AMD require).
+	 * Usage: `dojo.require("dojo.string")`
+	 */
+	require(moduleId: string): void;
+
 	// ---- Core / DOM ----
 	/** Reference to the current document */
 	doc: Document;
