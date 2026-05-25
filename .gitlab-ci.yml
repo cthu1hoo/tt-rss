@@ -32,10 +32,8 @@ phpunit:
 
 phpunit:integration:
   extends: .phpunit
+  user: 1000 # image is rootless
   script:
-    - ls -la
-    - whoami
-    - ls -la tests_integration
     - chmod 0755 tests_integration/pg_helper.sh tests_integration/run.sh
     - ./tests_integration/run.sh
 
