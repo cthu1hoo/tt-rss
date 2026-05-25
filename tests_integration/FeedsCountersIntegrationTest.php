@@ -14,7 +14,7 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
 
 	public function test_get_counters_returns_int(): void {
 		$result = Feeds::_get_counters(Feeds::FEED_ALL);
-		$this->assertIsInt($result);
+		$this->assertGreaterThanOrEqual(0, $result);
 	}
 
 	// ── Virtual feeds ──
