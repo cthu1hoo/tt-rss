@@ -70,6 +70,93 @@ final class ApiTest extends IntegrationTestCase {
 		}
 	}
 
+	public function test_getArticle_markAsRead_verify() : void {
+		// Article 1 (uuid-hn-001) starts as unread (from seed.sql)
+		$article_id = 1;
+
+		// 1. Retrieve the article and verify initial state
+		$resp = $this->api(["op" => "getArticle", "article_id" => $article_id]);
+		$this->common_assertions($resp);
+
+		$articles = $resp['content'];
+		$this->assertIsArray($articles);
+		$this->assertNotEmpty($articles);
+
+		$article = $articles[0];
+		$this->assertEquals($article_id, $article['id']);
+		$this->assertTrue($article['unread'], "Article should start as unread");
+		$this->assertFalse($article['marked'], "Article should not be marked initially");
+		$this->assertArrayHasKey('title', $article);
+		$this->assertArrayHasKey('guid', $article);
+		$this->assertArrayHasKey('content', $article);
+		$this->assertArrayHasKey('feed_id', $article);
+
+		// 2. Mark the article as read using updateArticle
+		// field=2 (unread), mode=0 (false)
+		$resp = $this->api([
+			"op" => "updateArticle",
+			"article_ids" => $article_id,
+			"field" => 2,
+			"mode" => 0,
+		]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+		$this->assertEquals(1, $resp['content']['updated']);
+
+		// 3. Retrieve the article again and verify the change
+		$resp = $this->api(["op" => "getArticle", "article_id" => $article_id]);
+		$this->common_assertions($resp);
+
+		$article = $resp['content'][0];
+		$this->assertFalse($article['unread'], "Article should now be read");
+
+		// 4. Toggle unread back to true (mode=2 toggles)
+		$resp = $this->api([
+			"op" => "updateArticle",
+			"article_ids" => $article_id,
+			"field" => 2,
+			"mode" => 2,
+		]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// 5. Verify it is unread again after toggle
+		$resp = $this->api(["op" => "getArticle", "article_id" => $article_id]);
+		$this->common_assertions($resp);
+
+		$article = $resp['content'][0];
+		$this->assertTrue($article['unread'], "Article should be unread after toggle");
+	}
+
+	public function test_markArticleAsMarked() : void {
+		// Article 3 (uuid-hn-003) starts as marked=true (from seed.sql)
+		$article_id = 3;
+
+		// 1. Retrieve the article and verify initial state
+		$resp = $this->api(["op" => "getArticle", "article_id" => $article_id]);
+		$this->common_assertions($resp);
+
+		$article = $resp['content'][0];
+		$this->assertTrue($article['marked'], "Article should start as marked");
+
+		// 2. Unmark the article (field=0=marked, mode=0=false)
+		$resp = $this->api([
+			"op" => "updateArticle",
+			"article_ids" => $article_id,
+			"field" => 0,
+			"mode" => 0,
+		]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// 3. Verify it is now unmarked
+		$resp = $this->api(["op" => "getArticle", "article_id" => $article_id]);
+		$this->common_assertions($resp);
+
+		$article = $resp['content'][0];
+		$this->assertFalse($article['marked'], "Article should now be unmarked");
+	}
+
 	public function test_catchupFeed() : void {
 		$feed_url = $this->app_url . "/tests_integration/feed.xml";
 
