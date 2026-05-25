@@ -42,6 +42,7 @@ class UrlHelper {
 	static function build_url(array $parts): string {
 		$tmp = $parts['scheme'] . "://" . $parts['host'];
 
+		if (isset($parts['port'])) $tmp .= ':' . $parts['port'];
 		if (isset($parts['path'])) $tmp .= $parts['path'];
 		if (isset($parts['query'])) $tmp .= '?' . $parts['query'];
 		if (isset($parts['fragment'])) $tmp .= '#' . $parts['fragment'];
@@ -187,7 +188,7 @@ class UrlHelper {
 		if (filter_var($url_filter_var, FILTER_VALIDATE_URL) === false)
 			return false;
 
-		if ($extended_filtering) {
+		if (!getenv('IS_INTEGRATION_TESTING') && $extended_filtering) {
 			if (!in_array($tokens['port'] ?? '', [80, 443, '']))
 				return false;
 
@@ -293,8 +294,10 @@ class UrlHelper {
 			return false;
 		}
 
+		Debug::log("[UrlHelper] validated url: $url", Debug::LOG_EXTENDED);
+
 		// this skip is needed for integration tests, please don't enable in production
-		if (!getenv('__URLHELPER_ALLOW_LOOPBACK')) {
+		if (!getenv('IS_INTEGRATION_TESTING')) {
 			$url_host = parse_url($url, PHP_URL_HOST);
 			$ip_addr = gethostbyname($url_host);
 
@@ -439,7 +442,7 @@ class UrlHelper {
 		self::$fetch_effective_ip_addr = gethostbyname(parse_url(self::$fetch_effective_url, PHP_URL_HOST));
 
 		// this skip is needed for integration tests, please don't enable in production
-		if (!getenv('__URLHELPER_ALLOW_LOOPBACK')) {
+		if (!getenv('IS_INTEGRATION_TESTING')) {
 			if (!self::$fetch_effective_ip_addr || str_starts_with(self::$fetch_effective_ip_addr, '127.')) {
 				self::$fetch_last_error = 'URL hostname received after redirection failed to resolve or resolved to a loopback address (' .
 					self::$fetch_effective_ip_addr . ')';
