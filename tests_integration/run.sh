@@ -98,10 +98,10 @@ cleanup() {
 		fi
 	fi
 
-	if [ $RC != 0 ]; then
-		cat "$PROJECT_ROOT/tests_integration/php_server1.log"
-		cat "$PROJECT_ROOT/tests_integration/php_server2.log"
-	fi
+	# if [ $RC != 0 ]; then
+	# 	cat "$PROJECT_ROOT/tests_integration/php_server1.log"
+	# 	cat "$PROJECT_ROOT/tests_integration/php_server2.log"
+	# fi
 
 	rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
 	rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
