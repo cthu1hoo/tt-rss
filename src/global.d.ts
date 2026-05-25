@@ -1,7 +1,7 @@
 declare var fox: {
-	SingleUseDialog: function,
-	FeedStoreModel: any,
-	FeedTree: any,
+	SingleUseDialog(dialog: object): void
+	FeedStoreModel: any
+	FeedTree: FeedTree
 }
 
 declare var lib: {
@@ -44,7 +44,7 @@ declare interface Array<T> {
 }
 
 declare interface String {
-	stripTags: Function
+	stripTags()
 }
 
 declare var __csrf_token: string;
@@ -53,5 +53,5 @@ declare var __default_light_theme: string;
 declare var __default_dark_theme: string;
 
 declare var UtilityApp: {
-	init: function
+	init()
 }

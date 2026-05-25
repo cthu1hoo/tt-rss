@@ -828,10 +828,11 @@ class App {
          this.setLoadingProgress(70);
          Notify.close();
 
-         let tab = this.urlParam('tab');
+         const tab_id = this.urlParam('tab');
 
-         if (tab) {
-            tab = dijit.byId(tab + "Tab");
+         if (tab_id) {
+            const tab = dijit.byId(tab_id + "Tab");
+
             if (tab) {
                dijit.byId("pref-tabs").selectChild(tab);
 
