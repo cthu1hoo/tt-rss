@@ -1,5 +1,4 @@
 // @ts-check
-/// <reference path="@types/index.d.ts" />
 
 'use strict'
 
@@ -8,7 +7,7 @@
 
 /* global __, dojo, dijit, Notify, App, Feeds, xhr, Tables, fox, ElementUtils */
 
-/* exported CommonDialogs */
+/* eslint-disable-next-line no-unused-vars */
 class	CommonDialogs {
 	static closeInfoBox() {
 		const dialog = dijit.byId("infoBox");
@@ -164,7 +163,7 @@ class	CommonDialogs {
 												Notify.info(__("Subscribed to %s").replace("%s", feed_url));
 
 												if (App.isPrefs())
-													dijit.byId("feedTree").reload();
+													/** @type {Tree} */ (dijit.byId("feedTree")).reload();
 												else
 													Feeds.reload();
 
@@ -181,6 +180,7 @@ class	CommonDialogs {
 
 													ElementUtils.show("fadd_multiple_notify");
 
+													/** @type {Select} */
 													const select = dijit.byId("feedDlg_feedContainerSelect");
 
 													while (select.getOptions().length > 0)
@@ -251,7 +251,7 @@ class	CommonDialogs {
 								dialog.hide();
 
 								if (App.isPrefs())
-									dijit.byId("feedTree").reload();
+									/** @type {FeedTree} */ (dijit.byId("feedTree")).reload();
 								else
 									Feeds.reload();
 
@@ -347,7 +347,7 @@ class	CommonDialogs {
 
 			xhr.post("backend.php", query, () => {
 				if (dijit.byId("labelTree")) {
-					dijit.byId("labelTree").reload();
+					/** @type {Tree} */ (dijit.byId("labelTree")).reload();
 				} else {
 					Feeds.reload();
 				}
@@ -366,7 +366,7 @@ class	CommonDialogs {
 
 			xhr.post("backend.php", query, () => {
 				if (App.isPrefs()) {
-					dijit.byId("feedTree").reload();
+					/** @type {Tree} */ (dijit.byId("feedTree")).reload()
 				} else {
 					if (feed_id == Feeds.getActive())
 						setTimeout(() => {
@@ -437,7 +437,7 @@ class	CommonDialogs {
 							case dialog.E_ICON_UPLOAD_SUCCESS:
 								{
 									if (App.isPrefs())
-										dijit.byId("feedTree").reload();
+										/** @type {Tree} */ (dijit.byId("feedTree")).reload();
 									else
 										Feeds.reload();
 
@@ -469,7 +469,7 @@ class	CommonDialogs {
 						Notify.info("Feed icon removed.");
 
 						if (App.isPrefs())
-							dijit.byId("feedTree").reload();
+							/** @type {Tree} */ (dijit.byId("feedTree")).reload();
 						else
 							Feeds.reload();
 
@@ -492,11 +492,14 @@ class	CommonDialogs {
 						dialog.hide();
 						Notify.close();
 
-						if (App.isPrefs())
-							dijit.byId("feedTree") && dijit.byId("feedTree").reload();
-						else
-							Feeds.reload();
+						if (App.isPrefs()) {
+							/** @type {FeedTree} */
+							const feedTree = dijit.byId("feedTree");
 
+							if (feedTree) feedTree.reload();
+						} else {
+							Feeds.reload();
+						}
 					});
 					return true;
 				}

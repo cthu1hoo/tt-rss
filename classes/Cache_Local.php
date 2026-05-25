@@ -131,7 +131,7 @@ class Cache_Local implements Cache_Adapter {
 	 * hook function should return true if request was handled (or at least attempted to)
 	 *
 	 * note that this can be called without user context so the plugin to handle this
-	 * should be loaded systemwide in config.php
+	 * should be loaded systemwide via global config
 	 *
 	 * @return bool|int false if the file doesn't exist (or unreadable) or isn't audio/video, true if a plugin handled, otherwise int of bytes sent
 	 */

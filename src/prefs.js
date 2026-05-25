@@ -4,7 +4,7 @@
 
 /* global require, App */
 
-/* exported Plugins */
+/* eslint-disable-next-line no-unused-vars */
 // @ts-ignore
 const Plugins = {};
 
@@ -68,8 +68,10 @@ require(["dojo/_base/kernel",
 		} catch (e) {
 			if (typeof App != "undefined" && App.Error)
 				App.Error.report(e);
-			else
-				alert(e + "\n\n" + e.stack);
+			else {
+				console.error(e);
+				alert(e);
+			}
 		}
 	});
 });

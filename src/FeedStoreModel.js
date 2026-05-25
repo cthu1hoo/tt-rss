@@ -2,7 +2,7 @@
 /* global define, dijit */
 
 define(["dojo/_base/declare", "dijit/tree/ForestStoreModel"], function (declare) {
-
+	// @ts-ignore-next-line
 	return declare("fox.FeedStoreModel", dijit.tree.ForestStoreModel, {
 		getItemsInCategory: function (id) {
 			if (!this.store._itemsByIdentity) return undefined;

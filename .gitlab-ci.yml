@@ -33,6 +33,10 @@ phpunit:
 eslint:
   extends: .eslint
 
+tsc:
+  extends: .tsc
+  allow_failure: true
+
 phpstan:
   extends: .phpstan
 

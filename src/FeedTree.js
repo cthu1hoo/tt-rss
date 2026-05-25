@@ -3,7 +3,7 @@
 /* global __, dojo, dijit, define, App, Feeds, CommonDialogs, ElementUtils */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/cookie", "dijit/Tree", "dijit/Menu"], function (declare, domConstruct, array, cookie) {
-
+	// @ts-ignore-next-line
 	return declare("fox.FeedTree", dijit.Tree, {
 		// save state in localStorage instead of cookies
 		// reference: https://stackoverflow.com/a/27968996
@@ -137,7 +137,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 				menu.addChild(new dijit.MenuItem({
 					label: __("(Un)collapse"),
 					onClick: function() {
-						dijit.byId("feedTree").collapseCat(this.getParent().row_id);
+						/** @type {FeedTree} */ (dijit.byId("feedTree")).collapseCat(this.getParent().row_id);
 					}}));
 
 				menu.bindDomNode(tnode.domNode);

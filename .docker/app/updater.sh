@@ -31,7 +31,7 @@ sed -i.bak "s/^\(memory_limit\) = \(.*\)/\1 = ${PHP_WORKER_MEMORY_LIMIT}/" \
 
 DST_DIR=$APP_INSTALL_BASE_DIR/tt-rss
 
-while [ ! -s $DST_DIR/config.php -a -e $DST_DIR/.app_is_ready ]; do
+while [ ! -e $DST_DIR/.app_is_ready ]; do
 	echo waiting for app container...
 	sleep 3
 done

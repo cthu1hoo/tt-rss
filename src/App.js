@@ -1,5 +1,4 @@
 // @ts-check
-/// <reference path="./@types/index.d.ts" />
 
 'use strict';
 
@@ -829,10 +828,11 @@ class App {
          this.setLoadingProgress(70);
          Notify.close();
 
-         let tab = this.urlParam('tab');
+         const tab_id = this.urlParam('tab');
 
-         if (tab) {
-            tab = dijit.byId(tab + "Tab");
+         if (tab_id) {
+            const tab = dijit.byId(tab_id + "Tab");
+
             if (tab) {
                dijit.byId("pref-tabs").selectChild(tab);
 
@@ -851,10 +851,10 @@ class App {
                }
             }
          } else {
-            let tab = localStorage.getItem("ttrss:prefs-tab");
+            const tab_id = localStorage.getItem("ttrss:prefs-tab");
 
-            if (tab) {
-               tab = dijit.byId(tab);
+            if (tab_id) {
+               const tab = dijit.byId(tab_id);
                if (tab) {
                   dijit.byId("pref-tabs").selectChild(tab);
                }
@@ -1283,7 +1283,7 @@ class App {
          };
          this.hotkey_actions["cat_toggle_collapse"] = () => {
             if (Feeds.activeIsCat()) {
-               dijit.byId("feedTree").collapseCat(Feeds.getActive());
+					/** @type {FeedTree} */ (dijit.byId("feedTree")).collapseCat(Feeds.getActive());
             }
          };
          this.hotkey_actions["goto_read"] = () => {

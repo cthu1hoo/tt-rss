@@ -2,7 +2,7 @@
 
 // based on http://www.velvetcache.org/2010/08/19/a-simple-javascript-hooks-system
 
-/* exported PluginHost */
+/* eslint-disable-next-line no-unused-vars */
 class PluginHost {
 	static HOOK_ARTICLE_RENDERED = 1;
 	static HOOK_ARTICLE_RENDERED_CDM = 2;
