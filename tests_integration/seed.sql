@@ -127,12 +127,3 @@ INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, marked
 (9, 'uuid-mit-001', 4, 1, true, false, 'battery|ev', ''),
 (10, 'uuid-mit-002', 4, 1, true, false, 'crispr|healthcare', ''),
 (11, 'uuid-mit-003', 4, 1, false, true, 'quantum|computing', '');
-
--- 6. Counters cache (for unread counts per feed)
-INSERT INTO ttrss_counters_cache (feed_id, owner_uid, updated, value) VALUES
-(1, 1, '2026-05-25 10:00:00', 2),
-(2, 1, '2026-05-25 08:00:00', 3),
-(3, 1, '2026-05-25 07:00:00', 1),
-(4, 1, '2026-05-25 06:00:00', 2);
-
-SELECT setval(pg_get_serial_sequence('ttrss_counters_cache', 'id'), (SELECT MAX(id) FROM ttrss_counters_cache));

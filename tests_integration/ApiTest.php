@@ -70,4 +70,51 @@ final class ApiTest extends IntegrationTestCase {
 		}
 	}
 
+	public function test_catchupFeed() : void {
+		$feed_url = $this->app_url . "/tests_integration/feed.xml";
+
+		// Subscribe to a feed to get a valid feed_id
+		$resp = $this->api(["op" => "subscribeToFeed", "feed_url" => $feed_url]);
+		$this->common_assertions($resp);
+
+		$feed_id = $resp['content']['status']['feed_id'];
+		$this->assertIsInt($feed_id);
+
+		// Test catchupFeed with default mode ("all")
+		$resp = $this->api(["op" => "catchupFeed", "feed_id" => $feed_id]);
+		$this->common_assertions($resp);
+		$this->assertArrayHasKey("status", $resp['content']);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// Test catchupFeed with explicit mode "all"
+		$resp = $this->api(["op" => "catchupFeed", "feed_id" => $feed_id, "mode" => "all"]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// Test catchupFeed with mode "1day"
+		$resp = $this->api(["op" => "catchupFeed", "feed_id" => $feed_id, "mode" => "1day"]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// Test catchupFeed with mode "1week"
+		$resp = $this->api(["op" => "catchupFeed", "feed_id" => $feed_id, "mode" => "1week"]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// Test catchupFeed with mode "2week"
+		$resp = $this->api(["op" => "catchupFeed", "feed_id" => $feed_id, "mode" => "2week"]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// Test catchupFeed with is_cat=false (feed mode)
+		$resp = $this->api(["op" => "catchupFeed", "feed_id" => $feed_id, "is_cat" => false]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+
+		// Test catchupFeed with is_cat=true (category mode)
+		$resp = $this->api(["op" => "catchupFeed", "feed_id" => $feed_id, "is_cat" => true]);
+		$this->common_assertions($resp);
+		$this->assertEquals("OK", $resp['content']['status']);
+	}
+
 }
