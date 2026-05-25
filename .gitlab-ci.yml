@@ -33,11 +33,8 @@ phpunit:
 phpunit:integration:
   extends: .phpunit
   script:
-    - ls -la
-    - whoami
-    - ls -la tests_integration
-    - chmod 0755 tests_integration/pg_helper.sh tests_integration/run.sh
-    - ./tests_integration/run.sh
+    - chmod +x tests_integration/pg_helper.sh tests_integration/run.sh
+    - su user -c ./tests_integration/run.sh # can't run initdb as root
 
 eslint:
   extends: .eslint
