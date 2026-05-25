@@ -68,4 +68,6 @@ interface FeedTree extends Tree {
 	// ---- Private helpers ----
 	_nextTreeItemFromIndex(start: number, unread_only: boolean): unknown;
 	_prevTreeItemFromIndex(start: number, unread_only: boolean): unknown;
+
+	model: FeedStoreModel;
 }

@@ -432,6 +432,7 @@ class Feeds {
 			}, 10 * 1000);
 		}
 
+		/** @type {object} */
 		let query = {...{op: "Feeds", method: "view", feed: feed}, ...dojo.formToObject("toolbar-main")};
 
 		if (method) query.m = method;
@@ -567,6 +568,7 @@ class Feeds {
 
 	static getUnread(feed, is_cat) {
 		try {
+			/** @type {FeedTree} */
 			const tree = dijit.byId("feedTree");
 
 			if (tree && tree.model)
@@ -581,6 +583,7 @@ class Feeds {
 
 	static getCategory(feed) {
 		try {
+			/** @type {FeedTree} */
 			const tree = dijit.byId("feedTree");
 
 			if (tree && tree.model)
@@ -596,6 +599,7 @@ class Feeds {
 	static getName(feed, is_cat) {
 		if (isNaN(feed)) return feed; // it's a tag
 
+		/** @type {FeedTree} */
 		const tree = dijit.byId("feedTree");
 
 		if (tree && tree.model)
@@ -603,6 +607,7 @@ class Feeds {
 	}
 
 	static setUnread(feed, is_cat, unread) {
+		/** @type {FeedTree} */
 		const tree = dijit.byId("feedTree");
 
 		if (tree && tree.model)
@@ -611,6 +616,7 @@ class Feeds {
 
 	static setValue(feed, is_cat, key, value) {
 		try {
+			/** @type {FeedTree} */
 			const tree = dijit.byId("feedTree");
 
 			if (tree && tree.model)
@@ -623,6 +629,7 @@ class Feeds {
 
 	static getValue(feed, is_cat, key) {
 		try {
+			/** @type {FeedTree} */
 			const tree = dijit.byId("feedTree");
 
 			if (tree && tree.model)
@@ -635,12 +642,14 @@ class Feeds {
 	}
 
 	static setIcon(feed, is_cat, src) {
+		/** @type {FeedTree} */
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.setIcon(feed, is_cat, src);
 	}
 
 	static showLoading(feed, is_cat, show) {
+		/** @type {FeedTree} */
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.showLoading(feed, is_cat, show);
@@ -649,6 +658,7 @@ class Feeds {
 	}
 
 	static getNextFeed(feed, is_cat, unread_only = false) {
+		/** @type {FeedTree} */
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.getNextFeed(feed, is_cat, unread_only);
@@ -657,6 +667,7 @@ class Feeds {
 	}
 
 	static getPreviousFeed(feed, is_cat, unread_only = false) {
+		/** @type {FeedTree} */
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.getPreviousFeed(feed, is_cat, unread_only);
@@ -665,6 +676,7 @@ class Feeds {
 	}
 
 	static getNextUnread(feed, is_cat) {
+		/** @type {FeedTree} */
 		const tree = dijit.byId("feedTree");
 
 		if (tree) return tree.getNextUnread(feed, is_cat);
