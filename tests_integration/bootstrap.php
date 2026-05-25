@@ -4,6 +4,8 @@
 
 	require_once "autoload.php";
 
+	require_once __DIR__ . "/IntegrationTestCase.php";
+
 	// Force Config singleton to re-read the environment variables
 	Config::get_instance();
 
