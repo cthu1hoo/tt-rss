@@ -64,9 +64,199 @@ final class ApiTest extends IntegrationTestCase {
 	}
 
 	public function test_getHeadlines() : void {
-		foreach (["0", "-1", "-2", "-3", "-4", "-6"] as $feed_id) {
-			$resp = $this->api(["op" => "getHeadlines", "feed_id" => $feed_id]);
-			$this->assertIsArray($resp);
+		// ── Basic structure ──
+
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "-4"]); // FEED_ALL
+		$this->common_assertions($resp);
+
+		// Without include_header, content is a numerically indexed array of headlines
+		$this->assertIsArray($resp['content']);
+		$this->assertIsInt($resp['content'][0]['id']);
+
+		// ── Virtual feeds ──
+
+		// FEED_ALL ("-4") — all 11 articles
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "-4"]);
+		$this->assertEquals(11, count($resp['content']));
+
+		// FEED_STARRED ("-1") — 3 marked articles
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "-1"]);
+		$this->assertEquals(3, count($resp['content']));
+		foreach ($resp['content'] as $hl) {
+			$this->assertTrue($hl['marked'], "Starred headline should be marked");
+		}
+
+		// FEED_FRESH ("-3") — unread recent articles
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "-3"]);
+		$this->assertGreaterThan(0, count($resp['content']));
+		foreach ($resp['content'] as $hl) {
+			$this->assertTrue($hl['unread'], "Fresh headline should be unread");
+		}
+
+		// FEED_RECENTLY_READ ("-6") — always empty in this API path
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "-6"]);
+		$this->assertIsArray($resp['content']);
+
+		// FEED_PUBLISHED ("-2") — 0 published articles in seed data
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "-2"]);
+		$this->assertEquals(0, count($resp['content']));
+
+		// ── Regular feed IDs ──
+
+		// Feed 1 (Hacker News) — 3 articles, 2 unread
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "1"]);
+		$this->assertEquals(3, count($resp['content']));
+		$feed_ids = array_column($resp['content'], 'feed_id');
+		$this->assertEquals(array_fill(0, 3, 1), $feed_ids);
+
+		// Feed 2 (The Register) — 3 articles, all unread
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "2"]);
+		$this->assertEquals(3, count($resp['content']));
+		foreach ($resp['content'] as $hl) {
+			$this->assertTrue($hl['unread']);
+		}
+
+		// Nonexistent feed
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "999"]);
+		$this->assertEquals(0, count($resp['content']));
+
+		// ── View modes ──
+
+		// Unread mode on FEED_ALL
+		$resp = $this->api([
+			"op" => "getHeadlines",
+			"feed_id" => "-4",
+			"view_mode" => "unread",
+		]);
+		$this->assertEquals(8, count($resp['content']));
+		foreach ($resp['content'] as $hl) {
+			$this->assertTrue($hl['unread']);
+		}
+
+		// Marked mode on FEED_ALL
+		$resp = $this->api([
+			"op" => "getHeadlines",
+			"feed_id" => "-4",
+			"view_mode" => "marked",
+		]);
+		$this->assertEquals(3, count($resp['content']));
+		foreach ($resp['content'] as $hl) {
+			$this->assertTrue($hl['marked']);
+		}
+
+		// ── Pagination ──
+
+		// Default limit is 200, but we test explicit limit
+		$resp = $this->api([
+			"op" => "getHeadlines",
+			"feed_id" => "-4",
+			"limit" => 5,
+		]);
+		$this->assertEquals(5, count($resp['content']));
+
+		// Offset (skip)
+		$resp = $this->api([
+			"op" => "getHeadlines",
+			"feed_id" => "-4",
+			"limit" => 5,
+			"skip" => 5,
+		]);
+		$this->assertEquals(5, count($resp['content']));
+
+		// ── Article structure ──
+
+		$resp = $this->api(["op" => "getHeadlines", "feed_id" => "1"]);
+		$hl = $resp['content'][0];
+
+		$this->assertArrayHasKey("id", $hl);
+		$this->assertArrayHasKey("guid", $hl);
+		$this->assertArrayHasKey("unread", $hl);
+		$this->assertArrayHasKey("marked", $hl);
+		$this->assertArrayHasKey("published", $hl);
+		$this->assertArrayHasKey("updated", $hl);
+		$this->assertArrayHasKey("title", $hl);
+		$this->assertArrayHasKey("link", $hl);
+		$this->assertArrayHasKey("feed_id", $hl);
+		$this->assertArrayHasKey("tags", $hl);
+		$this->assertArrayHasKey("labels", $hl);
+		$this->assertArrayHasKey("feed_title", $hl);
+		$this->assertArrayHasKey("comments_count", $hl);
+		$this->assertArrayHasKey("score", $hl);
+		$this->assertArrayHasKey("author", $hl);
+		$this->assertArrayHasKey("note", $hl);
+		$this->assertArrayHasKey("lang", $hl);
+		$this->assertArrayHasKey("site_url", $hl);
+
+		$this->assertIsInt($hl['id']);
+		$this->assertIsString($hl['guid']);
+		$this->assertIsBool($hl['unread']);
+		$this->assertIsBool($hl['marked']);
+		$this->assertIsInt($hl['updated']);
+		$this->assertIsString($hl['title']);
+		$this->assertIsInt($hl['feed_id']);
+		$this->assertIsArray($hl['tags']);
+		$this->assertIsArray($hl['labels']);
+		$this->assertIsInt($hl['comments_count']);
+		$this->assertIsInt($hl['score']);
+
+		// ── With excerpt and content ──
+
+		$resp = $this->api([
+			"op" => "getHeadlines",
+			"feed_id" => "1",
+			"show_excerpt" => true,
+			"show_content" => true,
+		]);
+		$hl = $resp['content'][0];
+
+		$this->assertArrayHasKey("excerpt", $hl);
+		$this->assertIsString($hl['excerpt']);
+		$this->assertNotEmpty($hl['excerpt']);
+
+		$this->assertArrayHasKey("content", $hl);
+		$this->assertIsString($hl['content']);
+
+		// ── Header ──
+		// With include_header=true, content is [headlines_header, headlines]
+
+		$resp = $this->api([
+			"op" => "getHeadlines",
+			"feed_id" => "-4",
+			"include_header" => true,
+		]);
+		$this->assertIsArray($resp['content']);
+		$this->assertCount(2, $resp['content']);
+		$header = $resp['content'][0];
+		$headlines = $resp['content'][1];
+
+		$this->assertArrayHasKey("id", $header);
+		$this->assertArrayHasKey("first_id", $header);
+		$this->assertArrayHasKey("is_cat", $header);
+		$this->assertEquals("-4", $header['id']);
+		$this->assertFalse($header['is_cat']);
+		$this->assertIsArray($headlines);
+		$this->assertGreaterThan(0, count($headlines));
+
+		// ── Category view ──
+
+		$resp = $this->api([
+			"op" => "getHeadlines",
+			"feed_id" => "1",
+			"is_cat" => true,
+			"include_header" => true,
+		]);
+		$this->assertGreaterThan(0, count($resp['content'][1]));
+		$this->assertTrue($resp['content'][0]['is_cat']);
+
+		// ── Since ID ──
+
+		$resp = $this->api([
+			"op" => "getHeadlines",
+			"feed_id" => "-4",
+			"since_id" => 5,
+		]);
+		foreach ($resp['content'] as $hl) {
+			$this->assertGreaterThan(5, $hl['id']);
 		}
 	}
 
