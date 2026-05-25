@@ -117,7 +117,6 @@ fi
 cd "$PROJECT_ROOT"
 
 # Make sure pg_helper is executable
-chmod +x "$SCRIPT_DIR/pg_helper.sh"
 PG_HELPER="$SCRIPT_DIR/pg_helper.sh"
 
 log "═══════════════════════════════════════════════════════"
