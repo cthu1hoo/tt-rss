@@ -3,9 +3,16 @@
          xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/latest/phpunit.xsd"
          bootstrap="tests/autoload.php"
          verbose="true">
-	<testsuite name="tt-rss">
-		<directory>tests</directory>
-	</testsuite>
+	<testsuites>
+		<testsuite name="tt-rss">
+			<directory>tests</directory>
+			<exclude>tests/integration</exclude>
+		</testsuite>
+		<testsuite name="integration">
+			<directory>tests/integration</directory>
+			<bootstrap>tests/integration/bootstrap.php</bootstrap>
+		</testsuite>
+	</testsuites>
 	<php>
 		<const name="IS_TESTING" value="true"/>
 	</php>

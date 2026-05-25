@@ -11,6 +11,8 @@ final class ApiTest extends TestCase {
 		$this->api_url = getenv('API_URL');
 		$this->app_url = getenv('APP_URL');
 
+		$this->login();
+
 		parent::__construct();
 	}
 
@@ -20,8 +22,7 @@ final class ApiTest extends TestCase {
 	function api(array $payload) : ?array {
 		$ch = curl_init($this->api_url);
 
-		if ($this->sid)
-			$payload["sid"] = $this->sid;
+		$payload["sid"] = $this->sid;
 
 		curl_setopt($ch, CURLOPT_HEADER, false);
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -40,11 +41,24 @@ final class ApiTest extends TestCase {
 
 		curl_close($ch);
 
-		return json_decode($resp, true);
+		$resp_json = json_decode($resp, true);
+
+		if (!$resp_json) {
+			print_r($resp);
+			return null;
+		}
+
+		if ($resp_json['status'] != 0) {
+			print_r($resp_json);
+
+			return null;
+		}
+
+		return $resp_json;
 	}
 
 	public function setUp(): void {
-		$this->test_login();
+
 	}
 
 	/** @param array<mixed> $resp */
@@ -53,8 +67,9 @@ final class ApiTest extends TestCase {
 		$this->assertArrayNotHasKey("error", $resp['content'], $resp['content']['error'] ?? '');
 	}
 
-	public function test_login() : void {
+	public function login() : void {
 		$resp = $this->api(["op" => "login", "user" => "test", "password" => "test"]);
+
 		$this->common_assertions($resp);
 
 		$this->assertArrayHasKey("session_id", $resp['content']);
@@ -63,6 +78,7 @@ final class ApiTest extends TestCase {
 
 	public function test_getVersion() : void {
 		$resp = $this->api(["op" => "getVersion"]);
+
 		$this->common_assertions($resp);
 		$this->assertArrayHasKey("version", $resp['content']);
 	}
@@ -75,10 +91,11 @@ final class ApiTest extends TestCase {
 	}
 
 	public function test_subscribeToFeed() : void {
-		$resp = $this->api(["op" => "subscribeToFeed", "feed_url" => $this->app_url . "/feed.xml"]);
-		$this->common_assertions($resp);
 
-		print_r($resp);
+		$feed_url = $this->app_url . "/tests/integration/feed.xml";
+
+		$resp = $this->api(["op" => "subscribeToFeed", "feed_url" => $feed_url]);
+		$this->common_assertions($resp);
 
 		$this->assertArrayHasKey("feed_id", $resp['content']['status']);
 	}
