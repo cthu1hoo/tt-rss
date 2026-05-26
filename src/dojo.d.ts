@@ -115,17 +115,18 @@ interface DojoStatic {
 	 * Usage: `dojo.connect(obj, "eventName", handler)`
 	 *        `dojo.connect(obj, "eventName", null, handler)` (on(obj) style)
 	 * Returns a handle string/number used by `dojo.disconnect`.
+	 * Event handler argument types vary by event and object — typed as `any[]`.
 	 */
 	connect(
 		obj: unknown,
 		event: string,
-		handler: (...args: unknown[]) => void
+		handler: (...args: any[]) => void
 	): string | number;
 	connect(
 		obj: unknown,
 		event: string,
 		context: null,
-		handler: (...args: unknown[]) => void
+		handler: (...args: any[]) => void
 	): string | number;
 
 	/** Disconnect a previously connected handler */
