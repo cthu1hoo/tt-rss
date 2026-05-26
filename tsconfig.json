@@ -3,6 +3,7 @@
     "allowJs": true,
     "checkJs": true,
     "noImplicitAny": false,
+    // TODO remove this later and fix those too
     "strictNullChecks": false,
     "skipLibCheck": true,
     "noEmit": true,
