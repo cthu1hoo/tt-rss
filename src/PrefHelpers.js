@@ -358,7 +358,7 @@ const	Helpers = {
 			}
 		},
 		search: function() {
-			this._search_query = dijit.byId("changePluginsForm").getValues().search;
+			this._search_query = String(dijit.byId("changePluginsForm").getValues().search);
 			this.render_contents();
 		},
 		reload: function() {

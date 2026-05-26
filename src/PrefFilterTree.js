@@ -7,8 +7,8 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree"], functio
 		postCreate: function() {
 			this.inherited(arguments);
 
-			dijit.byId('filterTree').hideOrShowFilterRules(
-				parseInt(localStorage.getItem("ttrss:hide-filter-rules"))
+			/** @type{PrefFilterTree} */ (dijit.byId('filterTree')).hideOrShowFilterRules(
+				Boolean(parseInt(localStorage.getItem("ttrss:hide-filter-rules")))
 			);
 
 			dojo.connect(this, 'onClick', (item) => {
