@@ -1,5 +1,6 @@
 declare var fox: {
-	SingleUseDialog(dialog: object): void
+	// TODO - this should be made less permissive, maybe different types for different dialogs?
+	SingleUseDialog(dialog: any): void
 	FeedStoreModel: any
 	FeedTree: FeedTree
 }
