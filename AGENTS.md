@@ -1,4 +1,4 @@
-- use tabs for indentation;
-- after making any changes to PHP code, you should invoke phpstan (`npm run phpstan`), unit tests (`npm run phpunit`, `npm run phpunit:integration`)
+- respect .editorconfig when formatting code;
+- after making any changes to PHP code, you should invoke phpstan (`npm run phpstan`), unit tests (`npm run phpunit`, `npm run phpunit:integration`);
 - after making changes to JS code, you should run eslint (`npm run eslint`);
 - frontend should be built with `npm run build`;
