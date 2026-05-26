@@ -37,6 +37,33 @@ interface DojoNodeList extends Array<Node> {
 	map<T>(callback: (node: Node, index: number, arr: Node[]) => T): T[];
 }
 
+/**
+ * IoArgs — arguments object passed to xhr load/error callbacks.
+ * Contains the XMLHttpRequest and request metadata.
+ */
+interface IoArgs {
+	/** The XMLHttpRequest object */
+	xhr: XMLHttpRequest;
+	/** Request URL */
+	url: string;
+	/** HTTP method */
+	method: string;
+	/** Request body */
+	postData?: string;
+	/** Expected response format */
+	handleAs: string;
+	/** Request timeout in ms */
+	timeout?: number;
+	/** Request headers */
+	headers?: Record<string, string>;
+	/** Original args passed to xhrPost */
+	args?: Record<string, unknown>;
+	/** HTTP status code */
+	status?: number;
+	/** HTTP status text */
+	statusText?: string;
+}
+
 declare var dojo: DojoStatic;
 
 interface DojoStatic {
@@ -143,8 +170,8 @@ interface DojoStatic {
 			url: string;
 			postData?: string;
 			content?: string|object;
-			load?: (response: string, ioArgs: unknown) => void;
-			error?: (response: unknown, ioArgs: unknown) => void;
+			load?: (response: string, ioArgs: IoArgs) => void;
+			error?: (response: unknown, ioArgs: IoArgs) => void;
 			handleAs?: "json" | "text" | "xml" | "script" | "json-script" | "json-indirect" | "javascript" | "text" | "xml";
 			sync?: boolean;
 			timeout?: number;
