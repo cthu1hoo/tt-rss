@@ -312,14 +312,20 @@ interface Menu extends DijitWidget {
 	hide(): void;
 
 	currentTarget: Element;
+	/** Selected menu item */
+	item: MenuItem;
+	/** Owner menu (for submenus) */
+	ownerMenu: Menu;
+	/** Initialize the menu */
+	startup(): void;
 }
 
 interface MenuConstructor {
-	new (props?: { ownerMenu?: Menu }): Menu;
+	new (props?: { ownerMenu?: Menu; id?: string; targetNodeIds?: string[]; selector?: string }): Menu;
 }
 
 interface MenuItemConstructor {
-	new (props?: { ownerMenu?: Menu; getParent(): Menu; label: string; }): Menu;
+	new (props?: { ownerMenu?: Menu; getParent?: () => Menu; label?: string; onClick?: (event: MouseEvent) => void; labelId?: string }): Menu;
 }
 
 interface MenuItem extends DijitWidget {
