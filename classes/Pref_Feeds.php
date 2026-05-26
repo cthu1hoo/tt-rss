@@ -624,7 +624,6 @@ class Pref_Feeds extends Handler_Protected {
 			$local_purge_intervals[0] .= " " . sprintf("(%s)", __("Disabled"));
 
 		$options = [
-			"include_in_digest" => __('Include in e-mail digest'),
 			"always_display_enclosures" => __('Always display image attachments'),
 			"hide_images" => __('Do not embed media'),
 			"cache_images" => __('Cache media'),
@@ -733,7 +732,6 @@ class Pref_Feeds extends Handler_Protected {
 		$auth_login = clean($_POST["auth_login"] ?? "");
 		$auth_pass = clean($_POST["auth_pass"] ?? "");
 		$private = checkbox_to_sql_bool($_POST["private"] ?? "");
-		$include_in_digest = checkbox_to_sql_bool($_POST["include_in_digest"] ?? "");
 		$cache_images = checkbox_to_sql_bool($_POST["cache_images"] ?? "");
 		$hide_images = checkbox_to_sql_bool($_POST["hide_images"] ?? "");
 		$always_display_enclosures = checkbox_to_sql_bool($_POST["always_display_enclosures"] ?? "");
@@ -772,7 +770,6 @@ class Pref_Feeds extends Handler_Protected {
 				$feed->cache_images = 					(int)$cache_images;
 				$feed->hide_images = 					(int)$hide_images;
 				$feed->feed_language = 					$feed_language;
-				$feed->include_in_digest = 			(int)$include_in_digest;
 				$feed->always_display_enclosures =	(int)$always_display_enclosures;
 				$feed->mark_unread_on_update = 		(int)$mark_unread_on_update;
 
@@ -823,11 +820,6 @@ class Pref_Feeds extends Handler_Protected {
 					case "private":
 						$qpart = "private = ?";
 						$qparams = [$private];
-						break;
-
-					case "include_in_digest":
-						$qpart = "include_in_digest = ?";
-						$qparams = [$include_in_digest];
 						break;
 
 					case "always_display_enclosures":

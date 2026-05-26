@@ -81,9 +81,6 @@ class Config {
 	/** send email using this address */
 	const SMTP_FROM_ADDRESS = "SMTP_FROM_ADDRESS";
 
-	/** default subject for email digest */
-	const DIGEST_SUBJECT = "DIGEST_SUBJECT";
-
 	/** enable built-in update checker, both for core code and plugins (using git) */
 	const CHECK_FOR_UPDATES = "CHECK_FOR_UPDATES";
 
@@ -207,9 +204,6 @@ class Config {
 	/** scheduled task to cleanup update daemon lock files, value should be valid cron expression */
 	const SCHEDULE_EXPIRE_LOCK_FILES = "SCHEDULE_EXPIRE_LOCK_FILES";
 
-	/** scheduled task to send digests, value should be valid cron expression */
-	const SCHEDULE_SEND_HEADLINES_DIGESTS = "SCHEDULE_SEND_HEADLINES_DIGESTS";
-
 	/** scheduled task to cleanup old material views, value should be valid cron expression */
 	const SCHEDULE_CLEANUP_MATERIAL_VIEWS = "SCHEDULE_CLEANUP_MATERIAL_VIEWS";
 
@@ -239,8 +233,6 @@ class Config {
 		Config::SESSION_COOKIE_LIFETIME => [ 86400,					Config::T_INT ],
 		Config::SMTP_FROM_NAME => [ "Tiny Tiny RSS",					Config::T_STRING ],
 		Config::SMTP_FROM_ADDRESS => [ "noreply@localhost",		Config::T_STRING ],
-		Config::DIGEST_SUBJECT => [ "[tt-rss] New headlines for last 24 hours",
-																					Config::T_STRING ],
 		Config::CHECK_FOR_UPDATES => [ "false",						Config::T_BOOL ],
 		Config::PLUGINS => [ "auth_internal",							Config::T_STRING ],
 		Config::LOG_DESTINATION => [ Logger::LOG_DEST_SQL,			Config::T_STRING ],
@@ -284,7 +276,6 @@ class Config {
 																	["@daily",	Config::T_STRING],
 		Config::SCHEDULE_EXPIRE_ERROR_LOG => ["@hourly", 			Config::T_STRING],
 		Config::SCHEDULE_EXPIRE_LOCK_FILES => ["@hourly", 			Config::T_STRING],
-		Config::SCHEDULE_SEND_HEADLINES_DIGESTS => ["@hourly", 	Config::T_STRING],
 		Config::SCHEDULE_CLEANUP_MATERIAL_VIEWS => ["@hourly",	Config::T_STRING],
 		Config::DEFAULT_LIGHT_THEME => [ "light.css",     			Config::T_STRING],
 		Config::DEFAULT_DARK_THEME => [ "night.css",     			Config::T_STRING],

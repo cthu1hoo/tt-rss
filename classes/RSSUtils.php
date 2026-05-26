@@ -1771,14 +1771,6 @@ class RSSUtils {
 			}
 		);
 
-		$scheduler->add_scheduled_task('send_headlines_digests', Config::get(Config::SCHEDULE_SEND_HEADLINES_DIGESTS),
-			function() {
-				Digest::send_headlines_digests();
-
-				return 0;
-			}
-		);
-
 		$scheduler->add_scheduled_task('cleanup_material_views', Config::get(Config::SCHEDULE_CLEANUP_MATERIAL_VIEWS),
 			function() {
 				self::cleanup_material_views();

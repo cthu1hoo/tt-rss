@@ -502,23 +502,6 @@ class API extends Handler {
 		}
 	}
 
-	function shareToPublished(): bool {
-		$title = clean($_REQUEST["title"]);
-		$url = clean($_REQUEST["url"]);
-		$sanitize_content = self::_param_to_bool($_REQUEST["sanitize"] ?? true);
-
-		if ($sanitize_content)
-			$content = clean($_REQUEST["content"]);
-		else
-			$content = $_REQUEST["content"];
-
-		if (Article::_create_published_article($title, $url, $content, "", $_SESSION["uid"])) {
-			return $this->_wrap(self::STATUS_OK, array("status" => 'OK'));
-		} else {
-			return $this->_wrap(self::STATUS_ERR, array("error" => self::E_OPERATION_FAILED));
-		}
-	}
-
 	/**
 	 * @return array<int, array{'id': int, 'title': string, 'unread': int, 'cat_id': int}>
 	 */

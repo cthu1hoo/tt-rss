@@ -68,12 +68,6 @@ class Pref_Prefs extends Handler_Protected {
 				Prefs::SHOW_CONTENT_PREVIEW,
 				Prefs::STRIP_IMAGES,
 			],
-			__('Digest') => [
-				Prefs::DIGEST_ENABLE,
-				Prefs::DIGEST_CATCHUP,
-				Prefs::DIGEST_PREFERRED_TIME,
-				Prefs::DIGEST_MIN_SCORE,
-			],
 			__('Advanced') => [
 				Prefs::BLACKLISTED_TAGS,
 				self::BLOCK_SEPARATOR,
@@ -102,9 +96,6 @@ class Pref_Prefs extends Handler_Protected {
 			Prefs::COMBINED_DISPLAY_MODE => array(__("Combined mode"), __("Show flat list of articles instead of separate panels")),
 			Prefs::CONFIRM_FEED_CATCHUP => array(__("Confirm marking feeds as read")),
 			Prefs::DEFAULT_UPDATE_INTERVAL => array(__("Default update interval")),
-			Prefs::DIGEST_CATCHUP => array(__("Mark sent articles as read")),
-			Prefs::DIGEST_ENABLE => array(__("Enable digest"), __("Send daily digest of new (and unread) headlines to your e-mail address")),
-			Prefs::DIGEST_PREFERRED_TIME => array(__("Try to send around this time"), __("Time in UTC")),
 			Prefs::ENABLE_API_ACCESS => array(__("Enable API"), __("Allows accessing this account through the API")),
 			Prefs::ENABLE_FEED_CATS => array(__("Enable categories")),
 			Prefs::FRESH_ARTICLE_MAX_AGE => array(__("Maximum age of fresh articles"), "<strong>" . __("hours") . "</strong>"),
@@ -126,7 +117,6 @@ class Pref_Prefs extends Handler_Protected {
 			Prefs::DEBUG_HEADLINE_IDS => array(__("Show article and feed IDs"), __("In the headlines buffer")),
 			Prefs::DISABLE_CONDITIONAL_COUNTERS => array(__("Disable conditional counter updates"), __("May increase server load")),
 			Prefs::CDM_ENABLE_GRID => array(__("Grid view"), __("On wider screens, if always expanded")),
-			Prefs::DIGEST_MIN_SCORE => array(__("Required score"), __("Include articles with this or above score")),
 		];
 
 		// hidden in the main prefs UI (use to hide things that have description set above)
@@ -198,15 +188,6 @@ class Pref_Prefs extends Handler_Protected {
 			$value = $_POST[$pref_name];
 
 			switch ($pref_name) {
-				case Prefs::DIGEST_PREFERRED_TIME:
-					if (Prefs::get(Prefs::DIGEST_PREFERRED_TIME, $_SESSION['uid']) != $value) {
-
-						$sth = $this->pdo->prepare("UPDATE ttrss_users SET
-							last_digest_sent = NULL WHERE id = ?");
-						$sth->execute([$_SESSION['uid']]);
-
-					}
-					break;
 				case Prefs::USER_CSS_THEME:
 				case Prefs::USER_LANGUAGE:
 					if (!$need_reload) $need_reload = Prefs::get($pref_name, $_SESSION['uid'], $profile) != $value;
@@ -676,13 +657,8 @@ class Pref_Prefs extends Handler_Protected {
 						print \Controls\checkbox_tag($pref_name, $is_checked, "true",
 							["disabled" => $is_disabled], "CB_$pref_name");
 
-						if ($pref_name == Prefs::DIGEST_ENABLE) {
-							print \Controls\button_tag(\Controls\icon("info") . " " . __('Preview'), '',
-								['onclick' => 'Helpers.Digest.preview()', 'style' => 'margin-left : 10px']);
-						}
-
 					} else if (in_array($pref_name, [Prefs::FRESH_ARTICLE_MAX_AGE,
-							Prefs::PURGE_OLD_DAYS, Prefs::LONG_DATE_FORMAT, Prefs::SHORT_DATE_FORMAT, Prefs::DIGEST_MIN_SCORE])) {
+							Prefs::PURGE_OLD_DAYS, Prefs::LONG_DATE_FORMAT, Prefs::SHORT_DATE_FORMAT])) {
 
 						if ($pref_name == Prefs::PURGE_OLD_DAYS && Config::get(Config::FORCE_ARTICLE_PURGE) != 0) {
 							$attributes = ["disabled" => true, "required" => true];
@@ -715,11 +691,6 @@ class Pref_Prefs extends Handler_Protected {
 							"class" => "alt-info",
 							"onclick" => "window.open('https://tt-rss.org/wiki/SSL%20Certificate%20Authentication')"]);
 
-					} else if ($pref_name == Prefs::DIGEST_PREFERRED_TIME) {
-						print "<input dojoType=\"dijit.form.ValidationTextBox\"
-							id=\"$pref_name\" regexp=\"[012]?\d:\d\d\" placeHolder=\"12:00\"
-							name=\"$pref_name\" value=\"$value\">";
-						$item['help_text'] .= ". " . T_sprintf("Current server time: %s", date("H:i"));
 					} else {
 						$regexp = ($type_hint == Config::T_INT) ? 'regexp="^\d*$"' : '';
 
@@ -1552,10 +1523,6 @@ class Pref_Prefs extends Handler_Protected {
 		$password->save();
 
 		$this->appPasswordList();
-	}
-
-	function previewDigest(): void {
-		print json_encode(Digest::prepare_headlines_digest($_SESSION["uid"], 1, 16));
 	}
 
 	static function _get_ssl_certificate_id(): string {
