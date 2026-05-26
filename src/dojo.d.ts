@@ -234,6 +234,9 @@ interface DijitWidget {
 	/** Destroy the widget and its children */
 	destroyRecursive(): void;
 
+	/** Destroy child widgets */
+	destroyDescendants(): void;
+
 	/** Resize the widget (for layout containers) */
 	resize(): void;
 
@@ -243,11 +246,37 @@ interface DijitWidget {
 	/** Hide the widget (Dialog, Tooltip) */
 	hide(): void;
 
+	/** Set focus on the widget */
+	focus(): void;
+
+	/** Get or set a widget property */
+	attr(name: string): unknown;
+	attr(name: string, value: unknown): this;
+
+	/** Validate form widget value */
+	validate(): boolean;
+
+	/** Set/get widget option */
+	option(name: string): unknown;
+	option(name: string, value: unknown): this;
+
 	setValues(values: object): void;
+
+	/** Get all form values */
+	getValues(): Record<string, unknown>;
 
 	selectChild(child: DijitWidget|Element): void;
 
 	update(args: object): void;
+
+	/** Add a child widget */
+	addChild(child: DijitWidget, before?: Node): void;
+
+	/** Remove a child widget */
+	removeChild(child: DijitWidget): void;
+
+	/** Reload widget content */
+	reload(): void;
 }
 
 // ---- Dialog ----
