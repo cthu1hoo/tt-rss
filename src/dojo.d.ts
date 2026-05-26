@@ -16,7 +16,7 @@
  */
 declare function define(
 	deps: string[],
-	callback: (...modules: unknown[]) => unknown
+	callback: (...modules: CallableFunction[]) => unknown
 ): void;
 
 /**
@@ -25,7 +25,7 @@ declare function define(
  */
 declare function require(
 	deps: string[],
-	callback: (...modules: unknown[]) => void
+	callback: (...modules: CallableFunction[]) => void
 ): void;
 
 // ============================================================================
