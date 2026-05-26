@@ -9,6 +9,7 @@ import { glob } from 'glob';
 import less from 'less';
 import path from 'path';
 import postcss from 'postcss';
+import { readFileSync } from 'fs';
 
 // top level theme files
 const LESS_FILES = [
@@ -20,18 +21,59 @@ const LESS_FILES = [
   'themes/night.less',
 ];
 
+const JS_FILES_INDEX = [
+	"src/common.js",
+	"src/App.js",
+	"src/Article.js",
+	"src/CommonDialogs.js",
+	"src/CommonFilters.js",
+	"src/Feeds.js",
+	"src/Headlines.js",
+	"src/PluginHost.js",
+];
+
+const JS_FILES_PREFS = [
+	"src/common.js",
+	"src/App.js",
+	"src/CommonDialogs.js",
+	"src/CommonFilters.js",
+	"src/PluginHost.js",
+	"src/PrefHelpers.js",
+	"src/PrefUsers.js",
+];
+
 async function buildJS() {
 	console.log('building js...');
 
+	const indexContent = JS_FILES_INDEX.map((f) => readFileSync(f, 'utf8')).join('\n');
+	const prefsContent = JS_FILES_PREFS.map((f) => readFileSync(f, 'utf8')).join('\n');
+
 	await esbuild.build({
-		entryPoints: await glob('src/**/*.js'),
+		stdin: { contents: indexContent, resolveDir: process.cwd(), loader: 'js' },
+		bundle: false,
+		minify: true,
+		outfile: 'js/index.min.js',
+		charset: 'utf8',
+	});
+
+	await esbuild.build({
+		stdin: { contents: prefsContent, resolveDir: process.cwd(), loader: 'js' },
+		bundle: false,
+		minify: true,
+		outfile: 'js/prefs.min.js',
+		charset: 'utf8',
+	});
+
+	// this minifies the rest which is mostly Dojo modules
+	await esbuild.build({
+		entryPoints: await glob('src/**/*.js', {"ignore": JS_FILES_INDEX.concat(JS_FILES_PREFS) }),
 		outdir: 'js',
 		bundle: false,
 		minify: true,
 		charset: 'utf8',
-  });
+	});
 
-  console.log('js build done.');
+	console.log('js build done.');
 }
 
 async function buildCSSfile(file) {

@@ -6,13 +6,10 @@
 			"label": "phpstan (watcher)",
 			"isBackground": true,
 			"problemMatcher": {
-				"fileLocation": [
-					"relative",
-					"${workspaceRoot}"
-				],
+				"fileLocation": "absolute",
 				"owner": "phpstan-watcher",
 				"pattern": {
-					"regexp": "^/app/(.*?):([0-9\\?]*):(.*)$",
+					"regexp": "(.*?):([0-9\\?]*):(.*)$",
 					"file": 1,
 					"line": 2,
 					"message": 3

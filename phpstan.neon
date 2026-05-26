@@ -33,7 +33,7 @@ parameters:
       - plugins.local/*/vendor/intervention/*
       - plugins.local/*/vendor/psr/log/*
       - plugins.local/af_readability/*
-      - plugins.local/cache_s3/vendor/*
+      - plugins.local/cache_s3/*
       - plugins/**/test/*
       - plugins/**/Test/*
       - plugins/**/tests/*

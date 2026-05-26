@@ -39,7 +39,6 @@
 	</script>
 
 	<script type="text/javascript">
-	/* exported Plugins */
 	const Plugins = {};
 
 	<?php
