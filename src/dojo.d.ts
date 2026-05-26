@@ -377,7 +377,7 @@ interface TreeConstructor {
 
 interface _TreeNode extends DijitWidget {
 	/** Loading indicator node */
-	loadingNode: HTMLImageElement;
+	loadingNode: HTMLElement;
 	/** Counter nodes for display */
 	markedCounterNode: HTMLSpanElement;
 	publishedCounterNode: HTMLSpanElement;
@@ -391,6 +391,12 @@ interface _TreeNode extends DijitWidget {
 	row_id: string | number;
 	/** Get the parent TreeNode */
 	getParent(): _TreeNode | null;
+	/** Label display node */
+	labelNode: HTMLElement;
+	/** Expand/collapse indicator node */
+	expandoNode: HTMLElement;
+	/** Context menu */
+	_menu: Menu | null;
 }
 
 interface _TreeNodeConstructor {
@@ -643,6 +649,7 @@ interface DijitStatic {
 	// ---- Tree ----
 	Tree: TreeConstructor;
 	_FreeNode: _TreeNodeConstructor;
+	_TreeNode: _TreeNodeConstructor;
 	tree: { ForestStoreModel: ForestStoreModelConstructor };
 
 	// ---- Layout ----
