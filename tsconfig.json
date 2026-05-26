@@ -4,6 +4,7 @@
     "checkJs": true,
     "noImplicitAny": false,
     "strictNullChecks": false,
+    "skipLibCheck": true,
     "noEmit": true,
     "types": [""]
   },
