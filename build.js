@@ -42,11 +42,17 @@ const JS_FILES_PREFS = [
 	"src/PrefUsers.js",
 ];
 
+const JS_FILES_UTILITY = [
+	"src/common.js",
+	"src/utility.js",
+];
+
 async function buildJS() {
 	console.log('building js...');
 
 	const indexContent = JS_FILES_INDEX.map((f) => readFileSync(f, 'utf8')).join('\n');
 	const prefsContent = JS_FILES_PREFS.map((f) => readFileSync(f, 'utf8')).join('\n');
+	const utilityContent = JS_FILES_UTILITY.map((f) => readFileSync(f, 'utf8')).join('\n');
 
 	await esbuild.build({
 		stdin: { contents: indexContent, resolveDir: process.cwd(), loader: 'js' },
@@ -64,9 +70,17 @@ async function buildJS() {
 		charset: 'utf8',
 	});
 
+	await esbuild.build({
+		stdin: { contents: utilityContent, resolveDir: process.cwd(), loader: 'js' },
+		bundle: false,
+		minify: true,
+		outfile: 'js/utility.min.js',
+		charset: 'utf8',
+	});
+
 	// this minifies the rest which is mostly Dojo modules
 	await esbuild.build({
-		entryPoints: await glob('src/**/*.js', {"ignore": JS_FILES_INDEX.concat(JS_FILES_PREFS) }),
+		entryPoints: await glob('src/**/*.js', {"ignore": JS_FILES_INDEX.concat(JS_FILES_PREFS).concat(JS_FILES_UTILITY) }),
 		outdir: 'js',
 		bundle: false,
 		minify: true,

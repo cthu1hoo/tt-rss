@@ -8,8 +8,7 @@
 	<?php
 	foreach (["lib/dojo/dojo.js",
 				"lib/dojo/tt-rss-layer.js",
-			 	"js/common.js",
-				"js/utility.js"] as $jsfile) {
+				"js/utility.min.js"] as $jsfile) {
 
 		echo javascript_tag($jsfile);
 

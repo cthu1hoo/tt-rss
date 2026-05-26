@@ -48,8 +48,7 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 							<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
 							<?php foreach (["lib/dojo/dojo.js",
 								"lib/dojo/tt-rss-layer.js",
-								"js/common.js",
-								"js/utility.js"] as $jsfile) {
+								"js/utility.min.js"] as $jsfile) {
 									echo javascript_tag($jsfile);
 								} ?>
 								<style type="text/css">
