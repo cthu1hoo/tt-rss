@@ -52,16 +52,87 @@ class Router_Prefs extends Router {
 	<?php
 	foreach (["lib/dojo/dojo.js",
 				"lib/dojo/tt-rss-layer.js",
-				"js/common.js",
-				"js/prefs.js"] as $jsfile) {
+				"js/common.js"] as $jsfile) {
 
 		echo javascript_tag($jsfile);
 
 	} ?>
 
-    <script type="text/javascript">
-		require({cache:{}});
-    </script>
+	<script type="text/javascript">
+	require({cache:{}});
+	</script>
+
+	<script type="text/javascript">
+		const Plugins = {};
+
+		require(["dojo/_base/kernel",
+			"dojo/_base/declare",
+			"dojo/ready",
+			"dojo/parser",
+			"fox/App",
+			"dojo/_base/loader",
+			"dojo/_base/html",
+			"dijit/ColorPalette",
+			"dijit/Dialog",
+			"dijit/form/Button",
+			"dijit/form/CheckBox",
+			"dijit/form/DropDownButton",
+			"dijit/form/FilteringSelect",
+			"dijit/form/MultiSelect",
+			"dijit/form/Form",
+			"dijit/form/RadioButton",
+			"dijit/form/ComboButton",
+			"dijit/form/Select",
+			"dijit/form/SimpleTextarea",
+			"dijit/form/TextBox",
+			"dijit/form/NumberSpinner",
+			"dijit/form/ValidationTextBox",
+			"dijit/InlineEditBox",
+			"dijit/layout/AccordionContainer",
+			"dijit/layout/AccordionPane",
+			"dijit/layout/BorderContainer",
+			"dijit/layout/ContentPane",
+			"dijit/layout/TabContainer",
+			"dijit/Menu",
+			"dijit/ProgressBar",
+			"dijit/Toolbar",
+			"dijit/Tree",
+			"dijit/tree/dndSource",
+			"dojo/data/ItemFileWriteStore",
+			"lib/CheckBoxStoreModel",
+			"lib/CheckBoxTree",
+			"fox/PluginHost",
+			"fox/CommonDialogs",
+			"fox/CommonFilters",
+			"fox/PrefUsers",
+			"fox/PrefHelpers",
+			"fox/PrefFeedStore",
+			"fox/PrefFilterStore",
+			"fox/PrefFeedTree",
+			"fox/PrefFilterTree",
+			"fox/PrefLabelTree",
+			"fox/Toolbar",
+			"fox/SingleUseDialog",
+			"fox/form/ValidationMultiSelect",
+			"fox/form/ValidationTextArea",
+			"fox/form/Select",
+			"fox/form/ComboButton",
+			"fox/form/DropDownButton"], function (dojo, declare, ready, parser) {
+
+			ready(function () {
+				try {
+					App.init(parser, true);
+				} catch (e) {
+					if (typeof App != "undefined" && App.Error)
+						App.Error.report(e);
+					else {
+						console.error(e);
+						alert(e);
+					}
+				}
+			});
+		});
+	</script>
 
 	<script type="text/javascript">
 	<?php
