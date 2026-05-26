@@ -30,10 +30,6 @@ phpunit:
   variables:
     PHPUNIT_ARGS: --exclude integration --coverage-filter classes --coverage-filter include
 
-tsc:
-  extends: .tsc
-  allow_failure: true
-
 phpunit:integration:
   extends: .phpunit
   script:
@@ -47,6 +43,8 @@ eslint:
 tsc:
   extends: .tsc
   allow_failure: true
+  after_script:
+    - ./utils/show-codequality.sh
 
 phpstan:
   extends: .phpstan
