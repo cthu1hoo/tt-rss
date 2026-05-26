@@ -4,8 +4,7 @@
 
 /* global require, App */
 
-/* eslint-disable-next-line no-unused-vars */
-// @ts-ignore
+/* @ts-ignore: duplicate in independent entry point (tt-rss.js) */
 const Plugins = {};
 
 require(["dojo/_base/kernel",

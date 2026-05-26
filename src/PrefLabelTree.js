@@ -3,7 +3,6 @@
 /* global __, define, lib, dijit, dojo, xhr, Notify, fox, App */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/form/DropDownButton"], function (declare, domConstruct) {
-	// @ts-ignore-next-line
 	return declare("fox.PrefLabelTree", lib.CheckBoxTree, {
 		setNameById: function (id, name) {
 			const item = this.model.store._itemsByIdentity['LABEL:' + id];
@@ -108,7 +107,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/f
 							const fg_color = this.attr('value').fg_color;
 							const bg_color = this.attr('value').bg_color;
 
-							dijit.byId('labelTree').setNameById(id, caption);
+							/** @type{PrefLabelTree} */ (dijit.byId('labelTree')).setNameById(id, caption);
 							this.setLabelColor(id, fg_color, bg_color);
 							this.hide();
 

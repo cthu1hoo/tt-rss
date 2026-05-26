@@ -1,4 +1,7 @@
 declare interface FeedStoreModel extends ForestStoreModel {
+  /** Construct a new FeedTree widget */
+  new (props?: Record<string, unknown>, srcNodeRef?: Node | string): FeedStoreModel;
+
   /**
    * Get items belonging to a category by its id.
    */

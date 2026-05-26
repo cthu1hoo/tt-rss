@@ -3,7 +3,6 @@
 /* global __, dojo, dijit, define, App, Feeds, CommonDialogs, ElementUtils */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/cookie", "dijit/Tree", "dijit/Menu"], function (declare, domConstruct, array, cookie) {
-	// @ts-ignore-next-line
 	return declare("fox.FeedTree", dijit.Tree, {
 		// save state in localStorage instead of cookies
 		// reference: https://stackoverflow.com/a/27968996
@@ -83,7 +82,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 			}
 
 			if (id.match("FEED:")) {
-				tnode.rowNode.setAttribute('data-feed-id', bare_id);
+				tnode.rowNode.setAttribute('data-feed-id', String(bare_id));
 				tnode.rowNode.setAttribute('data-is-cat', "false");
 
 				const menu = new dijit.Menu();
@@ -145,7 +144,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 			}
 
 			if (id.match("CAT:")) {
-				tnode.rowNode.setAttribute('data-feed-id', bare_id);
+				tnode.rowNode.setAttribute('data-feed-id', String(bare_id));
 				tnode.rowNode.setAttribute('data-is-cat', "true");
 
 				tnode.loadingNode = dojo.create('img', { className: 'loadingNode', src: App.getInitParam('icon_blank')});

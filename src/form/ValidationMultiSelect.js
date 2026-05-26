@@ -4,7 +4,6 @@
 // TODO: maybe show dojo native error message? i dunno
 define(["dojo/_base/declare", "dojo/_base/lang", "dijit/form/MultiSelect", ],
     function(declare, lang, MultiSelect) {
-		// @ts-ignore-next-line
         return declare('fox.form.ValidationMultiSelect', [MultiSelect], {
             constructor: function(params){
                 this.constraints = {};

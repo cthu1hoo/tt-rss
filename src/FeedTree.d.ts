@@ -4,6 +4,8 @@
  */
 
 interface FeedTree extends Tree {
+	/** Construct a new FeedTree widget */
+	new (props?: Record<string, unknown>, srcNodeRef?: Node | string): FeedTree;
 	// ---- Internal state ----
 	_openedNodes: Record<string, true>;
 	_itemNodesMap: Record<string, _TreeNode[]>;
@@ -69,5 +71,5 @@ interface FeedTree extends Tree {
 	_nextTreeItemFromIndex(start: number, unread_only: boolean): unknown;
 	_prevTreeItemFromIndex(start: number, unread_only: boolean): unknown;
 
-	model: FeedStoreModel;
+	model: fox.FeedStoreModel;
 }

@@ -13,19 +13,21 @@
 /**
  * AMD define function (global, from dojo/_base/loader or dojo/requirejs).
  * Usage: `define(["dep1", "dep2"], function (dep1, dep2) { ... })`
+ * Module callbacks receive any type (constructors, objects, functions).
  */
 declare function define(
 	deps: string[],
-	callback: (...modules: unknown[]) => unknown
+	callback: (...modules: any) => unknown
 ): void;
 
 /**
  * AMD require function (global, from dojo/_base/loader or dojo/requirejs).
  * Usage: `require(["dep1", "dep2"], function (dep1, dep2) { ... })`
+ * Module callbacks receive any type (constructors, objects, functions).
  */
 declare function require(
 	deps: string[],
-	callback: (...modules: unknown[]) => void
+	callback: (...modules: any) => void
 ): void;
 
 // ============================================================================
@@ -35,6 +37,33 @@ declare function require(
 interface DojoNodeList extends Array<Node> {
 	/** Map each node through a function, returning new NodeList */
 	map<T>(callback: (node: Node, index: number, arr: Node[]) => T): T[];
+}
+
+/**
+ * IoArgs — arguments object passed to xhr load/error callbacks.
+ * Contains the XMLHttpRequest and request metadata.
+ */
+interface IoArgs {
+	/** The XMLHttpRequest object */
+	xhr: XMLHttpRequest;
+	/** Request URL */
+	url: string;
+	/** HTTP method */
+	method: string;
+	/** Request body */
+	postData?: string;
+	/** Expected response format */
+	handleAs: string;
+	/** Request timeout in ms */
+	timeout?: number;
+	/** Request headers */
+	headers?: Record<string, string>;
+	/** Original args passed to xhrPost */
+	args?: Record<string, unknown>;
+	/** HTTP status code */
+	status?: number;
+	/** HTTP status text */
+	statusText?: string;
 }
 
 declare var dojo: DojoStatic;
@@ -86,17 +115,18 @@ interface DojoStatic {
 	 * Usage: `dojo.connect(obj, "eventName", handler)`
 	 *        `dojo.connect(obj, "eventName", null, handler)` (on(obj) style)
 	 * Returns a handle string/number used by `dojo.disconnect`.
+	 * Event handler argument types vary by event and object — typed as `any[]`.
 	 */
 	connect(
 		obj: unknown,
 		event: string,
-		handler: (...args: unknown[]) => void
+		handler: (...args: any[]) => void
 	): string | number;
 	connect(
 		obj: unknown,
 		event: string,
 		context: null,
-		handler: (...args: unknown[]) => void
+		handler: (...args: any[]) => void
 	): string | number;
 
 	/** Disconnect a previously connected handler */
@@ -142,9 +172,9 @@ interface DojoStatic {
 		args: {
 			url: string;
 			postData?: string;
-			content: string|object;
-			load?: (response: string, ioArgs: unknown) => void;
-			error?: (response: unknown, ioArgs: unknown) => void;
+			content?: string|object;
+			load?: (response: string, ioArgs: IoArgs) => void;
+			error?: (response: unknown, ioArgs: IoArgs) => void;
 			handleAs?: "json" | "text" | "xml" | "script" | "json-script" | "json-indirect" | "javascript" | "text" | "xml";
 			sync?: boolean;
 			timeout?: number;
@@ -234,6 +264,9 @@ interface DijitWidget {
 	/** Destroy the widget and its children */
 	destroyRecursive(): void;
 
+	/** Destroy child widgets */
+	destroyDescendants(): void;
+
 	/** Resize the widget (for layout containers) */
 	resize(): void;
 
@@ -243,11 +276,40 @@ interface DijitWidget {
 	/** Hide the widget (Dialog, Tooltip) */
 	hide(): void;
 
+	/** Set focus on the widget */
+	focus(): void;
+
+	/** Initialize the widget (called after construction) */
+	startup(): void;
+
+	/** Get or set a widget property */
+	attr(name: string): unknown;
+	attr(name: string, value: unknown): this;
+
+	/** Validate form widget value */
+	validate(): boolean;
+
+	/** Set/get widget option */
+	option(name: string): unknown;
+	option(name: string, value: unknown): this;
+
 	setValues(values: object): void;
+
+	/** Get all form values */
+	getValues(): Record<string, unknown>;
 
 	selectChild(child: DijitWidget|Element): void;
 
 	update(args: object): void;
+
+	/** Add a child widget */
+	addChild(child: DijitWidget, before?: Node): void;
+
+	/** Remove a child widget */
+	removeChild(child: DijitWidget): void;
+
+	/** Reload widget content */
+	reload(): void;
 }
 
 // ---- Dialog ----
@@ -283,19 +345,36 @@ interface Menu extends DijitWidget {
 	hide(): void;
 
 	currentTarget: Element;
+	/** Selected menu item */
+	item: MenuItem;
+	/** Owner menu (for submenus) */
+	ownerMenu: Menu;
+	/** Initialize the menu */
+	startup(): void;
 }
 
 interface MenuConstructor {
-	new (props?: { ownerMenu?: Menu }): Menu;
+	new (props?: { ownerMenu?: Menu; id?: string; targetNodeIds?: string[]; selector?: string }): Menu;
 }
 
 interface MenuItemConstructor {
-	new (props?: { ownerMenu?: Menu; getParent(): Menu; label: string; }): Menu;
+	new (props?: {
+		ownerMenu?: Menu;
+		getParent?: () => Menu;
+		label?: string;
+		onClick?: (this: MenuItem, event: MouseEvent) => void;
+		labelId?: string;
+	}): Menu;
 }
 
 interface MenuItem extends DijitWidget {
 	label: string;
+	labelId?: string;
 	row_id: number;
+	/** Get parent menu */
+	getParent(): Menu;
+	/** Get selected items from the menu */
+	getSelected(): string[];
 	/** Constructor with label and/or onClick */
 	new (props: { label?: string; onClick?: (event: MouseEvent) => void }): MenuItem;
 }
@@ -339,7 +418,7 @@ interface TreeConstructor {
 
 interface _TreeNode extends DijitWidget {
 	/** Loading indicator node */
-	loadingNode: HTMLImageElement;
+	loadingNode: HTMLElement;
 	/** Counter nodes for display */
 	markedCounterNode: HTMLSpanElement;
 	publishedCounterNode: HTMLSpanElement;
@@ -353,6 +432,16 @@ interface _TreeNode extends DijitWidget {
 	row_id: string | number;
 	/** Get the parent TreeNode */
 	getParent(): _TreeNode | null;
+	/** Label display node */
+	labelNode: HTMLElement;
+	/** Expand/collapse indicator node */
+	expandoNode: HTMLElement;
+	/** Context menu */
+	_menu: Menu | null;
+	/** icon, optional, specific to FeedTree, etc */
+	iconNode?: HTMLElement;
+	/** row item belongs to */
+	rowNode: HTMLElement;
 }
 
 interface _TreeNodeConstructor {
@@ -388,6 +477,116 @@ interface ForestStoreModelConstructor {
 		childrenAttr?: string;
 		fetchChildren?: boolean;
 	}): ForestStoreModel;
+}
+
+// ---- TreeStoreModel (dijit/tree/TreeStoreModel) ----
+/**
+ * TreeStoreModel — a tree model backed by a TreeStore (as opposed to ItemFileWriteStore).
+ * Base class for CheckBoxStoreModel.
+ */
+interface TreeStoreModel {
+	/** The underlying data store */
+	store: unknown;
+	/** Root item (may be a synthetic item, not necessarily a store item) */
+	root: unknown;
+	/** Query to filter items */
+	query: Record<string, unknown>;
+	/** Label attribute name */
+	labelAttr?: string;
+	/** Children attribute name */
+	childrenAttr?: string;
+	/** Whether to fetch children lazily */
+	fetchChildren?: boolean;
+	/** Get children of an item */
+	getChildren(parent: unknown, callback: (children: unknown[]) => void, errback?: (err: unknown) => void): void;
+	/** Get label for an item */
+	getLabel(item: unknown): string;
+	/** Whether an item is a container (has children) */
+	mayHaveChildren(item: unknown): boolean;
+	/** Get identity of an item */
+	getIdentity(item: unknown): string;
+}
+
+interface TreeStoreModelConstructor {
+	new (props?: Record<string, unknown>): TreeStoreModel;
+}
+
+// ---- CheckBoxStoreModel (lib/CheckBoxStoreModel) ----
+/**
+ * CheckBoxStoreModel — extends TreeStoreModel with checkbox state management.
+ * Maintains parent-child checkbox relationships in the store.
+ */
+interface CheckBoxStoreModel extends TreeStoreModel {
+	/** If true, every node in the tree will receive a checkbox */
+	checkboxAll: boolean;
+	/** The default state applied to every checkbox (true/false/undefined) */
+	checkboxState: boolean | undefined;
+	/** If true, the root node will receive a checkbox */
+	checkboxRoot: boolean;
+	/** If true, strict parent-child checkbox relation is maintained */
+	checkboxStrict: boolean;
+	/** The attribute name that specifies checkbox initial state on store items */
+	checkboxIdent: string;
+
+	/** Update the checkbox state for an item and propagate to children */
+	updateCheckbox(storeItem: unknown, newState: boolean): void;
+	/** Set all items to the given checked state */
+	setAllChecked(checked: boolean): void;
+	/** Set checkbox state for an array of items */
+	setCheckboxState(items: unknown[], checked: boolean): void;
+	/** Get all items that are checked */
+	getCheckedItems(): unknown[];
+	/** Get the current checkbox state for an item */
+	getCheckboxState(storeItem: unknown): boolean | undefined;
+	/** Callback whenever a checkbox state has changed */
+	onCheckboxChange(storeItem: unknown): void;
+}
+
+interface CheckBoxStoreModelConstructor {
+	new (props?: Record<string, unknown>): CheckBoxStoreModel;
+}
+
+// ---- CheckBoxTree (lib/CheckBoxTree) ----
+/**
+ * CheckBoxTree — extends dijit.Tree with checkbox support on each node.
+ * Requires a model that supports dojo.data.Write (e.g., CheckBoxStoreModel).
+ */
+interface CheckBoxTree extends Tree {
+	/** Callback when a checkbox tree node is checked */
+	onNodeChecked(storeItem: unknown, treeNode: _TreeNode): void;
+	/** Callback when a checkbox tree node is unchecked */
+	onNodeUnchecked(storeItem: unknown, treeNode: _TreeNode): void;
+
+	/** Handle checkbox click events */
+	_onClick(nodeWidget: _TreeNode, e: MouseEvent): void;
+	/** Process notification of a change to a checkbox state (triggered by the model) */
+	_onCheckboxChange(storeItem: unknown): void;
+	/** Lifecycle hook — validates store and subscribes to model events */
+	postCreate(): void;
+	/** Create a new CheckBoxTreeNode instance */
+	_createTreeNode(args: Record<string, unknown>): _TreeNode;
+}
+
+interface CheckBoxTreeConstructor {
+	new (props?: Record<string, unknown>): CheckBoxTree;
+}
+
+// ---- _CheckBoxTreeNode (lib/_CheckBoxTreeNode) ----
+/**
+ * _CheckBoxTreeNode — extends _TreeNode with a checkbox element.
+ * Created by CheckBoxTree via _createTreeNode().
+ */
+interface _CheckBoxTreeNode extends _TreeNode {
+	/** Local reference to the checkbox DOM element */
+	_checkbox: HTMLElement | null;
+	/** Create the checkbox element on this node */
+	_createCheckbox(): void;
+	/** Lifecycle hook — creates the checkbox after instantiation */
+	postCreate(): void;
+}
+
+interface _CheckBoxTreeNodeConstructor {
+	new (args: { tree: CheckBoxTree; item: unknown }): _CheckBoxTreeNode;
 }
 
 // ---- Layout ----
@@ -605,7 +804,12 @@ interface DijitStatic {
 	// ---- Tree ----
 	Tree: TreeConstructor;
 	_FreeNode: _TreeNodeConstructor;
-	tree: { ForestStoreModel: ForestStoreModelConstructor };
+	_TreeNode: _TreeNodeConstructor;
+	tree: {
+		ForestStoreModel: ForestStoreModelConstructor;
+		TreeStoreModel: TreeStoreModelConstructor;
+		CheckBoxStoreModel: CheckBoxStoreModelConstructor;
+	};
 
 	// ---- Layout ----
 	layout: {

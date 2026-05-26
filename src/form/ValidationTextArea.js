@@ -4,7 +4,6 @@
 
 define(["dojo/_base/declare", "dojo/_base/lang", "dijit/form/SimpleTextarea", "dijit/form/ValidationTextBox"],
     function(declare, lang, SimpleTextarea, ValidationTextBox) {
-		// @ts-ignore-next-line
         return declare('fox.form.ValidationTextArea', [SimpleTextarea, ValidationTextBox], {
             constructor: function(params){
                 this.constraints = {};

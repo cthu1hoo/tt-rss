@@ -8,7 +8,6 @@ define(["dojo/_base/declare",
 	"dijit/MenuSeparator",
 	"dojo/aspect",
 	], function (declare, select, lang, MenuItem, MenuSeparator, aspect) {
-	// @ts-ignore-next-line
 	return declare("fox.form.Select", select, {
 		focus: function() {
 			return; // Stop dijit.form.Select from keeping focus after closing the menu

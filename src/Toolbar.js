@@ -2,7 +2,6 @@
 /* global dijit, define */
 
 define(["dojo/_base/declare", "dijit/Toolbar"], function (declare) {
-	// @ts-ignore-next-line
 	return declare("fox.Toolbar", dijit.Toolbar, {
 		_onContainerKeydown: function(/* Event */ /* e */) {
 			return; // Stop dijit.Toolbar from interpreting keystrokes

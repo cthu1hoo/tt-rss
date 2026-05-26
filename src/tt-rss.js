@@ -2,9 +2,9 @@
 
 'use strict'
 
-/* global require, App, dojo */
+/* global require, App */
 
-/* eslint-disable-next-line no-unused-vars */
+/* @ts-ignore: duplicate in independent entry point (prefs.js) */
 const Plugins = {};
 
 require(["dojo/_base/kernel",

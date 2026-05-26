@@ -1,12 +1,22 @@
 declare var fox: {
-	SingleUseDialog(dialog: object): void
-	FeedStoreModel: any
-	FeedTree: FeedTree
+	// TODO - this should be made less permissive, maybe different types for different dialogs?
+	SingleUseDialog(dialog: any): void;
+
+	FeedTree: FeedTree;
+	FeedStoreModel: FeedStoreModel;
 }
 
+/**
+ * lib namespace — custom widgets defined in lib/ directory.
+ */
 declare var lib: {
-	CheckBoxTree: any,
-}
+	/** CheckBoxTree — tree with checkbox support */
+	CheckBoxTree: CheckBoxTreeConstructor;
+	/** _CheckBoxTreeNode — tree node with checkbox element */
+	_CheckBoxTreeNode: _CheckBoxTreeNodeConstructor;
+	/** CheckBoxStoreModel — store model with checkbox state management */
+	CheckBoxStoreModel: CheckBoxStoreModelConstructor;
+};
 
 declare interface HTMLElement {
 	value: string,

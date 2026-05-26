@@ -358,7 +358,7 @@ const	Helpers = {
 			}
 		},
 		search: function() {
-			this._search_query = dijit.byId("changePluginsForm").getValues().search;
+			this._search_query = String(dijit.byId("changePluginsForm").getValues().search);
 			this.render_contents();
 		},
 		reload: function() {
@@ -829,8 +829,7 @@ const	Helpers = {
 					dialog.show();
 				};
 
-				// @ts-ignore
-				xhr.send(new FormData(App.byId("opml_import_form")));
+				xhr.send(new FormData(/** @type {HTMLFormElement} */ (App.byId("opml_import_form"))));
 
 				return false;
 			}

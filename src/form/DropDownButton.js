@@ -1,7 +1,6 @@
 /* eslint-disable prefer-rest-params */
 /* global dijit, define */
 define(["dojo/_base/declare", "dijit/form/DropDownButton"], function (declare) {
-	// @ts-ignore-next-line
 	return declare("fox.form.DropDownButton", dijit.form.DropDownButton, {
 		startup: function() {
 			this.inherited(arguments);
