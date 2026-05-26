@@ -142,7 +142,7 @@ interface DojoStatic {
 		args: {
 			url: string;
 			postData?: string;
-			content: string|object;
+			content?: string|object;
 			load?: (response: string, ioArgs: unknown) => void;
 			error?: (response: unknown, ioArgs: unknown) => void;
 			handleAs?: "json" | "text" | "xml" | "script" | "json-script" | "json-indirect" | "javascript" | "text" | "xml";
