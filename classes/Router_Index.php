@@ -64,7 +64,7 @@ class Router_Index extends Router {
 	<?php
 	foreach (["lib/dojo/dojo.js",
 				"lib/dojo/tt-rss-layer.js",
-				"js/common.js"] as $jsfile) {
+				"js/index.min.js"] as $jsfile) {
 
 		echo javascript_tag($jsfile);
 
@@ -82,7 +82,6 @@ class Router_Index extends Router {
 			"dojo/_base/declare",
 			"dojo/ready",
 			"dojo/parser",
-			"fox/App",
 			"dojo/_base/loader",
 			"dojo/_base/html",
 			"dojo/query",
@@ -114,12 +113,6 @@ class Router_Index extends Router {
 			"dijit/tree/dndSource",
 			"dijit/tree/ForestStoreModel",
 			"dojo/data/ItemFileWriteStore",
-			"fox/PluginHost",
-			"fox/CommonFilters",
-			"fox/CommonDialogs",
-			"fox/Feeds",
-			"fox/Headlines",
-			"fox/Article",
 			"fox/FeedStoreModel",
 			"fox/FeedTree",
 			"fox/Toolbar",

@@ -52,7 +52,7 @@ class Router_Prefs extends Router {
 	<?php
 	foreach (["lib/dojo/dojo.js",
 				"lib/dojo/tt-rss-layer.js",
-				"js/common.js"] as $jsfile) {
+				"js/prefs.min.js"] as $jsfile) {
 
 		echo javascript_tag($jsfile);
 
@@ -69,7 +69,6 @@ class Router_Prefs extends Router {
 			"dojo/_base/declare",
 			"dojo/ready",
 			"dojo/parser",
-			"fox/App",
 			"dojo/_base/loader",
 			"dojo/_base/html",
 			"dijit/ColorPalette",
@@ -101,11 +100,6 @@ class Router_Prefs extends Router {
 			"dojo/data/ItemFileWriteStore",
 			"lib/CheckBoxStoreModel",
 			"lib/CheckBoxTree",
-			"fox/PluginHost",
-			"fox/CommonDialogs",
-			"fox/CommonFilters",
-			"fox/PrefUsers",
-			"fox/PrefHelpers",
 			"fox/PrefFeedStore",
 			"fox/PrefFilterStore",
 			"fox/PrefFeedTree",
