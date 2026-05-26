@@ -224,7 +224,7 @@ class	CommonDialogs {
 				});
 	}
 
-	showFeedsWithErrors() {
+	static showFeedsWithErrors() {
 
 		xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (reply) => {
 
