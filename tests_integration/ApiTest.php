@@ -2,6 +2,14 @@
 /** @group integration */
 final class ApiTest extends IntegrationTestCase {
 
+	protected function setUp(): void {
+		parent::setUp();
+
+		// Ensure ALL articles are considered "fresh" regardless of when tests run.
+		// Default FRESH_ARTICLE_MAX_AGE is 24 hours; seed data articles may be old.
+		Prefs::set(Prefs::FRESH_ARTICLE_MAX_AGE, 999999, 1, null);
+	}
+
 	public function test_getVersion() : void {
 		$resp = $this->api(["op" => "getVersion"]);
 
