@@ -440,8 +440,7 @@ class Handler_Public extends Handler {
 			<?php
 				echo javascript_tag("lib/dojo/dojo.js");
 				echo javascript_tag("lib/dojo/tt-rss-layer.js");
-				echo javascript_tag("js/common.js");
-				echo javascript_tag("js/utility.js");
+				echo javascript_tag("js/utility.min.js");
 			?>
 			<?= Config::get_override_links() ?>
 		</head>
@@ -644,8 +643,7 @@ class Handler_Public extends Handler {
 			<?php
 			foreach (["lib/dojo/dojo.js",
 						"lib/dojo/tt-rss-layer.js",
-						"js/common.js",
-						"js/utility.js"] as $jsfile) {
+						"js/utility.min.js"] as $jsfile) {
 
 				echo javascript_tag($jsfile);
 

@@ -39,8 +39,7 @@ class Bookmarklets extends Plugin {
 			<head>
 				<title><?= __("Subscribe to feed...") ?></title>
 				<?= javascript_tag("lib/dojo/dojo.js") ?>
-				<?= javascript_tag("js/utility.js") ?>
-				<?= javascript_tag("js/common.js") ?>
+				<?= javascript_tag("js/utility.min.js") ?>
 				<?= javascript_tag("lib/dojo/tt-rss-layer.js") ?>
 				<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 				<link rel="shortcut icon" type="image/png" href="images/favicon.png">
@@ -189,8 +188,7 @@ class Bookmarklets extends Plugin {
 		<head>
 			<title><?= __("Share with Tiny Tiny RSS") ?></title>
 			<?= javascript_tag("lib/dojo/dojo.js") ?>
-			<?= javascript_tag("js/utility.js") ?>
-			<?= javascript_tag("js/common.js") ?>
+			<?= javascript_tag("js/utility.min.js") ?>
 			<?= javascript_tag("lib/dojo/tt-rss-layer.js") ?>
 			<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 			<link rel="shortcut icon" type="image/png" href="images/favicon.png">

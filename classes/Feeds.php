@@ -661,8 +661,7 @@ class Feeds extends Handler_Protected {
 					]
 				};
 			</script>
-			<?= javascript_tag("js/utility.js") ?>
-			<?= javascript_tag("js/common.js") ?>
+			<?= javascript_tag("js/utility.min.js") ?>
 			<?= javascript_tag("lib/dojo/dojo.js") ?>
 			<?= javascript_tag("lib/dojo/tt-rss-layer.js") ?>
 			<?= Config::get_override_links() ?>
