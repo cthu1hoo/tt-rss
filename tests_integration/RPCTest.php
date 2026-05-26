@@ -196,4 +196,146 @@ final class RPCTest extends DbTestCase {
 		// The second timestamp should be >= the first
 		$this->assertTrue(strtotime($second_published) >= strtotime($first_published));
 	}
+
+	/**
+	 * Verify that delete() removes articles from ttrss_user_entries.
+	 */
+	public function test_delete_removes_articles(): void {
+		$pdo = Db::pdo();
+
+		// Verify articles exist before deletion
+		$stmt = $pdo->prepare("SELECT COUNT(*) AS cnt FROM ttrss_user_entries WHERE ref_id IN (4, 5) AND owner_uid = ?");
+		$stmt->execute([1]);
+		$this->assertEquals(2, (int) $stmt->fetch()['cnt']);
+
+		// Delete articles with ref_id 4 and 5
+		$output = $this->captureRpcOutput('delete', [
+			'ids' => '4,5',
+		]);
+
+		$result = json_decode($output, true);
+		$this->assertEquals('UPDATE_COUNTERS', $result['message']);
+
+		// Verify articles are gone
+		$stmt->execute([1]);
+		$this->assertEquals(0, (int) $stmt->fetch()['cnt']);
+	}
+
+	/**
+	 * Verify that markSelected() marks articles as read (cmode=0).
+	 */
+	public function test_markSelected_mark_as_read(): void {
+		$pdo = Db::pdo();
+
+		// Verify initial state: ref_id 9 should be unmarked
+		$stmt = $pdo->prepare("SELECT marked FROM ttrss_user_entries WHERE ref_id = 9 AND owner_uid = ?");
+		$stmt->execute([1]);
+		$initial = $stmt->fetch();
+		$this->assertFalse($initial['marked']);
+
+		// Mark as read via markSelected (cmode=0 = mark as read)
+		$output = $this->captureRpcOutput('markSelected', [
+			'ids'  => [9],
+			'cmode' => 0,
+		]);
+
+		$result = json_decode($output, true);
+		$this->assertEquals('UPDATE_COUNTERS', $result['message']);
+
+		// Verify marked=false
+		$stmt->execute([1]);
+		$updated = $stmt->fetch();
+		$this->assertFalse($updated['marked']);
+	}
+
+	/**
+	 * Verify that markSelected() marks articles as unread (cmode=1).
+	 */
+	public function test_markSelected_mark_as_unread(): void {
+		$pdo = Db::pdo();
+
+		// First mark as read
+		$this->captureRpcOutput('markSelected', [
+			'ids'  => [10],
+			'cmode' => 0,
+		]);
+
+		$stmt = $pdo->prepare("SELECT marked FROM ttrss_user_entries WHERE ref_id = 10 AND owner_uid = ?");
+		$stmt->execute([1]);
+		$read = $stmt->fetch();
+		$this->assertFalse($read['marked']);
+
+		// Now mark as unread (cmode=1)
+		$output = $this->captureRpcOutput('markSelected', [
+			'ids'  => [10],
+			'cmode' => 1,
+		]);
+
+		$result = json_decode($output, true);
+		$this->assertEquals('UPDATE_COUNTERS', $result['message']);
+
+		// Verify marked=true
+		$stmt->execute([1]);
+		$updated = $stmt->fetch();
+		$this->assertTrue($updated['marked']);
+	}
+
+	/**
+	 * Verify that publishSelected() publishes articles (cmode=1 = mark as unread => published=true).
+	 */
+	public function test_publishSelected_publish_articles(): void {
+		$pdo = Db::pdo();
+
+		// Verify initial state: ref_id 11 should be read and unpublished
+		$stmt = $pdo->prepare("SELECT published FROM ttrss_user_entries WHERE ref_id = 11 AND owner_uid = ?");
+		$stmt->execute([1]);
+		$initial = $stmt->fetch();
+		$this->assertFalse($initial['published']);
+
+		// Publish via publishSelected (cmode=1 = mark as unread => published=true)
+		$output = $this->captureRpcOutput('publishSelected', [
+			'ids'  => [11],
+			'cmode' => 1,
+		]);
+
+		$result = json_decode($output, true);
+		$this->assertEquals('UPDATE_COUNTERS', $result['message']);
+
+		// Verify published=true
+		$stmt->execute([1]);
+		$updated = $stmt->fetch();
+		$this->assertTrue($updated['published']);
+	}
+
+	/**
+	 * Verify that publishSelected() unpublishes articles (cmode=0 = mark as read => published=false).
+	 */
+	public function test_publishSelected_unpublish_articles(): void {
+		$pdo = Db::pdo();
+
+		// First publish the article
+		$this->captureRpcOutput('publishSelected', [
+			'ids'  => [11],
+			'cmode' => 1,
+		]);
+
+		$stmt = $pdo->prepare("SELECT published FROM ttrss_user_entries WHERE ref_id = 11 AND owner_uid = ?");
+		$stmt->execute([1]);
+		$published = $stmt->fetch();
+		$this->assertTrue($published['published']);
+
+		// Now unpublish (cmode=0 = mark as read => published=false)
+		$output = $this->captureRpcOutput('publishSelected', [
+			'ids'  => [11],
+			'cmode' => 0,
+		]);
+
+		$result = json_decode($output, true);
+		$this->assertEquals('UPDATE_COUNTERS', $result['message']);
+
+		// Verify published=false
+		$stmt->execute([1]);
+		$updated = $stmt->fetch();
+		$this->assertFalse($updated['published']);
+	}
 }
