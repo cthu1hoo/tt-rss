@@ -3,7 +3,6 @@
 /* global __, define, lib, dijit, dojo, xhr, Notify, fox, App */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/form/DropDownButton"], function (declare, domConstruct) {
-	// @ts-ignore-next-line
 	return declare("fox.PrefLabelTree", lib.CheckBoxTree, {
 		setNameById: function (id, name) {
 			const item = this.model.store._itemsByIdentity['LABEL:' + id];

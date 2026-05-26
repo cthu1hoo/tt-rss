@@ -13,19 +13,21 @@
 /**
  * AMD define function (global, from dojo/_base/loader or dojo/requirejs).
  * Usage: `define(["dep1", "dep2"], function (dep1, dep2) { ... })`
+ * Module callbacks receive any type (constructors, objects, functions).
  */
 declare function define(
 	deps: string[],
-	callback: (...modules: CallableFunction[]) => unknown
+	callback: (...modules: any) => unknown
 ): void;
 
 /**
  * AMD require function (global, from dojo/_base/loader or dojo/requirejs).
  * Usage: `require(["dep1", "dep2"], function (dep1, dep2) { ... })`
+ * Module callbacks receive any type (constructors, objects, functions).
  */
 declare function require(
 	deps: string[],
-	callback: (...modules: CallableFunction[]) => void
+	callback: (...modules: any) => void
 ): void;
 
 // ============================================================================

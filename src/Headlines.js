@@ -1017,19 +1017,17 @@ class Headlines {
 		const force_previous = params.force_previous || this.default_force_previous;
 		const force_to_top = params.force_to_top || this.default_force_to_top;
 
-		let prev_id = 0;
-		let next_id = 0;
+		/** @type{string|number} */ let prev_id = 0;
+		/** @type{string|number} */ let next_id = 0;
 		let current_id = Article.getActive();
 
 		if (!this.isChildVisible(App.byId(`RROW-${current_id}`))) {
 			console.log('active article is obscured, resetting to first visible...');
 			current_id = this.firstVisible();
 
-			// @ts-ignore
 			prev_id = current_id;
-
-			// @ts-ignore
 			next_id = current_id;
+
 		} else {
 			const rows = this.getLoaded();
 

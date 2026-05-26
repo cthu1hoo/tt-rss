@@ -3,7 +3,6 @@
 /* global __, dojo, dijit, define, App, Feeds, CommonDialogs, ElementUtils */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/cookie", "dijit/Tree", "dijit/Menu"], function (declare, domConstruct, array, cookie) {
-	// @ts-ignore-next-line
 	return declare("fox.FeedTree", dijit.Tree, {
 		// save state in localStorage instead of cookies
 		// reference: https://stackoverflow.com/a/27968996

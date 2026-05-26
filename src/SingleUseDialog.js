@@ -2,7 +2,6 @@
 /* eslint-disable prefer-rest-params */
 /* global dijit, define */
 define(["dojo/_base/declare", "dijit/Dialog"], function (declare) {
-	// @ts-ignore-next-line
 	return declare("fox.SingleUseDialog", dijit.Dialog, {
       create: function(params) {
             const extant = dijit.byId(params.id);

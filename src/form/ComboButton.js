@@ -1,7 +1,6 @@
 /* eslint-disable prefer-rest-params */
 /* global dijit, define */
 define(["dojo/_base/declare", "dijit/form/ComboButton"], function (declare) {
-	// @ts-ignore-next-line
 	return declare("fox.form.ComboButton", dijit.form.ComboButton, {
 		startup: function() {
 			this.inherited(arguments);
