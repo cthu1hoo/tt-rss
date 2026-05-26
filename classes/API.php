@@ -553,7 +553,6 @@ class API extends Handler {
 				if (!implements_interface($feed['sender'], 'IVirtualFeed'))
 					continue;
 
-				/** @var IVirtualFeed $feed['sender'] */
 				$unread = $feed['sender']->get_unread($feed['id']);
 
 				if ($unread || !$unread_only) {

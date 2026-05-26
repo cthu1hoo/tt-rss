@@ -801,7 +801,7 @@ class PluginHost {
 	 * Get special (plugin-provided) feeds
 	 *
 	 * @param int $cat_id only -1 (Feeds::CATEGORY_SPECIAL) is supported
-	 * @return array<int, array{'id': int, 'title': string, 'sender': Plugin, 'icon': string}>
+	 * @return array<int, array{'id': int, 'title': string, 'sender': Plugin|IVirtualFeed, 'icon': string}>
 	 */
 	function get_feeds(int $cat_id) {
 		return $cat_id === Feeds::CATEGORY_SPECIAL ? $this->special_feeds : [];
@@ -817,7 +817,6 @@ class PluginHost {
 	function get_feed_handler(int $pfeed_id): ?Plugin {
 		foreach ($this->special_feeds as $feed) {
 			if ($feed['id'] == $pfeed_id) {
-				/** @var Plugin&IVirtualFeed $feed['sender'] */
 				return implements_interface($feed['sender'], 'IVirtualFeed') ? $feed['sender'] : null;
 			}
 		}
