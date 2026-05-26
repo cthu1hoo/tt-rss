@@ -249,6 +249,9 @@ interface DijitWidget {
 	/** Set focus on the widget */
 	focus(): void;
 
+	/** Initialize the widget (called after construction) */
+	startup(): void;
+
 	/** Get or set a widget property */
 	attr(name: string): unknown;
 	attr(name: string, value: unknown): this;

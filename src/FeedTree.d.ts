@@ -4,6 +4,8 @@
  */
 
 interface FeedTree extends Tree {
+	/** Construct a new FeedTree widget */
+	new (props?: Record<string, unknown>, srcNodeRef?: Node | string): FeedTree;
 	// ---- Internal state ----
 	_openedNodes: Record<string, true>;
 	_itemNodesMap: Record<string, _TreeNode[]>;
