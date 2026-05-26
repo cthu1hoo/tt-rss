@@ -74,21 +74,6 @@ class Router_Index extends Router {
 		require({cache:{}});
 	</script>
 
-	<script type="text/javascript">
-	<?php
-		foreach (PluginHost::getInstance()->get_plugins() as $n => $p) {
-			$script = $p->get_js();
-
-			if ($script) {
-				echo "try {
-					$script
-				} catch (e) {
-					console.warn('failed to initialize plugin JS: $n', e);
-				}";
-			}
-		}
-	?>
-	</script>
 
 	<script type="text/javascript">
 		const Plugins = {};
@@ -158,6 +143,22 @@ class Router_Index extends Router {
 				}
 			});
 		});
+	</script>
+
+	<script type="text/javascript">
+	<?php
+		foreach (PluginHost::getInstance()->get_plugins() as $n => $p) {
+			$script = $p->get_js();
+
+			if ($script) {
+				echo "try {
+					$script
+				} catch (e) {
+					console.warn('failed to initialize plugin JS: $n', e);
+				}";
+			}
+		}
+	?>
 	</script>
 
 	<style type="text/css">

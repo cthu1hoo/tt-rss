@@ -65,3 +65,5 @@ declare var __default_dark_theme: string;
 declare var UtilityApp: {
 	init()
 }
+
+declare var Plugins: any;
