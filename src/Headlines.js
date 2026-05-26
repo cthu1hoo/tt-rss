@@ -197,7 +197,7 @@ class Headlines {
 			let labels = [];
 
 			results.forEach((res) => {
-				if (res) {
+				if (res.status === "fulfilled" && res.value) {
 					try {
 						const obj = JSON.parse(res.value);
 
