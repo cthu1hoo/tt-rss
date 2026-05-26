@@ -161,8 +161,8 @@ export OTEL_LOGS_EXPORTER=none
 export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 export IS_INTEGRATION_TESTING=true
 
-$PHP_BIN ./update.php --update-schema=force-yes || true
-$PHP_BIN ./update.php --user-enable-api admin:true || true
+$PHP_BIN ./update.php --update-schema=force-yes
+$PHP_BIN ./update.php --user-enable-api admin:true
 
 # Step 3b: Seed synthetic test data
 # log "Step 3b/5: Seeding test data ..."
