@@ -45,7 +45,6 @@ eslint:
 
 tsc:
   extends: .tsc
-  allow_failure: true
   after_script:
     - sh ./utils/show-codequality.sh
 
