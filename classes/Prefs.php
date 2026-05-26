@@ -15,7 +15,6 @@ class Prefs {
 	const ON_CATCHUP_SHOW_NEXT_FEED = "ON_CATCHUP_SHOW_NEXT_FEED";
 	const FEEDS_SORT_BY_UNREAD = "FEEDS_SORT_BY_UNREAD";
 	const REVERSE_HEADLINES = "REVERSE_HEADLINES";
-	const DIGEST_ENABLE = "DIGEST_ENABLE";
 	const CONFIRM_FEED_CATCHUP = "CONFIRM_FEED_CATCHUP";
 	const CDM_AUTO_CATCHUP = "CDM_AUTO_CATCHUP";
 	const _DEFAULT_VIEW_MODE = "_DEFAULT_VIEW_MODE";
@@ -24,7 +23,6 @@ class Prefs {
 	//const STRIP_UNSAFE_TAGS = "STRIP_UNSAFE_TAGS";
 	const BLACKLISTED_TAGS = "BLACKLISTED_TAGS";
 	const FRESH_ARTICLE_MAX_AGE = "FRESH_ARTICLE_MAX_AGE";
-	const DIGEST_CATCHUP = "DIGEST_CATCHUP";
 	const CDM_EXPANDED = "CDM_EXPANDED";
 	const PURGE_UNREAD_ARTICLES = "PURGE_UNREAD_ARTICLES";
 	const HIDE_READ_SHOWS_SPECIAL = "HIDE_READ_SHOWS_SPECIAL";
@@ -46,7 +44,6 @@ class Prefs {
 	const USER_STYLESHEET = "USER_STYLESHEET";
 	//const SORT_HEADLINES_BY_FEED_DATE = "SORT_HEADLINES_BY_FEED_DATE";
 	const SSL_CERT_SERIAL = "SSL_CERT_SERIAL";
-	const DIGEST_PREFERRED_TIME = "DIGEST_PREFERRED_TIME";
 	//const _PREFS_SHOW_EMPTY_CATS = "_PREFS_SHOW_EMPTY_CATS";
 	const _DEFAULT_INCLUDE_CHILDREN = "_DEFAULT_INCLUDE_CHILDREN";
 	//const AUTO_ASSIGN_LABELS = "AUTO_ASSIGN_LABELS";
@@ -61,7 +58,6 @@ class Prefs {
 	const DISABLE_CONDITIONAL_COUNTERS = "DISABLE_CONDITIONAL_COUNTERS";
 	const WIDESCREEN_MODE = "WIDESCREEN_MODE";
 	const CDM_ENABLE_GRID = "CDM_ENABLE_GRID";
-	const DIGEST_MIN_SCORE = "DIGEST_MIN_SCORE";
 
 	private const _DEFAULTS = [
 		Prefs::PURGE_OLD_DAYS => [ 60, Config::T_INT ],
@@ -77,7 +73,6 @@ class Prefs {
 		Prefs::ON_CATCHUP_SHOW_NEXT_FEED => [ false, Config::T_BOOL ],
 		Prefs::FEEDS_SORT_BY_UNREAD => [ false, Config::T_BOOL ],
 		Prefs::REVERSE_HEADLINES => [ false, Config::T_BOOL ],
-		Prefs::DIGEST_ENABLE => [ false, Config::T_BOOL ],
 		Prefs::CONFIRM_FEED_CATCHUP => [ true, Config::T_BOOL ],
 		Prefs::CDM_AUTO_CATCHUP => [ false, Config::T_BOOL ],
 		Prefs::_DEFAULT_VIEW_MODE => [ "adaptive", Config::T_STRING ],
@@ -86,7 +81,6 @@ class Prefs {
 		//Prefs::STRIP_UNSAFE_TAGS => [ true, Config::T_BOOL ],
 		Prefs::BLACKLISTED_TAGS => [ 'main, generic, misc, uncategorized, blog, blogroll, general, news', Config::T_STRING ],
 		Prefs::FRESH_ARTICLE_MAX_AGE => [ 24, Config::T_INT ],
-		Prefs::DIGEST_CATCHUP => [ false, Config::T_BOOL ],
 		Prefs::CDM_EXPANDED => [ true, Config::T_BOOL ],
 		Prefs::PURGE_UNREAD_ARTICLES => [ true, Config::T_BOOL ],
 		Prefs::HIDE_READ_SHOWS_SPECIAL => [ true, Config::T_BOOL ],
@@ -108,7 +102,6 @@ class Prefs {
 		Prefs::USER_STYLESHEET => [ "", Config::T_STRING ],
 		//Prefs::SORT_HEADLINES_BY_FEED_DATE => [ false, Config::T_BOOL ],
 		Prefs::SSL_CERT_SERIAL => [ "", Config::T_STRING ],
-		Prefs::DIGEST_PREFERRED_TIME => [ "00:00", Config::T_STRING ],
 		//Prefs::_PREFS_SHOW_EMPTY_CATS => [ false, Config::T_BOOL ],
 		Prefs::_DEFAULT_INCLUDE_CHILDREN => [ false, Config::T_BOOL ],
 		//Prefs::AUTO_ASSIGN_LABELS => [ false, Config::T_BOOL ],
@@ -123,15 +116,12 @@ class Prefs {
 		Prefs::DISABLE_CONDITIONAL_COUNTERS => [ false, Config::T_BOOL ],
 		Prefs::WIDESCREEN_MODE => [ false, Config::T_BOOL ],
 		Prefs::CDM_ENABLE_GRID => [ false, Config::T_BOOL ],
-		Prefs::DIGEST_MIN_SCORE => [ 0, Config::T_INT ],
 	];
 
 	const _PROFILE_BLACKLIST = [
 		//Prefs::ALLOW_DUPLICATE_POSTS,
 		Prefs::PURGE_OLD_DAYS,
 		Prefs::PURGE_UNREAD_ARTICLES,
-		Prefs::DIGEST_ENABLE,
-		Prefs::DIGEST_CATCHUP,
 		Prefs::BLACKLISTED_TAGS,
 		Prefs::ENABLE_API_ACCESS,
 		//Prefs::UPDATE_POST_ON_CHECKSUM_CHANGE,
@@ -139,8 +129,6 @@ class Prefs {
 		Prefs::USER_TIMEZONE,
 		//Prefs::SORT_HEADLINES_BY_FEED_DATE,
 		Prefs::SSL_CERT_SERIAL,
-		Prefs::DIGEST_PREFERRED_TIME,
-		Prefs::DIGEST_MIN_SCORE,
 		Prefs::_PREFS_MIGRATED
 	];
 

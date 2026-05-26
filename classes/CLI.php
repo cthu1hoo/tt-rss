@@ -103,7 +103,6 @@ class CLI extends Router {
 			"daemon" => "start single-process update daemon",
 			"daemon-loop" => "",
 			"update-feed:" => "",
-			"send-digests" =>  "send pending email digests",
 			"task:" => "",
 			"cleanup-tags" => "perform maintenance on tags table",
 			"quiet" => "don't output messages to stdout",
@@ -375,10 +374,6 @@ class CLI extends Router {
 			$rc = RSSUtils::update_rss_feed($feed);
 
 			exit($rc ? 0 : 1);
-		}
-
-		if (isset($options["send-digests"])) {
-			Digest::send_headlines_digests();
 		}
 
 		if (isset($options["user-list"])) {
