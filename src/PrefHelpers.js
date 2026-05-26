@@ -829,7 +829,7 @@ const	Helpers = {
 					dialog.show();
 				};
 
-				xhr.send(new FormData(App.byId("opml_import_form")));
+				xhr.send(new FormData(/** @type {HTMLFormElement} */ (App.byId("opml_import_form"))));
 
 				return false;
 			}
