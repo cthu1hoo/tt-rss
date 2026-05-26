@@ -479,6 +479,116 @@ interface ForestStoreModelConstructor {
 	}): ForestStoreModel;
 }
 
+// ---- TreeStoreModel (dijit/tree/TreeStoreModel) ----
+/**
+ * TreeStoreModel — a tree model backed by a TreeStore (as opposed to ItemFileWriteStore).
+ * Base class for CheckBoxStoreModel.
+ */
+interface TreeStoreModel {
+	/** The underlying data store */
+	store: unknown;
+	/** Root item (may be a synthetic item, not necessarily a store item) */
+	root: unknown;
+	/** Query to filter items */
+	query: Record<string, unknown>;
+	/** Label attribute name */
+	labelAttr?: string;
+	/** Children attribute name */
+	childrenAttr?: string;
+	/** Whether to fetch children lazily */
+	fetchChildren?: boolean;
+	/** Get children of an item */
+	getChildren(parent: unknown, callback: (children: unknown[]) => void, errback?: (err: unknown) => void): void;
+	/** Get label for an item */
+	getLabel(item: unknown): string;
+	/** Whether an item is a container (has children) */
+	mayHaveChildren(item: unknown): boolean;
+	/** Get identity of an item */
+	getIdentity(item: unknown): string;
+}
+
+interface TreeStoreModelConstructor {
+	new (props?: Record<string, unknown>): TreeStoreModel;
+}
+
+// ---- CheckBoxStoreModel (lib/CheckBoxStoreModel) ----
+/**
+ * CheckBoxStoreModel — extends TreeStoreModel with checkbox state management.
+ * Maintains parent-child checkbox relationships in the store.
+ */
+interface CheckBoxStoreModel extends TreeStoreModel {
+	/** If true, every node in the tree will receive a checkbox */
+	checkboxAll: boolean;
+	/** The default state applied to every checkbox (true/false/undefined) */
+	checkboxState: boolean | undefined;
+	/** If true, the root node will receive a checkbox */
+	checkboxRoot: boolean;
+	/** If true, strict parent-child checkbox relation is maintained */
+	checkboxStrict: boolean;
+	/** The attribute name that specifies checkbox initial state on store items */
+	checkboxIdent: string;
+
+	/** Update the checkbox state for an item and propagate to children */
+	updateCheckbox(storeItem: unknown, newState: boolean): void;
+	/** Set all items to the given checked state */
+	setAllChecked(checked: boolean): void;
+	/** Set checkbox state for an array of items */
+	setCheckboxState(items: unknown[], checked: boolean): void;
+	/** Get all items that are checked */
+	getCheckedItems(): unknown[];
+	/** Get the current checkbox state for an item */
+	getCheckboxState(storeItem: unknown): boolean | undefined;
+	/** Callback whenever a checkbox state has changed */
+	onCheckboxChange(storeItem: unknown): void;
+}
+
+interface CheckBoxStoreModelConstructor {
+	new (props?: Record<string, unknown>): CheckBoxStoreModel;
+}
+
+// ---- CheckBoxTree (lib/CheckBoxTree) ----
+/**
+ * CheckBoxTree — extends dijit.Tree with checkbox support on each node.
+ * Requires a model that supports dojo.data.Write (e.g., CheckBoxStoreModel).
+ */
+interface CheckBoxTree extends Tree {
+	/** Callback when a checkbox tree node is checked */
+	onNodeChecked(storeItem: unknown, treeNode: _TreeNode): void;
+	/** Callback when a checkbox tree node is unchecked */
+	onNodeUnchecked(storeItem: unknown, treeNode: _TreeNode): void;
+
+	/** Handle checkbox click events */
+	_onClick(nodeWidget: _TreeNode, e: MouseEvent): void;
+	/** Process notification of a change to a checkbox state (triggered by the model) */
+	_onCheckboxChange(storeItem: unknown): void;
+	/** Lifecycle hook — validates store and subscribes to model events */
+	postCreate(): void;
+	/** Create a new CheckBoxTreeNode instance */
+	_createTreeNode(args: Record<string, unknown>): _TreeNode;
+}
+
+interface CheckBoxTreeConstructor {
+	new (props?: Record<string, unknown>): CheckBoxTree;
+}
+
+// ---- _CheckBoxTreeNode (lib/_CheckBoxTreeNode) ----
+/**
+ * _CheckBoxTreeNode — extends _TreeNode with a checkbox element.
+ * Created by CheckBoxTree via _createTreeNode().
+ */
+interface _CheckBoxTreeNode extends _TreeNode {
+	/** Local reference to the checkbox DOM element */
+	_checkbox: HTMLElement | null;
+	/** Create the checkbox element on this node */
+	_createCheckbox(): void;
+	/** Lifecycle hook — creates the checkbox after instantiation */
+	postCreate(): void;
+}
+
+interface _CheckBoxTreeNodeConstructor {
+	new (args: { tree: CheckBoxTree; item: unknown }): _CheckBoxTreeNode;
+}
+
 // ---- Layout ----
 interface TabContainer extends DijitWidget {
 	/** Select a child pane by widget reference */
@@ -695,7 +805,11 @@ interface DijitStatic {
 	Tree: TreeConstructor;
 	_FreeNode: _TreeNodeConstructor;
 	_TreeNode: _TreeNodeConstructor;
-	tree: { ForestStoreModel: ForestStoreModelConstructor };
+	tree: {
+		ForestStoreModel: ForestStoreModelConstructor;
+		TreeStoreModel: TreeStoreModelConstructor;
+		CheckBoxStoreModel: CheckBoxStoreModelConstructor;
+	};
 
 	// ---- Layout ----
 	layout: {
