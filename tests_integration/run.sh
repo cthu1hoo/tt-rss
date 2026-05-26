@@ -49,7 +49,7 @@ else
 		"php8.4" \
 		"php" \
 	; do
-		if command -v $candidate; then
+		if command -v $candidate >/dev/null; then
 			PHP_BIN=$(command -v $candidate)
 			break
 		fi
@@ -73,6 +73,8 @@ done
 # ── Functions ────────────────────────────────────────────────────────────────
 
 cleanup() {
+	local RC=$?
+
 	log "Cleaning up ..."
 
 	# Stop PHP server
@@ -96,10 +98,13 @@ cleanup() {
 		fi
 	fi
 
-	# cat "$PROJECT_ROOT/tests_integration/php_server1.log"
+	# if [ $RC != 0 ]; then
+	# 	cat "$PROJECT_ROOT/tests_integration/php_server1.log"
+	# 	cat "$PROJECT_ROOT/tests_integration/php_server2.log"
+	# fi
 
-	rm -vf -- "$PROJECT_ROOT/tests_integration/php_server1.log"
-	rm -vf -- "$PROJECT_ROOT/tests_integration/php_server2.log"
+	rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
+	rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
 }
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -153,10 +158,15 @@ export OTEL_PHP_AUTOLOAD_ENABLED=false
 export OTEL_TRACES_EXPORTER=none
 export OTEL_METRICS_EXPORTER=none
 export OTEL_LOGS_EXPORTER=none
+export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 export IS_INTEGRATION_TESTING=true
 
 $PHP_BIN ./update.php --update-schema=force-yes || true
 $PHP_BIN ./update.php --user-enable-api admin:true || true
+
+# Step 3b: Seed synthetic test data
+# log "Step 3b/5: Seeding test data ..."
+# psql -h localhost -p "$PG_PORT" -U "$PG_USER" -d "$PG_DB" -f "$SCRIPT_DIR/seed.sql"
 
 # Step 4: Start PHP development server
 log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."

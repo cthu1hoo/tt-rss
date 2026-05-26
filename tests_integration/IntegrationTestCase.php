@@ -11,14 +11,44 @@ abstract class IntegrationTestCase extends TestCase {
 	protected string $api_url = "";
 	protected string $app_url = "";
 	protected string $sid = "";
+	protected ?string $seedSqlPath = null;
 
 	public function __construct(?string $name = null) {
 		$this->api_url = getenv('API_URL');
 		$this->app_url = getenv('APP_URL');
 
+		$this->setUp();
 		$this->login();
 
 		parent::__construct($name);
+	}
+
+	/**
+	 * Reset the database to a clean state and re-seed with synthetic test data.
+	 * Called before each test method to ensure test isolation.
+	 */
+	protected function setUp() : void {
+		$this->seedDatabase();
+	}
+
+	/**
+	 * Execute seed.sql to re-populate the database with synthetic test data.
+	 */
+	protected function seedDatabase() : void {
+		$seedPath = $this->seedSqlPath ?? __DIR__ . "/seed.sql";
+
+		if (!file_exists($seedPath)) {
+			$this->fail("Seed file not found: $seedPath");
+		}
+
+		$seedSql = file_get_contents($seedPath);
+
+		if ($seedSql === false) {
+			$this->fail("Could not read seed file: $seedPath");
+		}
+
+		$pdo = Db::pdo();
+		$pdo->exec($seedSql);
 	}
 
 	/**

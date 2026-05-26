@@ -18,7 +18,7 @@
 
 	ob_start();
 
-	$_REQUEST = json_decode((string)file_get_contents("php://input"), true);
+	$_REQUEST = json_decode((string)file_get_contents("php://input"), true) ?? [];
 
 	if (!empty($_REQUEST["sid"])) {
 		session_id($_REQUEST["sid"]);

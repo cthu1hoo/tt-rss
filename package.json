@@ -6,8 +6,8 @@
     "build": "node build.js",
     "watch": "node build.js --watch",
     "autoload": "composer dump-autoload --optimize",
-    "phpstan": "./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
-    "phpunit": "./vendor/bin/phpunit tests/",
+    "phpstan": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
+    "phpunit": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpunit tests/",
     "phpunit:integration": "./tests_integration/run.sh"
   },
   "devDependencies": {
