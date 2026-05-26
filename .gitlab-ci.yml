@@ -44,7 +44,7 @@ tsc:
   extends: .tsc
   allow_failure: true
   after_script:
-    - ./utils/show-codequality.sh
+    - sh ./utils/show-codequality.sh
 
 phpstan:
   extends: .phpstan
