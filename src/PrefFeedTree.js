@@ -93,14 +93,14 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
 				menu.addChild(new dijit.MenuItem({
 					label: __("Edit category"),
 					onClick: function() {
-						dijit.byId("feedTree").editCategory(this.getParent().row_id, this.getParent().item, null);
+						/** @type{PrefFeedTree} */ (dijit.byId("feedTree")).editCategory(this.getParent().row_id, this.getParent().item);
 					}}));
 
 
 				menu.addChild(new dijit.MenuItem({
 					label: __("Remove category"),
 					onClick: function() {
-						dijit.byId("feedTree").removeCategory(this.getParent().row_id, this.getParent().item);
+						/** @type{PrefFeedTree} */ (dijit.byId("feedTree")).removeCategory(this.getParent().row_id, this.getParent().item);
 					}}));
 
 				menu.bindDomNode(tnode.domNode);
@@ -156,7 +156,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
 			});
 		},
 		checkItemAcceptance: function(target, source, position) {
-			const item = dijit.getEnclosingWidget(target).item;
+			const item = /** @type{Tree} */ (dijit.getEnclosingWidget(target)).item;
 
 			// disable copying items
 			source.copyState = function() { return false; };

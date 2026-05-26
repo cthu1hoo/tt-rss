@@ -32,8 +32,8 @@ interface PrefFeedTree extends Tree {
 	): boolean;
 
 	// ---- Category CRUD ----
-	editCategory(id: number, item: Record<string, unknown>): void;
-	removeCategory(id: number, item: Record<string, unknown>): void;
+	editCategory(id: number, item: Record<string, unknown>|MenuItem): void;
+	removeCategory(id: number, item: Record<string, unknown>|MenuItem): void;
 	createCategory(): void;
 
 	// ---- Feed CRUD ----
