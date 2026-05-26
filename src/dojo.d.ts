@@ -438,6 +438,10 @@ interface _TreeNode extends DijitWidget {
 	expandoNode: HTMLElement;
 	/** Context menu */
 	_menu: Menu | null;
+	/** icon, optional, specific to FeedTree, etc */
+	iconNode?: HTMLElement;
+	/** row item belongs to */
+	rowNode: HTMLElement;
 }
 
 interface _TreeNodeConstructor {

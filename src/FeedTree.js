@@ -82,7 +82,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 			}
 
 			if (id.match("FEED:")) {
-				tnode.rowNode.setAttribute('data-feed-id', bare_id);
+				tnode.rowNode.setAttribute('data-feed-id', String(bare_id));
 				tnode.rowNode.setAttribute('data-is-cat', "false");
 
 				const menu = new dijit.Menu();
@@ -144,7 +144,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 			}
 
 			if (id.match("CAT:")) {
-				tnode.rowNode.setAttribute('data-feed-id', bare_id);
+				tnode.rowNode.setAttribute('data-feed-id', String(bare_id));
 				tnode.rowNode.setAttribute('data-is-cat', "true");
 
 				tnode.loadingNode = dojo.create('img', { className: 'loadingNode', src: App.getInitParam('icon_blank')});
