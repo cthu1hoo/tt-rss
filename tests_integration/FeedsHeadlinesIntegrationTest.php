@@ -150,6 +150,41 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 		}
 	}
 
+	public function test_get_headlines_feed_recently_read(): void {
+		// Articles 3, 8, 11 are marked=true in seed but have last_read=NULL.
+		// Use _catchup_by_id to set last_read = NOW() so they qualify as
+		// "recently read" (unread=false, last_read IS NOT NULL,
+		// last_read > NOW() - INTERVAL '1 day').
+		Article::_catchup_by_id([3, 8, 11], Article::CATCHUP_MODE_MARK_AS_READ, 1);
+
+		$params = [
+			"feed" => Feeds::FEED_RECENTLY_READ,
+			"view_mode" => "all",
+			"owner_uid" => 1,
+		];
+
+		[$res, $feed_title, , , , , , $is_vfeed] = Feeds::_get_headlines($params);
+		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
+
+		// Virtual feed
+		$this->assertTrue($is_vfeed);
+
+		// Feed title should be "Recently read"
+		$this->assertEquals("Recently read", $feed_title);
+
+		// Exactly 3 articles should appear — the ones we just caught up
+		$this->assertEquals(3, count($headlines));
+
+		// Verify the correct article IDs are present
+		$ids = array_column($headlines, "id");
+		$this->assertEquals([3, 8, 11], $ids);
+
+		// All should be read
+		foreach ($headlines as $hl) {
+			$this->assertFalse($hl["unread"], "Recently read articles should not be unread");
+		}
+	}
+
 	// ── View modes ──
 
 	public function test_get_headlines_view_mode_unread(): void {

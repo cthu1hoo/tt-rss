@@ -8,4 +8,4 @@
 	require_once __DIR__ . "/DbTestCase.php";
 
 	// Force Config singleton to re-read the environment variables
-	Config::get_instance();
+	Config::get_instance()->reload();
