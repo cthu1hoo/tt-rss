@@ -49,8 +49,14 @@ class Sanitizer {
 	public static function iframe_whitelisted(DOMElement $entry): bool {
 		$src = parse_url($entry->getAttribute("src"), PHP_URL_HOST);
 
-		if (!empty($src))
+		if (!empty($src)) {
+
+			// mock for integration tests
+			if (getenv('IS_INTEGRATION_TESTING') && str_contains($src,"whitelisted-iframes.com"))
+				return true;
+
 			return PluginHost::getInstance()->run_hooks_until(PluginHost::HOOK_IFRAME_WHITELISTED, true, $src);
+		}
 
 		return false;
 	}
@@ -141,6 +147,8 @@ class Sanitizer {
 
 		$entries = $xpath->query('(//a[@href]|//img[@src]|//source[@srcset|@src]|//video[@poster])');
 
+		$force_unembed_media = ($owner && Prefs::get(Prefs::STRIP_IMAGES, $owner, $profile)) || $force_remove_images || ($_SESSION['bw_limit'] ?? false);
+
 		/** @var DOMElement $entry */
 		foreach ($entries as $entry) {
 
@@ -165,11 +173,35 @@ class Sanitizer {
 			if ($entry->hasAttribute('srcset')) {
 				$matches = RSSUtils::decode_srcset($entry->getAttribute('srcset'));
 
-				for ($i = 0; $i < count($matches); $i++) {
-					$matches[$i]["url"] = UrlHelper::rewrite_relative($rewrite_base_url, $matches[$i]["url"]);
-				}
+				// TODO not sure if this produces correct markup
+				if ($force_unembed_media) {
+					$p = $doc->createElement('p');
 
-				$entry->setAttribute("srcset", RSSUtils::encode_srcset($matches));
+					$a = $doc->createElement('a');
+					$a->setAttribute('href', $entry->getAttribute('src'));
+
+					$a->appendChild(new DOMText($entry->getAttribute('src')));
+					$a->setAttribute('target', '_blank');
+					$a->setAttribute('rel', 'noopener noreferrer');
+
+					$p->appendChild($a);
+
+					if ($entry->nodeName == 'source') {
+						if ($entry->parentNode && $entry->parentNode->parentNode)
+							$entry->parentNode->parentNode->replaceChild($p, $entry->parentNode);
+					} else if ($entry->nodeName == 'img') {
+						if ($entry->parentNode)
+							$entry->parentNode->replaceChild($p, $entry);
+					}
+
+				} else {
+
+					for ($i = 0; $i < count($matches); $i++) {
+						$matches[$i]["url"] = UrlHelper::rewrite_relative($rewrite_base_url, $matches[$i]["url"]);
+					}
+
+					$entry->setAttribute("srcset", RSSUtils::encode_srcset($matches));
+				}
 			}
 
 			if ($entry->hasAttribute('poster')) {
@@ -177,8 +209,7 @@ class Sanitizer {
 					UrlHelper::rewrite_relative($rewrite_base_url, $entry->getAttribute('poster'), $entry->tagName, "poster"));
 			}
 
-			if ($entry->hasAttribute('src') &&
-					($owner && Prefs::get(Prefs::STRIP_IMAGES, $owner, $profile)) || $force_remove_images || ($_SESSION['bw_limit'] ?? false)) {
+			if ($entry->hasAttribute('src') && $force_unembed_media) {
 				$p = $doc->createElement('p');
 
 				$a = $doc->createElement('a');
@@ -191,10 +222,8 @@ class Sanitizer {
 				$p->appendChild($a);
 
 				if ($entry->nodeName == 'source') {
-
 					if ($entry->parentNode && $entry->parentNode->parentNode)
 						$entry->parentNode->parentNode->replaceChild($p, $entry->parentNode);
-
 				} else if ($entry->nodeName == 'img') {
 					if ($entry->parentNode)
 						$entry->parentNode->replaceChild($p, $entry);
@@ -231,7 +260,7 @@ class Sanitizer {
 
 		if ($_SESSION['hasSandbox'] ?? false) $allowed_elements[] = 'iframe';
 
-		$disallowed_attributes = array('id', 'style', 'class', 'width', 'height', 'allow');
+		$disallowed_attributes = array('id', 'style', 'class', 'width', 'height', 'allow', 'color');
 
 		PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_SANITIZE,
 			function ($result) use (&$doc, &$allowed_elements, &$disallowed_attributes) {
