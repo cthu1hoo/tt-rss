@@ -222,4 +222,49 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
 		}
 		$this->assertEquals(8, $unread_total);
 	}
+
+	// ── Counters::get_feeds (via get_conditional) ──
+
+	public function test_counters_get_feeds_returns_array(): void {
+		$result = Counters::get_conditional([1, 2]);
+		$this->assertIsArray($result);
+	}
+
+	public function test_counters_get_feeds_contains_requested_feeds(): void {
+		$result = Counters::get_conditional([1, 2]);
+
+		// Filter to only feed entries: has numeric id and 'title' key (not cats which have 'kind')
+		$feed_entries = array_filter($result, fn ($entry) =>
+			isset($entry["id"]) && is_int($entry["id"]) && $entry["id"] > 0
+			&& isset($entry["title"]) && isset($entry["ts"])
+		);
+
+		$this->assertCount(2, $feed_entries, "Should contain exactly feeds 1 and 2");
+
+		// Build lookup by id
+		$by_id = array_column($feed_entries, null, "id");
+
+		// Feed 1 (Hacker News): 2 unread, 1 marked
+		$this->assertEquals(1, $by_id[1]["id"]);
+		$this->assertEquals(2, $by_id[1]["counter"], "Feed 1 should have 2 unread");
+		$this->assertEquals(1, $by_id[1]["markedcounter"], "Feed 1 should have 1 starred");
+		$this->assertEquals(0, $by_id[1]["publishedcounter"]);
+		$this->assertArrayHasKey("error", $by_id[1]);
+		$this->assertArrayHasKey("updated", $by_id[1]);
+
+		// Feed 2 (The Register): 3 unread, 0 marked
+		$this->assertEquals(3, $by_id[2]["counter"], "Feed 2 should have 3 unread");
+		$this->assertEquals(0, $by_id[2]["markedcounter"]);
+	}
+
+	public function test_counters_get_feeds_empty_array(): void {
+		// Passing an empty array should return no feed entries
+		$result = Counters::get_conditional([]);
+
+		$feed_entries = array_filter($result, fn ($entry) =>
+			isset($entry["id"]) && is_int($entry["id"]) && $entry["id"] > 0
+		);
+
+		$this->assertEmpty($feed_entries, "Empty feed_ids should yield no feed entries");
+	}
 }
