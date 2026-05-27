@@ -317,12 +317,16 @@ class Config {
 		}
 	}
 
-	/** this is primarily needed for testing, normally global config is not changed at runtime */
-	/* static function set(string $key, string $value): bool {
-		if (array_key_exists($key, self::_DEFAULTS)) {
+	/** this is primarily needed for tests, normally global config is not changed at runtime */
+	static function set(string $key, mixed $value): bool {
+		if (!getenv('IS_INTEGRATION_TESTING') && !getenv('IS_TESTING')) {
+			user_error("This method is only available for tests.", E_USER_WARNING);
+
+			return false;
+		} if (array_key_exists($key, self::_DEFAULTS)) {
 			list ($defval, $deftype) = self::_DEFAULTS[$key];
 
-			$this->params[$key] = self::cast_to($value, $deftype);
+			self::get_instance()->params[$key] = [self::cast_to($value, $deftype), $deftype];
 
 			return true;
 		} else {
@@ -330,7 +334,7 @@ class Config {
 
 			return false;
 		}
-	} */
+	}
 
 	function __construct() {
 		$this->reload();
