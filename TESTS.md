@@ -5,10 +5,10 @@
 | Metric | Value |
 |---|---|
 | **Total PHP source files** | 79 files in `classes/`, `lib/`, `include/` (~26.5K lines) |
-| **Test files** | 16 files (15 test classes + 2 bootstrap files), ~6,500 lines of test code |
-| **Unit tests** | 5 test classes, 49 tests, 117 assertions |
-| **Integration tests** | 11 test classes, 340 tests, 1,137 assertions (6 errors due to read-only filesystem) |
-| **Total** | 389 tests, 1,254 assertions |
+| **Test files** | 25 PHP files (9 unit + 16 integration, including 2 bootstraps + 2 base classes), ~6,860 lines of test code |
+| **Unit tests** | 8 test classes, 74 tests, ~178 assertions |
+| **Integration tests** | 13 test classes, 410 tests, ~888 assertions |
+| **Total** | 469 tests, ~1,052 assertions |
 | **Test coverage** | Low — ~4-5% of the codebase has tests (no xdebug/pcov available for line-level measurement) |
 
 ---
@@ -18,16 +18,21 @@
 | Class | Test File(s) | Coverage |
 |---|---|---|
 | `Config` | `ConfigTest.php` | Good — `get_self_url()`, `cast_to()`, `get_self_dir()` (15 tests, 34 assertions) |
-| `Crypt` | `CryptTest.php` | Good — key generation, encrypt/decrypt roundtrip, tamper detection, unicode, large payloads (18 tests, 34 assertions) |
-| `Feeds` | `FeedsTest.php`, `FeedsIntegrationTest.php`, `FeedsCountersIntegrationTest.php`, `FeedsHeadlinesIntegrationTest.php`, `FeedsSearchIntegrationTest.php` | Excellent — titles, counters, headlines, search SQL (83 tests, ~500+ assertions) |
-| `UrlHelper` | `UrlHelperTest.php` | Good — `rewrite_relative()`, `fetch()` with mocking (2 tests, 26 assertions) |
+| `Crypt` | `CryptTest.php` | Good — key generation, encrypt/decrypt roundtrip, tamper detection, unicode, large payloads (18 tests, 23 assertions) |
+| `Errors` | `ErrorsTest.php` | Good — error constants, JSON serialization, libxml error formatting (6 tests, 15 assertions) |
+| `ControlsCompat` | `ControlsCompatTest.php` | New — stylesheet_tag, javascript_tag, format_* helpers (15 tests, 39 assertions) |
+| `Feeds` | `FeedsTest.php`, `FeedsIntegrationTest.php`, `FeedsCountersIntegrationTest.php`, `FeedsHeadlinesIntegrationTest.php`, `FeedsSearchIntegrationTest.php` | Excellent — titles, counters, headlines, search SQL (72 tests, ~150+ assertions) |
+| `UrlHelper` | `UrlHelperTest.php` | Good — `rewrite_relative()`, `fetch()` with mocking (2 tests, 21 assertions) |
 | `RPC` | `RPCTest.php` | Good — `mark()`, `publ()`, `delete()`, `markSelected()`, `publishSelected()` (10 tests) |
-| `UserHelper` | `UserHelperTest.php` | Good — `authenticate()`, password hashing (9 tests, 6 errors from read-only fs) |
+| `UserHelper` | `UserHelperTest.php` | Good — `authenticate()`, password hashing (9 tests) |
 | `Sanitizer` | `SanitizerTest.php` (unit), `SanitizerTest.php` (integration) | Expanded — 11 unit + 161 integration assertions covering XSS payloads, allowed tags, attribute handling |
 | `API` | `ApiTest.php` | Good — endpoint parameter validation, response formats (10 tests) |
 | `RSSUtils` | `UpdateRssFeedIntegrationTest.php` | Partial — feed update logic (10 tests) |
-| `Sessions` | `SessionsIntegrationTest.php` | Growing — CRUD lifecycle, encryption roundtrip, session validation (29 tests, 53 assertions) |
+| `Sessions` | `SessionsIntegrationTest.php` | Good — CRUD lifecycle, encryption roundtrip, session validation (29 tests, 53 assertions) |
 | `TimeHelper` | `TimeHelperTest.php` | Good — date formatting, parsing, humanization (42 tests, 46 assertions) |
+| `Templator` | `TemplatorTest.php` | New — template file resolution (templates.local priority, fallback to templates/, full paths, nonexistent files) (4 tests, 8 assertions) |
+| `DiskCache` | `DiskCacheTest.php` | New — singleton pattern, CRUD operations, MIME types, URL rewriting, filename sanitization (55 tests, 97 assertions) |
+| `Scheduler` | `SchedulerIntegrationTest.php` | New — singleton pattern, task management, orphan cleanup, scheduling (15 tests, 25 assertions) |
 
 ---
 
@@ -37,22 +42,16 @@
 
 These classes have pure logic methods that are easy to test without a database:
 
-1. **`Errors.php`** (1.1 KB, 1 class)
-   - Methods: `to_json()`, `libxml_last_error()`, `format_libxml_error()`
-   - Test: JSON error serialization, libxml error formatting
+1. ~~**`Errors.php`**~~ ✅ **DONE** — `ErrorsTest.php` covers error constants, JSON serialization, libxml error formatting (6 tests)
 
 2. **`Config::cast_to()` edge cases** — already partially tested, but missing:
    - `T_FLOAT` casting
    - `T_ARRAY` casting
    - Invalid type codes
 
-3. **`include/controls_compat.php`** utility functions
-   - `stylesheet_tag()`, `javascript_tag()`, `format_warning()`, `format_notice()`, `format_error()`
-   - Test: HTML output correctness, attribute escaping
+3. ~~**`include/controls_compat.php`**~~ ✅ **DONE** — `ControlsCompatTest.php` covers stylesheet_tag, javascript_tag, format_warning/notice/error (15 tests, 39 assertions)
 
-4. **`MiniTemplator.class.php`** (921 lines)
-   - Template parsing engine — critical for rendering
-   - Test: variable substitution, loop constructs, conditionals, nested templates
+4. ~~**`MiniTemplator.class.php`**~~ ✅ **DONE** — `TemplatorTest.php` covers template file resolution (4 tests). Remaining: parent class `MiniTemplator` variable substitution, loops, conditionals, nested templates.
 
 ---
 
@@ -88,13 +87,9 @@ These are critical path classes with complex logic:
 
 ### P2 — Important Classes with No Tests
 
-11. **`Scheduler.php`** (5.3 KB)
-    - Methods: `getInstance()`, `set_name()`, `purge_orphaned_tasks()`
-    - Test: singleton pattern, task management, orphan cleanup
+11. ~~**`Scheduler.php`**~~ ✅ **DONE** — `SchedulerIntegrationTest.php` covers singleton, task management, orphan cleanup, scheduling (15 tests)
 
-12. **`DiskCache.php`** (472 lines)
-    - Methods: `download()`, `get_url()`, `get_redirect_url()`, `rewrite_urls()`, `touch()`
-    - Test: file operations, URL rewriting, download with mocking
+12. ~~**`DiskCache.php`**~~ ✅ **DONE** — `DiskCacheTest.php` covers singleton, CRUD, MIME types, URL rewriting, filename sanitization (55 tests)
 
 13. **`Debug.php`** (3.6 KB)
     - Methods: `log()`, `set_enabled()`, `set_loglevel()`, `enable_html()`
@@ -150,11 +145,12 @@ These are critical path classes with complex logic:
 tests/
 ├── ConfigTest.php              # ✓ existing (15 tests)
 ├── CryptTest.php               # ✓ existing (18 tests)
+├── ErrorsTest.php              # ✓ existing (6 tests)
 ├── FeedsTest.php               # ✓ existing (3 tests)
 ├── SanitizerTest.php           # ✓ existing (11 tests)
+├── TemplatorTest.php           # ✓ existing (4 tests)
 ├── UrlHelperTest.php           # ✓ existing (2 tests)
-├── ErrorsTest.php              # NEW: error serialization
-├── MiniTemplatorTest.php       # NEW: template parsing
+├── ControlsCompatTest.php      # ✓ existing (15 tests)
 ├── FeedParserTest.php          # NEW: RSS/Atom parsing
 ├── OPMLTest.php                # NEW: import/export
 ├── DebugTest.php               # NEW: logging
@@ -162,21 +158,22 @@ tests/
 tests_integration/
 ├── DbTestCase.php              # ✓ existing (base class)
 ├── IntegrationTestCase.php     # ✓ existing (base class)
+├── ApiTest.php                 # ✓ existing (10 tests)
+├── DiskCacheTest.php           # ✓ existing (55 tests)
 ├── FeedsIntegrationTest.php    # ✓ existing (14 tests)
 ├── FeedsCountersIntegrationTest.php  # ✓ existing (29 tests)
 ├── FeedsHeadlinesIntegrationTest.php # ✓ existing (20 tests)
 ├── FeedsSearchIntegrationTest.php    # ✓ existing (6 tests)
 ├── RPCTest.php                 # ✓ existing (10 tests)
-├── ApiTest.php                 # ✓ existing (10 tests)
-├── UpdateRssFeedIntegrationTest.php  # ✓ existing (10 tests)
-├── UserHelperTest.php          # ✓ existing (9 tests, 6 errors)
 ├── SanitizerTest.php           # ✓ existing (161 tests)
+├── SchedulerIntegrationTest.php # ✓ existing (15 tests)
 ├── SessionsIntegrationTest.php # ✓ existing (29 tests)
 ├── TimeHelperTest.php          # ✓ existing (42 tests)
+├── UpdateRssFeedIntegrationTest.php  # ✓ existing (10 tests)
+├── UserHelperTest.php          # ✓ existing (9 tests)
 ├── ArticleIntegrationTest.php  # NEW: catchup, headline, content
 ├── PrefFiltersIntegrationTest.php  # NEW: filter CRUD
 ├── PrefPrefsIntegrationTest.php  # NEW: preference management
-├── DiskCacheIntegrationTest.php  # NEW: caching operations
 ├── PluginIntegrationTest.php   # NEW: plugin lifecycle
 ├── HandlerPublicIntegrationTest.php  # NEW: syndication, healthcheck
 └── HandlerAdministrativeIntegrationTest.php  # NEW: admin endpoints
@@ -186,13 +183,16 @@ tests_integration/
 
 ## Quick Wins (Highest ROI)
 
-1. **Add `ErrorsTest.php`** — tiny class (1.1 KB), simple assertions (JSON error serialization, libxml error formatting)
-2. **Add `MiniTemplatorTest.php`** — critical rendering engine, pure logic (921 lines)
-3. **Add `DebugTest.php`** — logging levels, output formatting (3.6 KB)
-4. **Add `FeedParserTest.php`** — RSS/Atom parsing logic (6.5 KB)
-5. **Add `OPMLTest.php`** — import/export is a major feature (20.5 KB)
+1. ~~**Add `ErrorsTest.php`**~~ ✅ **DONE** — 6 tests, JSON error serialization, libxml error formatting
+2. ~~**Add `TemplatorTest.php`**~~ ✅ **DONE** — 4 tests, template file resolution
+3. ~~**Add `DiskCacheTest.php`**~~ ✅ **DONE** — 55 tests, caching operations
+4. ~~**Add `SchedulerIntegrationTest.php`**~~ ✅ **DONE** — 15 tests, scheduler lifecycle
+5. ~~**Add `ControlsCompatTest.php`**~~ ✅ **DONE** — 15 tests, HTML helper functions
+6. **Add `DebugTest.php`** — logging levels, output formatting (3.6 KB)
+7. **Add `FeedParserTest.php`** — RSS/Atom parsing logic (6.5 KB)
+8. **Add `OPMLTest.php`** — import/export is a major feature (20.5 KB)
 
-These 5 would add ~80+ new assertions with minimal infrastructure (no database needed).
+Remaining quick wins (6-8) would add ~65+ new assertions with minimal infrastructure.
 
 ---
 
@@ -203,3 +203,8 @@ These 5 would add ~80+ new assertions with minimal infrastructure (no database n
 - **Sanitizer coverage expanded**: The integration `SanitizerTest.php` covers 161 assertions across XSS payloads, allowed tags, and attribute handling.
 - **Sessions integration tests added** (May 2026): `SessionsIntegrationTest.php` covers CRUD lifecycle, encryption roundtrip, and session validation (29 tests, 53 assertions).
 - **TimeHelper integration tests added** (May 2026): `TimeHelperTest.php` covers date formatting, parsing, and humanization (42 tests, 46 assertions).
+- **Errors unit tests added** (May 2026): `ErrorsTest.php` covers error constants, JSON serialization, and libxml error formatting (6 tests, 15 assertions).
+- **Templator unit tests added** (May 2026): `TemplatorTest.php` covers template file resolution (templates.local priority, fallback, full paths) (4 tests, 8 assertions).
+- **DiskCache integration tests added** (May 2026): `DiskCacheTest.php` covers singleton, CRUD, MIME types, URL rewriting, filename sanitization (55 tests, 97 assertions).
+- **Scheduler integration tests added** (May 2026): `SchedulerIntegrationTest.php` covers singleton, task management, orphan cleanup, scheduling (15 tests, 25 assertions).
+- **ControlsCompat unit tests added** (May 2026): `ControlsCompatTest.php` covers stylesheet_tag, javascript_tag, and format_warning/notice/error helpers (15 tests, 39 assertions).
