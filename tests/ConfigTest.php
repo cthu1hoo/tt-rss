@@ -146,4 +146,44 @@ final class ConfigTest extends TestCase {
 			Config::get_self_dir()
 		);
 	}
+
+	public function test_cast_to_int(): void {
+		// basic integers
+		$this->assertSame(42, Config::cast_to("42", Config::T_INT));
+		$this->assertSame(0, Config::cast_to("0", Config::T_INT));
+		$this->assertSame(-7, Config::cast_to("-7", Config::T_INT));
+
+		// string coercion to int
+		$this->assertSame(0, Config::cast_to("", Config::T_INT));
+		$this->assertSame(123, Config::cast_to("123abc", Config::T_INT));
+		$this->assertSame(0, Config::cast_to("abc", Config::T_INT));
+
+		// float-like strings
+		$this->assertSame(3, Config::cast_to("3.14", Config::T_INT));
+	}
+
+	public function test_cast_to_string(): void {
+		// T_STRING is the default, value passes through unchanged
+		$this->assertSame("hello", Config::cast_to("hello", Config::T_STRING));
+		$this->assertSame("0", Config::cast_to("0", Config::T_STRING));
+		$this->assertSame("", Config::cast_to("", Config::T_STRING));
+		$this->assertSame("false", Config::cast_to("false", Config::T_STRING));
+		$this->assertSame("42", Config::cast_to("42", Config::T_STRING));
+	}
+
+	public function test_cast_to_bool(): void {
+		// truthy values
+		$this->assertTrue(Config::cast_to("true", Config::T_BOOL));
+		$this->assertTrue(Config::cast_to("1", Config::T_BOOL));
+		$this->assertTrue(Config::cast_to("t", Config::T_BOOL));
+		$this->assertTrue(Config::cast_to("yes", Config::T_BOOL));
+		$this->assertTrue(Config::cast_to("on", Config::T_BOOL));
+		$this->assertTrue(Config::cast_to("anything", Config::T_BOOL));
+
+		// falsy values
+		$this->assertFalse(Config::cast_to("false", Config::T_BOOL));
+		$this->assertFalse(Config::cast_to("f", Config::T_BOOL));
+		$this->assertFalse(Config::cast_to("0", Config::T_BOOL));
+		$this->assertFalse(Config::cast_to("", Config::T_BOOL));
+	}
 }
