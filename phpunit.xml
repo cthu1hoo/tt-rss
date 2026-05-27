@@ -7,7 +7,6 @@
 	<testsuites>
 		<testsuite name="tests">
 			<directory>tests</directory>
-			<exclude>tests/integration</exclude>
 		</testsuite>
 	</testsuites>
 	<coverage>
