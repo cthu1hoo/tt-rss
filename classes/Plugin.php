@@ -14,7 +14,7 @@ abstract class Plugin {
 
 	/** @return array<null|float|string|bool> */
 	abstract function about();
-	// return array(1.0, "plugin", "No description", "No author", false);
+	// return array(1.0, "No description", "No author", false);
 
 	function __construct() {
 		$this->pdo = Db::pdo();
