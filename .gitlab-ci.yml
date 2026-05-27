@@ -28,12 +28,12 @@ include:
 phpunit:
   extends: .phpunit
   variables:
-    PHPUNIT_ARGS: --exclude integration --coverage-filter classes --coverage-filter include
+    PHPUNIT_ARGS: --exclude integration
 
 phpunit:integration:
   extends: .phpunit
   variables:
-    PHPUNIT_ARGS: --coverage-filter classes --coverage-filter include --do-not-cache-result
+    PHPUNIT_ARGS: --do-not-cache-result
       --log-junit phpunit-report.xml --coverage-cobertura phpunit-coverage.xml --coverage-text --colors=never
   script:
     - chown -R user tests_integration
