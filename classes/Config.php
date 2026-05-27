@@ -302,7 +302,8 @@ class Config {
 		//
 	}
 
-	function __construct() {
+	/** load data from environment variables */
+	function reload(): void {
 		$ref = new ReflectionClass(get_class($this));
 
 		foreach ($ref->getConstants() as $const => $cvalue) {
@@ -314,6 +315,10 @@ class Config {
 				$this->params[$cvalue] = [ self::cast_to($override !== false ? $override : $defval, $deftype), $deftype ];
 			}
 		}
+	}
+
+	function __construct() {
+		$this->reload();
 	}
 
 	/** determine tt-rss version (using git)
