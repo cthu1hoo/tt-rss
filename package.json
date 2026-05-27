@@ -9,7 +9,8 @@
     "autoload": "composer dump-autoload --optimize",
     "phpstan": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
     "phpunit": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpunit tests/",
-    "phpunit:integration": "./tests_integration/run.sh"
+    "phpunit:coverage": "XDEBUG_MODE=coverage OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io php -d pcov.enabled=0 ./vendor/bin/phpunit tests/ --coverage-html=coverage/unit-xdebug --coverage-text",
+    "phpunit:coverage-pcov": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io php -d opcache.enable_cli=1 -d pcov.enabled=1 -d pcov.directory=classes ./vendor/bin/phpunit tests/ --coverage-html=coverage/unit-pcov --coverage-text"
   },
   "devDependencies": {
     "chokidar": "^3.6.0",
