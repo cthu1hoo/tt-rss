@@ -160,6 +160,7 @@ export OTEL_LOGS_EXPORTER=none
 export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 # we have to set it here so it's also available to code running in PHP development server
 export IS_INTEGRATION_TESTING=true
+export XDEBUG_MODE=coverage
 
 $PHP_BIN ./update.php --update-schema=force-yes
 $PHP_BIN ./update.php --user-enable-api admin:true
