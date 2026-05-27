@@ -88,31 +88,25 @@ final class PrefsTest extends DbTestCase {
 	public function test_get_returns_correct_types_for_int_prefs(): void {
 		$result = Prefs::get(Prefs::PURGE_OLD_DAYS, 1);
 		$this->assertSame(60, $result);
-		$this->assertIsInt($result);
 
 		$result = Prefs::get(Prefs::DEFAULT_UPDATE_INTERVAL, 1);
 		$this->assertSame(30, $result);
-		$this->assertIsInt($result);
 	}
 
 	public function test_get_returns_correct_types_for_bool_prefs(): void {
 		$result = Prefs::get(Prefs::ENABLE_FEED_CATS, 1);
 		$this->assertTrue($result);
-		$this->assertIsBool($result);
 
 		$result = Prefs::get(Prefs::REVERSE_HEADLINES, 1);
 		$this->assertFalse($result);
-		$this->assertIsBool($result);
 	}
 
 	public function test_get_returns_correct_types_for_string_prefs(): void {
 		$result = Prefs::get(Prefs::SHORT_DATE_FORMAT, 1);
 		$this->assertSame("M d, G:i", $result);
-		$this->assertIsString($result);
 
 		$result = Prefs::get(Prefs::USER_TIMEZONE, 1);
 		$this->assertSame("Automatic", $result);
-		$this->assertIsString($result);
 	}
 
 	// ── get() — from database ────────────────────────────────────────────────
@@ -213,7 +207,6 @@ final class PrefsTest extends DbTestCase {
 		// get() should return an int
 		$result = Prefs::get($prefName, $uid);
 		$this->assertSame(45, $result);
-		$this->assertIsInt($result);
 	}
 
 	public function test_set_casts_string_to_bool_for_bool_prefs(): void {
@@ -265,7 +258,6 @@ final class PrefsTest extends DbTestCase {
 		$uid = $this->createTestUser('test_get_all');
 		$all = Prefs::get_all($uid);
 
-		$this->assertIsArray($all);
 		$this->assertNotEmpty($all);
 
 		// Check that each returned entry has the expected structure
