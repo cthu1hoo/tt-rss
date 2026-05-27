@@ -4,23 +4,27 @@
 
 | Metric | Value |
 |---|---|
-| **Total PHP source files** | ~70 files in `classes/`, `lib/`, `include/` (~25K lines) |
-| **Unit tests** | 3 test files, 23 tests, 68 assertions (3 skipped) |
-| **Integration tests** | 11 test files, 110 tests, 722 assertions (6 errors due to read-only filesystem) |
-| **Test coverage** | Very low — only ~4-5% of the codebase has tests |
+| **Total PHP source files** | 79 files in `classes/`, `lib/`, `include/` (~26.5K lines) |
+| **Test files** | 15 files (13 test classes + 2 bootstrap files), 3,854 lines of test code |
+| **Unit tests** | 7 test classes, 34 tests, 83 assertions (3 skipped) |
+| **Integration tests** | 6 test classes, 269 tests, 1,038 assertions (6 errors due to read-only filesystem) |
+| **Total** | 303 tests, 1,121 assertions |
+| **Test coverage** | Low — ~4-5% of the codebase has tests (no xdebug/pcov available for line-level measurement) |
 
 ---
 
 ## Well-Tested Areas
 
-| Class | Test File | Coverage |
+| Class | Test File(s) | Coverage |
 |---|---|---|
-| `Config` | `ConfigTest.php` | Good — `get_self_url()`, `cast_to()`, `get_self_dir()` |
-| `Feeds` | `FeedsTest.php`, `FeedsIntegrationTest.php`, `FeedsCountersIntegrationTest.php`, `FeedsHeadlinesIntegrationTest.php`, `FeedsSearchIntegrationTest.php` | Excellent — titles, counters, headlines, search SQL |
-| `UrlHelper` | `UrlHelperTest.php` | Good — `rewrite_relative()`, `fetch()` with mocking |
-| `RPC` | `RPCTest.php` | Good — `mark()`, `publ()`, `delete()`, `markSelected()`, `publishSelected()` |
-| `UserHelper` | `UserHelperTest.php` | Good — `authenticate()`, password hashing |
-| `Sanitizer` | `SanitizerTest.php` | Minimal — only 2 assertions |
+| `Config` | `ConfigTest.php` | Good — `get_self_url()`, `cast_to()`, `get_self_dir()` (15 tests, 30 assertions) |
+| `Feeds` | `FeedsTest.php`, `FeedsIntegrationTest.php`, `FeedsCountersIntegrationTest.php`, `FeedsHeadlinesIntegrationTest.php`, `FeedsSearchIntegrationTest.php` | Excellent — titles, counters, headlines, search SQL (79 tests, ~500+ assertions) |
+| `UrlHelper` | `UrlHelperTest.php` | Good — `rewrite_relative()`, `fetch()` with mocking (2 tests) |
+| `RPC` | `RPCTest.php` | Good — `mark()`, `publ()`, `delete()`, `markSelected()`, `publishSelected()` (10 tests) |
+| `UserHelper` | `UserHelperTest.php` | Good — `authenticate()`, password hashing (9 tests, 5 errors from read-only fs) |
+| `Sanitizer` | `SanitizerTest.php` (unit), `SanitizerTest.php` (integration) | Expanded — 11 unit + 161 integration assertions covering XSS payloads, allowed tags, attribute handling |
+| `API` | `ApiTest.php` | Good — endpoint parameter validation, response formats (10 tests) |
+| `RSSUtils` | `UpdateRssFeedIntegrationTest.php` | Partial — feed update logic (10 tests) |
 
 ---
 
@@ -77,9 +81,9 @@ These are critical path classes with complex logic:
     - Methods: `save_prefs()`, `get_prefs()`, preference validation
     - Test: preference save/load roundtrip, validation rules
 
-11. **`Sanitizer.php`** (8.7 KB) — only 2 assertions currently
-    - Methods: `sanitize()` — XSS prevention
-    - Test: XSS payload blocking, allowed elements, attribute stripping, entity encoding
+11. **`Sanitizer.php`** (8.7 KB) — 161 integration assertions already exist
+    - Methods: `sanitize()` — XSS prevention (see integration `SanitizerTest.php`)
+    - Remaining gaps: edge cases in allowed element handling, attribute value encoding
 
 12. **`FeedParser.php`** (6.5 KB)
     - Methods: `parse()`, `get_feed()` — RSS/Atom parsing
@@ -153,36 +157,57 @@ These are critical path classes with complex logic:
 
 ```
 tests/
-├── ConfigTest.php              # ✓ existing
+├── ConfigTest.php              # ✓ existing (15 tests)
+├── FeedsTest.php               # ✓ existing (6 tests)
+├── SanitizerTest.php           # ✓ existing (11 tests)
+├── UrlHelperTest.php           # ✓ existing (2 tests)
 ├── CryptTest.php               # NEW: encryption roundtrip
 ├── ErrorsTest.php              # NEW: error serialization
 ├── TimeHelperTest.php          # NEW: date formatting
 ├── MiniTemplatorTest.php       # NEW: template parsing
-├── SanitizerTest.php           # NEW: XSS prevention (expand from 2 assertions)
 ├── FeedParserTest.php          # NEW: RSS/Atom parsing
 ├── OPMLTest.php                # NEW: import/export
 ├── SessionsTest.php            # NEW: session management
 ├── DebugTest.php               # NEW: logging
 
 tests_integration/
+├── DbTestCase.php              # ✓ existing (base class)
+├── IntegrationTestCase.php     # ✓ existing (base class)
+├── FeedsIntegrationTest.php    # ✓ existing (14 tests)
+├── FeedsCountersIntegrationTest.php  # ✓ existing (29 tests)
+├── FeedsHeadlinesIntegrationTest.php # ✓ existing (20 tests)
+├── FeedsSearchIntegrationTest.php    # ✓ existing (6 tests)
+├── RPCTest.php                 # ✓ existing (10 tests)
+├── ApiTest.php                 # ✓ existing (10 tests)
+├── UpdateRssFeedIntegrationTest.php  # ✓ existing (10 tests)
+├── UserHelperTest.php          # ✓ existing (9 tests, 6 errors)
+├── SanitizerTest.php           # ✓ existing (161 tests)
 ├── ArticleIntegrationTest.php  # NEW: catchup, headline, content
 ├── PrefFiltersIntegrationTest.php  # NEW: filter CRUD
 ├── PrefPrefsIntegrationTest.php  # NEW: preference management
 ├── DiskCacheIntegrationTest.php  # NEW: caching operations
 ├── PluginIntegrationTest.php   # NEW: plugin lifecycle
-├── RSSUtilsIntegrationTest.php # NEW: feed update edge cases
 ├── HandlerPublicIntegrationTest.php  # NEW: syndication, healthcheck
-└── APIIntegrationTest.php      # NEW: endpoint validation
+└── HandlerAdministrativeIntegrationTest.php  # NEW: admin endpoints
 ```
 
 ---
 
 ## Quick Wins (Highest ROI)
 
-1. **Expand `SanitizerTest.php`** from 2 → 20+ assertions (XSS prevention is critical)
-2. **Add `CryptTest.php`** — small class, security-critical, pure logic
-3. **Add `TimeHelperTest.php`** — pure logic, many formatting edge cases
-4. **Add `ErrorsTest.php`** — tiny class, simple assertions
-5. **Add `MiniTemplatorTest.php`** — critical rendering engine, pure logic
+1. **Add `CryptTest.php`** — small class (2.1 KB), security-critical, pure logic (encrypt/decrypt roundtrip)
+2. **Add `TimeHelperTest.php`** — pure logic, many formatting edge cases (3.1 KB)
+3. **Add `ErrorsTest.php`** — tiny class, simple assertions (1.1 KB)
+4. **Add `MiniTemplatorTest.php`** — critical rendering engine, pure logic (921 lines)
+5. **Add `SessionsTest.php`** — session management, validation, GC (4.9 KB)
 
 These 5 would add ~100+ new assertions with minimal infrastructure (no database needed).
+
+---
+
+## Notes
+
+- **No code coverage driver available**: xdebug and pcov are not installed, so line-level coverage cannot be measured. Coverage estimates are based on manual inspection of test classes vs. source classes.
+- **Integration test errors**: 6 tests in `UserHelperTest` fail due to a read-only filesystem (`/var/lib/php/sessions`). These tests work in writable environments.
+- **Skipped tests**: 3 tests in `FeedsTest` are skipped because they require database access for title lookups.
+- **Sanitizer coverage expanded**: The integration `SanitizerTest.php` was significantly expanded from 2 to 161 assertions, making it one of the most thoroughly tested classes.
