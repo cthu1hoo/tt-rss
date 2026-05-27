@@ -8,7 +8,7 @@
     "eslint": "npx eslint src",
     "autoload": "composer dump-autoload --optimize",
     "phpstan": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
-    "phpunit": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpunit tests/ --coverage-text",
+    "phpunit": "XDEBUG_MODE=coverage OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpunit tests/ --coverage-text",
     "phpunit:integration": "./tests_integration/run.sh --coverage-text"
   },
   "devDependencies": {
