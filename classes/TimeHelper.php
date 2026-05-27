@@ -9,9 +9,15 @@ class TimeHelper {
 		if (!$owner_uid) $owner_uid = $_SESSION['uid'];
 		$profile = isset($_SESSION['uid']) && $owner_uid == $_SESSION['uid'] && isset($_SESSION['profile']) ? $_SESSION['profile'] : null;
 
-		if ($eta_min && time() + $tz_offset - $timestamp < 3600) {
-			return T_sprintf("%d min", date("i", time() + $tz_offset - $timestamp));
-		} else if (date("Y.m.d", $timestamp) == date("Y.m.d", time() + $tz_offset)) {
+		if ($eta_min) {
+			$diff = time() + $tz_offset - $timestamp;
+			if ($diff >= 0 && $diff < 3600) {
+				$minutes = (int) intdiv($diff, 60);
+				return T_sprintf("%d min", $minutes);
+			}
+		}
+
+		if (date("Y.m.d", $timestamp) == date("Y.m.d", time() + $tz_offset)) {
 			$format = Prefs::get(Prefs::SHORT_DATE_FORMAT, $owner_uid, $profile);
 			if (!str_contains((strtolower($format)), "a"))
 				return date("G:i", $timestamp);
