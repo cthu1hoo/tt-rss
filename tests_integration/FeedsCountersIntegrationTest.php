@@ -227,6 +227,8 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
 
 	public function test_counters_get_feeds_returns_array(): void {
 		$result = Counters::get_conditional([1, 2]);
+
+		// @phpstan-ignore-next-line
 		$this->assertIsArray($result);
 	}
 
