@@ -58,6 +58,27 @@ class UserHelper {
 		}
 	}
 
+	/**
+	 * Authenticate a user against the active auth module chain.
+	 *
+	 * Triggers HOOK_AUTH_USER hooks (auth_internal, auth_remote, auth_oidc, etc.)
+	 * to find a matching user. On success and when check_only=false, a session
+	 * is established and the user is logged in.
+	 *
+	 * When check_only=true, auth hooks are still triggered (allowing plugins to
+	 * perform side effects like logging or cleanup), but no session is created
+	 * and no failed-attempt logging occurs. The return value indicates whether
+	 * a user was found by any auth plugin.
+	 *
+	 * In SINGLE_USER_MODE, the user is always auto-logged in as admin regardless
+	 * of credentials.
+	 *
+	 * @param string|null $login    Username to authenticate
+	 * @param string|null $password Password to verify
+	 * @param bool        $check_only If true, validate without creating a session
+	 * @param string|null $service  Optional service identifier (used for app passwords)
+	 * @return bool true if authentication succeeded (user found), false otherwise
+	 */
 	static function authenticate(?string $login = null, ?string $password = null, bool $check_only = false, ?string $service = null): bool {
 		if (!Config::get(Config::SINGLE_USER_MODE)) {
 			$user_id = false;
@@ -102,7 +123,7 @@ class UserHelper {
 			if ($login && $password && !$user_id && !$check_only)
 				Logger::log(E_USER_WARNING, "Failed login attempt for $login (service: $service) from " . UserHelper::get_user_ip());
 
-			return false;
+			return (bool)$user_id;
 
 		} else {
 			self::set_session_for_user(1);
@@ -144,8 +165,6 @@ class UserHelper {
 	}
 
 	static function login_sequence(): void {
-		$pdo = Db::pdo();
-
 		if (Config::get(Config::SINGLE_USER_MODE)) {
 			if (session_status() != PHP_SESSION_ACTIVE)
 					session_start();
@@ -162,7 +181,10 @@ class UserHelper {
 				if (Config::get(Config::AUTH_AUTO_LOGIN) && self::authenticate(null, null)) {
 					$_SESSION["ref_schema_version"] = Config::get_schema_version();
 				} else {
-					 self::authenticate(null, null, true);
+					// check_only=true: trigger auth hooks without creating a session or logging
+					// failed attempts. Return value is irrelevant — we check $_SESSION["uid"]
+       			// afterwards to decide whether to show the login form.
+					self::authenticate(null, null, true);
 				}
 
 				if (empty($_SESSION["uid"])) {

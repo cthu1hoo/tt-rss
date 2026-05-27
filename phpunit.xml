@@ -1,8 +1,9 @@
 <phpunit
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/latest/phpunit.xsd"
-         bootstrap="tests/bootstrap.php"
-         verbose="true">
+	stderr="true"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/latest/phpunit.xsd"
+	bootstrap="tests/bootstrap.php"
+	verbose="true">
 	<testsuites>
 		<testsuite name="tests">
 			<directory>tests</directory>

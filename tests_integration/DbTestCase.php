@@ -14,13 +14,17 @@ abstract class DbTestCase extends TestCase {
 	 * Re-seed the database with synthetic test data before each test.
 	 */
 	protected function setUp(): void {
-		$_SESSION['uid'] = 1;
+		init_plugins();
 
 		$this->seedDatabase();
+
+		// fake having an authenticated user
+		$_SESSION["uid"] = 1;
 	}
 
 	protected function tearDown(): void {
-		unset($_SESSION['uid']);
+		if (session_status() == PHP_SESSION_ACTIVE)
+			session_destroy();
 	}
 
 	/**

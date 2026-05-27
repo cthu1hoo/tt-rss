@@ -317,6 +317,21 @@ class Config {
 		}
 	}
 
+	/** this is primarily needed for testing, normally global config is not changed at runtime */
+	/* static function set(string $key, string $value): bool {
+		if (array_key_exists($key, self::_DEFAULTS)) {
+			list ($defval, $deftype) = self::_DEFAULTS[$key];
+
+			$this->params[$key] = self::cast_to($value, $deftype);
+
+			return true;
+		} else {
+			user_error("Requested to set unknown global config variable: {$key}", E_USER_WARNING);
+
+			return false;
+		}
+	} */
+
 	function __construct() {
 		$this->reload();
 	}
