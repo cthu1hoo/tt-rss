@@ -14,7 +14,11 @@ class TimeHelper {
 			if ($diff >= 0 && $diff < 3600) {
 				$minutes = (int) intdiv($diff, 60);
 				return T_sprintf("%d min", $minutes);
+			} else if ($diff >= 0 && $diff < 3600*24) {
+				$minutes = (int) intdiv($diff, 3600);
+				return T_sprintf("%d hr", $minutes);
 			}
+
 		}
 
 		if (date("Y.m.d", $timestamp) == date("Y.m.d", time() + $tz_offset)) {
