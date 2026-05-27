@@ -115,8 +115,9 @@ final class PluginHostTest extends DbTestCase {
 
 	public function test_get_hooks_returns_empty_for_unknown_hook(): void {
 		$host = $this->createHost();
-		// @phpstan-ignore-next-line
-		$this->assertCount(0, $host->get_hooks('nonexistent_hook'));
+		// @phpstan-ignore argument.type (testing behavior with an unknown hook string)
+		$hooks = $host->get_hooks('nonexistent_hook');
+		$this->assertCount(0, $hooks);
 	}
 
 	// ── Plugin storage (DB-backed) ──
@@ -336,14 +337,25 @@ final class PluginHostTest extends DbTestCase {
 		$host = $this->createHost();
 		$names = $host->get_plugin_names();
 
+		// @phpstan-ignore method.alreadyNarrowedType (phpstan knows the return type)
 		$this->assertIsArray($names);
+		// plugin names are strings
+		foreach ($names as $name) {
+			// @phpstan-ignore method.alreadyNarrowedType (phpstan knows the element type)
+			$this->assertIsString($name);
+		}
 	}
 
 	public function test_get_plugins_returns_array(): void {
 		$host = $this->createHost();
 		$plugins = $host->get_plugins();
 
+		// @phpstan-ignore method.alreadyNarrowedType (phpstan knows the return type)
 		$this->assertIsArray($plugins);
+		// each plugin is an object
+		foreach ($plugins as $plugin) {
+			$this->assertInstanceOf(Plugin::class, $plugin);
+		}
 	}
 
 	public function test_get_pdo(): void {
@@ -358,11 +370,9 @@ final class PluginHostTest extends DbTestCase {
 		$uid = $host->get_owner_uid();
 
 		$this->assertNotNull($uid);
-		$this->assertIsInt($uid);
 	}
 
 	public function test_api_version_constant(): void {
-		$this->assertIsInt(PluginHost::API_VERSION);
 		$this->assertEquals(2, PluginHost::API_VERSION);
 	}
 
@@ -405,7 +415,7 @@ class TestPluginHook extends Plugin {
 	public function about(): array { return [1.0, 'test', '', false]; }
 	public function api_version(): int { return PluginHost::API_VERSION; }
 
-	// @phpstan-ignore-next-line
+	// @phpstan-ignore-next-line return.type (parent returns string but this hook only needs side effects)
 	public function hook_article_button(...$args): void { $this->hookCalled = true; }
 	public function hook_article_filter(...$args): mixed {
 		$this->hookCalled = true;
