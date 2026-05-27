@@ -1322,11 +1322,7 @@ class Pref_Prefs extends Handler_Protected {
 	function activateprofile(): void {
 		$id = (int) ($_REQUEST['id'] ?? 0);
 
-		$profile = ORM::for_table('ttrss_settings_profiles')
-			->where('owner_uid', $_SESSION['uid'])
-			->find_one($id);
-
-		if ($profile) {
+		if (Prefs::profile_exists($_SESSION["uid"], $id)) {
 			$_SESSION["profile"] = $id;
 		} else {
 			$_SESSION["profile"] = null;
@@ -1334,60 +1330,25 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function cloneprofile(): void {
-		$old_profile = $_REQUEST["old_profile"] ?? 0;
+		$old_profile = (int) ($_REQUEST["old_profile"] ?? 0);
 		$new_title = clean($_REQUEST["new_title"]);
 
 		if ($old_profile && $new_title) {
-			$new_profile = ORM::for_table('ttrss_settings_profiles')->create();
-			$new_profile->title = $new_title;
-			$new_profile->owner_uid = $_SESSION['uid'];
-
-			if ($new_profile->save()) {
-				$sth = $this->pdo->prepare("INSERT INTO ttrss_user_prefs
-					(owner_uid, pref_name, profile, value)
-						SELECT
-							:uid,
-							pref_name,
-							:new_profile,
-							value
-						FROM ttrss_user_prefs
-						WHERE owner_uid = :uid AND profile = :old_profile");
-
-				$sth->execute([
-					"uid" => $_SESSION["uid"],
-					"new_profile" => $new_profile->id,
-					"old_profile" => $old_profile,
-				]);
-			}
+			Prefs::clone_profile($_SESSION["uid"], $old_profile, $new_title);
 		}
 	}
 
 	function remprofiles(): void {
 		$ids = $_REQUEST["ids"] ?? [];
 
-		ORM::for_table('ttrss_settings_profiles')
-			->where('owner_uid', $_SESSION['uid'])
-			->where_in('id', $ids)
-			->where_not_equal('id', $_SESSION['profile'] ?? 0)
-			->delete_many();
+		Prefs::remove_profiles($_SESSION["uid"], $ids, $_SESSION["profile"] ?? 0);
 	}
 
 	function addprofile(): void {
 		$title = clean($_REQUEST["title"]);
 
-		if ($title) {
-			$profile = ORM::for_table('ttrss_settings_profiles')
-				->where('owner_uid', $_SESSION['uid'])
-				->where('title', $title)
-				->find_one();
-
-			if (!$profile) {
-				$profile = ORM::for_table('ttrss_settings_profiles')->create();
-
-				$profile->title = $title;
-				$profile->owner_uid = $_SESSION['uid'];
-				$profile->save();
-			}
+		if ($title && Prefs::get_profile_id($_SESSION["uid"], $title) == -1) {
+			Prefs::create_profile($_SESSION["uid"], $title);
 		}
 	}
 
@@ -1425,7 +1386,7 @@ class Pref_Prefs extends Handler_Protected {
 		foreach ($profiles as $profile) {
 			$profile['active'] = ($_SESSION["profile"] ?? 0) == $profile->id;
 
-			$num_settings = ORM::for_table('ttrss_user_prefs')
+			$num_settings = ORM::for_table('ttrss_user_prefs2')
 				->where('profile', $profile->id)
 				->count();
 
