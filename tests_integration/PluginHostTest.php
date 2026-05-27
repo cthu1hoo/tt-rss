@@ -115,6 +115,7 @@ final class PluginHostTest extends DbTestCase {
 
 	public function test_get_hooks_returns_empty_for_unknown_hook(): void {
 		$host = $this->createHost();
+		// @phpstan-ignore-next-line
 		$this->assertCount(0, $host->get_hooks('nonexistent_hook'));
 	}
 
@@ -404,6 +405,7 @@ class TestPluginHook extends Plugin {
 	public function about(): array { return [1.0, 'test', '', false]; }
 	public function api_version(): int { return PluginHost::API_VERSION; }
 
+	// @phpstan-ignore-next-line
 	public function hook_article_button(...$args): void { $this->hookCalled = true; }
 	public function hook_article_filter(...$args): mixed {
 		$this->hookCalled = true;
