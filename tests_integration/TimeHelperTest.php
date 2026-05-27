@@ -77,12 +77,13 @@ final class TimeHelperTest extends DbTestCase {
 		$this->assertEquals('Mon, Jun 15 2020 - 14:30', $result);
 	}
 
+	public function test_smart_date_time_eta_min_within_day(): void {
+		$past = time() - 3600 * 3; // 3 hours ago
+		$result = TimeHelper::smart_date_time($past, 0, null, true);
+		$this->assertEquals('3 hr', $result);
+	}
+
 	public function test_smart_date_time_eta_min_within_hour(): void {
-		// The eta_min logic uses date("i", time() - $timestamp).
-		// For future timestamps this is buggy (date("i") extracts the
-		// minute component of a Unix timestamp, not a duration), so
-		// we test with a PAST timestamp where the formula happens to
-		// produce the correct result.
 		$past = time() - 30 * 60; // 30 minutes ago
 		$result = TimeHelper::smart_date_time($past, 0, null, true);
 		$this->assertEquals('30 min', $result);
