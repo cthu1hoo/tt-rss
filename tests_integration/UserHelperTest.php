@@ -38,6 +38,7 @@ final class UserHelperTest extends DbTestCase {
 		$pdo = Db::pdo();
 
 		$pdo->exec("DELETE FROM ttrss_users WHERE login = 'testuser'");
+		$pdo->exec("DELETE FROM ttrss_users WHERE login = 'disabled'");
 	}
 
 	// ── Happy paths ──────────────────────────────────────────────────────────
