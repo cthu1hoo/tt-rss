@@ -622,7 +622,7 @@ abstract class Plugin {
 		return "";
 	}
 
-	/** Invoked for every iframe to determine if it is allowed to be displayed
+	/** Invoked for every iframe to determine if it is allowed to be displayed, this does not prevent sandboxing
 	 * @param string $url
 	 * @return bool
 	 * @see PluginHost::HOOK_IFRAME_WHITELISTED

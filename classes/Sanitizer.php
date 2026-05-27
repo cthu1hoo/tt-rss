@@ -235,14 +235,12 @@ class Sanitizer {
 
 		/** @var DOMElement $entry */
 		foreach ($entries as $entry) {
-			if (!self::iframe_whitelisted($entry)) {
-				$entry->setAttribute('sandbox', 'allow-scripts');
-			} else {
-				if (self::is_prefix_https()) {
-					$entry->setAttribute("src",
-						str_replace("http://", "https://",
-							$entry->getAttribute("src")));
-				}
+			$entry->setAttribute('sandbox', 'allow-scripts');
+
+			if (self::is_prefix_https()) {
+				$entry->setAttribute("src",
+					str_replace("http://", "https://",
+						$entry->getAttribute("src")));
 			}
 		}
 

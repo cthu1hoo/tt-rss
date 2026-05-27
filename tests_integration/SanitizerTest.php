@@ -747,13 +747,13 @@ final class SanitizerTest extends TestCase {
 		$this->assertStringContainsString('sandbox="allow-scripts"', $result);
 	}
 
-	public function test_passes_whitelisted_iframe_unsandboxed(): void {
+	public function test_passes_whitelisted_iframe_if_sandbox_supported(): void {
 		$_SESSION['hasSandbox'] = true;
 
 		$html = '<iframe src="http://whitelisted-iframes.com" width="500" height="300" frameborder="1"></iframe>';
 		$result = Sanitizer::sanitize($html);
 
-		$this->assertEquals('<div class="embed-responsive"><iframe src="https://whitelisted-iframes.com" frameborder="1"></iframe></div>', $result);
+		$this->assertEquals('<div class="embed-responsive"><iframe src="https://whitelisted-iframes.com" frameborder="1" sandbox="allow-scripts"></iframe></div>', $result);
 	}
 
 	public function test_sanitizes_video_with_source(): void {
