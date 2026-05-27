@@ -3,11 +3,20 @@ class Cache_Local implements Cache_Adapter {
 	private string $dir;
 
 	public function remove(string $filename): bool {
-		return unlink($this->get_full_path($filename));
+		$file = $this->get_full_path($filename);
+		if (file_exists($file))
+			return unlink($file);
+		else
+			return false;
 	}
 
 	public function get_mtime(string $filename) {
-		return filemtime($this->get_full_path($filename));
+		$file = $this->get_full_path($filename);
+
+		if (file_exists($file))
+			return filemtime($this->get_full_path($filename));
+		else
+			return false;
 	}
 
 	public function set_dir(string $dir) : void {
@@ -111,7 +120,7 @@ class Cache_Local implements Cache_Adapter {
 
 				if ($files) {
 					foreach ($files as $file) {
-						if (time() - filemtime($file) > 86400 * Config::get(Config::CACHE_MAX_DAYS)) {
+						if (time() - filemtime($file) >= 86400 * Config::get(Config::CACHE_MAX_DAYS)) {
 							unlink($file);
 
 							++$num_deleted;
