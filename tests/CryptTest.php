@@ -4,44 +4,17 @@ use PHPUnit\Framework\TestCase;
 final class CryptTest extends TestCase {
 
 	/**
-	 * Set a private/protected property on an object via reflection.
-	 */
-	private function setPrivateProperty(object $object, string $property, mixed $value): void {
-		$reflection = new ReflectionClass($object);
-		$prop = $reflection->getProperty($property);
-		$prop->setAccessible(true);
-		$prop->setValue($object, $value);
-	}
-
-	/**
-	 * Get a private/protected property on an object via reflection.
-	 */
-	private function getPrivateProperty(object $object, string $property): mixed {
-		$reflection = new ReflectionClass($object);
-		$prop = $reflection->getProperty($property);
-		$prop->setAccessible(true);
-		return $prop->getValue($object);
-	}
-
-	/**
-	 * Set a value in the Config singleton's params array.
+	 * Set a value in the Config singleton.
 	 */
 	private function setConfigParam(string $param, string $value): void {
-		$configInstance = Config::get_instance();
-		$this->setPrivateProperty($configInstance, 'params', [
-			...$this->getPrivateProperty($configInstance, 'params'),
-			$param => [$value, Config::T_STRING],
-		]);
+		Config::set($param, $value);
 	}
 
 	/**
 	 * Ensure the Config singleton is in a clean state before each test.
 	 */
 	private function resetConfig(): void {
-		$configInstance = Config::get_instance();
-		$params = $this->getPrivateProperty($configInstance, 'params');
-		$params['ENCRYPTION_KEY'] = ['', Config::T_STRING];
-		$this->setPrivateProperty($configInstance, 'params', $params);
+		Config::set('ENCRYPTION_KEY', '');
 	}
 
 	public function test_generate_key_returns_valid_length(): void {

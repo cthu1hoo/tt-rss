@@ -326,7 +326,7 @@ class Config {
 		} if (array_key_exists($key, self::_DEFAULTS)) {
 			list ($defval, $deftype) = self::_DEFAULTS[$key];
 
-			self::get_instance()->params[$key] = self::cast_to($value, $deftype);
+			self::get_instance()->params[$key] = [self::cast_to($value, $deftype), $deftype];
 
 			return true;
 		} else {
