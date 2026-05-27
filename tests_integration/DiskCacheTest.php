@@ -547,14 +547,23 @@ final class DiskCacheTest extends DbTestCase {
 	public function test_expire_all_keeps_recent_files(): void {
 		$cache = DiskCache::instance('test-expire-recent');
 
-		// Set CACHE_MAX_DAYS to a large value so files don't expire
-		Config::set(Config::CACHE_MAX_DAYS, 9999);
+		// Set CACHE_MAX_DAYS to 1 so only files older than 1 day expire
+		Config::set(Config::CACHE_MAX_DAYS, 1);
 
-		$cache->put('keep-me.txt', 'data');
+		// Create a truly recent file (mtime = now)
+		$cache->put('recent.txt', 'recent data');
+
+		// Create an old file by touching it to 2 days ago
+		$cache->put('old.txt', 'old data');
+		$oldTimestamp = time() - 2 * 86400;
+		touch($cache->get_full_path('old.txt'), $oldTimestamp);
 
 		$cache->expire_all();
 
-		$this->assertTrue($cache->exists('keep-me.txt'));
+		// Recent file should survive
+		$this->assertTrue($cache->exists('recent.txt'));
+		// Old file should be removed
+		$this->assertFalse($cache->exists('old.txt'));
 	}
 
 	public function test_expire_all_handles_empty_directory(): void {

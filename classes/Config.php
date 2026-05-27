@@ -318,7 +318,7 @@ class Config {
 	}
 
 	/** this is primarily needed for tests, normally global config is not changed at runtime */
-	static function set(string $key, string $value): bool {
+	static function set(string $key, mixed $value): bool {
 		if (!getenv('IS_INTEGRATION_TESTING') && !getenv('IS_TESTING')) {
 			user_error("This method is only available for tests.", E_USER_WARNING);
 
