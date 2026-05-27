@@ -2148,7 +2148,7 @@ class Feeds extends Handler_Protected {
 	/**
 	 * @return array{0: string, 1: array<int, string>} [$search_query_part, $search_words]
 	 */
-	private static function _search_to_sql(string $search, string $search_language, int $owner_uid, ?int $profile): array {
+	static function _search_to_sql(string $search, string $search_language, int $owner_uid, ?int $profile): array {
 		// Modify the search string so that 'keyword:"foo bar"' becomes '"keyword:foo bar"'.
 		// This is needed so potential command pairs are grouped correctly.
 		$search_csv_str = preg_replace('/(-?\w+)\:"(\w+)/', '"$1:$2', trim($search));
