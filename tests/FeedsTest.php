@@ -64,29 +64,4 @@ final class FeedsTest extends TestCase {
 			Feeds::_get_title("some-string-id")
 		);
 	}
-
-	/**
-	 * Test _get_title with cat=true delegates to _get_cat_title.
-	 * Since _get_cat_title requires a DB, we just verify the method
-	 * signature and that it doesn't throw for a special case.
-	 * (A full test would be an integration test.)
-	 */
-	public function test_get_title_cat_flag(): void {
-		// cat=true with a real cat ID would need DB; skip here.
-		$this->markTestSkipped("Requires database for cat title lookup.");
-	}
-
-	/**
-	 * Test _get_title with a numeric feed id (id > 0) requires DB.
-	 */
-	public function test_get_title_numeric_feed_id(): void {
-		$this->markTestSkipped("Requires database for feed title lookup.");
-	}
-
-	/**
-	 * Test _get_title with a label id (id < LABEL_BASE_INDEX) requires DB.
-	 */
-	public function test_get_title_label_id(): void {
-		$this->markTestSkipped("Requires database for label title lookup.");
-	}
 }

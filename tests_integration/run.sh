@@ -153,12 +153,12 @@ export TTRSS_DB_USER="${PG_USER}"
 export TTRSS_DB_PASS="${PG_PASS}"
 export TTRSS_DB_SSLMODE=disable
 export TTRSS_SINGLE_USER_MODE=1
-# export TTRSS_LOG_DESTINATION=stdout
 export OTEL_PHP_AUTOLOAD_ENABLED=false
 export OTEL_TRACES_EXPORTER=none
 export OTEL_METRICS_EXPORTER=none
 export OTEL_LOGS_EXPORTER=none
 export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
+# we have to set it here so it's also available to code running in PHP development server
 export IS_INTEGRATION_TESTING=true
 
 $PHP_BIN ./update.php --update-schema=force-yes
