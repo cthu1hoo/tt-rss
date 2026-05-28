@@ -42,7 +42,7 @@ class API extends Handler {
 				return false;
 			}
 
-			$this->seq = (int) clean($_REQUEST['seq'] ?? 0);
+			$this->seq = $this->request->getInt('seq', 0);
 
 			return true;
 		}
@@ -67,8 +67,8 @@ class API extends Handler {
 
 		session_start();
 
-		$login = clean($_REQUEST["user"]);
-		$password = clean($_REQUEST["password"]);
+		$login = $this->request->getString('user');
+		$password = $this->request->getString('password');
 
 		if (Config::get(Config::SINGLE_USER_MODE)) $login = "admin";
 
@@ -102,8 +102,8 @@ class API extends Handler {
 	}
 
 	function getUnread(): bool {
-		$feed_id = clean($_REQUEST["feed_id"] ?? "");
-		$is_cat = self::_param_to_bool($_REQUEST["is_cat"] ?? false);
+		$feed_id = $this->request->getString('feed_id');
+		$is_cat = $this->request->getBool('is_cat');
 
 		if ($feed_id) {
 			return $this->_wrap(self::STATUS_OK, array("unread" => Feeds::_get_counters($feed_id, $is_cat, true)));
@@ -118,11 +118,11 @@ class API extends Handler {
 	}
 
 	function getFeeds(): bool {
-		$cat_id = (int) clean($_REQUEST["cat_id"]);
-		$unread_only = self::_param_to_bool($_REQUEST["unread_only"] ?? false);
-		$limit = (int) clean($_REQUEST["limit"] ?? 0);
-		$offset = (int) clean($_REQUEST["offset"] ?? 0);
-		$include_nested = self::_param_to_bool($_REQUEST["include_nested"] ?? false);
+		$cat_id = $this->request->getInt('cat_id');
+		$unread_only = $this->request->getBool('unread_only');
+		$limit = $this->request->getInt('limit', 0);
+		$offset = $this->request->getInt('offset', 0);
+		$include_nested = $this->request->getBool('include_nested');
 
 		$feeds = $this->_api_get_feeds($cat_id, $unread_only, $limit, $offset, $include_nested);
 
@@ -130,9 +130,9 @@ class API extends Handler {
 	}
 
 	function getCategories(): bool {
-		$unread_only = self::_param_to_bool($_REQUEST["unread_only"] ?? false);
-		$enable_nested = self::_param_to_bool($_REQUEST["enable_nested"] ?? false);
-		$include_empty = self::_param_to_bool($_REQUEST["include_empty"] ?? false);
+		$unread_only = $this->request->getBool('unread_only');
+		$enable_nested = $this->request->getBool('enable_nested');
+		$include_empty = $this->request->getBool('include_empty');
 
 		// TODO do not return empty categories, return Uncategorized and standard virtual cats
 
@@ -186,37 +186,37 @@ class API extends Handler {
 	}
 
 	function getHeadlines(): bool {
-		$feed_id = clean($_REQUEST["feed_id"] ?? "");
+		$feed_id = $this->request->getString('feed_id');
 
 		if (!empty($feed_id) || is_numeric($feed_id)) { // is_numeric for feed_id "0"
-			$limit = (int)clean($_REQUEST["limit"] ?? 0 );
+			$limit = $this->request->getInt('limit', 0);
 
 			if (!$limit || $limit >= 200) $limit = 200;
 
-			$offset = (int)clean($_REQUEST["skip"] ?? 0);
-			$filter = clean($_REQUEST["filter"] ?? "");
-			$is_cat = self::_param_to_bool($_REQUEST["is_cat"] ?? false);
-			$show_excerpt = self::_param_to_bool($_REQUEST["show_excerpt"] ?? false);
-			$show_content = self::_param_to_bool($_REQUEST["show_content"] ?? false);
+			$offset = $this->request->getInt('skip', 0);
+			$filter = $this->request->getString('filter');
+			$is_cat = $this->request->getBool('is_cat');
+			$show_excerpt = $this->request->getBool('show_excerpt');
+			$show_content = $this->request->getBool('show_content');
 			/* all_articles, unread, adaptive, marked, updated */
-			$view_mode = clean($_REQUEST["view_mode"] ?? null);
-			$include_attachments = self::_param_to_bool($_REQUEST["include_attachments"] ?? false);
-			$since_id = (int)clean($_REQUEST["since_id"] ?? 0);
-			$include_nested = self::_param_to_bool($_REQUEST["include_nested"] ?? false);
-			$sanitize_content = self::_param_to_bool($_REQUEST["sanitize"] ?? true);
-			$force_update = self::_param_to_bool($_REQUEST["force_update"] ?? false);
-			$has_sandbox = self::_param_to_bool($_REQUEST["has_sandbox"] ?? false);
-			$excerpt_length = (int)clean($_REQUEST["excerpt_length"] ?? 0);
-			$check_first_id = (int)clean($_REQUEST["check_first_id"] ?? 0);
-			$include_header = self::_param_to_bool($_REQUEST["include_header"] ?? false);
+			$view_mode = $this->request->getString('view_mode');
+			$include_attachments = $this->request->getBool('include_attachments');
+			$since_id = $this->request->getInt('since_id', 0);
+			$include_nested = $this->request->getBool('include_nested');
+			$sanitize_content = $this->request->getBool('sanitize', true);
+			$force_update = $this->request->getBool('force_update');
+			$has_sandbox = $this->request->getBool('has_sandbox');
+			$excerpt_length = $this->request->getInt('excerpt_length', 0);
+			$check_first_id = $this->request->getInt('check_first_id', 0);
+			$include_header = $this->request->getBool('include_header');
 
 			$_SESSION['hasSandbox'] = $has_sandbox;
 
-			list($override_order, $skip_first_id_check) = Feeds::_order_to_override_query(clean($_REQUEST["order_by"] ?? ""));
+			list($override_order, $skip_first_id_check) = Feeds::_order_to_override_query($this->request->getString('order_by'));
 
 			/* do not rely on params below */
 
-			$search = clean($_REQUEST["search"] ?? "");
+			$search = $this->request->getString('search');
 
 			list($headlines, $headlines_header) = $this->_api_get_headlines($feed_id, $limit, $offset,
 				$filter, $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
@@ -234,10 +234,10 @@ class API extends Handler {
 	}
 
 	function updateArticle(): bool {
-		$article_ids = array_filter(explode(",", clean($_REQUEST["article_ids"] ?? "")));
-		$mode = (int) clean($_REQUEST["mode"]);
-		$data = clean($_REQUEST["data"] ?? "");
-		$field_raw = (int)clean($_REQUEST["field"]);
+		$article_ids = array_filter(explode(",", $this->request->getString('article_ids')));
+		$mode = $this->request->getInt('mode');
+		$data = $this->request->getString('data');
+		$field_raw = $this->request->getInt('field');
 
 		$field = "";
 		$additional_fields = "";
@@ -301,8 +301,8 @@ class API extends Handler {
 	}
 
 	function getArticle(): bool {
-		$article_ids = array_filter(explode(',', clean($_REQUEST['article_id'] ?? '')));
-		$sanitize_content = self::_param_to_bool($_REQUEST['sanitize'] ?? true);
+		$article_ids = array_filter(explode(',', $this->request->getString('article_id')));
+		$sanitize_content = $this->request->getBool('sanitize', true);
 
 		if (count($article_ids)) {
 			$entries = ORM::for_table('ttrss_entries')
@@ -394,7 +394,7 @@ class API extends Handler {
 	}
 
 	function updateFeed(): bool {
-		$feed_id = (int) clean($_REQUEST["feed_id"]);
+		$feed_id = $this->request->getInt('feed_id');
 
 		if (!ini_get("open_basedir")) {
 			RSSUtils::update_rss_feed($feed_id);
@@ -404,11 +404,11 @@ class API extends Handler {
 	}
 
 	function catchupFeed(): bool {
-		$feed_id = clean($_REQUEST["feed_id"]);
-		$is_cat = self::_param_to_bool($_REQUEST["is_cat"] ?? false);
-		$mode = clean($_REQUEST["mode"] ?? "");
-		$search_query = clean($_REQUEST["search_query"] ?? "");
-		$search_lang = clean($_REQUEST["search_lang"] ?? "");
+		$feed_id = $this->request->getString('feed_id');
+		$is_cat = $this->request->getBool('is_cat');
+		$mode = $this->request->getString('mode', 'all');
+		$search_query = $this->request->getString('search_query');
+		$search_lang = $this->request->getString('search_lang');
 
 		if (!in_array($mode, ["all", "1day", "1week", "2week"]))
 			$mode = "all";
@@ -419,13 +419,13 @@ class API extends Handler {
 	}
 
 	function getPref(): bool {
-		$pref_name = clean($_REQUEST["pref_name"]);
+		$pref_name = $this->request->getString('pref_name');
 
 		return $this->_wrap(self::STATUS_OK, array("value" => Prefs::get($pref_name, $_SESSION["uid"], $_SESSION["profile"] ?? null)));
 	}
 
 	function getLabels(): bool {
-		$article_id = (int)clean($_REQUEST['article_id'] ?? -1);
+		$article_id = $this->request->getInt('article_id', -1);
 
 		$rv = [];
 
@@ -462,9 +462,9 @@ class API extends Handler {
 
 	function setArticleLabel(): bool {
 
-		$article_ids = explode(",", clean($_REQUEST["article_ids"]));
-		$label_id = (int) clean($_REQUEST['label_id']);
-		$assign = self::_param_to_bool(clean($_REQUEST['assign']));
+		$article_ids = explode(",", $this->request->getString('article_ids'));
+		$label_id = $this->request->getInt('label_id');
+		$assign = $this->request->getBool('assign');
 
 		$label = Labels::find_caption(Labels::feed_to_label_id($label_id), $_SESSION["uid"]);
 
@@ -844,7 +844,7 @@ class API extends Handler {
 	}
 
 	function unsubscribeFeed(): bool {
-		$feed_id = (int) clean($_REQUEST["feed_id"]);
+		$feed_id = $this->request->getInt('feed_id');
 
 		$feed_exists = ORM::for_table('ttrss_feeds')
 			->where(['id' => $feed_id, 'owner_uid' => $_SESSION['uid']])
@@ -859,10 +859,10 @@ class API extends Handler {
 	}
 
 	function subscribeToFeed(): bool {
-		$feed_url = clean($_REQUEST["feed_url"]);
-		$category_id = (int) clean($_REQUEST["category_id"]);
-		$login = clean($_REQUEST["login"] ?? "");
-		$password = clean($_REQUEST["password"] ?? "");
+		$feed_url = $this->request->getString('feed_url');
+		$category_id = $this->request->getInt('category_id');
+		$login = $this->request->getString('login');
+		$password = $this->request->getString('password');
 
 		if ($feed_url) {
 			$rc = Feeds::_subscribe($feed_url, $category_id, $login, $password);
@@ -874,9 +874,9 @@ class API extends Handler {
 	}
 
 	function getFeedTree(): bool {
-		$include_empty = self::_param_to_bool($_REQUEST['include_empty'] ?? false);
+		$include_empty = $this->request->getBool('include_empty');
 
-		$pf = new Pref_Feeds($_REQUEST);
+		$pf = new Pref_Feeds($this->request->all());
 
 		$_REQUEST['mode'] = 2;
 		$_REQUEST['force_show_empty'] = $include_empty;
