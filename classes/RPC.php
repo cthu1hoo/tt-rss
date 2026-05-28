@@ -41,7 +41,7 @@ class RPC extends Handler_Protected {
 
 
 	function togglepref(): void {
-		$key = clean($_REQUEST["key"]);
+		$key = $this->request->getString('key');
 		$profile = $_SESSION['profile'] ?? null;
 		Prefs::set($key, !Prefs::get($key, $_SESSION['uid'], $profile), $_SESSION['uid'], $profile);
 		$value = Prefs::get($key, $_SESSION['uid'], $profile);
@@ -51,8 +51,8 @@ class RPC extends Handler_Protected {
 
 	function setpref(): void {
 		// set_pref escapes input, so no need to double escape it here
-		$key = clean($_REQUEST['key']);
-		$value = $_REQUEST['value'];
+		$key = $this->request->getString('key');
+		$value = $this->request->getRaw('value');
 
 		Prefs::set($key, $value, $_SESSION['uid'], $_SESSION['profile'] ?? null, $key != 'USER_STYLESHEET');
 
@@ -60,8 +60,8 @@ class RPC extends Handler_Protected {
 	}
 
 	function mark(): void {
-		$mark = clean($_REQUEST["mark"]);
-		$id = clean($_REQUEST["id"]);
+		$mark = $this->request->getString('mark');
+		$id = $this->request->getString('id');
 
 		$sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET marked = ?,
 					last_marked = NOW()
@@ -75,7 +75,7 @@ class RPC extends Handler_Protected {
 	}
 
 	function delete(): void {
-		$ids = explode(",", clean($_REQUEST["ids"]));
+		$ids = explode(",", $this->request->getString('ids'));
 		$ids_qmarks = arr_qmarks($ids);
 
 		$sth = $this->pdo->prepare("DELETE FROM ttrss_user_entries
@@ -86,8 +86,8 @@ class RPC extends Handler_Protected {
 	}
 
 	function publ(): void {
-		$pub = clean($_REQUEST["pub"]);
-		$id = clean($_REQUEST["id"]);
+		$pub = $this->request->getString('pub');
+		$id = $this->request->getString('id');
 
 		$sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET
 			published = ?, last_published = NOW()
@@ -109,10 +109,10 @@ class RPC extends Handler_Protected {
 	}
 
 	function getAllCounters(): void {
-		@$seq = (int) $_REQUEST['seq'];
+		@$seq = $this->request->getInt('seq');
 
-		$feed_id_count = (int) ($_REQUEST["feed_id_count"] ?? -1);
-		$label_id_count = (int) ($_REQUEST["label_id_count"] ?? -1);
+		$feed_id_count = $this->request->getInt('feed_id_count', -1);
+		$label_id_count = $this->request->getInt('label_id_count', -1);
 
 		// it seems impossible to distinguish empty array [] from a null - both become unset in $_REQUEST
 		// so, count is >= 0 means we had an array, -1 means null
@@ -120,12 +120,12 @@ class RPC extends Handler_Protected {
 		if ($feed_id_count == -1)
 			$feed_ids = null;
 		else
-			$feed_ids = array_map("intval", clean($_REQUEST["feed_ids"] ?? []));
+			$feed_ids = array_map("intval", $this->request->getArray('feed_ids', []));
 
 		if ($label_id_count == -1)
 			$label_ids = null;
 		else
-			$label_ids = array_map("intval", clean($_REQUEST["label_ids"] ?? []));
+			$label_ids = array_map("intval", $this->request->getArray('label_ids', []));
 
 		$counters = is_array($feed_ids)
 			&& !Prefs::get(Prefs::DISABLE_CONDITIONAL_COUNTERS, $_SESSION['uid'], $_SESSION['profile'] ?? null) ?
@@ -141,8 +141,8 @@ class RPC extends Handler_Protected {
 
 	/* GET["cmode"] = 0 - mark as read, 1 - as unread, 2 - toggle */
 	function catchupSelected(): void {
-		$ids = array_map("intval", clean($_REQUEST["ids"] ?? []));
-		$cmode = (int)clean($_REQUEST["cmode"]);
+		$ids = array_map("intval", $this->request->getArray('ids', []));
+		$cmode = $this->request->getInt('cmode');
 
 		if (count($ids) > 0)
 			Article::_catchup_by_id($ids, $cmode);
@@ -153,8 +153,8 @@ class RPC extends Handler_Protected {
 	}
 
 	function markSelected(): void {
-		$ids = array_map("intval", clean($_REQUEST["ids"] ?? []));
-		$cmode = (int)clean($_REQUEST["cmode"]);
+		$ids = array_map("intval", $this->request->getArray('ids', []));
+		$cmode = $this->request->getInt('cmode');
 
 		if (count($ids) > 0)
 			$this->markArticlesById($ids, $cmode);
@@ -165,8 +165,8 @@ class RPC extends Handler_Protected {
 	}
 
 	function publishSelected(): void {
-		$ids = array_map("intval", clean($_REQUEST["ids"] ?? []));
-		$cmode = (int)clean($_REQUEST["cmode"]);
+		$ids = array_map("intval", $this->request->getArray('ids', []));
+		$cmode = $this->request->getInt('cmode');
 
 		if (count($ids) > 0)
 			$this->publishArticlesById($ids, $cmode);
@@ -177,10 +177,10 @@ class RPC extends Handler_Protected {
 	}
 
 	function sanityCheck(): void {
-		$_SESSION["hasSandbox"] = self::_param_to_bool($_REQUEST["hasSandbox"] ?? false);
-		$_SESSION["clientTzOffset"] = clean($_REQUEST["clientTzOffset"]);
+		$_SESSION["hasSandbox"] = $this->request->getBool('hasSandbox');
+		$_SESSION["clientTzOffset"] = $this->request->getString('clientTzOffset');
 
-		$client_location = $_REQUEST["clientLocation"];
+		$client_location = $this->request->getRaw('clientLocation');
 
 		$error = Errors::E_SUCCESS;
 		$error_params = [];
@@ -228,11 +228,11 @@ class RPC extends Handler_Protected {
 	}*/
 
 	function catchupFeed(): void {
-		$feed_id = clean($_REQUEST['feed_id']);
-		$is_cat = self::_param_to_bool($_REQUEST['is_cat'] ?? false);
-		$mode = clean($_REQUEST['mode'] ?? '');
-		$search_query = clean($_REQUEST['search_query']);
-		$search_lang = clean($_REQUEST['search_lang']);
+		$feed_id = $this->request->getString('feed_id');
+		$is_cat = $this->request->getBool('is_cat');
+		$mode = $this->request->getString('mode');
+		$search_query = $this->request->getString('search_query');
+		$search_lang = $this->request->getString('search_lang');
 
 		Feeds::_catchup($feed_id, $is_cat, null, $mode, [$search_query, $search_lang]);
 
@@ -243,7 +243,7 @@ class RPC extends Handler_Protected {
 	}
 
 	function setWidescreen(): void {
-		$wide = (int) clean($_REQUEST["wide"]);
+		$wide = $this->request->getInt('wide');
 
 		Prefs::set(Prefs::WIDESCREEN_MODE, $wide, $_SESSION['uid'], $_SESSION['profile'] ?? null);
 
@@ -303,10 +303,10 @@ class RPC extends Handler_Protected {
 	}
 
 	function log(): void {
-		$msg = clean($_REQUEST['msg'] ?? "");
-		$file = basename(clean($_REQUEST['file'] ?? ""));
-		$line = (int) clean($_REQUEST['line'] ?? 0);
-		$context = clean($_REQUEST['context'] ?? "");
+		$msg = $this->request->getString('msg');
+		$file = basename($this->request->getString('file'));
+		$line = $this->request->getInt('line', 0);
+		$context = $this->request->getString('context');
 
 		if ($msg) {
 			Logger::log_error(E_USER_WARNING,
