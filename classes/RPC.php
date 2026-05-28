@@ -46,7 +46,7 @@ class RPC extends Handler_Protected {
 		Prefs::set($key, !Prefs::get($key, $_SESSION['uid'], $profile), $_SESSION['uid'], $profile);
 		$value = Prefs::get($key, $_SESSION['uid'], $profile);
 
-		print json_encode(array("param" =>$key, "value" => $value));
+		Response::json(array("param" => $key, "value" => $value))->send();
 	}
 
 	function setpref(): void {
@@ -56,7 +56,7 @@ class RPC extends Handler_Protected {
 
 		Prefs::set($key, $value, $_SESSION['uid'], $_SESSION['profile'] ?? null, $key != 'USER_STYLESHEET');
 
-		print json_encode(array("param" =>$key, "value" => $value));
+		Response::json(array("param" => $key, "value" => $value))->send();
 	}
 
 	function mark(): void {
@@ -71,7 +71,7 @@ class RPC extends Handler_Protected {
 
 		PluginHost::getInstance()->run_hooks(PluginHost::HOOK_ARTICLES_MARK_TOGGLED, [$id]);
 
-		print json_encode(array("message" => "UPDATE_COUNTERS"));
+		Response::json(array("message" => "UPDATE_COUNTERS"))->send();
 	}
 
 	function delete(): void {
@@ -82,7 +82,7 @@ class RPC extends Handler_Protected {
 			WHERE ref_id IN ($ids_qmarks) AND owner_uid = ?");
 		$sth->execute([...$ids, $_SESSION['uid']]);
 
-		print json_encode(array("message" => "UPDATE_COUNTERS"));
+		Response::json(array("message" => "UPDATE_COUNTERS"))->send();
 	}
 
 	function publ(): void {
@@ -97,15 +97,13 @@ class RPC extends Handler_Protected {
 
 		PluginHost::getInstance()->run_hooks(PluginHost::HOOK_ARTICLES_PUBLISH_TOGGLED, [$id]);
 
-		print json_encode(array("message" => "UPDATE_COUNTERS"));
+		Response::json(array("message" => "UPDATE_COUNTERS"))->send();
 	}
 
 	function getRuntimeInfo(): void {
-		$reply = [
+		Response::json([
 			'runtime-info' => $this->_make_runtime_info()
-		];
-
-		print json_encode($reply);
+		])->send();
 	}
 
 	function getAllCounters(): void {
@@ -131,12 +129,10 @@ class RPC extends Handler_Protected {
 			&& !Prefs::get(Prefs::DISABLE_CONDITIONAL_COUNTERS, $_SESSION['uid'], $_SESSION['profile'] ?? null) ?
 			Counters::get_conditional($feed_ids, $label_ids) : Counters::get_all();
 
-		$reply = [
+		Response::json([
 			'counters' => $counters,
 			'seq' => $seq
-		];
-
-		print json_encode($reply);
+		])->send();
 	}
 
 	/* GET["cmode"] = 0 - mark as read, 1 - as unread, 2 - toggle */
@@ -147,9 +143,9 @@ class RPC extends Handler_Protected {
 		if (count($ids) > 0)
 			Article::_catchup_by_id($ids, $cmode);
 
-		print json_encode(["message" => "UPDATE_COUNTERS",
+		Response::json(["message" => "UPDATE_COUNTERS",
 			"labels" => Article::_labels_of($ids),
-			"feeds" => Article::_feeds_of($ids)]);
+			"feeds" => Article::_feeds_of($ids)])->send();
 	}
 
 	function markSelected(): void {
@@ -159,9 +155,9 @@ class RPC extends Handler_Protected {
 		if (count($ids) > 0)
 			$this->markArticlesById($ids, $cmode);
 
-		print json_encode(["message" => "UPDATE_COUNTERS",
+		Response::json(["message" => "UPDATE_COUNTERS",
 		"labels" => Article::_labels_of($ids),
-			"feeds" => Article::_feeds_of($ids)]);
+			"feeds" => Article::_feeds_of($ids)])->send();
 	}
 
 	function publishSelected(): void {
@@ -171,9 +167,9 @@ class RPC extends Handler_Protected {
 		if (count($ids) > 0)
 			$this->publishArticlesById($ids, $cmode);
 
-		print json_encode(["message" => "UPDATE_COUNTERS",
+		Response::json(["message" => "UPDATE_COUNTERS",
 			"labels" => Article::_labels_of($ids),
-			"feeds" => Article::_feeds_of($ids)]);
+			"feeds" => Article::_feeds_of($ids)])->send();
 	}
 
 	function sanityCheck(): void {
@@ -204,9 +200,9 @@ class RPC extends Handler_Protected {
 			$reply['runtime-info'] = $this->_make_runtime_info();
 			$reply['translations'] = $this->_translations_as_array();
 
-			print json_encode($reply);
+			Response::json($reply)->send();
 		} else {
-			print Errors::to_json($error, $error_params);
+			Response::error($error, $error_params)->send();
 		}
 	}
 
@@ -237,7 +233,7 @@ class RPC extends Handler_Protected {
 		Feeds::_catchup($feed_id, $is_cat, null, $mode, [$search_query, $search_lang]);
 
 		// return counters here synchronously so that frontend can figure out next unread feed properly
-		print json_encode(['counters' => Counters::get_all()]);
+		Response::json(['counters' => Counters::get_all()])->send();
 
 		//print json_encode(array("message" => "UPDATE_COUNTERS"));
 	}
@@ -247,7 +243,7 @@ class RPC extends Handler_Protected {
 
 		Prefs::set(Prefs::WIDESCREEN_MODE, $wide, $_SESSION['uid'], $_SESSION['profile'] ?? null);
 
-		print json_encode(["wide" => $wide]);
+		Response::json(["wide" => $wide])->send();
 	}
 
 	/**
@@ -312,7 +308,7 @@ class RPC extends Handler_Protected {
 			Logger::log_error(E_USER_WARNING,
 				$msg, 'client-js:' . $file, $line, $context);
 
-			echo json_encode(array("message" => "HOST_ERROR_LOGGED"));
+			Response::json(array("message" => "HOST_ERROR_LOGGED"))->send();
 		}
 	}
 
@@ -342,7 +338,7 @@ class RPC extends Handler_Protected {
 			$rv["plugins"] = Pref_Prefs::_get_updated_plugins();
 		}
 
-		print json_encode($rv);
+		Response::json($rv)->send();
 	}
 
 	/**
