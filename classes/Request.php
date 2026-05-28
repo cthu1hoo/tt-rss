@@ -22,8 +22,18 @@ class Request {
 	public const SOURCE_GET     = 'get';
 	public const SOURCE_POST    = 'post';
 
+	/** @var array<int|string, mixed>|null */
+	private ?array $data = null;
+
 	/** @var self::SOURCE_* */
 	private string $source = self::SOURCE_REQUEST;
+
+	/**
+	 * @param array<int|string, mixed>|null $data Optional explicit data source (e.g. from constructor arg)
+	 */
+	public function __construct(?array $data = null) {
+		$this->data = $data;
+	}
 
 	/**
 	 * Extract from the given superglobal.
@@ -162,7 +172,7 @@ class Request {
 		$super = match ($this->source) {
 			self::SOURCE_POST => $_POST,
 			self::SOURCE_GET  => $_GET,
-			default           => $_REQUEST,
+			default           => $this->data !== null ? $this->data : $_REQUEST,
 		};
 
 		return $super[$key] ?? null;
@@ -178,7 +188,7 @@ class Request {
 		$super = match ($this->source) {
 			self::SOURCE_POST => $_POST,
 			self::SOURCE_GET  => $_GET,
-			default           => $_REQUEST,
+			default           => $this->data !== null ? $this->data : $_REQUEST,
 		};
 
 		return array_key_exists($key, $super);
@@ -193,7 +203,7 @@ class Request {
 		return match ($this->source) {
 			self::SOURCE_POST => $_POST,
 			self::SOURCE_GET  => $_GET,
-			default           => $_REQUEST,
+			default           => $this->data !== null ? $this->data : $_REQUEST,
 		};
 	}
 

@@ -1,6 +1,7 @@
 <?php
 class Handler implements IHandler {
 	protected PDO $pdo;
+	protected Request $request;
 
 	/** @var array<int|string, mixed> */
 	protected array $args;
@@ -11,6 +12,7 @@ class Handler implements IHandler {
 	function __construct(array $args) {
 		$this->pdo = Db::pdo();
 		$this->args = $args;
+		$this->request = new Request($args);
 	}
 
 	function csrf_ignore(string $method): bool {
