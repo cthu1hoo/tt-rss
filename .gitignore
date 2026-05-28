@@ -20,3 +20,6 @@ Thumbs.db
 /.phpunit.result.cache
 /.phpstan-tmp
 /.tools/
+/TESTS.md
+/PLAN.md
+/TODO.md
