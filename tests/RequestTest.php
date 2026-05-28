@@ -6,8 +6,11 @@ use PHPUnit\Framework\TestCase;
  */
 final class RequestTest extends TestCase {
 
+	/** @var array<string, mixed> */
 	private array $savedRequest;
+	/** @var array<string, mixed> */
 	private array $savedPost;
+	/** @var array<string, mixed> */
 	private array $savedGet;
 
 	protected function setUp(): void {

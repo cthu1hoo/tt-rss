@@ -6,52 +6,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class ResponseTest extends TestCase {
 
-	/**
-	 * Capture header() and echo() calls.
-	 *
-	 * @return array{headers: array<string, string>, body: string, status_code: int}
-	 */
-	private function captureResponse(callable $callback): array {
-		$headers = [];
-		$body = '';
-		$status_code = 200;
-
-		// Override header()
-		$original_header = function_exists('header') ? null : null;
-		header_remove();
-
-		ob_start();
-
-		// Intercept header() calls
-		$old_handler = set_error_handler(function ($errno, $errstr) use (&$headers, &$status_code) {
-			// header() calls that succeed won't trigger errors
-			return false; // Let default handler deal with it
-		});
-
-		// Use a custom header capture via stream
-		// Simpler approach: just call the callback and check headers manually
-		$result = $callback();
-
-		// Get captured headers
-		$headers = headers_list();
-		$clean_headers = [];
-		foreach ($headers as $h) {
-			if (preg_match('/^([^\:]+):\s*(.+)$/', $h, $m)) {
-				$clean_headers[$m[1]] = trim($m[2]);
-			}
-		}
-
-		$output = ob_get_clean();
-
-		restore_error_handler();
-
-		return [
-			'headers'   => $clean_headers,
-			'body'      => $output,
-			'status'    => $result ?? $status_code,
-		];
-	}
-
 	// --- JSON responses ---
 
 	public function test_json_basic(): void {
