@@ -16,50 +16,38 @@ class API extends Handler {
 
 	private ?int $seq = null;
 
-	/**
-	 * @param array<int|string, mixed> $reply
-	 */
-	private function _wrap(int $status, array $reply): bool {
-		print json_encode([
-					"seq" => $this->seq,
-					"status" => $status,
-					"content" => $reply
-				]);
-		return true;
-	}
-
 	function before(string $method): bool {
 		if (parent::before($method)) {
 			header("Content-Type: application/json");
 
+			$this->seq = $this->request->getInt('seq', 0);
+
 			if (empty($_SESSION["uid"]) && $method != "login" && $method != "isloggedin") {
-				$this->_wrap(self::STATUS_ERR, array("error" => self::E_NOT_LOGGED_IN));
+				Response::api(array("error" => self::E_NOT_LOGGED_IN), self::STATUS_ERR, $this->seq)->send();
 				return false;
 			}
 
 			if (!empty($_SESSION["uid"]) && $method != "logout" && !Prefs::get(Prefs::ENABLE_API_ACCESS, $_SESSION["uid"])) {
-				$this->_wrap(self::STATUS_ERR, array("error" => self::E_API_DISABLED));
+				Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR, $this->seq)->send();
 				return false;
 			}
-
-			$this->seq = $this->request->getInt('seq', 0);
 
 			return true;
 		}
 		return false;
 	}
 
-	function getVersion(): bool {
+	function getVersion(): void {
 		$rv = array("version" => Config::get_version());
-		return $this->_wrap(self::STATUS_OK, $rv);
+		Response::api($rv, self::STATUS_OK, $this->seq)->send();
 	}
 
-	function getApiLevel(): bool {
+	function getApiLevel(): void {
 		$rv = array("level" => self::API_LEVEL);
-		return $this->_wrap(self::STATUS_OK, $rv);
+		Response::api($rv, self::STATUS_OK, $this->seq)->send();
 	}
 
-	function login(): bool {
+	function login(): void {
 
 		if (session_status() == PHP_SESSION_ACTIVE) {
 			session_destroy();
@@ -79,45 +67,48 @@ class API extends Handler {
 					// needed for _get_config()
 					UserHelper::load_user_plugins($_SESSION['uid']);
 
-					return $this->_wrap(self::STATUS_OK, array("session_id" => session_id(),
+					Response::api(array("session_id" => session_id(),
 						"config" => $this->_get_config(),
-						"api_level" => self::API_LEVEL));
+						"api_level" => self::API_LEVEL), self::STATUS_OK, $this->seq)->send();
+					return;
 				} else {
-					return $this->_wrap(self::STATUS_ERR, array("error" => self::E_LOGIN_ERROR));
+					Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, $this->seq)->send();
+					return;
 				}
 			} else {
-				return $this->_wrap(self::STATUS_ERR, array("error" => self::E_API_DISABLED));
+				Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR, $this->seq)->send();
+				return;
 			}
 		}
-		return $this->_wrap(self::STATUS_ERR, array("error" => self::E_LOGIN_ERROR));
+		Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, $this->seq)->send();
 	}
 
-	function logout(): bool {
+	function logout(): void {
 		UserHelper::logout();
-		return $this->_wrap(self::STATUS_OK, array("status" => "OK"));
+		Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
 	}
 
-	function isLoggedIn(): bool {
-		return $this->_wrap(self::STATUS_OK, array("status" => (bool)($_SESSION["uid"] ?? '')));
+	function isLoggedIn(): void {
+		Response::api(array("status" => (bool)($_SESSION["uid"] ?? '')), self::STATUS_OK, $this->seq)->send();
 	}
 
-	function getUnread(): bool {
+	function getUnread(): void {
 		$feed_id = $this->request->getString('feed_id');
 		$is_cat = $this->request->getBool('is_cat');
 
 		if ($feed_id) {
-			return $this->_wrap(self::STATUS_OK, array("unread" => Feeds::_get_counters($feed_id, $is_cat, true)));
+			Response::api(array("unread" => Feeds::_get_counters($feed_id, $is_cat, true)), self::STATUS_OK, $this->seq)->send();
 		} else {
-			return $this->_wrap(self::STATUS_OK, array("unread" => Feeds::_get_global_unread()));
+			Response::api(array("unread" => Feeds::_get_global_unread()), self::STATUS_OK, $this->seq)->send();
 		}
 	}
 
 	/* Method added for ttrss-reader for Android */
-	function getCounters(): bool {
-		return $this->_wrap(self::STATUS_OK, Counters::get_all());
+	function getCounters(): void {
+		Response::api(Counters::get_all(), self::STATUS_OK, $this->seq)->send();
 	}
 
-	function getFeeds(): bool {
+	function getFeeds(): void {
 		$cat_id = $this->request->getInt('cat_id');
 		$unread_only = $this->request->getBool('unread_only');
 		$limit = $this->request->getInt('limit', 0);
@@ -126,10 +117,10 @@ class API extends Handler {
 
 		$feeds = $this->_api_get_feeds($cat_id, $unread_only, $limit, $offset, $include_nested);
 
-		return $this->_wrap(self::STATUS_OK, $feeds);
+		Response::api($feeds, self::STATUS_OK, $this->seq)->send();
 	}
 
-	function getCategories(): bool {
+	function getCategories(): void {
 		$unread_only = $this->request->getBool('unread_only');
 		$enable_nested = $this->request->getBool('enable_nested');
 		$include_empty = $this->request->getBool('include_empty');
@@ -182,10 +173,10 @@ class API extends Handler {
 			}
 		}
 
-		return $this->_wrap(self::STATUS_OK, $cats);
+		Response::api($cats, self::STATUS_OK, $this->seq)->send();
 	}
 
-	function getHeadlines(): bool {
+	function getHeadlines(): void {
 		$feed_id = $this->request->getString('feed_id');
 
 		if (!empty($feed_id) || is_numeric($feed_id)) { // is_numeric for feed_id "0"
@@ -224,16 +215,16 @@ class API extends Handler {
 				$include_nested, $sanitize_content, $force_update, $excerpt_length, $check_first_id, $skip_first_id_check);
 
 			if ($include_header) {
-				return $this->_wrap(self::STATUS_OK, array($headlines_header, $headlines));
+				Response::api(array($headlines_header, $headlines), self::STATUS_OK, $this->seq)->send();
 			} else {
-				return $this->_wrap(self::STATUS_OK, $headlines);
+				Response::api($headlines, self::STATUS_OK, $this->seq)->send();
 			}
 		} else {
-			return $this->_wrap(self::STATUS_ERR, array("error" => self::E_INCORRECT_USAGE));
+			Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, $this->seq)->send();
 		}
 	}
 
-	function updateArticle(): bool {
+	function updateArticle(): void {
 		$article_ids = array_filter(explode(",", $this->request->getString('article_ids')));
 		$mode = $this->request->getInt('mode');
 		$data = $this->request->getString('data');
@@ -292,15 +283,15 @@ class API extends Handler {
 
 			$num_updated = $sth->rowCount();
 
-			return $this->_wrap(self::STATUS_OK, array("status" => "OK",
-				"updated" => $num_updated));
+			Response::api(array("status" => "OK",
+				"updated" => $num_updated), self::STATUS_OK, $this->seq)->send();
 
 		} else {
-			return $this->_wrap(self::STATUS_ERR, array("error" => self::E_INCORRECT_USAGE));
+			Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, $this->seq)->send();
 		}
 	}
 
-	function getArticle(): bool {
+	function getArticle(): void {
 		$article_ids = array_filter(explode(',', $this->request->getString('article_id')));
 		$sanitize_content = $this->request->getBool('sanitize', true);
 
@@ -365,9 +356,9 @@ class API extends Handler {
 				array_push($articles, $article);
 			}
 
-			return $this->_wrap(self::STATUS_OK, $articles);
+			Response::api($articles, self::STATUS_OK, $this->seq)->send();
 		} else {
-			return $this->_wrap(self::STATUS_ERR, ['error' => self::E_INCORRECT_USAGE]);
+			Response::api(['error' => self::E_INCORRECT_USAGE], self::STATUS_ERR, $this->seq)->send();
 		}
 	}
 
@@ -387,23 +378,23 @@ class API extends Handler {
 		];
 	}
 
-	function getConfig(): bool {
+	function getConfig(): void {
 		$config = $this->_get_config();
 
-		return $this->_wrap(self::STATUS_OK, $config);
+		Response::api($config, self::STATUS_OK, $this->seq)->send();
 	}
 
-	function updateFeed(): bool {
+	function updateFeed(): void {
 		$feed_id = $this->request->getInt('feed_id');
 
 		if (!ini_get("open_basedir")) {
 			RSSUtils::update_rss_feed($feed_id);
 		}
 
-		return $this->_wrap(self::STATUS_OK, array("status" => "OK"));
+		Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
 	}
 
-	function catchupFeed(): bool {
+	function catchupFeed(): void {
 		$feed_id = $this->request->getString('feed_id');
 		$is_cat = $this->request->getBool('is_cat');
 		$mode = $this->request->getString('mode', 'all');
@@ -415,16 +406,16 @@ class API extends Handler {
 
 		Feeds::_catchup($feed_id, $is_cat, $_SESSION["uid"], $mode, [$search_query, $search_lang]);
 
-		return $this->_wrap(self::STATUS_OK, array("status" => "OK"));
+		Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
 	}
 
-	function getPref(): bool {
+	function getPref(): void {
 		$pref_name = $this->request->getString('pref_name');
 
-		return $this->_wrap(self::STATUS_OK, array("value" => Prefs::get($pref_name, $_SESSION["uid"], $_SESSION["profile"] ?? null)));
+		Response::api(array("value" => Prefs::get($pref_name, $_SESSION["uid"], $_SESSION["profile"] ?? null)), self::STATUS_OK, $this->seq)->send();
 	}
 
-	function getLabels(): bool {
+	function getLabels(): void {
 		$article_id = $this->request->getInt('article_id', -1);
 
 		$rv = [];
@@ -457,10 +448,10 @@ class API extends Handler {
 			]);
 		}
 
-		return $this->_wrap(self::STATUS_OK, $rv);
+		Response::api($rv, self::STATUS_OK, $this->seq)->send();
 	}
 
-	function setArticleLabel(): bool {
+	function setArticleLabel(): void {
 
 		$article_ids = explode(",", $this->request->getString('article_ids'));
 		$label_id = $this->request->getInt('label_id');
@@ -484,21 +475,21 @@ class API extends Handler {
 			}
 		}
 
-		return $this->_wrap(self::STATUS_OK, array("status" => "OK",
-			"updated" => $num_updated));
+		Response::api(array("status" => "OK",
+			"updated" => $num_updated), self::STATUS_OK, $this->seq)->send();
 
 	}
 
-	function index(string $method): bool {
+	function index(string $method): void {
 		$plugin = PluginHost::getInstance()->get_api_method(strtolower($method));
 
 		if ($plugin && method_exists($plugin, $method)) {
 			$reply = $plugin->$method();
 
-			return $this->_wrap($reply[0], $reply[1]);
+			Response::api($reply[1], $reply[0], $this->seq)->send();
 
 		} else {
-			return $this->_wrap(self::STATUS_ERR, array("error" => self::E_UNKNOWN_METHOD, "method" => $method));
+			Response::api(array("error" => self::E_UNKNOWN_METHOD, "method" => $method), self::STATUS_ERR, $this->seq)->send();
 		}
 	}
 
@@ -843,7 +834,7 @@ class API extends Handler {
 			return array($headlines, $headlines_header);
 	}
 
-	function unsubscribeFeed(): bool {
+	function unsubscribeFeed(): void {
 		$feed_id = $this->request->getInt('feed_id');
 
 		$feed_exists = ORM::for_table('ttrss_feeds')
@@ -852,13 +843,13 @@ class API extends Handler {
 
 		if ($feed_exists) {
 			Pref_Feeds::remove_feed($feed_id, $_SESSION['uid']);
-			return $this->_wrap(self::STATUS_OK, ['status' => 'OK']);
+			Response::api(['status' => 'OK'], self::STATUS_OK, $this->seq)->send();
 		} else {
-			return $this->_wrap(self::STATUS_ERR, ['error' => self::E_OPERATION_FAILED]);
+			Response::api(['error' => self::E_OPERATION_FAILED], self::STATUS_ERR, $this->seq)->send();
 		}
 	}
 
-	function subscribeToFeed(): bool {
+	function subscribeToFeed(): void {
 		$feed_url = $this->request->getString('feed_url');
 		$category_id = $this->request->getInt('category_id');
 		$login = $this->request->getString('login');
@@ -867,13 +858,13 @@ class API extends Handler {
 		if ($feed_url) {
 			$rc = Feeds::_subscribe($feed_url, $category_id, $login, $password);
 
-			return $this->_wrap(self::STATUS_OK, array("status" => $rc));
+			Response::api(array("status" => $rc), self::STATUS_OK, $this->seq)->send();
 		} else {
-			return $this->_wrap(self::STATUS_ERR, array("error" => self::E_INCORRECT_USAGE));
+			Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, $this->seq)->send();
 		}
 	}
 
-	function getFeedTree(): bool {
+	function getFeedTree(): void {
 		$include_empty = $this->request->getBool('include_empty');
 
 		$pf = new Pref_Feeds($this->request->all());
@@ -881,18 +872,18 @@ class API extends Handler {
 		$_REQUEST['mode'] = 2;
 		$_REQUEST['force_show_empty'] = $include_empty;
 
-		return $this->_wrap(self::STATUS_OK,
-			array("categories" => $pf->_makefeedtree()));
+		Response::api(array("categories" => $pf->_makefeedtree()), self::STATUS_OK, $this->seq)->send();
 	}
 
-	function getFeedIcon(): bool {
+	function getFeedIcon(): void {
 		$id = (int)$_REQUEST['id'];
 		$cache = DiskCache::instance('feed-icons');
 
 		if ($cache->exists((string)$id)) {
-			return $cache->send((string)$id) > 0;
+			$cache->send((string)$id);
+			return;
 		} else {
-			return $this->_wrap(self::STATUS_ERR, array("error" => self::E_NOT_FOUND));
+			Response::api(array("error" => self::E_NOT_FOUND), self::STATUS_ERR, $this->seq)->send();
 		}
 	}
 

@@ -293,14 +293,14 @@ class Response {
 	 *
 	 * @param array<int|string, mixed> $content
 	 * @param int $status self::STATUS_OK or self::STATUS_ERR
-	 * @param int $seq Sequence number
+	 * @param int|null $seq Sequence number (null omits seq from response)
 	 * @param int $options json_encode flags
 	 * @return self
 	 */
 	public static function api(
 		array $content,
 		int $status = self::STATUS_OK,
-		int $seq = 0,
+		?int $seq = null,
 		int $options = 0
 	): self {
 		return self::json($content, $status, $seq, $options);
