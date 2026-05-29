@@ -25,7 +25,7 @@ class Pref_System extends Handler_Administrative {
 			"message" => ("This message confirms that tt-rss can send outgoing mail.")
 			]);
 
-		print json_encode(['rc' => $rc, 'error' => $mailer->error()]);
+		$this->respond(['rc' => $rc, 'error' => $mailer->error()]);
 	}
 
 	function getscheduledtasks(): void {
