@@ -1,21 +1,46 @@
 <?php
+/**
+ * API handler for the Tiny Tiny RSS JSON API.
+ *
+ * Implements the tt-rss API v23 endpoint handler. All public methods
+ * output JSON responses via Response::api() with seq/status/content wrapping.
+ *
+ * @see https://tt-rss.org/wiki/Api
+ */
 class API extends Handler {
 
+	/** API version level */
 	const API_LEVEL  = 23;
 
+	/** Response status: success */
 	const STATUS_OK  = 0;
+	/** Response status: error */
 	const STATUS_ERR = 1;
 
+	/** Error code: API access is disabled for this user */
 	const E_API_DISABLED = "API_DISABLED";
+	/** Error code: user is not logged in */
 	const E_NOT_LOGGED_IN = "NOT_LOGGED_IN";
+	/** Error code: login credentials are incorrect */
 	const E_LOGIN_ERROR = "LOGIN_ERROR";
+	/** Error code: incorrect usage of the API method */
 	const E_INCORRECT_USAGE = "INCORRECT_USAGE";
+	/** Error code: requested method does not exist */
 	const E_UNKNOWN_METHOD = "UNKNOWN_METHOD";
+	/** Error code: the requested operation failed */
 	const E_OPERATION_FAILED = "E_OPERATION_FAILED";
+	/** Error code: the requested resource was not found */
 	const E_NOT_FOUND = "E_NOT_FOUND";
 
+	/** Request sequence number for request-response correlation */
 	private ?int $seq = null;
 
+	/**
+	 * IHandler lifecycle hook: validate access and extract seq.
+	 *
+	 * @param string $method The API method name being called
+	 * @return bool True if processing should continue, false if response already sent
+	 */
 	function before(string $method): bool {
 		if (parent::before($method)) {
 			header("Content-Type: application/json");
@@ -37,16 +62,40 @@ class API extends Handler {
 		return false;
 	}
 
+	/**
+	 * Get the tt-rss server version.
+	 *
+	 * @return void
+	 */
 	function getVersion(): void {
 		$rv = array("version" => Config::get_version());
 		Response::api($rv, self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Get the API level (version) supported by this server.
+	 *
+	 * @return void
+	 */
 	function getApiLevel(): void {
 		$rv = array("level" => self::API_LEVEL);
 		Response::api($rv, self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Authenticate with the API and establish a session.
+	 *
+	 * Request parameters:
+	 *   - user (string): Username
+	 *   - password (string): Password
+	 *
+	 * Success response content:
+	 *   - session_id (string): PHP session ID
+	 *   - config (array): Server configuration
+	 *   - api_level (int): API level constant
+	 *
+	 * @return void
+	 */
 	function login(): void {
 
 		if (session_status() == PHP_SESSION_ACTIVE) {
@@ -83,15 +132,40 @@ class API extends Handler {
 		Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, $this->seq)->send();
 	}
 
+	/**
+	 * Terminate the current session.
+	 *
+	 * @return void
+	 */
 	function logout(): void {
 		UserHelper::logout();
 		Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Check if the current session is authenticated.
+	 *
+	 * Success response content:
+	 *   - status (bool): True if logged in, false otherwise
+	 *
+	 * @return void
+	 */
 	function isLoggedIn(): void {
 		Response::api(array("status" => (bool)($_SESSION["uid"] ?? '')), self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Get unread article counts for feeds or categories.
+	 *
+	 * Request parameters:
+	 *   - feed_id (string, optional): Feed ID or category ID
+	 *   - is_cat (bool, optional): Treat feed_id as category if true
+	 *
+	 * Success response content:
+	 *   - unread (int|array): Unread count or associative array of counts
+	 *
+	 * @return void
+	 */
 	function getUnread(): void {
 		$feed_id = $this->request->getString('feed_id');
 		$is_cat = $this->request->getBool('is_cat');
@@ -103,11 +177,30 @@ class API extends Handler {
 		}
 	}
 
-	/* Method added for ttrss-reader for Android */
+	/**
+	 * Get all unread counters (for ttrss-reader Android app).
+	 *
+	 * @return void
+	 */
 	function getCounters(): void {
 		Response::api(Counters::get_all(), self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Get list of subscribed feeds.
+	 *
+	 * Request parameters:
+	 *   - cat_id (int, optional): Filter by category ID
+	 *   - unread_only (bool, optional): Only return feeds with unread articles
+	 *   - limit (int, optional): Maximum number of feeds to return
+	 *   - offset (int, optional): Number of feeds to skip
+	 *   - include_nested (bool, optional): Include subcategories
+	 *
+	 * Success response content:
+	 *   - array<int, array{feed_url: string, title: string, id: int, unread: int, has_icon: bool, cat_id: int, last_updated: int, order_id: int, last_error: string, update_interval: int}>
+	 *
+	 * @return void
+	 */
 	function getFeeds(): void {
 		$cat_id = $this->request->getInt('cat_id');
 		$unread_only = $this->request->getBool('unread_only');
@@ -120,6 +213,19 @@ class API extends Handler {
 		Response::api($feeds, self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Get list of feed categories.
+	 *
+	 * Request parameters:
+	 *   - unread_only (bool, optional): Only return categories with unread articles
+	 *   - enable_nested (bool, optional): Return nested category structure
+	 *   - include_empty (bool, optional): Include empty categories
+	 *
+	 * Success response content:
+	 *   - array<int, array{id: int, title: string, unread: int, order_id?: int}>
+	 *
+	 * @return void
+	 */
 	function getCategories(): void {
 		$unread_only = $this->request->getBool('unread_only');
 		$enable_nested = $this->request->getBool('enable_nested');
@@ -176,6 +282,35 @@ class API extends Handler {
 		Response::api($cats, self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Get articles (headlines) from feeds or categories.
+	 *
+	 * Request parameters:
+	 *   - feed_id (string|int): Feed or category ID
+	 *   - limit (int, optional): Max articles to return (default: 200)
+	 *   - skip (int, optional): Number of articles to skip (offset)
+	 *   - filter (string, optional): Article filter pattern
+	 *   - is_cat (bool, optional): Treat feed_id as category
+	 *   - show_excerpt (bool, optional): Include article excerpt
+	 *   - show_content (bool, optional): Include full article content
+	 *   - view_mode (string, optional): Display mode (all_articles, unread, etc.)
+	 *   - include_attachments (bool, optional): Include article attachments
+	 *   - since_id (int, optional): Only return articles newer than this ID
+	 *   - include_nested (bool, optional): Include child category articles
+	 *   - sanitize (bool, optional): Sanitize HTML content (default: true)
+	 *   - force_update (bool, optional): Force feed update before fetching
+	 *   - has_sandbox (bool, optional): Whether client supports sandbox
+	 *   - excerpt_length (int, optional): Max excerpt length
+	 *   - check_first_id (int, optional): Check article starting from this ID
+	 *   - include_header (bool, optional): Include header metadata
+	 *   - order_by (string, optional): Sort order
+	 *   - search (string, optional): Full-text search query
+	 *
+	 * Success response content:
+	 *   - array<int, array{id: int, guid: string, unread: bool, marked: bool, published: bool, updated: int, is_updated: bool, title: string, link: string, feed_id: int, tags: string[], excerpt?: string, content?: string, labels: mixed, feed_title: string, comments_count: int, comments_link: string, always_display_attachments: bool, author: string, score: int, note: string, lang: string, site_url: string, attachments?: array, flavor_image?: string, flavor_stream?: string, flavor_kind?: string}>
+	 *
+	 * @return void
+	 */
 	function getHeadlines(): void {
 		$feed_id = $this->request->getString('feed_id');
 
@@ -224,6 +359,21 @@ class API extends Handler {
 		}
 	}
 
+	/**
+	 * Update article flags (marked, published, unread, note, score).
+	 *
+	 * Request parameters:
+	 *   - article_ids (string): Comma-separated list of article IDs
+	 *   - mode (int): 0=off, 1=on, 2=toggle
+	 *   - field (int): 0=marked, 1=published, 2=unread, 3=note, 4=score
+	 *   - data (string, optional): Value for note/score fields
+	 *
+	 * Success response content:
+	 *   - status (string): "OK"
+	 *   - updated (int): Number of articles updated
+	 *
+	 * @return void
+	 */
 	function updateArticle(): void {
 		$article_ids = array_filter(explode(",", $this->request->getString('article_ids')));
 		$mode = $this->request->getInt('mode');
@@ -291,6 +441,18 @@ class API extends Handler {
 		}
 	}
 
+	/**
+	 * Get full article details by ID.
+	 *
+	 * Request parameters:
+	 *   - article_id (string): Comma-separated list of article IDs
+	 *   - sanitize (bool, optional): Sanitize HTML content (default: true)
+	 *
+	 * Success response content:
+	 *   - array<int, array{id: string, guid: string, title: string, link: string, author: string, content: string, lang: string, comments: string, feed_id: string, int_id: int, marked: bool, unread: bool, published: bool, score: int, note: string, labels: array, unread: bool, marked: bool, published: bool, updated: int, feed_title: string, site_url: string, hide_images: bool, attachments: array}>
+	 *
+	 * @return void
+	 */
 	function getArticle(): void {
 		$article_ids = array_filter(explode(',', $this->request->getString('article_id')));
 		$sanitize_content = $this->request->getBool('sanitize', true);
@@ -384,6 +546,17 @@ class API extends Handler {
 		Response::api($config, self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Force update a specific feed.
+	 *
+	 * Request parameters:
+	 *   - feed_id (int): Feed ID to update
+	 *
+	 * Success response content:
+	 *   - status (string): "OK"
+	 *
+	 * @return void
+	 */
 	function updateFeed(): void {
 		$feed_id = $this->request->getInt('feed_id');
 
@@ -394,6 +567,21 @@ class API extends Handler {
 		Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Mark articles as read for a feed or category.
+	 *
+	 * Request parameters:
+	 *   - feed_id (string): Feed or category ID
+	 *   - is_cat (bool, optional): Treat feed_id as category
+	 *   - mode (string, optional): Time filter (all, 1day, 1week, 2week; default: all)
+	 *   - search_query (string, optional): Filter by search query
+	 *   - search_lang (string, optional): Filter by language
+	 *
+	 * Success response content:
+	 *   - status (string): "OK"
+	 *
+	 * @return void
+	 */
 	function catchupFeed(): void {
 		$feed_id = $this->request->getString('feed_id');
 		$is_cat = $this->request->getBool('is_cat');
@@ -409,12 +597,34 @@ class API extends Handler {
 		Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Get a user preference value.
+	 *
+	 * Request parameters:
+	 *   - pref_name (string): Preference name to retrieve
+	 *
+	 * Success response content:
+	 *   - value (mixed): The preference value
+	 *
+	 * @return void
+	 */
 	function getPref(): void {
 		$pref_name = $this->request->getString('pref_name');
 
 		Response::api(array("value" => Prefs::get($pref_name, $_SESSION["uid"], $_SESSION["profile"] ?? null)), self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Get available labels for the current user.
+	 *
+	 * Request parameters:
+	 *   - article_id (int, optional): If provided, includes checked flag for labels assigned to this article
+	 *
+	 * Success response content:
+	 *   - array<int, array{id: int, caption: string, fg_color: string, bg_color: string, checked: bool}>
+	 *
+	 * @return void
+	 */
 	function getLabels(): void {
 		$article_id = $this->request->getInt('article_id', -1);
 
@@ -451,6 +661,20 @@ class API extends Handler {
 		Response::api($rv, self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Assign or remove labels from articles.
+	 *
+	 * Request parameters:
+	 *   - article_ids (string): Comma-separated list of article IDs
+	 *   - label_id (int): Label ID to assign/remove
+	 *   - assign (bool): True to assign, false to remove
+	 *
+	 * Success response content:
+	 *   - status (string): "OK"
+	 *   - updated (int): Number of articles updated
+	 *
+	 * @return void
+	 */
 	function setArticleLabel(): void {
 
 		$article_ids = explode(",", $this->request->getString('article_ids'));
@@ -849,6 +1073,20 @@ class API extends Handler {
 		}
 	}
 
+	/**
+	 * Subscribe to an RSS/Atom feed.
+	 *
+	 * Request parameters:
+	 *   - feed_url (string): Feed URL to subscribe to
+	 *   - category_id (int, optional): Category ID to place feed in
+	 *   - login (string, optional): Authentication username for protected feeds
+	 *   - password (string, optional): Authentication password for protected feeds
+	 *
+	 * Success response content:
+	 *   - status (string): Subscription result message
+	 *
+	 * @return void
+	 */
 	function subscribeToFeed(): void {
 		$feed_url = $this->request->getString('feed_url');
 		$category_id = $this->request->getInt('category_id');
@@ -864,6 +1102,17 @@ class API extends Handler {
 		}
 	}
 
+	/**
+	 * Get the full feed tree structure (categories and feeds).
+	 *
+	 * Request parameters:
+	 *   - include_empty (bool, optional): Include empty categories
+	 *
+	 * Success response content:
+	 *   - categories (array): Feed tree data structure
+	 *
+	 * @return void
+	 */
 	function getFeedTree(): void {
 		$include_empty = $this->request->getBool('include_empty');
 
@@ -875,6 +1124,14 @@ class API extends Handler {
 		Response::api(array("categories" => $pf->_makefeedtree()), self::STATUS_OK, $this->seq)->send();
 	}
 
+	/**
+	 * Get a feed icon image by ID.
+	 *
+	 * Request parameters:
+	 *   - id (int): Feed icon ID
+	 *
+	 * @return void
+	 */
 	function getFeedIcon(): void {
 		$id = (int)$_REQUEST['id'];
 		$cache = DiskCache::instance('feed-icons');
