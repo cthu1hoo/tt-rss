@@ -128,7 +128,7 @@ class Pref_Prefs extends Handler_Protected {
 	function changepassword(): void {
 
 		if (Config::get(Config::FORBID_PASSWORD_CHANGES)) {
-			print "ERROR: ".format_error("Access forbidden.");
+			Response::html("ERROR: ".format_error("Access forbidden."))->send();
 			return;
 		}
 
@@ -139,27 +139,27 @@ class Pref_Prefs extends Handler_Protected {
 		$con_pw = $post->getString('confirm_password');
 
 		if ($new_unclean_pw != $new_pw) {
-			print "ERROR: ".format_error("New password contains disallowed characters.");
+			Response::html("ERROR: ".format_error("New password contains disallowed characters."))->send();
 			return;
 		}
 
 		if ($old_pw == $new_pw) {
-			print "ERROR: ".format_error("New password must be different from the old one.");
+			Response::html("ERROR: ".format_error("New password must be different from the old one."))->send();
 			return;
 		}
 
 		if ($old_pw == "") {
-			print "ERROR: ".format_error("Old password cannot be blank.");
+			Response::html("ERROR: ".format_error("Old password cannot be blank."))->send();
 			return;
 		}
 
 		if ($new_pw == "") {
-			print "ERROR: ".format_error("New password cannot be blank.");
+			Response::html("ERROR: ".format_error("New password cannot be blank."))->send();
 			return;
 		}
 
 		if ($new_pw != $con_pw) {
-			print "ERROR: ".format_error("Entered passwords do not match.");
+			Response::html("ERROR: ".format_error("Entered passwords do not match."))->send();
 			return;
 		}
 
@@ -167,9 +167,9 @@ class Pref_Prefs extends Handler_Protected {
 
 		if (implements_interface($authenticator, "IAuthModule2")) {
 			/** @var Plugin&IAuthModule2 $authenticator */
-			print format_notice($authenticator->change_password($_SESSION["uid"], $old_pw, $new_pw));
+			Response::html(format_notice($authenticator->change_password($_SESSION["uid"], $old_pw, $new_pw)))->send();
 		} else {
-			print "ERROR: ".format_error("Function not supported by authentication module.");
+			Response::html("ERROR: ".format_error("Function not supported by authentication module."))->send();
 		}
 	}
 

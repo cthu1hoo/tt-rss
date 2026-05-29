@@ -208,23 +208,6 @@ class RPC extends Handler_Protected {
 		}
 	}
 
-	/*function completeLabels() {
-		$search = clean($_REQUEST["search"]);
-
-		$sth = $this->pdo->prepare("SELECT DISTINCT caption FROM
-				ttrss_labels2
-				WHERE owner_uid = ? AND
-				LOWER(caption) LIKE LOWER(?) ORDER BY caption
-				LIMIT 5");
-		$sth->execute([$_SESSION['uid'], "%$search%"]);
-
-		print "<ul>";
-		while ($line = $sth->fetch()) {
-			print "<li>" . $line["caption"] . "</li>";
-		}
-		print "</ul>";
-	}*/
-
 	function catchupFeed(): void {
 		$feed_id = $this->request->getString('feed_id');
 		$is_cat = $this->request->getBool('is_cat');
