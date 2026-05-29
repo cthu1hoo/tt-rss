@@ -22,9 +22,9 @@ class Pref_Feeds extends Handler_Protected {
 	function renameCat(): void {
 		$cat = ORM::for_table("ttrss_feed_categories")
 			->where("owner_uid", $_SESSION["uid"])
-			->find_one($_REQUEST['id']);
+			->find_one($this->request->getInt('id'));
 
-		$title = clean($_REQUEST['title']);
+		$title = $this->request->getString('title');
 
 		if ($cat && $title) {
 			$cat->title = $title;
@@ -38,8 +38,8 @@ class Pref_Feeds extends Handler_Protected {
 	private function get_category_items(int $cat_id, string $search): array {
 
 		// first one is set by API
-		$show_empty_cats = self::_param_to_bool($_REQUEST['force_show_empty'] ?? false) ||
-			(clean($_REQUEST['mode'] ?? 0) != 2 && !$search);
+		$show_empty_cats = $this->request->getBool('force_show_empty') ||
+			($this->request->getInt('mode') != 2 && !$search);
 
 		$items = [];
 
@@ -108,7 +108,7 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function getfeedtree(): void {
-		print json_encode($this->_makefeedtree());
+		$this->respond($this->_makefeedtree());
 	}
 
 	/**
@@ -117,10 +117,10 @@ class Pref_Feeds extends Handler_Protected {
 	function _makefeedtree(): array {
 		$profile = $_SESSION['profile'] ?? null;
 
-		if (clean($_REQUEST['mode'] ?? 0) != 2)
+		if ($this->request->getInt('mode') != 2)
 			$search = $_SESSION["prefs_feed_search"] ?? "";
 		else
-			$search = $_REQUEST['search'] ?? '';
+			$search = $this->request->getString('search');
 
 		$root = array();
 		$root['id'] = 'root';
@@ -131,7 +131,7 @@ class Pref_Feeds extends Handler_Protected {
 
 		$enable_cats = Prefs::get(Prefs::ENABLE_FEED_CATS, $_SESSION['uid'], $profile);
 
-		if (clean($_REQUEST['mode'] ?? 0) == 2) {
+		if ($this->request->getInt('mode') == 2) {
 
 			if ($enable_cats) {
 				$cat = $this->feedlist_init_cat(Feeds::CATEGORY_SPECIAL);
@@ -208,8 +208,8 @@ class Pref_Feeds extends Handler_Protected {
 		}
 
 		if ($enable_cats) {
-			$show_empty_cats = self::_param_to_bool($_REQUEST['force_show_empty'] ?? false) ||
-				(clean($_REQUEST['mode'] ?? 0) != 2 && !$search);
+			$show_empty_cats = $this->request->getBool('force_show_empty') ||
+				($this->request->getInt('mode') != 2 && !$search);
 
 			$feed_categories = ORM::for_table('ttrss_feed_categories')
 				->select_many('id', 'title')
@@ -342,7 +342,7 @@ class Pref_Feeds extends Handler_Protected {
 		return [
 			'identifier' => 'id',
 			'label' => 'name',
-			'items' => clean($_REQUEST['mode'] ?? 0) != 2 ? [$root] : $root['items'],
+			'items' => $this->request->getInt('mode') != 2 ? [$root] : $root['items'],
 		];
 	}
 
@@ -471,7 +471,7 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function removeIcon(): void {
-		$feed_id = (int) $_REQUEST["feed_id"];
+		$feed_id = $this->request->getInt('feed_id');
 
 		$cache = DiskCache::instance('feed-icons');
 
@@ -492,7 +492,7 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function uploadIcon(): void {
-		$feed_id = (int) $_REQUEST['feed_id'];
+		$feed_id = $this->request->getInt('feed_id');
 		$tmp_file = tempnam(Config::get(Config::CACHE_DIR) . '/upload', 'icon');
 
 		// default value
@@ -532,7 +532,7 @@ class Pref_Feeds extends Handler_Protected {
 		if (file_exists($tmp_file))
 			unlink($tmp_file);
 
-		print json_encode(['rc' => $rc, 'icon_url' =>
+		$this->respond(['rc' => $rc, 'icon_url' =>
 			Feeds::_get_icon($feed_id) . "?ts=" . time() ]);
 	}
 
@@ -542,7 +542,7 @@ class Pref_Feeds extends Handler_Protected {
 
 		$profile = $_SESSION['profile'] ?? null;
 
-		$feed_id = (int)clean($_REQUEST["id"]);
+		$feed_id = $this->request->getInt('id');
 
 		$row = ORM::for_table('ttrss_feeds')
 			->where("owner_uid", $_SESSION["uid"])
@@ -577,7 +577,7 @@ class Pref_Feeds extends Handler_Protected {
 
 			$user = ORM::for_table("ttrss_users")->find_one($_SESSION["uid"]);
 
-			print json_encode([
+			$this->respond([
 				"feed" => $row,
 				"cats" => [
 					"enabled" => Prefs::get(Prefs::ENABLE_FEED_CATS, $_SESSION['uid'], $profile),
@@ -610,7 +610,7 @@ class Pref_Feeds extends Handler_Protected {
 		global $purge_intervals;
 		global $update_intervals;
 
-		$feed_ids = clean($_REQUEST["ids"]);
+		$feed_ids = $this->request->getString('ids');
 
 		$local_update_intervals = $update_intervals;
 		$local_update_intervals[0] .= sprintf(" (%s)", $update_intervals[Prefs::get(Prefs::DEFAULT_UPDATE_INTERVAL, $_SESSION['uid'])]);
@@ -731,11 +731,11 @@ class Pref_Feeds extends Handler_Protected {
 		$cat_id = (int) clean($_POST["cat_id"] ?? 0);
 		$auth_login = clean($_POST["auth_login"] ?? "");
 		$auth_pass = clean($_POST["auth_pass"] ?? "");
-		$private = checkbox_to_sql_bool($_POST["private"] ?? "");
-		$cache_images = checkbox_to_sql_bool($_POST["cache_images"] ?? "");
-		$hide_images = checkbox_to_sql_bool($_POST["hide_images"] ?? "");
-		$always_display_enclosures = checkbox_to_sql_bool($_POST["always_display_enclosures"] ?? "");
-		$mark_unread_on_update = checkbox_to_sql_bool($_POST["mark_unread_on_update"] ?? "");
+		$private = $_POST["private"] === "on";
+		$cache_images = $_POST["cache_images"] === "on";
+		$hide_images = $_POST["hide_images"] === "on";
+		$always_display_enclosures = $_POST["always_display_enclosures"] === "on";
+		$mark_unread_on_update = $_POST["mark_unread_on_update"] === "on";
 
 		$feed_language = clean($_POST["feed_language"] ?? "");
 
@@ -859,7 +859,7 @@ class Pref_Feeds extends Handler_Protected {
 				if ($qpart) {
 					$sth = $this->pdo->prepare("UPDATE ttrss_feeds SET $qpart WHERE id IN ($feed_ids_qmarks)
 						AND owner_uid = ?");
-					$sth->execute([...$qparams, ...$feed_ids, $_SESSION['uid']]);
+					Db::execute($sth, [...$qparams, ...$feed_ids, $_SESSION['uid']]);
 				}
 			}
 
@@ -869,7 +869,7 @@ class Pref_Feeds extends Handler_Protected {
 
 	function remove(): void {
 		/** @var array<int, int> */
-		$ids = array_map('intval', explode(",", clean($_REQUEST["ids"])));
+		$ids = $this->request->getArray('ids');
 
 		foreach ($ids as $id) {
 			self::remove_feed($id, $_SESSION["uid"]);
@@ -877,20 +877,20 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function removeCat(): void {
-		$ids = explode(",", clean($_REQUEST["ids"]));
+		$ids = $this->request->getArray('ids');
 		foreach ($ids as $id) {
 			Feeds::_remove_cat((int)$id, $_SESSION["uid"]);
 		}
 	}
 
 	function addCat(): void {
-		$feed_cat = clean($_REQUEST["cat"]);
+		$feed_cat = $this->request->getString('cat');
 
 		Feeds::_add_cat($feed_cat, $_SESSION['uid']);
 	}
 
 	function importOpml(): void {
-		$opml = new OPML($_REQUEST);
+		$opml = new OPML($this->request->all());
 		$opml->opml_import($_SESSION["uid"]);
 	}
 
@@ -906,9 +906,9 @@ class Pref_Feeds extends Handler_Protected {
 				onclick=\"dijit.byId('feedTree').showInactiveFeeds()\">" .
 				__("Inactive feeds") . "</button>";
 
-		$feed_search = clean($_REQUEST["search"] ?? "");
+		$feed_search = $this->request->getString('search');
 
-		if (array_key_exists("search", $_REQUEST)) {
+		if ($this->request->has("search")) {
 			$_SESSION["prefs_feed_search"] = $feed_search;
 		} else {
 			$feed_search = $_SESSION["prefs_feed_search"] ?? "";
@@ -1150,11 +1150,11 @@ class Pref_Feeds extends Handler_Protected {
 			$inactive_feed['last_article'] = TimeHelper::make_local_datetime($inactive_feed['last_article']);
 		}
 
-		print json_encode($inactive_feeds);
+		$this->respond($inactive_feeds);
 	}
 
 	function feedsWithErrors(): void {
-		print json_encode(ORM::for_table('ttrss_feeds')
+		$this->respond(ORM::for_table('ttrss_feeds')
 			->select_many('id', 'title', 'feed_url', 'last_error', 'site_url')
 			->where_not_equal('last_error', '')
 			->where('owner_uid', $_SESSION['uid'])
@@ -1205,17 +1205,17 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function batchSubscribe(): void {
-		print json_encode([
+		$this->respond([
 			"enable_cats" => (int)Prefs::get(Prefs::ENABLE_FEED_CATS, $_SESSION['uid'], $_SESSION['profile'] ?? null),
 			"cat_select" => \Controls\select_feeds_cats("cat")
 		]);
 	}
 
 	function batchAddFeeds(): void {
-		$cat_id = clean($_REQUEST['cat']);
-		$feeds = explode("\n", clean($_REQUEST['feeds']));
-		$login = clean($_REQUEST['login']);
-		$pass = clean($_REQUEST['pass']);
+		$cat_id = $this->request->getString('cat');
+		$feeds = explode("\n", $this->request->getString('feeds'));
+		$login = $this->request->getString('login');
+		$pass = $this->request->getString('pass');
 
 		$user = ORM::for_table('ttrss_users')->find_one($_SESSION["uid"]);
 
@@ -1254,18 +1254,18 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function regenFeedKey(): void {
-		$feed_id = clean($_REQUEST['id']);
-		$is_cat = self::_param_to_bool($_REQUEST['is_cat'] ?? false);
+		$feed_id = $this->request->getString('id');
+		$is_cat = $this->request->getBool('is_cat');
 
 		$new_key = Feeds::_update_access_key($feed_id, $is_cat, $_SESSION["uid"]);
 
-		print json_encode(["link" => $new_key]);
+		$this->respond(["link" => $new_key]);
 	}
 
 	function getSharedURL(): void {
-		$feed_id = clean($_REQUEST['id']);
-		$is_cat = self::_param_to_bool($_REQUEST['is_cat'] ?? false);
-		$search = clean($_REQUEST['search']);
+		$feed_id = $this->request->getString('id');
+		$is_cat = $this->request->getBool('is_cat');
+		$search = $this->request->getString('search');
 
 		$link = Config::get_self_url() . "/public.php?" . http_build_query([
 			'op' => 'rss',
@@ -1275,7 +1275,7 @@ class Pref_Feeds extends Handler_Protected {
 			'key' => Feeds::_get_access_key($feed_id, $is_cat, $_SESSION["uid"])
 		]);
 
-		print json_encode([
+		$this->respond([
 			"title" => Feeds::_get_title($feed_id, $_SESSION['uid'], $is_cat),
 			"link" => $link
 		]);

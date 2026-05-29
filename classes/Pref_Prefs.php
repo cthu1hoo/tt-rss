@@ -128,37 +128,38 @@ class Pref_Prefs extends Handler_Protected {
 	function changepassword(): void {
 
 		if (Config::get(Config::FORBID_PASSWORD_CHANGES)) {
-			print "ERROR: ".format_error("Access forbidden.");
+			Response::html("ERROR: ".format_error("Access forbidden."))->send();
 			return;
 		}
 
-		$old_pw = clean($_POST["old_password"]);
-		$new_pw = clean($_POST["new_password"]);
+		$post = $this->request->fromPost();
+		$old_pw = $post->getString('old_password');
+		$new_pw = $post->getString('new_password');
 		$new_unclean_pw = $_POST["new_password"];
-		$con_pw = clean($_POST["confirm_password"]);
+		$con_pw = $post->getString('confirm_password');
 
 		if ($new_unclean_pw != $new_pw) {
-			print "ERROR: ".format_error("New password contains disallowed characters.");
+			Response::html("ERROR: ".format_error("New password contains disallowed characters."))->send();
 			return;
 		}
 
 		if ($old_pw == $new_pw) {
-			print "ERROR: ".format_error("New password must be different from the old one.");
+			Response::html("ERROR: ".format_error("New password must be different from the old one."))->send();
 			return;
 		}
 
 		if ($old_pw == "") {
-			print "ERROR: ".format_error("Old password cannot be blank.");
+			Response::html("ERROR: ".format_error("Old password cannot be blank."))->send();
 			return;
 		}
 
 		if ($new_pw == "") {
-			print "ERROR: ".format_error("New password cannot be blank.");
+			Response::html("ERROR: ".format_error("New password cannot be blank."))->send();
 			return;
 		}
 
 		if ($new_pw != $con_pw) {
-			print "ERROR: ".format_error("Entered passwords do not match.");
+			Response::html("ERROR: ".format_error("Entered passwords do not match."))->send();
 			return;
 		}
 
@@ -166,16 +167,17 @@ class Pref_Prefs extends Handler_Protected {
 
 		if (implements_interface($authenticator, "IAuthModule2")) {
 			/** @var Plugin&IAuthModule2 $authenticator */
-			print format_notice($authenticator->change_password($_SESSION["uid"], $old_pw, $new_pw));
+			Response::html(format_notice($authenticator->change_password($_SESSION["uid"], $old_pw, $new_pw)))->send();
 		} else {
-			print "ERROR: ".format_error("Function not supported by authentication module.");
+			Response::html("ERROR: ".format_error("Function not supported by authentication module."))->send();
 		}
 	}
 
 	function saveconfig(): void {
 		$profile = $_SESSION['profile'] ?? null;
 
-		$boolean_prefs = explode(",", clean($_POST["boolean_prefs"]));
+		$post = $this->request->fromPost();
+		$boolean_prefs = $post->getArray('boolean_prefs');
 
 		foreach ($boolean_prefs as $pref) {
 			$_POST[$pref] ??= 'false';
@@ -205,19 +207,20 @@ class Pref_Prefs extends Handler_Protected {
 		}
 
 		if ($need_reload) {
-			print "PREFS_NEED_RELOAD";
+			$this->respond("PREFS_NEED_RELOAD");
 		} else {
-			print __("The configuration was saved.");
+			$this->respond(__("The configuration was saved."));
 		}
 	}
 
 	function changePersonalData(): void {
 
 		$user = ORM::for_table('ttrss_users')->find_one($_SESSION['uid']);
-		$new_email = clean($_POST['email']);
+		$post = $this->request->fromPost();
+		$new_email = $post->getString('email');
 
 		if ($user) {
-			$user->full_name = clean($_POST['full_name']);
+			$user->full_name = $post->getString('full_name');
 
 			if ($user->email != $new_email) {
 				Logger::log(E_USER_NOTICE, "Email address of user {$user->login} has been changed to {$new_email}.");
@@ -249,13 +252,13 @@ class Pref_Prefs extends Handler_Protected {
 			$user->save();
 		}
 
-		print __("Your personal data has been saved.");
+		$this->respond(__("Your personal data has been saved."));
 	}
 
 	function resetconfig(): void {
 		Prefs::reset($_SESSION["uid"], $_SESSION["profile"] ?? null);
 
-		print "PREFS_NEED_RELOAD";
+		$this->respond("PREFS_NEED_RELOAD");
 	}
 
 	private function index_auth_personal(): void {
@@ -793,7 +796,7 @@ class Pref_Prefs extends Handler_Protected {
 
 		usort($rv, function($a, $b) { return strcmp($a["name"], $b["name"]); });
 
-		print json_encode(['plugins' => $rv, 'is_admin' => $_SESSION['access_level'] >= UserHelper::ACCESS_LEVEL_ADMIN]);
+		$this->respond(['plugins' => $rv, 'is_admin' => $_SESSION['access_level'] >= UserHelper::ACCESS_LEVEL_ADMIN]);
 	}
 
 	function index_plugins(): void {
@@ -934,25 +937,25 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function otpenable(): void {
-		$password = clean($_REQUEST["password"]);
-		$otp_check = clean($_REQUEST["otp"]);
+		$password = $this->request->getString('password');
+		$otp_check = $this->request->getInt('otp');
 
 		$authenticator = PluginHost::getInstance()->get_plugin($_SESSION["auth_module"]);
 
 		/** @var Auth_Internal|null $authenticator -- this is only here to make check_password() visible to static analyzer */
 		if ($authenticator->check_password($_SESSION["uid"], $password)) {
 			if (UserHelper::enable_otp($_SESSION["uid"], $otp_check)) {
-				print "OK";
+				$this->respond("OK");
 			} else {
-				print "ERROR:".__("Incorrect one time password");
+				$this->respond("ERROR:".__("Incorrect one time password"));
 			}
 		} else {
-			print "ERROR:".__("Incorrect password");
+			$this->respond("ERROR:".__("Incorrect password"));
 		}
 	}
 
 	function otpdisable(): void {
-		$password = clean($_REQUEST["password"]);
+		$password = $this->request->getString('password');
 
 		/** @var Auth_Internal|null $authenticator -- this is only here to make check_password() visible to static analyzer */
 		$authenticator = PluginHost::getInstance()->get_plugin($_SESSION["auth_module"]);
@@ -984,15 +987,15 @@ class Pref_Prefs extends Handler_Protected {
 
 			UserHelper::disable_otp($_SESSION["uid"]);
 
-			print "OK";
+			$this->respond("OK");
 		} else {
-			print "ERROR: ".__("Incorrect password");
+			$this->respond("ERROR: ".__("Incorrect password"));
 		}
 
 	}
 
 	function setplugins(): void {
-		$plugins = array_filter($_REQUEST["plugins"] ?? [], 'clean');
+		$plugins = array_filter($this->request->getArray("plugins"), 'clean');
 
 		Prefs::set(Prefs::_ENABLED_PLUGINS, implode(',', $plugins), $_SESSION['uid'], $_SESSION['profile'] ?? null);
 	}
@@ -1146,7 +1149,7 @@ class Pref_Prefs extends Handler_Protected {
 
 	function uninstallPlugin():  void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			$plugin_name = basename(clean($_REQUEST['plugin']));
+			$plugin_name = basename($this->request->getString('plugin'));
 			$status = 0;
 
 			$plugin_dir = Config::get_self_dir() . "/plugins.local/$plugin_name";
@@ -1155,13 +1158,13 @@ class Pref_Prefs extends Handler_Protected {
 				$status = $this->_recursive_rmdir($plugin_dir);
 			}
 
-			print json_encode(['status' => $status]);
+			$this->respond(['status' => $status]);
 		}
 	}
 
 	function installPlugin(): void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN && Config::get(Config::ENABLE_PLUGIN_INSTALLER)) {
-			$plugin_name = basename(clean($_REQUEST['plugin']));
+			$plugin_name = basename($this->request->getString('plugin'));
 			$all_plugins = $this->_get_available_plugins();
 			$plugin_dir = Config::get_self_dir() . "/plugins.local";
 
@@ -1237,7 +1240,7 @@ class Pref_Prefs extends Handler_Protected {
 				$rv["result"] = self::PI_ERR_NO_WORKDIR;
 			}
 
-			print json_encode($rv);
+			$this->respond($rv);
 		}
 	}
 
@@ -1258,28 +1261,28 @@ class Pref_Prefs extends Handler_Protected {
 
 	function getAvailablePlugins(): void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			print json_encode($this->_get_available_plugins());
+			$this->respond($this->_get_available_plugins());
 		} else {
-			print "[]";
+			$this->respond([]);
 		}
 	}
 
 	function checkForPluginUpdates(): void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN && Config::get(Config::CHECK_FOR_UPDATES) && Config::get(Config::CHECK_FOR_PLUGIN_UPDATES)) {
-			$plugin_name = $_REQUEST["name"] ?? "";
+			$plugin_name = $this->request->getString("name");
 			$root_dir = Config::get_self_dir();
 
 			$rv = empty($plugin_name) ? self::_get_updated_plugins() : [
 				["plugin" => $plugin_name, "rv" => self::_plugin_needs_update($root_dir, $plugin_name)],
 			];
 
-			print json_encode($rv);
+			$this->respond($rv);
 		}
 	}
 
 	function updateLocalPlugins(): void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			$plugins = array_filter(explode(",", $_REQUEST["plugins"] ?? ""), "strlen");
+			$plugins = array_filter($this->request->getArray("plugins"), "strlen");
 			$root_dir = Config::get_self_dir();
 			$rv = [];
 
@@ -1302,12 +1305,12 @@ class Pref_Prefs extends Handler_Protected {
 				}
 			}
 
-			print json_encode($rv);
+			$this->respond($rv);
 		}
 	}
 
 	function clearplugindata(): void {
-		$name = clean($_REQUEST["name"]);
+		$name = $this->request->getString('name');
 
 		PluginHost::getInstance()->clear_data(PluginHost::getInstance()->get_plugin($name));
 	}
@@ -1316,11 +1319,11 @@ class Pref_Prefs extends Handler_Protected {
 		$value = Prefs::get(Prefs::USER_STYLESHEET, $_SESSION['uid'], $_SESSION['profile'] ?? null);
 		$value = str_replace("<br/>", "\n", $value);
 
-		print json_encode(["value" => $value]);
+		$this->respond(["value" => $value]);
 	}
 
 	function activateprofile(): void {
-		$id = (int) ($_REQUEST['id'] ?? 0);
+		$id = $this->request->getInt('id');
 
 		if (Prefs::profile_exists($_SESSION["uid"], $id)) {
 			$_SESSION["profile"] = $id;
@@ -1330,8 +1333,8 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function cloneprofile(): void {
-		$old_profile = (int) ($_REQUEST["old_profile"] ?? 0);
-		$new_title = clean($_REQUEST["new_title"]);
+		$old_profile = $this->request->getInt("old_profile");
+		$new_title = $this->request->getString('new_title');
 
 		if ($old_profile && $new_title) {
 			Prefs::clone_profile($_SESSION["uid"], $old_profile, $new_title);
@@ -1339,13 +1342,13 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function remprofiles(): void {
-		$ids = $_REQUEST["ids"] ?? [];
+		$ids = $this->request->getArray("ids");
 
 		Prefs::remove_profiles($_SESSION["uid"], $ids, $_SESSION["profile"] ?? 0);
 	}
 
 	function addprofile(): void {
-		$title = clean($_REQUEST["title"]);
+		$title = $this->request->getString('title');
 
 		if ($title && Prefs::get_profile_id($_SESSION["uid"], $title) == -1) {
 			Prefs::create_profile($_SESSION["uid"], $title);
@@ -1353,8 +1356,8 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function saveprofile(): void {
-		$id = (int)$_REQUEST["id"];
-		$title = clean($_REQUEST["value"]);
+		$id = $this->request->getInt("id");
+		$title = $this->request->getString('value');
 
 		if ($title && $id) {
 			$profile = ORM::for_table('ttrss_settings_profiles')
@@ -1395,7 +1398,7 @@ class Pref_Prefs extends Handler_Protected {
 			array_push($rv, $profile->as_array());
 		};
 
-		print json_encode($rv);
+		$this->respond($rv);
 	}
 
 	private function _get_short_desc(string $pref_name): string {
@@ -1459,14 +1462,14 @@ class Pref_Prefs extends Handler_Protected {
 	function deleteAppPasswords(): void {
 		ORM::for_table('ttrss_app_passwords')
 			->where('owner_uid', $_SESSION['uid'])
-			->where_in('id', $_REQUEST['ids'] ?? [])
+			->where_in('id', $this->request->getArray('ids'))
 			->delete_many();
 
 		$this->appPasswordList();
 	}
 
 	function generateAppPassword(): void {
-		$title = clean($_REQUEST['title']);
+		$title = $this->request->getString('title');
 		$new_password = make_password(16);
 		$new_salt = UserHelper::get_salt();
 		$new_password_hash = UserHelper::hash_password($new_password, $new_salt, UserHelper::HASH_ALGOS[0]);

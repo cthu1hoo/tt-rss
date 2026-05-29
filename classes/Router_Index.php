@@ -35,7 +35,7 @@ class Router_Index extends Router {
 		const __default_dark_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_DARK_THEME), 'themes/night.css') ?>";
 	</script>
 
-	<?php UserHelper::print_user_stylesheet() ?>
+	<?= UserHelper::get_user_stylesheet() ?>
 
 	<style type="text/css">
 	<?php

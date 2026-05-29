@@ -10,8 +10,7 @@ class Handler_Public extends Handler {
 
 		// fail early if the requested format isn't recognized
 		if (!in_array($format, ['atom', 'json'])) {
-			header('Content-Type: text/plain; charset=utf-8');
-			print "Unknown format: $format.";
+			$this->respond("Unknown format: $format.", 400);
 			return;
 		}
 
@@ -67,7 +66,7 @@ class Handler_Public extends Handler {
 			}
 
 		} else {
-			$qfh_ret = Feeds::_get_headlines($params);
+			$qfh_ret = Feeds::_get_headlines($params, $this->request);
 		}
 
 		$result = $qfh_ret[0];
@@ -179,13 +178,13 @@ class Handler_Public extends Handler {
 			$tpl->addBlock('feed');
 			$tpl->generateOutputToString($tmp);
 
-			if (empty($_REQUEST["noxml"])) {
+			if (!$this->request->getBool('noxml')) {
 				header("Content-Type: text/xml; charset=utf-8");
 			} else {
 				header("Content-Type: text/plain; charset=utf-8");
 			}
 
-			print $tmp;
+			$this->respond($tmp);
 		} else { // $format == 'json'
 
 			$feed = [
@@ -250,15 +249,14 @@ class Handler_Public extends Handler {
 				array_push($feed['articles'], $article);
 			}
 
-			header("Content-Type: application/json; charset=utf-8");
-			print json_encode($feed);
+			Response::json($feed)->send();
 
 		}
 	}
 
 	function getUnread(): void {
-		$login = clean($_REQUEST["login"]);
-		$fresh = clean($_REQUEST["fresh"] ?? "0") == "1";
+		$login = $this->request->getString('login');
+		$fresh = $this->request->getBool('fresh');
 
 		$uid = UserHelper::find_user_by_login($login);
 
@@ -275,7 +273,7 @@ class Handler_Public extends Handler {
 	}
 
 	function getProfiles(): void {
-		$login = clean($_REQUEST["login"]);
+		$login = $this->request->getString('login');
 		$rv = [];
 
 		if ($login) {
@@ -294,7 +292,7 @@ class Handler_Public extends Handler {
 			}
 		}
 
-		print json_encode($rv);
+		$this->respond($rv);
 	}
 
 	function logout(): void {
@@ -320,24 +318,24 @@ class Handler_Public extends Handler {
 			header("Location: " . $redirect_url);
 		} else {
 			header("Content-Type: application/json");
-			print Errors::to_json(Errors::E_UNAUTHORIZED);
+			$this->respond(Errors::to_array(Errors::E_UNAUTHORIZED));
 		}
 	}
 
 	function rss(): void {
-		$feed = clean($_REQUEST["id"]);
-		$key = clean($_REQUEST["key"]);
-		$is_cat = self::_param_to_bool($_REQUEST["is_cat"] ?? false);
-		$limit = (int)clean($_REQUEST["limit"] ?? 0);
-		$offset = (int)clean($_REQUEST["offset"] ?? 0);
+		$feed = $this->request->getString('id');
+		$key = $this->request->getString('key');
+		$is_cat = self::_param_to_bool($this->request->getBool('is_cat'));
+		$limit = $this->request->getInt('limit');
+		$offset = $this->request->getInt('offset');
 
-		$search = clean($_REQUEST["q"] ?? "");
-		$view_mode = clean($_REQUEST["view-mode"] ?? "");
-		$order = clean($_REQUEST["order"] ?? "");
-		$start_ts = clean($_REQUEST["ts"] ?? "");
+		$search = $this->request->getString('q');
+		$view_mode = $this->request->getString('view-mode');
+		$order = $this->request->getString('order');
+		$start_ts = $this->request->getString('ts');
 
-		$format = clean($_REQUEST['format'] ?? "atom");
-		$orig_guid = clean($_REQUEST["orig_guid"] ?? "");
+		$format = $this->request->getString('format', 'atom');
+		$orig_guid = $this->request->getString('orig_guid');
 
 		if (Config::get(Config::SINGLE_USER_MODE)) {
 			UserHelper::authenticate("admin", null);
@@ -362,10 +360,11 @@ class Handler_Public extends Handler {
 	function login(): void {
 		if (!Config::get(Config::SINGLE_USER_MODE)) {
 
-			$login = clean($_POST["login"]);
-			$password = clean($_POST["password"]);
-			$remember_me = clean($_POST["remember_me"] ?? false);
-			$safe_mode = checkbox_to_sql_bool($_POST["safe_mode"] ?? false);
+			$post = $this->request->fromPost();
+			$login = $post->getString('login');
+			$password = $post->getString('password');
+			$remember_me = $post->getBool('remember_me');
+			$safe_mode = $post->getBool('safe_mode');
 
 			if (session_status() != PHP_SESSION_ACTIVE) {
 				if ($remember_me) {
@@ -379,11 +378,11 @@ class Handler_Public extends Handler {
 				$_POST["password"] = "";
 
 				$_SESSION["ref_schema_version"] = Config::get_schema_version();
-				$_SESSION["bw_limit"] = !!clean($_POST["bw_limit"] ?? false);
+				$_SESSION["bw_limit"] = $post->getBool('bw_limit');
 				$_SESSION["safe_mode"] = $safe_mode;
 
 				if (!empty($_POST["profile"])) {
-					$profile = (int) clean($_POST["profile"]);
+					$profile = $post->getInt('profile');
 
 					$profile_obj = ORM::for_table('ttrss_settings_profiles')
 						->where(['id' => $profile, 'owner_uid' => $_SESSION['uid']])
@@ -400,7 +399,7 @@ class Handler_Public extends Handler {
 				$_SESSION["login_error_msg"] ??= __("Incorrect username or password");
 			}
 
-			$return = clean($_REQUEST['return'] ?? '');
+			$return = $this->request->getString('return');
 
 			if ($return && mb_strpos($return, Config::get_self_url()) === 0) {
 				header("Location: $return");
@@ -411,8 +410,7 @@ class Handler_Public extends Handler {
 	}
 
 	function index(): void {
-		header("Content-Type: text/plain");
-		print Errors::to_json(Errors::E_UNKNOWN_METHOD);
+		$this->respond(Errors::to_array(Errors::E_UNKNOWN_METHOD));
 	}
 
 	function forgotpass(): void {
@@ -426,7 +424,7 @@ class Handler_Public extends Handler {
 		startup_gettext();
 		session_start();
 
-		$hash = clean($_REQUEST["hash"] ?? '');
+		$hash = $this->request->getString('hash');
 
 		header('Content-Type: text/html; charset=utf-8');
 		?>
@@ -480,10 +478,10 @@ class Handler_Public extends Handler {
 		print "<h1>".__("Password recovery")."</h1>";
 		print "<div class='content'>";
 
-		$method = clean($_POST['method'] ?? '');
+		$method = $this->request->fromPost()->getString('method');
 
 		if ($hash) {
-			$login = clean($_REQUEST["login"]);
+			$login = $this->request->getString('login');
 
 			if ($login) {
 				$user = ORM::for_table('ttrss_users')
@@ -549,9 +547,10 @@ class Handler_Public extends Handler {
 
 				</form>";
 		} else if ($method == 'do') {
-			$login = clean($_POST["login"]);
-			$email = clean($_POST["email"]);
-			$test = clean($_POST["test"]);
+			$post = $this->request->fromPost();
+			$login = $post->getString('login');
+			$email = $post->getString('email');
+			$test = $post->getString('test');
 
 			if ($test != ($_SESSION["pwdreset:testvalue1"] + $_SESSION["pwdreset:testvalue2"]) || !$email || !$login) {
 				print_error(__('Some of the required form parameters are missing or incorrect.'));
@@ -692,7 +691,7 @@ class Handler_Public extends Handler {
 			<div class="content">
 
 			<?php
-				@$op = clean($_REQUEST["subop"] ?? "");
+				@$op = $this->request->getString('subop');
 
 				$migrations = Config::get_migrations();
 
@@ -765,20 +764,20 @@ class Handler_Public extends Handler {
 	}
 
 	private function cache_is_public(string $cache_dir) : bool {
-		return $cache_dir === "images"; // only one for now
+		return in_array($cache_dir, ["images"]); // only one for now
 	}
 
 	function cached_redirect(): void {
-		$cache_dir = clean($_REQUEST["d"]);
+		$cache_dir = $this->request->getString('d');
 
 		if (!$this->cache_is_public($cache_dir)) {
-			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
-			echo "File not found.";
+			header($_SERVER["SERVER_PROTOCOL"]." 401 Unauthorized");
+			echo "Access denied.";
 
 			return;
 		}
 
-		$url = $_REQUEST["url"];
+		$url = $this->request->getString('url');
 
 		$filename = sha1($url);
 
@@ -837,7 +836,7 @@ class Handler_Public extends Handler {
 	}
 
 	function feed_icon() : void {
-		$id = (int)$_REQUEST['id'];
+		$id = (int)$this->request->getInt('id');
 		$cache = DiskCache::instance('feed-icons');
 
 		if ($cache->exists((string)$id)) {
@@ -871,8 +870,8 @@ class Handler_Public extends Handler {
 	public function pluginhandler(): void {
 		$host = new PluginHost();
 
-		$plugin_name = basename(clean($_REQUEST["plugin"]));
-		$method = clean($_REQUEST["pmethod"]);
+		$plugin_name = basename($this->request->getString('plugin'));
+		$method = $this->request->getString('pmethod');
 
 		$host->load($plugin_name, PluginHost::KIND_ALL, 0);
 		//$host->load_data();
@@ -886,35 +885,30 @@ class Handler_Public extends Handler {
 				} else {
 					user_error("PluginHandler[PUBLIC]: Requested private method '$method' of plugin '$plugin_name'.", E_USER_WARNING);
 					header("Content-Type: application/json");
-					print Errors::to_json(Errors::E_UNAUTHORIZED);
+					Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 				}
 			} else {
 				user_error("PluginHandler[PUBLIC]: Requested unknown method '$method' of plugin '$plugin_name'.", E_USER_WARNING);
 				header("Content-Type: application/json");
-				print Errors::to_json(Errors::E_UNKNOWN_METHOD);
+				Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
 			}
 		} else {
 			user_error("PluginHandler[PUBLIC]: Requested method '$method' of unknown plugin '$plugin_name'.", E_USER_WARNING);
 			header("Content-Type: application/json");
-			print Errors::to_json(Errors::E_UNKNOWN_PLUGIN, ['plugin' => $plugin_name]);
+			Response::json(Errors::to_array(Errors::E_UNKNOWN_PLUGIN, ['plugin' => $plugin_name]))->send();
 		}
 	}
 
 	static function _render_login_form(string $return_to = ""): void {
 		header('Cache-Control: public');
 
-		if ($return_to)
-			$_REQUEST['return'] = $return_to;
+		LoginForm::display($return_to ? urlencode($return_to) : urlencode(with_trailing_slash(Config::get_self_url())));
 
-		require_once "login_form.php";
-		exit;
 	}
 
 	// implicit Config::sanity_check() does the actual checking */
 	public function healthcheck() : void {
-		header("Content-Type: text/plain");
-		print "OK";
+		$this->respond("OK");
 	}
 
 }
-?>

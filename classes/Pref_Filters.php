@@ -67,14 +67,14 @@ class Pref_Filters extends Handler_Protected {
 	}
 
 	function testFilterDo(): void {
-		$offset = (int) clean($_REQUEST["offset"]);
-		$limit = (int) clean($_REQUEST["limit"]);
+		$offset = $this->request->getInt('offset');
+		$limit = $this->request->getInt('limit');
 
 		// catchall fake filter which includes all rules
 		$filter = [
 			'enabled' => true,
-			'match_any_rule' => checkbox_to_sql_bool($_REQUEST['match_any_rule'] ?? false),
-			'inverse' => checkbox_to_sql_bool($_REQUEST['inverse'] ?? false),
+			'match_any_rule' => $this->request->getBool('match_any_rule', false),
+			'inverse' => $this->request->getBool('inverse', false),
 			'rules' => [],
 			'actions' => ['dummy-action'],
 		];
@@ -89,7 +89,7 @@ class Pref_Filters extends Handler_Protected {
 		$scope_qparts = [];
 
 		/** @var string $rule_json */
-		foreach (clean($_REQUEST['rule']) as $rule_json) {
+		foreach ($this->request->getArray('rule') as $rule_json) {
 			/** @var array{'reg_exp': string, 'filter_type': int, 'feed_id': array<int, int|string>, 'name': string}|null */
 			$rule = json_decode($rule_json, true);
 
@@ -239,7 +239,7 @@ class Pref_Filters extends Handler_Protected {
 			}
 		}
 
-		print json_encode($rv);
+		$this->respond($rv);
 	}
 
 	private function _get_rules_list(int $filter_id): string {
@@ -346,12 +346,12 @@ class Pref_Filters extends Handler_Protected {
 			'items' => [$root]
 		];
 
-		print json_encode($fl);
+		$this->respond($fl);
 	}
 
 	function edit(): void {
 
-		$filter_id = (int) clean($_REQUEST["id"] ?? 0);
+		$filter_id = $this->request->getInt('id', 0);
 
 		$sth = $this->pdo->prepare("SELECT * FROM ttrss_filters2
 			WHERE id = ? AND owner_uid = ?");
@@ -441,7 +441,7 @@ class Pref_Filters extends Handler_Protected {
 					array_push($rv["actions"], $arow);
 				}
 			}
-			print json_encode($rv);
+			$this->respond($rv);
 		}
 	}
 
@@ -449,7 +449,7 @@ class Pref_Filters extends Handler_Protected {
 	 * @param array<string, mixed>|null $rule
 	 */
 	private function _get_rule_name(?array $rule = null, string $format = 'html'): string {
-		if (!$rule) $rule = json_decode(clean($_REQUEST["rule"]), true);
+		if (!$rule) $rule = json_decode($this->request->getString('rule'), true);
 
 		$feeds = $rule["feed_id"];
 		$feeds_fmt = [];
@@ -493,7 +493,7 @@ class Pref_Filters extends Handler_Protected {
 		}
 
 	function printRuleName(): void {
-		print $this->_get_rule_name(json_decode(clean($_REQUEST["rule"]), true));
+		$this->respond($this->_get_rule_name(json_decode($this->request->getString('rule'), true)));
 	}
 
 	/**
@@ -528,17 +528,20 @@ class Pref_Filters extends Handler_Protected {
 	}
 
 	function printActionName(): void {
-		print $this->_get_action_name(json_decode(clean($_REQUEST["action"] ?? ""), true));
+		$this->respond($this->_get_action_name(json_decode($this->request->getString('action'), true)));
 	}
 
 	function editSave(): void {
-		$filter_id = (int) clean($_REQUEST["id"]);
-		$enabled = checkbox_to_sql_bool($_REQUEST["enabled"] ?? false);
-		$match_any_rule = checkbox_to_sql_bool($_REQUEST["match_any_rule"] ?? false);
-		$inverse = checkbox_to_sql_bool($_REQUEST["inverse"] ?? false);
-		$title = clean($_REQUEST["title"]);
+		$filter_id = $this->request->getInt('id');
+		$enabled = $this->request->getBool('enabled', false);
+		$match_any_rule = $this->request->getBool('match_any_rule', false);
+		$inverse = $this->request->getBool('inverse', false);
+		$title = $this->request->getString('title');
 
 		$this->pdo->beginTransaction();
+
+		// Enable emulation to fix array execution casting
+		$this->pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, true);
 
 		$sth = $this->pdo->prepare("UPDATE ttrss_filters2 SET enabled = ?,
 			match_any_rule = ?,
@@ -546,7 +549,7 @@ class Pref_Filters extends Handler_Protected {
 			title = ?
 			WHERE id = ? AND owner_uid = ?");
 
-		$sth->execute([$enabled, $match_any_rule, $inverse, $title, $filter_id, $_SESSION['uid']]);
+		Db::execute($sth, [$enabled, $match_any_rule, $inverse, $title, $filter_id, $_SESSION['uid']]);
 
 		$this->_save_rules_and_actions($filter_id);
 
@@ -555,7 +558,7 @@ class Pref_Filters extends Handler_Protected {
 
 	function remove(): void {
 
-		$ids = explode(",", clean($_REQUEST["ids"]));
+		$ids = $this->request->getArray('ids');
 		$ids_qmarks = arr_qmarks($ids);
 
 		$sth = $this->pdo->prepare("DELETE FROM ttrss_filters2 WHERE id IN ($ids_qmarks)
@@ -590,8 +593,8 @@ class Pref_Filters extends Handler_Protected {
 		$sth = $this->pdo->prepare("DELETE FROM ttrss_filters2_actions WHERE filter_id = ?");
 		$sth->execute([$filter_id]);
 
-		if (!is_array(clean($_REQUEST["rule"] ?? ""))) $_REQUEST["rule"] = [];
-		if (!is_array(clean($_REQUEST["action"] ?? ""))) $_REQUEST["action"] = [];
+		$rule_data = $this->request->getArray('rule');
+		$action_data = $this->request->getArray('action');
 
 		if ($filter_id) {
 			/* create rules */
@@ -599,7 +602,7 @@ class Pref_Filters extends Handler_Protected {
 			$rules = array();
 			$actions = array();
 
-			foreach (clean($_REQUEST["rule"]) as $rule) {
+			foreach ($rule_data as $rule) {
 				$rule = json_decode($rule, true);
 				unset($rule["id"]);
 
@@ -608,7 +611,7 @@ class Pref_Filters extends Handler_Protected {
 				}
 			}
 
-			foreach (clean($_REQUEST["action"]) as $action) {
+			foreach ($action_data as $action) {
 				$action = json_decode($action, true);
 				unset($action["id"]);
 
@@ -670,12 +673,11 @@ class Pref_Filters extends Handler_Protected {
 	function add(?array $props = null): void {
 		if ($props === null) {
 			$src_filter_id = null;
-			$title = clean($_REQUEST['title']);
-			$enabled = checkbox_to_sql_bool($_REQUEST['enabled'] ?? false);
-			$match_any_rule = checkbox_to_sql_bool($_REQUEST['match_any_rule'] ?? false);
-			$inverse = checkbox_to_sql_bool($_REQUEST['inverse'] ?? false);
+			$title = $this->request->getString('title');
+			$enabled = $this->request->getBool('enabled', false);
+			$match_any_rule = $this->request->getBool('match_any_rule', false);
+			$inverse = $this->request->getBool('inverse', false);
 		} else {
-			// see checkbox_to_sql_bool() for 0 vs false justification
 			$src_filter_id = $props['src_filter_id'];
 			$title = clean($props['title']);
 			$enabled = $props['enabled'];
@@ -691,7 +693,7 @@ class Pref_Filters extends Handler_Protected {
 			(owner_uid, match_any_rule, enabled, title, inverse) VALUES
 			(?, ?, ?, ?, ?) RETURNING id");
 
-		$sth->execute([$_SESSION['uid'], $match_any_rule, $enabled, $title, $inverse]);
+		Db::execute($sth, [$_SESSION['uid'], $match_any_rule, $enabled, $title, $inverse]);
 
 		if ($row = $sth->fetch()) {
 			$filter_id = $row['id'];
@@ -707,8 +709,8 @@ class Pref_Filters extends Handler_Protected {
 
 	function clone(): void {
 		/** @var array<int, int> */
-		$src_filter_ids = array_map('intval', array_filter(explode(',', clean($_REQUEST['ids'] ?? ''))));
-		$new_filter_title = count($src_filter_ids) === 1 ? clean($_REQUEST['new_filter_title'] ?? null) : null;
+		$src_filter_ids = array_map('intval', array_filter($this->request->getArray('ids')));
+		$new_filter_title = count($src_filter_ids) === 1 ? $this->request->getString('new_filter_title') : null;
 
 		$src_filters = ORM::for_table('ttrss_filters2')
 			->where('owner_uid', $_SESSION['uid'])
@@ -716,7 +718,6 @@ class Pref_Filters extends Handler_Protected {
 			->find_many();
 
 		foreach ($src_filters as $src_filter) {
-			// see checkbox_to_sql_bool() for 0+1 justification
 			$this->add([
 				'src_filter_id' => $src_filter->id,
 				'title' => $new_filter_title ?? sprintf(__('Clone of %s'), $src_filter->title),
@@ -728,8 +729,8 @@ class Pref_Filters extends Handler_Protected {
 	}
 
 	function index(): void {
-		if (array_key_exists("search", $_REQUEST)) {
-			$filter_search = clean($_REQUEST["search"]);
+		if ($this->request->has('search')) {
+			$filter_search = $this->request->getString('search');
 			$_SESSION["prefs_filter_search"] = $filter_search;
 		} else {
 			$filter_search = ($_SESSION["prefs_filter_search"] ?? "");
@@ -792,9 +793,9 @@ class Pref_Filters extends Handler_Protected {
 	}
 
 	function editrule(): void {
-		$feed_ids = explode(",", clean($_REQUEST["ids"]));
+		$feed_ids = $this->request->getArray('ids');
 
-		print json_encode([
+		$this->respond([
 			"multiselect" => $this->_feed_multi_select("feed_id", $feed_ids, 'required="1" style="width : 100%; height : 300px" dojoType="fox.form.ValidationMultiSelect"')
 		]);
 	}
@@ -869,7 +870,7 @@ class Pref_Filters extends Handler_Protected {
 
 	function join(): void {
 		/** @var array<int, int> */
-		$ids = array_map("intval", explode(",", clean($_REQUEST["ids"])));
+		$ids = array_map("intval", $this->request->getArray('ids'));
 
 		// fail early if any provided filter IDs aren't owned by the current user
 		$unowned_filter_count = ORM::for_table('ttrss_filters2')

@@ -41,27 +41,27 @@ class RPC extends Handler_Protected {
 
 
 	function togglepref(): void {
-		$key = clean($_REQUEST["key"]);
+		$key = $this->request->getString('key');
 		$profile = $_SESSION['profile'] ?? null;
 		Prefs::set($key, !Prefs::get($key, $_SESSION['uid'], $profile), $_SESSION['uid'], $profile);
 		$value = Prefs::get($key, $_SESSION['uid'], $profile);
 
-		print json_encode(array("param" =>$key, "value" => $value));
+		Response::json(array("param" => $key, "value" => $value))->send();
 	}
 
 	function setpref(): void {
 		// set_pref escapes input, so no need to double escape it here
-		$key = clean($_REQUEST['key']);
-		$value = $_REQUEST['value'];
+		$key = $this->request->getString('key');
+		$value = $this->request->getRaw('value');
 
 		Prefs::set($key, $value, $_SESSION['uid'], $_SESSION['profile'] ?? null, $key != 'USER_STYLESHEET');
 
-		print json_encode(array("param" =>$key, "value" => $value));
+		Response::json(array("param" => $key, "value" => $value))->send();
 	}
 
 	function mark(): void {
-		$mark = clean($_REQUEST["mark"]);
-		$id = clean($_REQUEST["id"]);
+		$mark = $this->request->getString('mark');
+		$id = $this->request->getString('id');
 
 		$sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET marked = ?,
 					last_marked = NOW()
@@ -71,23 +71,23 @@ class RPC extends Handler_Protected {
 
 		PluginHost::getInstance()->run_hooks(PluginHost::HOOK_ARTICLES_MARK_TOGGLED, [$id]);
 
-		print json_encode(array("message" => "UPDATE_COUNTERS"));
+		Response::json(array("message" => "UPDATE_COUNTERS"))->send();
 	}
 
 	function delete(): void {
-		$ids = explode(",", clean($_REQUEST["ids"]));
+		$ids = explode(",", $this->request->getString('ids'));
 		$ids_qmarks = arr_qmarks($ids);
 
 		$sth = $this->pdo->prepare("DELETE FROM ttrss_user_entries
 			WHERE ref_id IN ($ids_qmarks) AND owner_uid = ?");
 		$sth->execute([...$ids, $_SESSION['uid']]);
 
-		print json_encode(array("message" => "UPDATE_COUNTERS"));
+		Response::json(array("message" => "UPDATE_COUNTERS"))->send();
 	}
 
 	function publ(): void {
-		$pub = clean($_REQUEST["pub"]);
-		$id = clean($_REQUEST["id"]);
+		$pub = $this->request->getString('pub');
+		$id = $this->request->getString('id');
 
 		$sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET
 			published = ?, last_published = NOW()
@@ -97,90 +97,88 @@ class RPC extends Handler_Protected {
 
 		PluginHost::getInstance()->run_hooks(PluginHost::HOOK_ARTICLES_PUBLISH_TOGGLED, [$id]);
 
-		print json_encode(array("message" => "UPDATE_COUNTERS"));
+		Response::json(array("message" => "UPDATE_COUNTERS"))->send();
 	}
 
 	function getRuntimeInfo(): void {
-		$reply = [
+		Response::json([
 			'runtime-info' => $this->_make_runtime_info()
-		];
-
-		print json_encode($reply);
+		])->send();
 	}
 
 	function getAllCounters(): void {
-		@$seq = (int) $_REQUEST['seq'];
+		@$seq = $this->request->getInt('seq');
 
-		$feed_id_count = (int) ($_REQUEST["feed_id_count"] ?? -1);
-		$label_id_count = (int) ($_REQUEST["label_id_count"] ?? -1);
+		$feed_id_count = $this->request->getInt('feed_id_count', -1);
+		$label_id_count = $this->request->getInt('label_id_count', -1);
 
-		// it seems impossible to distinguish empty array [] from a null - both become unset in $_REQUEST
-		// so, count is >= 0 means we had an array, -1 means null
-		// we need null because it means "return all counters"; [] would return nothing
+		// HTTP form encoding collapses empty arrays [] and missing fields into the same
+		// state (absent key) in Request(). We use a sentinel count value to distinguish:
+		//   count >= 0 → an array was sent (could be [] or [1,2,3]); use it as-is
+		//   count == -1 → field was omitted entirely; pass null to mean "return all counters"
 		if ($feed_id_count == -1)
 			$feed_ids = null;
 		else
-			$feed_ids = array_map("intval", clean($_REQUEST["feed_ids"] ?? []));
+			$feed_ids = array_map("intval", $this->request->getArray('feed_ids', []));
 
+		// same as above ^
 		if ($label_id_count == -1)
 			$label_ids = null;
 		else
-			$label_ids = array_map("intval", clean($_REQUEST["label_ids"] ?? []));
+			$label_ids = array_map("intval", $this->request->getArray('label_ids', []));
 
 		$counters = is_array($feed_ids)
 			&& !Prefs::get(Prefs::DISABLE_CONDITIONAL_COUNTERS, $_SESSION['uid'], $_SESSION['profile'] ?? null) ?
 			Counters::get_conditional($feed_ids, $label_ids) : Counters::get_all();
 
-		$reply = [
+		Response::json([
 			'counters' => $counters,
 			'seq' => $seq
-		];
-
-		print json_encode($reply);
+		])->send();
 	}
 
 	/* GET["cmode"] = 0 - mark as read, 1 - as unread, 2 - toggle */
 	function catchupSelected(): void {
-		$ids = array_map("intval", clean($_REQUEST["ids"] ?? []));
-		$cmode = (int)clean($_REQUEST["cmode"]);
+		$ids = array_map("intval", $this->request->getArray('ids', []));
+		$cmode = $this->request->getInt('cmode');
 
 		if (count($ids) > 0)
 			Article::_catchup_by_id($ids, $cmode);
 
-		print json_encode(["message" => "UPDATE_COUNTERS",
+		Response::json(["message" => "UPDATE_COUNTERS",
 			"labels" => Article::_labels_of($ids),
-			"feeds" => Article::_feeds_of($ids)]);
+			"feeds" => Article::_feeds_of($ids)])->send();
 	}
 
 	function markSelected(): void {
-		$ids = array_map("intval", clean($_REQUEST["ids"] ?? []));
-		$cmode = (int)clean($_REQUEST["cmode"]);
+		$ids = array_map("intval", $this->request->getArray('ids', []));
+		$cmode = $this->request->getInt('cmode');
 
 		if (count($ids) > 0)
 			$this->markArticlesById($ids, $cmode);
 
-		print json_encode(["message" => "UPDATE_COUNTERS",
+		Response::json(["message" => "UPDATE_COUNTERS",
 		"labels" => Article::_labels_of($ids),
-			"feeds" => Article::_feeds_of($ids)]);
+			"feeds" => Article::_feeds_of($ids)])->send();
 	}
 
 	function publishSelected(): void {
-		$ids = array_map("intval", clean($_REQUEST["ids"] ?? []));
-		$cmode = (int)clean($_REQUEST["cmode"]);
+		$ids = array_map("intval", $this->request->getArray('ids', []));
+		$cmode = $this->request->getInt('cmode');
 
 		if (count($ids) > 0)
 			$this->publishArticlesById($ids, $cmode);
 
-		print json_encode(["message" => "UPDATE_COUNTERS",
+		Response::json(["message" => "UPDATE_COUNTERS",
 			"labels" => Article::_labels_of($ids),
-			"feeds" => Article::_feeds_of($ids)]);
+			"feeds" => Article::_feeds_of($ids)])->send();
 	}
 
 	function sanityCheck(): void {
-		$_SESSION["hasSandbox"] = self::_param_to_bool($_REQUEST["hasSandbox"] ?? false);
-		$_SESSION["clientTzOffset"] = clean($_REQUEST["clientTzOffset"]);
+		$_SESSION["hasSandbox"] = $this->request->getBool('hasSandbox');
+		$_SESSION["clientTzOffset"] = $this->request->getString('clientTzOffset');
 
-		$client_location = $_REQUEST["clientLocation"];
+		$client_location = $this->request->getRaw('clientLocation');
 
 		$error = Errors::E_SUCCESS;
 		$error_params = [];
@@ -204,50 +202,33 @@ class RPC extends Handler_Protected {
 			$reply['runtime-info'] = $this->_make_runtime_info();
 			$reply['translations'] = $this->_translations_as_array();
 
-			print json_encode($reply);
+			Response::json($reply)->send();
 		} else {
-			print Errors::to_json($error, $error_params);
+			Response::error($error, $error_params)->send();
 		}
 	}
 
-	/*function completeLabels() {
-		$search = clean($_REQUEST["search"]);
-
-		$sth = $this->pdo->prepare("SELECT DISTINCT caption FROM
-				ttrss_labels2
-				WHERE owner_uid = ? AND
-				LOWER(caption) LIKE LOWER(?) ORDER BY caption
-				LIMIT 5");
-		$sth->execute([$_SESSION['uid'], "%$search%"]);
-
-		print "<ul>";
-		while ($line = $sth->fetch()) {
-			print "<li>" . $line["caption"] . "</li>";
-		}
-		print "</ul>";
-	}*/
-
 	function catchupFeed(): void {
-		$feed_id = clean($_REQUEST['feed_id']);
-		$is_cat = self::_param_to_bool($_REQUEST['is_cat'] ?? false);
-		$mode = clean($_REQUEST['mode'] ?? '');
-		$search_query = clean($_REQUEST['search_query']);
-		$search_lang = clean($_REQUEST['search_lang']);
+		$feed_id = $this->request->getString('feed_id');
+		$is_cat = $this->request->getBool('is_cat');
+		$mode = $this->request->getString('mode');
+		$search_query = $this->request->getString('search_query');
+		$search_lang = $this->request->getString('search_lang');
 
-		Feeds::_catchup($feed_id, $is_cat, null, $mode, [$search_query, $search_lang]);
+		Feeds::_catchup($feed_id, $is_cat, $this->request, $_SESSION['uid'], $mode, [$search_query, $search_lang]);
 
 		// return counters here synchronously so that frontend can figure out next unread feed properly
-		print json_encode(['counters' => Counters::get_all()]);
+		Response::json(['counters' => Counters::get_all()])->send();
 
 		//print json_encode(array("message" => "UPDATE_COUNTERS"));
 	}
 
 	function setWidescreen(): void {
-		$wide = (int) clean($_REQUEST["wide"]);
+		$wide = $this->request->getInt('wide');
 
 		Prefs::set(Prefs::WIDESCREEN_MODE, $wide, $_SESSION['uid'], $_SESSION['profile'] ?? null);
 
-		print json_encode(["wide" => $wide]);
+		Response::json(["wide" => $wide])->send();
 	}
 
 	/**
@@ -303,16 +284,16 @@ class RPC extends Handler_Protected {
 	}
 
 	function log(): void {
-		$msg = clean($_REQUEST['msg'] ?? "");
-		$file = basename(clean($_REQUEST['file'] ?? ""));
-		$line = (int) clean($_REQUEST['line'] ?? 0);
-		$context = clean($_REQUEST['context'] ?? "");
+		$msg = $this->request->getString('msg');
+		$file = basename($this->request->getString('file'));
+		$line = $this->request->getInt('line', 0);
+		$context = $this->request->getString('context');
 
 		if ($msg) {
 			Logger::log_error(E_USER_WARNING,
 				$msg, 'client-js:' . $file, $line, $context);
 
-			echo json_encode(array("message" => "HOST_ERROR_LOGGED"));
+			Response::json(array("message" => "HOST_ERROR_LOGGED"))->send();
 		}
 	}
 
@@ -342,7 +323,7 @@ class RPC extends Handler_Protected {
 			$rv["plugins"] = Pref_Prefs::_get_updated_plugins();
 		}
 
-		print json_encode($rv);
+		Response::json($rv)->send();
 	}
 
 	/**

@@ -389,6 +389,9 @@
 	 * specified explicitly, which breaks booleans having false value because they become empty
 	 * string literals ("") causing DB type mismatches and breaking SQL queries
 	 * @param mixed $val
+	 *
+	 * @deprecated replace with Db::pg_execute()
+	 * @see Db::execute()
 	 */
 	function checkbox_to_sql_bool($val): int {
 		return ($val === "on") ? 1 : 0;

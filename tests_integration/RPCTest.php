@@ -11,7 +11,7 @@ final class RPCTest extends DbTestCase {
 	private function captureRpcOutput(string $method, array $request): string {
 		$_REQUEST = $request;
 
-		$rpc = new RPC([]);
+		$rpc = new RPC($request);
 
 		ob_start();
 		$rpc->$method();

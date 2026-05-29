@@ -436,8 +436,9 @@ class RSSUtils {
 
 		$rss_hash = false;
 
-		$force_refetch = isset($_REQUEST["force_refetch"]);
-		$dump_feed_xml = isset($_REQUEST["dump_feed_xml"]);
+		$request = new Request();
+		$force_refetch = $request->getBool("force_refetch");
+		$dump_feed_xml = $request->getBool("dump_feed_xml");
 		$feed_data = "";
 
 		Debug::log("running HOOK_FETCH_FEED handlers...", Debug::LOG_VERBOSE);
@@ -868,7 +869,7 @@ class RSSUtils {
 
 				Debug::log("article hash: $entry_current_hash [stored=$entry_stored_hash]", Debug::LOG_VERBOSE);
 
-				if ($entry_current_hash == $entry_stored_hash && !isset($_REQUEST["force_rehash"])) {
+				if ($entry_current_hash == $entry_stored_hash && !$request->getBool("force_rehash")) {
 					Debug::log("stored article seems up to date [IID: $base_entry_id], updating timestamp only.", Debug::LOG_VERBOSE);
 
 					// we keep encountering the entry in feeds, so we need to

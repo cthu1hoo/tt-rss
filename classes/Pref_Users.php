@@ -7,13 +7,13 @@ class Pref_Users extends Handler_Administrative {
 		function edit(): void {
 			$user = ORM::for_table('ttrss_users')
 				->select_many('id', 'login', 'access_level', 'email', 'full_name', 'otp_enabled')
-				->find_one((int)$_REQUEST["id"])
+				->find_one($this->request->getInt("id"))
 				->as_array();
 
 			global $access_level_names;
 
 			if ($user) {
-				print json_encode([
+				$this->respond([
 					"user" => $user,
 					"access_level_names" => $access_level_names
 				]);
@@ -21,7 +21,7 @@ class Pref_Users extends Handler_Administrative {
 		}
 
 		function userdetails(): void {
-			$id = (int) clean($_REQUEST["id"]);
+			$id = $this->request->getInt('id');
 
 			$user = ORM::for_table('ttrss_users')
 				->table_alias('u')
@@ -90,20 +90,20 @@ class Pref_Users extends Handler_Administrative {
 		}
 
 		function editSave(): void {
-			$id = (int)$_REQUEST['id'];
-			$password = clean($_REQUEST["password"]);
+			$id = $this->request->getInt('id');
+			$password = $this->request->getString('password');
 			$user = ORM::for_table('ttrss_users')->find_one($id);
 
 			if ($user) {
-				$login = clean($_REQUEST["login"]);
+				$login = $this->request->getString('login');
 
 				if ($id == 1) $login = "admin";
 				if (!$login) return;
 
 				$user->login = mb_strtolower($login);
-				$user->access_level = (int) clean($_REQUEST["access_level"]);
-				$user->email = clean($_REQUEST["email"]);
-				$user->otp_enabled = checkbox_to_sql_bool($_REQUEST["otp_enabled"] ?? "");
+				$user->access_level = $this->request->getInt('access_level');
+				$user->email = $this->request->getString('email');
+				$user->otp_enabled = $this->request->getBool("otp_enabled");
 
 				// force new OTP secret when next enabled
 				if (Config::get_schema_version() >= 143 && !$user->otp_enabled) {
@@ -119,7 +119,7 @@ class Pref_Users extends Handler_Administrative {
 		}
 
 		function remove(): void {
-			$ids = explode(",", clean($_REQUEST["ids"]));
+			$ids = explode(",", $this->request->getString('ids'));
 
 			foreach ($ids as $id) {
 				if ($id != $_SESSION["uid"] && $id != 1) {
@@ -131,7 +131,7 @@ class Pref_Users extends Handler_Administrative {
 		}
 
 		function add(): void {
-			$login = clean($_REQUEST["login"]);
+			$login = $this->request->getString('login');
 
 			if (!$login) return; // no blank usernames
 
@@ -160,22 +160,22 @@ class Pref_Users extends Handler_Administrative {
 		}
 
 		function resetPass(): void {
-			UserHelper::reset_password(clean($_REQUEST["id"]));
+			UserHelper::reset_password($this->request->getInt('id'));
 		}
 
 		function index(): void {
 
 			global $access_level_names;
 
-			$user_search = clean($_REQUEST["search"] ?? "");
+			$user_search = $this->request->getString('search');
 
-			if (array_key_exists("search", $_REQUEST)) {
+			if ($this->request->has("search")) {
 				$_SESSION["prefs_user_search"] = $user_search;
 			} else {
 				$user_search = ($_SESSION["prefs_user_search"] ?? "");
 			}
 
-			$sort = clean($_REQUEST["sort"] ?? "");
+			$sort = $this->request->getString('sort');
 
 			if (!$sort || $sort == "undefined") {
 				$sort = "login";

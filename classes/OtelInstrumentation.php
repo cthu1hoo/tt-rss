@@ -26,12 +26,12 @@ class OtelInstrumentation {
 
 				$sender_class_name = is_object($sender) ? get_class($sender) : $sender;
 
-				$op = strtolower($_REQUEST['op'] ?? '');
-				$id = $_REQUEST['id'] ?? '';
+				$request = new Request();
+				$op = strtolower($request->getString('op'));
+				$id = $request->getString('id');
 
-				$method = !empty($_REQUEST['subop']) ?
-					$_REQUEST['subop'] :
-					$_REQUEST["method"] ?? false;
+				$subop = $request->getString('subop');
+				$method = !empty($subop) ? $subop : $request->getString('method');
 
 				if (!$method)
 					$method = 'index';

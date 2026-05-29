@@ -74,6 +74,30 @@ class Db {
 		return self::$instance->pdo;
 	}
 
+	/** this is a helper method to specifically deal with PDO casting boolean false parameters to an empty string
+	 * and breaking SQL syntax, it's a replacement for using checkbox_to_sql_bool() and similar hacks
+	 *
+	 * @param array<int|string, mixed> $params a key/value map of params for named placeholders (i.e. :abcdef) or flat list of values for unnamed placeholders (i.e. ?)
+	 */
+	static function execute(PDOStatement $stmt, array $params): bool {
+		foreach ($params as $key => $value) {
+			// If the key is an integer, shift it to be 1-indexed for positional '?' placeholders
+			$paramKey = is_int($key) ? $key + 1 : $key;
+
+			if (is_bool($value)) {
+				$stmt->bindValue($paramKey, $value, PDO::PARAM_BOOL);
+			} elseif (is_null($value)) {
+				// Explicitly bind NULL database types
+				$stmt->bindValue($paramKey, null, PDO::PARAM_NULL);
+			} else {
+				// Default to string for everything else (strings, ints, floats)
+				$stmt->bindValue($paramKey, $value, PDO::PARAM_STR);
+			}
+		}
+		return $stmt->execute();
+	}
+
+
 	/** @deprecated usages should be replaced with `RANDOM()` */
 	public static function sql_random_function(): string {
 		return "RANDOM()";

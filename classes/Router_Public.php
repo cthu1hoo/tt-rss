@@ -12,13 +12,10 @@ class Router_Public extends Router {
 		$method = (string)clean($_REQUEST["op"]);
 
 		// shortcut syntax for public (exposed) methods (?op=plugin--pmethod&...params)
+		$plugin = null;
+		$pmethod = null;
 		if (str_contains($method, PluginHost::PUBLIC_METHOD_DELIMITER)) {
 			list ($plugin, $pmethod) = explode(PluginHost::PUBLIC_METHOD_DELIMITER, $method, 2);
-
-			// TODO: better implementation that won't modify $_REQUEST
-			$_REQUEST["plugin"] = $plugin;
-			$_REQUEST["pmethod"] = $pmethod;
-
 			$method = "pluginhandler";
 		}
 
@@ -27,13 +24,18 @@ class Router_Public extends Router {
 		if ($override) {
 			$handler = $override;
 		} else {
-			$handler = new Handler_Public($_REQUEST);
+			$args = $_REQUEST;
+			if ($plugin !== null) {
+				$args["plugin"] = $plugin;
+				$args["pmethod"] = $pmethod;
+			}
+			$handler = new Handler_Public($args);
 		}
 
 		if (str_starts_with($method, "_")) {
 			user_error("Refusing to invoke method $method which starts with underscore.", E_USER_WARNING);
 			header("Content-Type: application/json");
-			print Errors::to_json(Errors::E_UNAUTHORIZED);
+			Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
 			return;
 		}
@@ -48,7 +50,7 @@ class Router_Public extends Router {
 				} else {
 					user_error("Refusing to invoke method $method which has required parameters.", E_USER_WARNING);
 					header("Content-Type: application/json");
-					print Errors::to_json(Errors::E_UNAUTHORIZED);
+					Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
 				}
 			} else if (method_exists($handler, 'index')) {
@@ -61,6 +63,6 @@ class Router_Public extends Router {
 
 		header("Content-Type: text/plain");
 
-		print Errors::to_json(Errors::E_UNKNOWN_METHOD);
+		Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
 	}
 }

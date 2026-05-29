@@ -22,7 +22,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 		];
 
 		[$res, $feed_title, $feed_site_url, $last_error, $last_updated,
-		 $search_words, $flag, $is_vfeed, $query_error] = Feeds::_get_headlines($params);
+		 $search_words, $flag, $is_vfeed, $query_error] = Feeds::_get_headlines($params, new Request());
 
 		$this->assertIsObject($res, "Element 0 should be a PDO result set");
 		$this->assertIsString($feed_title);
@@ -49,7 +49,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, $feed_title] = Feeds::_get_headlines($params);
+		[$res, $feed_title] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertEquals("Hacker News", $feed_title);
@@ -74,7 +74,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, $feed_title] = Feeds::_get_headlines($params);
+		[$res, $feed_title] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertEmpty($headlines);
@@ -88,7 +88,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 2,
 		];
 
-		[$res] = Feeds::_get_headlines($params);
+		[$res] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertEmpty($headlines, "Owner 2 should see no headlines for feed 1");
@@ -103,7 +103,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, $feed_title, , , , , , $is_vfeed] = Feeds::_get_headlines($params);
+		[$res, $feed_title, , , , , , $is_vfeed] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertTrue($is_vfeed);
@@ -118,7 +118,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, , , , , , , $is_vfeed] = Feeds::_get_headlines($params);
+		[$res, , , , , , , $is_vfeed] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertTrue($is_vfeed);
@@ -140,7 +140,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res] = Feeds::_get_headlines($params);
+		[$res] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertGreaterThan(0, count($headlines), "Should return some fresh articles");
@@ -163,7 +163,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, $feed_title, , , , , , $is_vfeed] = Feeds::_get_headlines($params);
+		[$res, $feed_title, , , , , , $is_vfeed] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		// Virtual feed
@@ -194,7 +194,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res] = Feeds::_get_headlines($params);
+		[$res] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertEquals(2, count($headlines), "Feed 1 should have 2 unread articles");
@@ -211,7 +211,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res] = Feeds::_get_headlines($params);
+		[$res] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		// seed.sql has 3 marked articles (ids 3, 8, 11)
@@ -229,7 +229,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res] = Feeds::_get_headlines($params);
+		[$res] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		// None of the seeded articles are published
@@ -246,7 +246,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res] = Feeds::_get_headlines($params);
+		[$res] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertEquals(5, count($headlines), "Limit of 5 should return exactly 5 headlines");
@@ -262,12 +262,12 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res1] = Feeds::_get_headlines($params);
+		[$res1] = Feeds::_get_headlines($params, new Request());
 		$headlines_page1 = $res1->fetchAll(PDO::FETCH_ASSOC);
 
 		// Second call: limit=5, offset=5 (page 2) — must use same limit to share matview
 		$params["offset"] = 5;
-		[$res2] = Feeds::_get_headlines($params);
+		[$res2] = Feeds::_get_headlines($params, new Request());
 		$headlines_page2 = $res2->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertCount(5, $headlines_page1);
@@ -294,7 +294,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res] = Feeds::_get_headlines($params);
+		[$res] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		// Should only return articles with id > 5
@@ -315,7 +315,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, $feed_title] = Feeds::_get_headlines($params);
+		[$res, $feed_title] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertEquals("Technology", $feed_title);
@@ -331,7 +331,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, $feed_title] = Feeds::_get_headlines($params);
+		[$res, $feed_title] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertEquals("Uncategorized", $feed_title);
@@ -348,7 +348,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, $feed_title, $feed_site_url, $last_error, $last_updated] = Feeds::_get_headlines($params);
+		[$res, $feed_title, $feed_site_url, $last_error, $last_updated] = Feeds::_get_headlines($params, new Request());
 
 		$this->assertEquals("Hacker News", $feed_title);
 		$this->assertEquals("https://news.ycombinator.com", $feed_site_url);
@@ -363,7 +363,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res, $feed_title] = Feeds::_get_headlines($params);
+		[$res, $feed_title] = Feeds::_get_headlines($params, new Request());
 
 		$this->assertEquals("Technology", $feed_title);
 	}
@@ -377,7 +377,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 1,
 		];
 
-		[$res] = Feeds::_get_headlines($params);
+		[$res] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertNotEmpty($headlines);
@@ -410,7 +410,7 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 			"owner_uid" => 2,
 		];
 
-		[$res, $feed_title] = Feeds::_get_headlines($params);
+		[$res, $feed_title] = Feeds::_get_headlines($params, new Request());
 		$headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
 		$this->assertEmpty($headlines);

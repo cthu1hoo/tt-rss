@@ -12,7 +12,7 @@ class OPML extends Handler_Protected {
 	 */
 	function export(): bool|int|null {
 		$output_name = sprintf("tt-rss_%s_%s.opml", $_SESSION["name"], date("Y-m-d"));
-		$include_settings = $_REQUEST["include_settings"] == "1";
+		$include_settings = $this->request->getBool("include_settings");
 		$owner_uid = $_SESSION["uid"];
 
 		$rc = $this->opml_export($output_name, $owner_uid, false, $include_settings);
@@ -105,7 +105,7 @@ class OPML extends Handler_Protected {
 		if (!$owner_uid) return null;
 
 		if (!$file_output)
-			if (!isset($_REQUEST["debug"])) {
+			if (!$this->request->getBool("debug")) {
 				header("Content-type: application/xml+opml");
 				header("Content-Disposition: attachment; filename=$filename");
 			} else {
@@ -269,7 +269,7 @@ class OPML extends Handler_Protected {
 		if ($file_output)
 			return file_put_contents($filename, $res) > 0;
 
-		print $res;
+		Response::raw('application/xml+opml', $res)->send();
 		return true;
 	}
 

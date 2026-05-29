@@ -15,7 +15,7 @@ class Pref_System extends Handler_Administrative {
 	}
 
 	function sendTestEmail(): void {
-		$mail_address = clean($_REQUEST["mail_address"]);
+		$mail_address = $this->request->getString('mail_address');
 
 		$mailer = new Mailer();
 
@@ -25,7 +25,7 @@ class Pref_System extends Handler_Administrative {
 			"message" => ("This message confirms that tt-rss can send outgoing mail.")
 			]);
 
-		print json_encode(['rc' => $rc, 'error' => $mailer->error()]);
+		$this->respond(['rc' => $rc, 'error' => $mailer->error()]);
 	}
 
 	function getscheduledtasks(): void {
@@ -69,7 +69,7 @@ class Pref_System extends Handler_Administrative {
 		$info = ob_get_contents();
 		ob_end_clean();
 
-		print preg_replace( '%^.*<body>(.*)</body>.*$%ms','$1', (string)$info);
+		$this->respond(preg_replace( '%^.*<body>(.*)</body>.*$%ms','$1', (string)$info));
 	}
 
 	private function _log_viewer(int $page, int $severity): void {
@@ -190,8 +190,8 @@ class Pref_System extends Handler_Administrative {
 
 	function index(): void {
 
-		$severity = (int) ($_REQUEST["severity"] ?? E_USER_WARNING);
-		$page = (int) ($_REQUEST["page"] ?? 0);
+		$severity = $this->request->getInt("severity", E_USER_WARNING);
+		$page = $this->request->getInt("page");
 		?>
 		<div dojoType='dijit.layout.AccordionContainer' region='center'>
 			<?php if (Config::get(Config::LOG_DESTINATION) == Logger::LOG_DEST_SQL) { ?>

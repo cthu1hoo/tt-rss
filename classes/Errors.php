@@ -11,8 +11,12 @@ class Errors {
 	 * @param Errors::E_* $code
 	 * @param array<string, string> $params
 	 */
-	static function to_json(string $code, array $params = []): string {
-		return json_encode(["error" => ["code" => $code, "params" => $params]]);
+	/**
+	 * @param array<string, mixed> $params
+	 * @return array{error: array{code: string, params: array<string, mixed>}}
+	 */
+	static function to_array(string $code, array $params = []): array {
+		return ["error" => ["code" => $code, "params" => $params]];
 	}
 
 	static function libxml_last_error() : string {

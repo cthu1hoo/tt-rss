@@ -1,4 +1,11 @@
-<?php startup_gettext(); ?>
+<?php
+class LoginForm {
+	/** @param string $return_to should be urlencode()-d */
+	public static function display(string $return_to) : void {
+		startup_gettext();
+
+?>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -105,13 +112,11 @@
 
 </script>
 
-<?php $return = urlencode(!empty($_REQUEST['return']) ? $_REQUEST['return'] : with_trailing_slash(Config::get_self_url())) ?>
-
 <div class="container">
 
 	<h1><?= "Authentication" ?></h1>
 	<div class="content">
-		<form action="public.php?return=<?= $return ?>"
+		<form action="public.php?return=<?= $return_to ?>"
 			  dojoType="dijit.form.Form" method="POST">
 
 			<?= \Controls\hidden_tag("op", "login"); ?>
@@ -217,3 +222,7 @@
 
 </body>
 </html>
+
+<?php
+	}
+}

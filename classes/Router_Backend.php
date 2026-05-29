@@ -62,7 +62,7 @@ class Router_Backend extends Router {
 		if (!empty($_SESSION["uid"])) {
 			if (!Sessions::validate_session()) {
 				header("Content-Type: application/json");
-				print Errors::to_json(Errors::E_UNAUTHORIZED);
+				Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
 				return;
 			}
@@ -70,7 +70,7 @@ class Router_Backend extends Router {
 		}
 
 		if (Config::is_migration_needed()) {
-			print Errors::to_json(Errors::E_SCHEMA_MISMATCH);
+			Response::json(Errors::to_array(Errors::E_SCHEMA_MISMATCH))->send();
 
 			return;
 		}
@@ -106,7 +106,7 @@ class Router_Backend extends Router {
 			if (str_starts_with($method, "_")) {
 				user_error("Refusing to invoke method $method of handler $op which starts with underscore.", E_USER_WARNING);
 				header("Content-Type: application/json");
-				print Errors::to_json(Errors::E_UNAUTHORIZED);
+				Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
 				return;
 			}
@@ -136,7 +136,7 @@ class Router_Backend extends Router {
 								user_error("Refusing to invoke method $method of handler $op which has required parameters.", E_USER_WARNING);
 								header("Content-Type: application/json");
 
-								print Errors::to_json(Errors::E_UNAUTHORIZED);
+								Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 							}
 						} else {
 							if (method_exists($handler, "catchall")) {
@@ -144,7 +144,7 @@ class Router_Backend extends Router {
 							} else {
 								header("Content-Type: application/json");
 
-								print Errors::to_json(Errors::E_UNKNOWN_METHOD, ["info" => get_class($handler) . "->$method"]);
+								Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD, ["info" => get_class($handler) . "->$method"]))->send();
 							}
 						}
 
@@ -152,14 +152,14 @@ class Router_Backend extends Router {
 						return;
 					} else {
 						header("Content-Type: application/json");
-						print Errors::to_json(Errors::E_UNAUTHORIZED);
+						Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
 						return;
 					}
 				} else {
 					user_error("Refusing to invoke method $method of handler $op with invalid CSRF token.", E_USER_WARNING);
 					header("Content-Type: application/json");
-					print Errors::to_json(Errors::E_UNAUTHORIZED);
+					Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
 					return;
 				}
@@ -167,7 +167,7 @@ class Router_Backend extends Router {
 		}
 
 		header("Content-Type: application/json");
-		print Errors::to_json(Errors::E_UNKNOWN_METHOD, [ "info" => (isset($handler) ? get_class($handler) : "UNKNOWN:".$op) . "->$method"]);
+		Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD, ["info" => (isset($handler) ? get_class($handler) : "UNKNOWN:".$op) . "->$method"]))->send();
 
 		return;
 	}

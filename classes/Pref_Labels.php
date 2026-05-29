@@ -10,10 +10,10 @@ class Pref_Labels extends Handler_Protected {
 	function edit(): void {
 		$label = ORM::for_table('ttrss_labels2')
 			->where('owner_uid', $_SESSION['uid'])
-			->find_one($_REQUEST['id']);
+			->find_one($this->request->getInt('id'));
 
 		if ($label) {
-			print json_encode($label->as_array());
+			$this->respond($label->as_array());
 		}
 	}
 
@@ -47,15 +47,15 @@ class Pref_Labels extends Handler_Protected {
 		$fl['label'] = 'name';
 		$fl['items'] = array($root);
 
-		print json_encode($fl);
+		$this->respond($fl);
 	}
 
 	function colorset(): void {
-		$kind = clean($_REQUEST["kind"]);
-		$ids = explode(',', clean($_REQUEST["ids"]));
-		$color = clean($_REQUEST["color"]);
-		$fg = clean($_REQUEST["fg"]);
-		$bg = clean($_REQUEST["bg"]);
+		$kind = $this->request->getString('kind');
+		$ids = $this->request->getArray('ids');
+		$color = $this->request->getString('color');
+		$fg = $this->request->getString('fg');
+		$bg = $this->request->getString('bg');
 
 		foreach ($ids as $id) {
 
@@ -84,7 +84,7 @@ class Pref_Labels extends Handler_Protected {
 	}
 
 	function colorreset(): void {
-		$ids = explode(',', clean($_REQUEST["ids"]));
+		$ids = $this->request->getArray('ids');
 
 		foreach ($ids as $id) {
 			$sth = $this->pdo->prepare("UPDATE ttrss_labels2 SET
@@ -102,8 +102,8 @@ class Pref_Labels extends Handler_Protected {
 
 	function save(): void {
 
-		$id = clean($_REQUEST["id"]);
-		$caption = clean($_REQUEST["caption"]);
+		$id = $this->request->getString('id');
+		$caption = $this->request->getString('caption');
 
 		$this->pdo->beginTransaction();
 
@@ -134,12 +134,12 @@ class Pref_Labels extends Handler_Protected {
 
 					$sth->execute([$caption, $old_caption, $_SESSION['uid']]);
 
-					print clean($_REQUEST["caption"]);
+					$this->respond($this->request->getString('caption'));
 				} else {
-					print $old_caption;
+					$this->respond($old_caption);
 				}
 			} else {
-				print $old_caption;
+				$this->respond($old_caption);
 			}
 		}
 
@@ -149,7 +149,7 @@ class Pref_Labels extends Handler_Protected {
 
 	function remove(): void {
 		/** @var array<int, int> */
-		$ids = array_map("intval", explode(",", clean($_REQUEST["ids"])));
+		$ids = array_map("intval", $this->request->getArray('ids'));
 
 		foreach ($ids as $id) {
 			Labels::remove($id, $_SESSION["uid"]);
@@ -158,13 +158,13 @@ class Pref_Labels extends Handler_Protected {
 	}
 
 	function add(): void {
-		$caption = clean($_REQUEST["caption"]);
-		$output = clean($_REQUEST["output"] ?? false);
+		$caption = $this->request->getString('caption');
+		$output = $this->request->getBool('output', false);
 
 		if ($caption) {
 			if (Labels::create($caption)) {
 				if (!$output) {
-					print T_sprintf("Created label <b>%s</b>", htmlspecialchars($caption));
+					$this->respond(T_sprintf("Created label <b>%s</b>", htmlspecialchars($caption)));
 				}
 			}
 		}
