@@ -391,7 +391,7 @@
 	 * @param mixed $val
 	 *
 	 * @deprecated replace with Db::pg_execute()
-	 * @see Db::pg_execute()
+	 * @see Db::execute()
 	 */
 	function checkbox_to_sql_bool($val): int {
 		return ($val === "on") ? 1 : 0;

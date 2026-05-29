@@ -549,7 +549,7 @@ class Pref_Filters extends Handler_Protected {
 			title = ?
 			WHERE id = ? AND owner_uid = ?");
 
-		Db::pg_execute($sth, [$enabled, $match_any_rule, $inverse, $title, $filter_id, $_SESSION['uid']]);
+		Db::execute($sth, [$enabled, $match_any_rule, $inverse, $title, $filter_id, $_SESSION['uid']]);
 
 		$this->_save_rules_and_actions($filter_id);
 
@@ -693,7 +693,7 @@ class Pref_Filters extends Handler_Protected {
 			(owner_uid, match_any_rule, enabled, title, inverse) VALUES
 			(?, ?, ?, ?, ?) RETURNING id");
 
-		Db::pg_execute($sth, [$_SESSION['uid'], $match_any_rule, $enabled, $title, $inverse]);
+		Db::execute($sth, [$_SESSION['uid'], $match_any_rule, $enabled, $title, $inverse]);
 
 		if ($row = $sth->fetch()) {
 			$filter_id = $row['id'];
