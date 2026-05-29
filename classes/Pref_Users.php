@@ -7,7 +7,7 @@ class Pref_Users extends Handler_Administrative {
 		function edit(): void {
 			$user = ORM::for_table('ttrss_users')
 				->select_many('id', 'login', 'access_level', 'email', 'full_name', 'otp_enabled')
-				->find_one((int)$_REQUEST["id"])
+				->find_one($this->request->getInt("id"))
 				->as_array();
 
 			global $access_level_names;
@@ -90,7 +90,7 @@ class Pref_Users extends Handler_Administrative {
 		}
 
 		function editSave(): void {
-			$id = (int)$_REQUEST['id'];
+			$id = $this->request->getInt('id');
 			$password = $this->request->getString('password');
 			$user = ORM::for_table('ttrss_users')->find_one($id);
 
@@ -169,7 +169,7 @@ class Pref_Users extends Handler_Administrative {
 
 			$user_search = $this->request->getString('search');
 
-			if (array_key_exists("search", $_REQUEST)) {
+			if ($this->request->has("search")) {
 				$_SESSION["prefs_user_search"] = $user_search;
 			} else {
 				$user_search = ($_SESSION["prefs_user_search"] ?? "");

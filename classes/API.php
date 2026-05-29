@@ -1130,7 +1130,7 @@ class API extends Handler {
 	 * @return void
 	 */
 	function getFeedIcon(): void {
-		$id = (int)$_REQUEST['id'];
+		$id = $this->request->getInt('id');
 		$cache = DiskCache::instance('feed-icons');
 
 		if ($cache->exists((string)$id)) {

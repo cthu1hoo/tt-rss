@@ -22,7 +22,7 @@ class Pref_Feeds extends Handler_Protected {
 	function renameCat(): void {
 		$cat = ORM::for_table("ttrss_feed_categories")
 			->where("owner_uid", $_SESSION["uid"])
-			->find_one($_REQUEST['id']);
+			->find_one($this->request->getInt('id'));
 
 		$title = $this->request->getString('title');
 
@@ -38,7 +38,7 @@ class Pref_Feeds extends Handler_Protected {
 	private function get_category_items(int $cat_id, string $search): array {
 
 		// first one is set by API
-		$show_empty_cats = self::_param_to_bool($_REQUEST['force_show_empty'] ?? false) ||
+		$show_empty_cats = $this->request->getBool('force_show_empty') ||
 			($this->request->getInt('mode') != 2 && !$search);
 
 		$items = [];
@@ -120,7 +120,7 @@ class Pref_Feeds extends Handler_Protected {
 		if ($this->request->getInt('mode') != 2)
 			$search = $_SESSION["prefs_feed_search"] ?? "";
 		else
-			$search = $_REQUEST['search'] ?? '';
+			$search = $this->request->getString('search');
 
 		$root = array();
 		$root['id'] = 'root';
@@ -208,7 +208,7 @@ class Pref_Feeds extends Handler_Protected {
 		}
 
 		if ($enable_cats) {
-			$show_empty_cats = self::_param_to_bool($_REQUEST['force_show_empty'] ?? false) ||
+			$show_empty_cats = $this->request->getBool('force_show_empty') ||
 				($this->request->getInt('mode') != 2 && !$search);
 
 			$feed_categories = ORM::for_table('ttrss_feed_categories')
@@ -890,7 +890,7 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function importOpml(): void {
-		$opml = new OPML($_REQUEST);
+		$opml = new OPML($this->request->all());
 		$opml->opml_import($_SESSION["uid"]);
 	}
 
@@ -908,7 +908,7 @@ class Pref_Feeds extends Handler_Protected {
 
 		$feed_search = $this->request->getString('search');
 
-		if (array_key_exists("search", $_REQUEST)) {
+		if ($this->request->has("search")) {
 			$_SESSION["prefs_feed_search"] = $feed_search;
 		} else {
 			$feed_search = $_SESSION["prefs_feed_search"] ?? "";
@@ -1255,7 +1255,7 @@ class Pref_Feeds extends Handler_Protected {
 
 	function regenFeedKey(): void {
 		$feed_id = $this->request->getString('id');
-		$is_cat = self::_param_to_bool($_REQUEST['is_cat'] ?? false);
+		$is_cat = $this->request->getBool('is_cat');
 
 		$new_key = Feeds::_update_access_key($feed_id, $is_cat, $_SESSION["uid"]);
 
@@ -1264,7 +1264,7 @@ class Pref_Feeds extends Handler_Protected {
 
 	function getSharedURL(): void {
 		$feed_id = $this->request->getString('id');
-		$is_cat = self::_param_to_bool($_REQUEST['is_cat'] ?? false);
+		$is_cat = $this->request->getBool('is_cat');
 		$search = $this->request->getString('search');
 
 		$link = Config::get_self_url() . "/public.php?" . http_build_query([

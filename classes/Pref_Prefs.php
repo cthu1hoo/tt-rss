@@ -995,7 +995,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function setplugins(): void {
-		$plugins = array_filter($_REQUEST["plugins"] ?? [], 'clean');
+		$plugins = array_filter($this->request->getArray("plugins"), 'clean');
 
 		Prefs::set(Prefs::_ENABLED_PLUGINS, implode(',', $plugins), $_SESSION['uid'], $_SESSION['profile'] ?? null);
 	}
@@ -1269,7 +1269,7 @@ class Pref_Prefs extends Handler_Protected {
 
 	function checkForPluginUpdates(): void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN && Config::get(Config::CHECK_FOR_UPDATES) && Config::get(Config::CHECK_FOR_PLUGIN_UPDATES)) {
-			$plugin_name = $_REQUEST["name"] ?? "";
+			$plugin_name = $this->request->getString("name");
 			$root_dir = Config::get_self_dir();
 
 			$rv = empty($plugin_name) ? self::_get_updated_plugins() : [
@@ -1282,7 +1282,7 @@ class Pref_Prefs extends Handler_Protected {
 
 	function updateLocalPlugins(): void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			$plugins = array_filter(explode(",", $_REQUEST["plugins"] ?? ""), "strlen");
+			$plugins = array_filter($this->request->getArray("plugins"), "strlen");
 			$root_dir = Config::get_self_dir();
 			$rv = [];
 
@@ -1323,7 +1323,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function activateprofile(): void {
-		$id = (int) ($_REQUEST['id'] ?? 0);
+		$id = $this->request->getInt('id');
 
 		if (Prefs::profile_exists($_SESSION["uid"], $id)) {
 			$_SESSION["profile"] = $id;
@@ -1333,7 +1333,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function cloneprofile(): void {
-		$old_profile = (int) ($_REQUEST["old_profile"] ?? 0);
+		$old_profile = $this->request->getInt("old_profile");
 		$new_title = $this->request->getString('new_title');
 
 		if ($old_profile && $new_title) {
@@ -1342,7 +1342,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function remprofiles(): void {
-		$ids = $_REQUEST["ids"] ?? [];
+		$ids = $this->request->getArray("ids");
 
 		Prefs::remove_profiles($_SESSION["uid"], $ids, $_SESSION["profile"] ?? 0);
 	}
@@ -1356,7 +1356,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function saveprofile(): void {
-		$id = (int)$_REQUEST["id"];
+		$id = $this->request->getInt("id");
 		$title = $this->request->getString('value');
 
 		if ($title && $id) {
@@ -1462,7 +1462,7 @@ class Pref_Prefs extends Handler_Protected {
 	function deleteAppPasswords(): void {
 		ORM::for_table('ttrss_app_passwords')
 			->where('owner_uid', $_SESSION['uid'])
-			->where_in('id', $_REQUEST['ids'] ?? [])
+			->where_in('id', $this->request->getArray('ids'))
 			->delete_many();
 
 		$this->appPasswordList();

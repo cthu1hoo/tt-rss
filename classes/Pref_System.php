@@ -190,8 +190,8 @@ class Pref_System extends Handler_Administrative {
 
 	function index(): void {
 
-		$severity = (int) ($_REQUEST["severity"] ?? E_USER_WARNING);
-		$page = (int) ($_REQUEST["page"] ?? 0);
+		$severity = $this->request->getInt("severity", E_USER_WARNING);
+		$page = $this->request->getInt("page");
 		?>
 		<div dojoType='dijit.layout.AccordionContainer' region='center'>
 			<?php if (Config::get(Config::LOG_DESTINATION) == Logger::LOG_DEST_SQL) { ?>
