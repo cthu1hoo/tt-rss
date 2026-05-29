@@ -366,7 +366,7 @@ class Handler_Public extends Handler {
 			$login = $post->getString('login');
 			$password = $post->getString('password');
 			$remember_me = $post->getBool('remember_me');
-			$safe_mode = $post->getString('safe_mode') === "on";
+			$safe_mode = $post->getBool('safe_mode');
 
 			if (session_status() != PHP_SESSION_ACTIVE) {
 				if ($remember_me) {

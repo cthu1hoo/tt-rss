@@ -132,10 +132,11 @@ class Pref_Prefs extends Handler_Protected {
 			return;
 		}
 
-		$old_pw = clean($_POST["old_password"]);
-		$new_pw = clean($_POST["new_password"]);
+		$post = $this->request->fromPost();
+		$old_pw = $post->getString('old_password');
+		$new_pw = $post->getString('new_password');
 		$new_unclean_pw = $_POST["new_password"];
-		$con_pw = clean($_POST["confirm_password"]);
+		$con_pw = $post->getString('confirm_password');
 
 		if ($new_unclean_pw != $new_pw) {
 			print "ERROR: ".format_error("New password contains disallowed characters.");
@@ -175,7 +176,8 @@ class Pref_Prefs extends Handler_Protected {
 	function saveconfig(): void {
 		$profile = $_SESSION['profile'] ?? null;
 
-		$boolean_prefs = explode(",", clean($_POST["boolean_prefs"]));
+		$post = $this->request->fromPost();
+		$boolean_prefs = $post->getArray('boolean_prefs');
 
 		foreach ($boolean_prefs as $pref) {
 			$_POST[$pref] ??= 'false';
@@ -214,10 +216,11 @@ class Pref_Prefs extends Handler_Protected {
 	function changePersonalData(): void {
 
 		$user = ORM::for_table('ttrss_users')->find_one($_SESSION['uid']);
-		$new_email = clean($_POST['email']);
+		$post = $this->request->fromPost();
+		$new_email = $post->getString('email');
 
 		if ($user) {
-			$user->full_name = clean($_POST['full_name']);
+			$user->full_name = $post->getString('full_name');
 
 			if ($user->email != $new_email) {
 				Logger::log(E_USER_NOTICE, "Email address of user {$user->login} has been changed to {$new_email}.");
@@ -934,8 +937,8 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function otpenable(): void {
-		$password = clean($_REQUEST["password"]);
-		$otp_check = clean($_REQUEST["otp"]);
+		$password = $this->request->getString('password');
+		$otp_check = $this->request->getInt('otp');
 
 		$authenticator = PluginHost::getInstance()->get_plugin($_SESSION["auth_module"]);
 
@@ -952,7 +955,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function otpdisable(): void {
-		$password = clean($_REQUEST["password"]);
+		$password = $this->request->getString('password');
 
 		/** @var Auth_Internal|null $authenticator -- this is only here to make check_password() visible to static analyzer */
 		$authenticator = PluginHost::getInstance()->get_plugin($_SESSION["auth_module"]);
@@ -1146,7 +1149,7 @@ class Pref_Prefs extends Handler_Protected {
 
 	function uninstallPlugin():  void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			$plugin_name = basename(clean($_REQUEST['plugin']));
+			$plugin_name = basename($this->request->getString('plugin'));
 			$status = 0;
 
 			$plugin_dir = Config::get_self_dir() . "/plugins.local/$plugin_name";
@@ -1161,7 +1164,7 @@ class Pref_Prefs extends Handler_Protected {
 
 	function installPlugin(): void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN && Config::get(Config::ENABLE_PLUGIN_INSTALLER)) {
-			$plugin_name = basename(clean($_REQUEST['plugin']));
+			$plugin_name = basename($this->request->getString('plugin'));
 			$all_plugins = $this->_get_available_plugins();
 			$plugin_dir = Config::get_self_dir() . "/plugins.local";
 
@@ -1307,7 +1310,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function clearplugindata(): void {
-		$name = clean($_REQUEST["name"]);
+		$name = $this->request->getString('name');
 
 		PluginHost::getInstance()->clear_data(PluginHost::getInstance()->get_plugin($name));
 	}
@@ -1331,7 +1334,7 @@ class Pref_Prefs extends Handler_Protected {
 
 	function cloneprofile(): void {
 		$old_profile = (int) ($_REQUEST["old_profile"] ?? 0);
-		$new_title = clean($_REQUEST["new_title"]);
+		$new_title = $this->request->getString('new_title');
 
 		if ($old_profile && $new_title) {
 			Prefs::clone_profile($_SESSION["uid"], $old_profile, $new_title);
@@ -1345,7 +1348,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function addprofile(): void {
-		$title = clean($_REQUEST["title"]);
+		$title = $this->request->getString('title');
 
 		if ($title && Prefs::get_profile_id($_SESSION["uid"], $title) == -1) {
 			Prefs::create_profile($_SESSION["uid"], $title);
@@ -1354,7 +1357,7 @@ class Pref_Prefs extends Handler_Protected {
 
 	function saveprofile(): void {
 		$id = (int)$_REQUEST["id"];
-		$title = clean($_REQUEST["value"]);
+		$title = $this->request->getString('value');
 
 		if ($title && $id) {
 			$profile = ORM::for_table('ttrss_settings_profiles')
@@ -1466,7 +1469,7 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function generateAppPassword(): void {
-		$title = clean($_REQUEST['title']);
+		$title = $this->request->getString('title');
 		$new_password = make_password(16);
 		$new_salt = UserHelper::get_salt();
 		$new_password_hash = UserHelper::hash_password($new_password, $new_salt, UserHelper::HASH_ALGOS[0]);
