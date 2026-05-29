@@ -5,7 +5,7 @@ class PluginHandler extends Handler_Protected {
 	}
 
 	function catchall(string $method): void {
-		$plugin_name = clean($_REQUEST["plugin"]);
+		$plugin_name = $this->request->getString('plugin');
 		$plugin = PluginHost::getInstance()->get_plugin($plugin_name);
 		$csrf_token = ($_POST["csrf_token"] ?? "");
 

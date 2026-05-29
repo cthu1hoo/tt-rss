@@ -12,13 +12,10 @@ class Router_Public extends Router {
 		$method = (string)clean($_REQUEST["op"]);
 
 		// shortcut syntax for public (exposed) methods (?op=plugin--pmethod&...params)
+		$plugin = null;
+		$pmethod = null;
 		if (str_contains($method, PluginHost::PUBLIC_METHOD_DELIMITER)) {
 			list ($plugin, $pmethod) = explode(PluginHost::PUBLIC_METHOD_DELIMITER, $method, 2);
-
-			// TODO: better implementation that won't modify $_REQUEST
-			$_REQUEST["plugin"] = $plugin;
-			$_REQUEST["pmethod"] = $pmethod;
-
 			$method = "pluginhandler";
 		}
 
@@ -27,7 +24,12 @@ class Router_Public extends Router {
 		if ($override) {
 			$handler = $override;
 		} else {
-			$handler = new Handler_Public($_REQUEST);
+			$args = $_REQUEST;
+			if ($plugin !== null) {
+				$args["plugin"] = $plugin;
+				$args["pmethod"] = $pmethod;
+			}
+			$handler = new Handler_Public($args);
 		}
 
 		if (str_starts_with($method, "_")) {

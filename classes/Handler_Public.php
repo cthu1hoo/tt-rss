@@ -179,7 +179,7 @@ class Handler_Public extends Handler {
 			$tpl->addBlock('feed');
 			$tpl->generateOutputToString($tmp);
 
-			if (empty($_REQUEST["noxml"])) {
+			if (!$this->request->getBool('noxml')) {
 				header("Content-Type: text/xml; charset=utf-8");
 			} else {
 				header("Content-Type: text/plain; charset=utf-8");
@@ -327,7 +327,7 @@ class Handler_Public extends Handler {
 	function rss(): void {
 		$feed = $this->request->getString('id');
 		$key = $this->request->getString('key');
-		$is_cat = self::_param_to_bool($_REQUEST["is_cat"] ?? false);
+		$is_cat = self::_param_to_bool($this->request->getBool('is_cat'));
 		$limit = $this->request->getInt('limit');
 		$offset = $this->request->getInt('offset');
 
@@ -780,7 +780,7 @@ class Handler_Public extends Handler {
 			return;
 		}
 
-		$url = $_REQUEST["url"];
+		$url = $this->request->getString('url');
 
 		$filename = sha1($url);
 
@@ -839,7 +839,7 @@ class Handler_Public extends Handler {
 	}
 
 	function feed_icon() : void {
-		$id = (int)$_REQUEST['id'];
+		$id = (int)$this->request->getInt('id');
 		$cache = DiskCache::instance('feed-icons');
 
 		if ($cache->exists((string)$id)) {
@@ -905,11 +905,8 @@ class Handler_Public extends Handler {
 	static function _render_login_form(string $return_to = ""): void {
 		header('Cache-Control: public');
 
-		if ($return_to)
-			$_REQUEST['return'] = $return_to;
+		LoginForm::display($return_to ? urlencode($return_to) : urlencode(with_trailing_slash(Config::get_self_url())));
 
-		require_once "login_form.php";
-		exit;
 	}
 
 	// implicit Config::sanity_check() does the actual checking */
@@ -919,4 +916,3 @@ class Handler_Public extends Handler {
 	}
 
 }
-?>
