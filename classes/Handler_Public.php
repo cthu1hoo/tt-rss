@@ -184,7 +184,7 @@ class Handler_Public extends Handler {
 				header("Content-Type: text/plain; charset=utf-8");
 			}
 
-			print $tmp;
+			$this->respond($tmp);
 		} else { // $format == 'json'
 
 			$feed = [

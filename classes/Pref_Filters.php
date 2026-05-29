@@ -493,7 +493,7 @@ class Pref_Filters extends Handler_Protected {
 		}
 
 	function printRuleName(): void {
-		print $this->_get_rule_name(json_decode($this->request->getString('rule'), true));
+		$this->respond($this->_get_rule_name(json_decode($this->request->getString('rule'), true)));
 	}
 
 	/**
@@ -528,7 +528,7 @@ class Pref_Filters extends Handler_Protected {
 	}
 
 	function printActionName(): void {
-		print $this->_get_action_name(json_decode($this->request->getString('action'), true));
+		$this->respond($this->_get_action_name(json_decode($this->request->getString('action'), true)));
 	}
 
 	function editSave(): void {

@@ -69,7 +69,7 @@ class Pref_System extends Handler_Administrative {
 		$info = ob_get_contents();
 		ob_end_clean();
 
-		print preg_replace( '%^.*<body>(.*)</body>.*$%ms','$1', (string)$info);
+		$this->respond(preg_replace( '%^.*<body>(.*)</body>.*$%ms','$1', (string)$info));
 	}
 
 	private function _log_viewer(int $page, int $severity): void {

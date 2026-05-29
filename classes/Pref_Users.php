@@ -13,7 +13,7 @@ class Pref_Users extends Handler_Administrative {
 			global $access_level_names;
 
 			if ($user) {
-				print json_encode([
+				$this->respond([
 					"user" => $user,
 					"access_level_names" => $access_level_names
 				]);
