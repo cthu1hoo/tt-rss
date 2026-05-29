@@ -208,7 +208,7 @@ class API extends Handler {
 		$offset = $this->request->getInt('offset', 0);
 		$include_nested = $this->request->getBool('include_nested');
 
-		$feeds = $this->_api_get_feeds($cat_id, $unread_only, $limit, $offset, $include_nested);
+		$feeds = $this->_api_get_feeds($cat_id, $unread_only, $limit, $offset, $this->request, $include_nested);
 
 		Response::api($feeds, self::STATUS_OK, $this->seq)->send();
 	}
@@ -346,7 +346,7 @@ class API extends Handler {
 
 			list($headlines, $headlines_header) = $this->_api_get_headlines($feed_id, $limit, $offset,
 				$filter, $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
-				$include_attachments, $since_id, $search,
+				$include_attachments, $since_id, $this->request, $search,
 				$include_nested, $sanitize_content, $force_update, $excerpt_length, $check_first_id, $skip_first_id_check);
 
 			if ($include_header) {
@@ -592,7 +592,7 @@ class API extends Handler {
 		if (!in_array($mode, ["all", "1day", "1week", "2week"]))
 			$mode = "all";
 
-		Feeds::_catchup($feed_id, $is_cat, $_SESSION["uid"], $mode, [$search_query, $search_lang]);
+		Feeds::_catchup($feed_id, $is_cat, $this->request, $_SESSION["uid"], $mode, [$search_query, $search_lang]);
 
 		Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
 	}
@@ -720,7 +720,7 @@ class API extends Handler {
 	/**
 	 * @return array<int, array{'id': int, 'title': string, 'unread': int, 'cat_id': int}>
 	 */
-	private static function _api_get_feeds(int $cat_id, bool $unread_only, int $limit, int $offset, bool $include_nested = false): array {
+	private static function _api_get_feeds(int $cat_id, bool $unread_only, int $limit, int $offset, Request $request, bool $include_nested = false): array {
 			$feeds = [];
 
 			/* Labels */
@@ -859,7 +859,7 @@ class API extends Handler {
 	 */
 	private static function _api_get_headlines(int|string $feed_id, int $limit, int $offset,
 				string $filter, bool $is_cat, bool $show_excerpt, bool $show_content, ?string $view_mode, string $order,
-				bool $include_attachments, int $since_id, string $search = "", bool $include_nested = false,
+				bool $include_attachments, int $since_id, Request $request, string $search = "", bool $include_nested = false,
 				bool $sanitize_content = true, bool $force_update = false, int $excerpt_length = 100, ?int $check_first_id = null,
 				bool $skip_first_id_check = false): array {
 
@@ -926,7 +926,7 @@ class API extends Handler {
 					"skip_first_id_check" => $skip_first_id_check
 				);
 
-				$qfh_ret = Feeds::_get_headlines($params);
+				$qfh_ret = Feeds::_get_headlines($params, $request);
 			}
 
 			$result = $qfh_ret[0];

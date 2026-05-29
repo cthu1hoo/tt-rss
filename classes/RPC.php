@@ -230,7 +230,7 @@ class RPC extends Handler_Protected {
 		$search_query = $this->request->getString('search_query');
 		$search_lang = $this->request->getString('search_lang');
 
-		Feeds::_catchup($feed_id, $is_cat, null, $mode, [$search_query, $search_lang]);
+		Feeds::_catchup($feed_id, $is_cat, $this->request, $_SESSION['uid'], $mode, [$search_query, $search_lang]);
 
 		// return counters here synchronously so that frontend can figure out next unread feed properly
 		Response::json(['counters' => Counters::get_all()])->send();

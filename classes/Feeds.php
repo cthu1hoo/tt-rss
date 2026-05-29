@@ -56,7 +56,7 @@ class Feeds extends Handler_Protected {
 	 * @return array{0: array<int, int>, 1: int, 2: int, 3: bool, 4: array<string, mixed>} $topmost_article_ids, $headlines_count, $feed, $disable_cache, $reply
 	 */
 	private function _format_headlines_list(int|string $feed, string $method, string $view_mode, int $limit, bool $cat_view,
-					int $offset, string $override_order, bool $include_children, ?int $check_first_id = null,
+					int $offset, string $override_order, bool $include_children, Request $request, ?int $check_first_id = null,
 					?bool $skip_first_id_check = false, ? string $order_by = ''): array {
 
 		$profile = $_SESSION['profile'] ?? null;
@@ -80,7 +80,7 @@ class Feeds extends Handler_Protected {
 		}
 
 		if ($method_split[0] == "MarkAllReadGR")  {
-			$this->_catchup($method_split[1], false);
+			$this->_catchup($method_split[1], false, $request, $_SESSION['uid']);
 		}
 
 		// FIXME: might break tag display?
@@ -94,8 +94,8 @@ class Feeds extends Handler_Protected {
 			}
 		}
 
-		$search = $_REQUEST["query"] ?? "";
-		$search_language = $_REQUEST["search_language"] ?? ""; // PGSQL only
+		$search = $request->getString("query");
+		$search_language = $request->getString("search_language");
 
 		if ($search) {
 			$disable_cache = true;
@@ -142,7 +142,7 @@ class Feeds extends Handler_Protected {
                 "order_by" => $order_by
 			);
 
-			$qfh_ret = $this->_get_headlines($params);
+			$qfh_ret = $this->_get_headlines($params, $request);
 		}
 
 		$vfeed_group_enabled = Prefs::get(Prefs::VFEED_GROUP_BY_FEED, $_SESSION['uid'], $profile) &&
@@ -445,15 +445,15 @@ class Feeds extends Handler_Protected {
 
 		$reply = array();
 
-		$feed = $_REQUEST["feed"];
-		$method = $_REQUEST["m"] ?? "";
-		$view_mode = $_REQUEST["view_mode"] ?? "";
+		$feed = $this->request->getString("feed");
+		$method = $this->request->getString("m");
+		$view_mode = $this->request->getString("view_mode");
 		$limit = 30;
-		$cat_view = self::_param_to_bool($_REQUEST["cat"] ?? false);
-		$next_unread_feed = $_REQUEST["nuf"] ?? 0;
-		$offset = (int) ($_REQUEST["skip"] ?? 0);
-		$order_by = $_REQUEST["order_by"] ?? "";
-		$check_first_id = $_REQUEST["fid"] ?? 0;
+		$cat_view = $this->request->getBool("cat");
+		$next_unread_feed = $this->request->getInt("nuf");
+		$offset = $this->request->getInt("skip");
+		$order_by = $this->request->getString("order_by");
+		$check_first_id = $this->request->getInt("fid");
 
 		if (is_numeric($feed)) $feed = (int) $feed;
 
@@ -509,7 +509,9 @@ class Feeds extends Handler_Protected {
 
 		$ret = $this->_format_headlines_list($feed, $method,
 			$view_mode, $limit, $cat_view, $offset,
-			$override_order, true, $check_first_id, $skip_first_id_check, $order_by);
+			$override_order, true, $this->request,
+			$check_first_id, $skip_first_id_check,
+			$order_by);
 
 		$headlines_count = $ret[1];
 		$disable_cache = $ret[3];
@@ -528,7 +530,7 @@ class Feeds extends Handler_Protected {
 		// this is parsed by handleRpcJson() on first viewfeed() to set cdm expanded, etc
 		$reply['runtime-info'] = RPC::_make_runtime_info();
 
-		if (!empty($_REQUEST["debug"])) {
+		if ($this->request->getBool("debug")) {
 			print "\n*** HEADLINE DATA ***\n";
 
 			print json_encode($reply, JSON_PRETTY_PRINT);
@@ -582,7 +584,7 @@ class Feeds extends Handler_Protected {
 	function opensite(): void {
 		$feed = ORM::for_table('ttrss_feeds')
 			->where('owner_uid', $_SESSION['uid'])
-			->find_one((int)$_REQUEST['feed_id']);
+			->find_one($this->request->getInt('feed_id'));
 
 		if ($feed) {
 			$site_url = UrlHelper::validate($feed->site_url);
@@ -600,7 +602,7 @@ class Feeds extends Handler_Protected {
 	function updatedebugger(): void {
 		header("Content-type: text/html");
 
-		$xdebug = isset($_REQUEST["xdebug"]) ? (int)$_REQUEST["xdebug"] : Debug::LOG_VERBOSE;
+		$xdebug = $this->request->getInt("xdebug") ?: Debug::LOG_VERBOSE;
 
 		if (!in_array($xdebug, Debug::ALL_LOG_LEVELS)) {
 			$xdebug = Debug::LOG_VERBOSE;
@@ -609,8 +611,8 @@ class Feeds extends Handler_Protected {
 		Debug::set_enabled(true);
 		Debug::set_loglevel((int)Debug::map_loglevel($xdebug));
 
-		$feed_id = (int)$_REQUEST["feed_id"];
-		$do_update = ($_REQUEST["action"] ?? "") == "do_update";
+		$feed_id = $this->request->getInt("feed_id");
+		$do_update = $this->request->getString("action") == "do_update";
 		$csrf_token = $_POST["csrf_token"];
 
 		$sth = $this->pdo->prepare("SELECT id FROM ttrss_feeds WHERE id = ? AND owner_uid = ?");
@@ -694,15 +696,15 @@ class Feeds extends Handler_Protected {
 						</fieldset>
 
 						<fieldset>
-							<label class="checkbox"><?= \Controls\checkbox_tag("force_refetch", isset($_REQUEST["force_refetch"])) ?> Force refetch</label>
+							<label class="checkbox"><?= \Controls\checkbox_tag("force_refetch", $this->request->getBool("force_refetch")) ?> Force refetch</label>
 						</fieldset>
 
 						<fieldset class="narrow">
-							<label class="checkbox"><?= \Controls\checkbox_tag("force_rehash", isset($_REQUEST["force_rehash"])) ?> Force rehash</label>
+							<label class="checkbox"><?= \Controls\checkbox_tag("force_rehash", $this->request->getBool("force_rehash")) ?> Force rehash</label>
 						</fieldset>
 
 						<fieldset class="narrow">
-							<label class="checkbox"><?= \Controls\checkbox_tag("dump_feed_xml", isset($_REQUEST["dump_feed_xml"])) ?> Dump feed XML</label>
+							<label class="checkbox"><?= \Controls\checkbox_tag("dump_feed_xml", $this->request->getBool("dump_feed_xml")) ?> Dump feed XML</label>
 						</fieldset>
 
 						<?= \Controls\submit_tag("Continue") ?>
@@ -752,8 +754,8 @@ class Feeds extends Handler_Protected {
 	/**
 	 * @param array<int, string> $search
 	 */
-	static function _catchup(string $feed_id_or_tag_name, bool $cat_view, ?int $owner_uid = null, string $mode = 'all', ?array $search = null): void {
-		if (!$owner_uid) $owner_uid = $_SESSION['uid'];
+	static function _catchup(string $feed_id_or_tag_name, bool $cat_view, Request $request, int $owner_uid, string $mode = 'all', ?array $search = null): void {
+
 		$profile = isset($_SESSION['uid']) && $owner_uid == $_SESSION['uid'] && isset($_SESSION['profile']) ? $_SESSION['profile'] : null;
 
 		$pdo = Db::pdo();
@@ -772,7 +774,7 @@ class Feeds extends Handler_Protected {
 
 			// fall back in case of no plugins
 			if (empty($search_qpart)) {
-				list($search_qpart, $search_words) = self::_search_to_sql($search[0], $search[1], $owner_uid, $profile);
+				list($search_qpart, $search_words) = self::_search_to_sql($search[0], $search[1], $owner_uid, $profile, $request);
 			}
 		} else {
 			$search_qpart = "true";
@@ -997,12 +999,12 @@ class Feeds extends Handler_Protected {
 	}
 
 	function add(): void {
-		$feed = clean($_REQUEST['feed']);
-		$cat = (int) clean($_REQUEST['cat'] ?? '');
-		$need_auth = isset($_REQUEST['need_auth']);
-		$login = $need_auth ? clean($_REQUEST['login']) : '';
-		$pass = $need_auth ? clean($_REQUEST['pass']) : '';
-		$update_interval = (int) clean($_REQUEST['update_interval'] ?? 0);
+		$feed = $this->request->getString('feed');
+		$cat = $this->request->getInt('cat');
+		$need_auth = $this->request->getBool('need_auth');
+		$login = $need_auth ? $this->request->getString('login') : '';
+		$pass = $need_auth ? $this->request->getString('pass') : '';
+		$update_interval = $this->request->getInt('update_interval');
 
 		$rc = Feeds::_subscribe($feed, $cat, $login, $pass, $update_interval);
 
@@ -1412,7 +1414,7 @@ class Feeds extends Handler_Protected {
 	 *
 	 * **NOTE** $firstid returned is always 1, first_id-related parameters are no longer used
 	 */
-	static function _get_headlines($params): array {
+	static function _get_headlines($params, Request $request): array {
 		$pdo = Db::pdo();
 
 		// WARNING: due to highly dynamic nature of this query its going to quote parameters
@@ -1456,7 +1458,7 @@ class Feeds extends Handler_Protected {
 
 			// fall back in case of no plugins
 			if (!$search_query_part) {
-				list($search_query_part, $search_words) = self::_search_to_sql($search, $search_language, $owner_uid, $profile);
+				list($search_query_part, $search_words) = self::_search_to_sql($search, $search_language, $owner_uid, $profile, $request);
 			}
 
 			$test_sth = $pdo->prepare("select $search_query_part
@@ -1781,7 +1783,7 @@ class Feeds extends Handler_Protected {
 					FROM
 						$from_qpart_query ORDER BY $order_by";
 
-			if (!empty($_REQUEST["debug"])) {
+			if ($request->getBool("debug")) {
 				print "\n*** MATERIALIZED VIEW QUERY ***\n$matview_query\n";
 				print "\n*** HEADLINES QUERY ***\n$query\n";
 				print "\n*** MATERIALIZED VIEW NAME $matview_name ***\n";
@@ -1848,7 +1850,7 @@ class Feeds extends Handler_Protected {
 							$query_strategy_part ORDER BY $order_by
 							$limit_query_part $offset_query_part";
 
-			if (!empty($_REQUEST["debug"])) {
+			if ($request->getBool("debug")) {
 				print "\n*** TAGS QUERY ***\n$query\n";
 			}
 
@@ -2148,7 +2150,7 @@ class Feeds extends Handler_Protected {
 	/**
 	 * @return array{0: string, 1: array<int, string>} [$search_query_part, $search_words]
 	 */
-	static function _search_to_sql(string $search, string $search_language, int $owner_uid, ?int $profile): array {
+	static function _search_to_sql(string $search, string $search_language, int $owner_uid, ?int $profile, Request $request): array {
 		// Modify the search string so that 'keyword:"foo bar"' becomes '"keyword:foo bar"'.
 		// This is needed so potential command pairs are grouped correctly.
 		$search_csv_str = preg_replace('/(-?\w+)\:"(\w+)/', '"$1:$2', trim($search));
@@ -2331,7 +2333,7 @@ class Feeds extends Handler_Protected {
 		else
 			$search_query_part = "false";
 
-		if (!empty($_REQUEST["debug"])) {
+		if ($request->getBool("debug")) {
 			print "\n*** SEARCH_TO_SQL ***\n";
 			print "QUERY: $search_query_part\n";
 			print "WORDS: " . json_encode($search_words) . "\n";

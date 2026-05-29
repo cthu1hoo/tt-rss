@@ -67,7 +67,7 @@ class Handler_Public extends Handler {
 			}
 
 		} else {
-			$qfh_ret = Feeds::_get_headlines($params);
+			$qfh_ret = Feeds::_get_headlines($params, $this->request);
 		}
 
 		$result = $qfh_ret[0];
