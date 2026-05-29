@@ -10,8 +10,7 @@ class Handler_Public extends Handler {
 
 		// fail early if the requested format isn't recognized
 		if (!in_array($format, ['atom', 'json'])) {
-			header('Content-Type: text/plain; charset=utf-8');
-			print "Unknown format: $format.";
+			$this->respond("Unknown format: $format.", 400);
 			return;
 		}
 
@@ -250,8 +249,7 @@ class Handler_Public extends Handler {
 				array_push($feed['articles'], $article);
 			}
 
-			header("Content-Type: application/json; charset=utf-8");
-			print json_encode($feed);
+			Response::json($feed)->send();
 
 		}
 	}
@@ -294,7 +292,7 @@ class Handler_Public extends Handler {
 			}
 		}
 
-		print json_encode($rv);
+		$this->respond($rv);
 	}
 
 	function logout(): void {
@@ -911,8 +909,7 @@ class Handler_Public extends Handler {
 
 	// implicit Config::sanity_check() does the actual checking */
 	public function healthcheck() : void {
-		header("Content-Type: text/plain");
-		print "OK";
+		$this->respond("OK");
 	}
 
 }
