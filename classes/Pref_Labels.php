@@ -13,7 +13,7 @@ class Pref_Labels extends Handler_Protected {
 			->find_one($this->request->getInt('id'));
 
 		if ($label) {
-			print json_encode($label->as_array());
+			$this->respond($label->as_array());
 		}
 	}
 
@@ -47,7 +47,7 @@ class Pref_Labels extends Handler_Protected {
 		$fl['label'] = 'name';
 		$fl['items'] = array($root);
 
-		print json_encode($fl);
+		$this->respond($fl);
 	}
 
 	function colorset(): void {
@@ -134,12 +134,12 @@ class Pref_Labels extends Handler_Protected {
 
 					$sth->execute([$caption, $old_caption, $_SESSION['uid']]);
 
-					print $this->request->getString('caption');
+					$this->respond($this->request->getString('caption'));
 				} else {
-					print $old_caption;
+					$this->respond($old_caption);
 				}
 			} else {
-				print $old_caption;
+				$this->respond($old_caption);
 			}
 		}
 
@@ -164,7 +164,7 @@ class Pref_Labels extends Handler_Protected {
 		if ($caption) {
 			if (Labels::create($caption)) {
 				if (!$output) {
-					print T_sprintf("Created label <b>%s</b>", htmlspecialchars($caption));
+					$this->respond(T_sprintf("Created label <b>%s</b>", htmlspecialchars($caption)));
 				}
 			}
 		}

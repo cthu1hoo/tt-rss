@@ -34,4 +34,21 @@ class Handler implements IHandler {
 		$p = clean($p);
 		return $p && ($p !== "f" && $p !== "false");
 	}
+
+	/**
+	 * Send a response (JSON for arrays, text for strings).
+	 *
+	 * Convenience wrapper around Response::json() / Response::text().
+	 * Replaces repetitive `print json_encode(...)` and `print "..."` patterns.
+	 *
+	 * @param array<int|string, mixed>|string $data
+	 * @param int $httpStatus HTTP status code (default: 200)
+	 */
+	protected function respond(mixed $data, int $httpStatus = 200): void {
+		if (is_array($data)) {
+			Response::json($data, httpStatus: $httpStatus)->send();
+		} else {
+			Response::text($data, $httpStatus)->send();
+		}
+	}
 }
