@@ -35,7 +35,7 @@ class Router_Public extends Router {
 		if (str_starts_with($method, "_")) {
 			user_error("Refusing to invoke method $method which starts with underscore.", E_USER_WARNING);
 			header("Content-Type: application/json");
-			print Errors::to_json(Errors::E_UNAUTHORIZED);
+			Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
 			return;
 		}
@@ -50,7 +50,7 @@ class Router_Public extends Router {
 				} else {
 					user_error("Refusing to invoke method $method which has required parameters.", E_USER_WARNING);
 					header("Content-Type: application/json");
-					print Errors::to_json(Errors::E_UNAUTHORIZED);
+					Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
 				}
 			} else if (method_exists($handler, 'index')) {
@@ -63,6 +63,6 @@ class Router_Public extends Router {
 
 		header("Content-Type: text/plain");
 
-		print Errors::to_json(Errors::E_UNKNOWN_METHOD);
+		Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
 	}
 }

@@ -12,27 +12,26 @@ final class ErrorsTest extends TestCase {
 		$this->assertEquals("E_URL_SCHEME_MISMATCH", Errors::E_URL_SCHEME_MISMATCH);
 	}
 
-	public function test_to_json_basic(): void {
-		$result = Errors::to_json("E_UNAUTHORIZED");
-		$decoded = json_decode($result, true);
+	public function test_to_array_basic(): void {
+		$result = Errors::to_array("E_UNAUTHORIZED");
 
-		$this->assertIsArray($decoded);
-		$this->assertArrayHasKey("error", $decoded);
-		$this->assertEquals("E_UNAUTHORIZED", $decoded["error"]["code"]);
-		$this->assertEquals([], $decoded["error"]["params"]);
+		$this->assertIsArray($result);
+		$this->assertArrayHasKey("error", $result);
+		$this->assertEquals("E_UNAUTHORIZED", $result["error"]["code"]);
+		$this->assertEquals([], $result["error"]["params"]);
 	}
 
-	public function test_to_json_with_params(): void {
-		$result = Errors::to_json("E_SCHEMA_MISMATCH", ["expected" => "1.0", "got" => "2.0"]);
-		$decoded = json_decode($result, true);
+	public function test_to_array_with_params(): void {
+		$result = Errors::to_array("E_SCHEMA_MISMATCH", ["expected" => "1.0", "got" => "2.0"]);
 
-		$this->assertEquals("E_SCHEMA_MISMATCH", $decoded["error"]["code"]);
-		$this->assertEquals(["expected" => "1.0", "got" => "2.0"], $decoded["error"]["params"]);
+		$this->assertEquals("E_SCHEMA_MISMATCH", $result["error"]["code"]);
+		$this->assertEquals(["expected" => "1.0", "got" => "2.0"], $result["error"]["params"]);
 	}
 
-	public function test_to_json_returns_valid_json(): void {
-		$result = Errors::to_json("E_UNKNOWN_METHOD");
-		$this->assertJson($result);
+	public function test_to_array_returns_valid_structure(): void {
+		$result = Errors::to_array("E_UNKNOWN_METHOD");
+		$this->assertIsArray($result);
+		$this->assertJson(json_encode($result));
 	}
 
 	public function test_format_libxml_error(): void {
