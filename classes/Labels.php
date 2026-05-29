@@ -167,7 +167,7 @@ class Labels
 		$sth->execute([$id]);
 
 		$row = $sth->fetch();
-		$caption = $row['caption'];
+		$caption = $row ? $row['caption'] : '';
 
 		$sth = $pdo->prepare("DELETE FROM ttrss_labels2 WHERE id = ?
 			AND owner_uid = ?");
