@@ -405,11 +405,17 @@ class DiskCache implements Cache_Adapter {
 	 * which is faster than checking if cached file exists and changing URL afterwards
 	 */
 	public function get_redirect_url(string $orig_url): string {
+
+		/** we don't want to pass /full/path/to/tt-rss/cache here so let's strip everything except for subdirectory
+			@see Handler_Public::cache_is_public()
+		*/
+		$cache_subdir = str_replace(dirname(__DIR__) . "/" . Config::get(Config::CACHE_DIR) . "/", "", $this->adapter->get_dir());
+
 		return Config::get_self_url() . "/public.php?" .
 			http_build_query([
 				"op" => "cached_redirect",
 				"url" => $orig_url,
-				"d" => $this->adapter->get_dir()
+				"d" => $cache_subdir
 			]);
 	}
 

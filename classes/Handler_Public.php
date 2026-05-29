@@ -767,15 +767,15 @@ class Handler_Public extends Handler {
 	}
 
 	private function cache_is_public(string $cache_dir) : bool {
-		return $cache_dir === "images"; // only one for now
+		return in_array($cache_dir, ["images"]); // only one for now
 	}
 
 	function cached_redirect(): void {
 		$cache_dir = $this->request->getString('d');
 
 		if (!$this->cache_is_public($cache_dir)) {
-			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
-			echo "File not found.";
+			header($_SERVER["SERVER_PROTOCOL"]." 401 Unauthorized");
+			echo "Access denied.";
 
 			return;
 		}
