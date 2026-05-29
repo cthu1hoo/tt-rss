@@ -731,11 +731,11 @@ class Pref_Feeds extends Handler_Protected {
 		$cat_id = (int) clean($_POST["cat_id"] ?? 0);
 		$auth_login = clean($_POST["auth_login"] ?? "");
 		$auth_pass = clean($_POST["auth_pass"] ?? "");
-		$private = checkbox_to_sql_bool($_POST["private"] ?? "");
-		$cache_images = checkbox_to_sql_bool($_POST["cache_images"] ?? "");
-		$hide_images = checkbox_to_sql_bool($_POST["hide_images"] ?? "");
-		$always_display_enclosures = checkbox_to_sql_bool($_POST["always_display_enclosures"] ?? "");
-		$mark_unread_on_update = checkbox_to_sql_bool($_POST["mark_unread_on_update"] ?? "");
+		$private = $_POST["private"] === "on";
+		$cache_images = $_POST["cache_images"] === "on";
+		$hide_images = $_POST["hide_images"] === "on";
+		$always_display_enclosures = $_POST["always_display_enclosures"] === "on";
+		$mark_unread_on_update = $_POST["mark_unread_on_update"] === "on";
 
 		$feed_language = clean($_POST["feed_language"] ?? "");
 
@@ -859,7 +859,7 @@ class Pref_Feeds extends Handler_Protected {
 				if ($qpart) {
 					$sth = $this->pdo->prepare("UPDATE ttrss_feeds SET $qpart WHERE id IN ($feed_ids_qmarks)
 						AND owner_uid = ?");
-					$sth->execute([...$qparams, ...$feed_ids, $_SESSION['uid']]);
+					Db::execute($sth, [...$qparams, ...$feed_ids, $_SESSION['uid']]);
 				}
 			}
 
