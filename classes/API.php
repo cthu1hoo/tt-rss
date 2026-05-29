@@ -1116,10 +1116,7 @@ class API extends Handler {
 	function getFeedTree(): void {
 		$include_empty = $this->request->getBool('include_empty');
 
-		$pf = new Pref_Feeds($this->request->all());
-
-		$_REQUEST['mode'] = 2;
-		$_REQUEST['force_show_empty'] = $include_empty;
+		$pf = new Pref_Feeds([...$this->request->all(), 'mode' => 2, 'force_show_empty' => $include_empty]);
 
 		Response::api(array("categories" => $pf->_makefeedtree()), self::STATUS_OK, $this->seq)->send();
 	}
