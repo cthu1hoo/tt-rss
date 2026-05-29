@@ -13,7 +13,7 @@ class Article extends Handler_Protected {
 			->table_alias('e')
 			->join('ttrss_user_entries', [ 'ref_id', '=', 'e.id'], 'ue')
 				->where('ue.owner_uid', $_SESSION['uid'])
-				->find_one((int)$_REQUEST['id']);
+				->find_one($this->request->getInt('id', 0));
 
 		if ($article) {
 			$article_url = UrlHelper::validate($article->link);
@@ -29,15 +29,15 @@ class Article extends Handler_Protected {
 	}
 
 	function printArticleTags(): void {
-		$id = (int) clean($_REQUEST['id'] ?? 0);
+		$id = $this->request->getInt('id', 0);
 
 		print json_encode(["id" => $id,
 			"tags" => self::_get_tags($id)]);
 	}
 
 	function setScore(): void {
-		$ids = array_map("intval", clean($_REQUEST['ids'] ?? []));
-		$score = (int)clean($_REQUEST['score']);
+		$ids = array_map("intval", $this->request->getArray('ids'));
+		$score = $this->request->getInt('score');
 
 		$ids_qmarks = arr_qmarks($ids);
 
@@ -51,12 +51,12 @@ class Article extends Handler_Protected {
 
 	function setArticleTags(): void {
 
-		$id = clean($_REQUEST["id"]);
+		$id = $this->request->getString('id');
 
 		//$tags_str = clean($_REQUEST["tags_str"]);
 		//$tags = array_unique(array_map('trim', explode(",", $tags_str)));
 
-		$tags = FeedItem_Common::normalize_categories(explode(",", clean($_REQUEST["tags_str"] ?? "")));
+		$tags = FeedItem_Common::normalize_categories(explode(",", $this->request->getString('tags_str', '')));
 
 		$this->pdo->beginTransaction();
 
@@ -103,11 +103,12 @@ class Article extends Handler_Protected {
 		$this->pdo->commit();
 
 		// get latest tags from the database, original $tags is sometimes JSON-encoded as a hash ({}) - ???
-		print json_encode(["id" => (int)$id, "tags" => $this->_get_tags($id)]);
+		$article_id = (int) $id;
+		print json_encode(["id" => $article_id, "tags" => $this->_get_tags($article_id)]);
 	}
 
 	function completeTags(): void {
-		$search = clean($_REQUEST["search"]);
+		$search = $this->request->getString('search');
 
 		$sth = $this->pdo->prepare("SELECT DISTINCT tag_name FROM ttrss_tags
 				WHERE owner_uid = ? AND
@@ -136,8 +137,8 @@ class Article extends Handler_Protected {
 	private function _label_ops(bool $assign): void {
 		$reply = array();
 
-		$ids = array_map("intval", array_filter(explode(",", clean($_REQUEST["ids"] ?? "")), "strlen"));
-		$label_id = clean($_REQUEST["lid"]);
+		$ids = array_map("intval", array_filter($this->request->getArray('ids'), "strlen"));
+		$label_id = (int) $this->request->getString('lid');
 
 		$label = Labels::find_caption($label_id, $_SESSION["uid"]);
 
@@ -293,7 +294,7 @@ class Article extends Handler_Protected {
 	}
 
 	function getmetadatabyid(): void {
-		$article = self::_get_by_id($_REQUEST["id"], $_SESSION["uid"]);
+		$article = self::_get_by_id($this->request->getInt('id', 0), $_SESSION["uid"]);
 
 		if ($article) {
 			echo json_encode(["link" => $article->link, "title" => $article->title]);
