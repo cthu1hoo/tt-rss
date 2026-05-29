@@ -437,7 +437,7 @@ class Feeds extends Handler_Protected {
 						last_read = NOW(), unread = false WHERE unread = true AND owner_uid = ?");
 		$sth->execute([$_SESSION['uid']]);
 
-		print json_encode(array("message" => "UPDATE_COUNTERS"));
+		$this->respond(["message" => "UPDATE_COUNTERS"]);
 	}
 
 	function view(): void {
@@ -481,7 +481,7 @@ class Feeds extends Handler_Protected {
 		}
 
 		if ($sth && !$sth->fetch()) {
-			print json_encode($this->_generate_error_feed(__("Feed not found.")));
+			$this->respond($this->_generate_error_feed(__("Feed not found.")));
 			return;
 		}
 
@@ -530,13 +530,7 @@ class Feeds extends Handler_Protected {
 		// this is parsed by handleRpcJson() on first viewfeed() to set cdm expanded, etc
 		$reply['runtime-info'] = RPC::_make_runtime_info();
 
-		if ($this->request->getBool("debug")) {
-			print "\n*** HEADLINE DATA ***\n";
-
-			print json_encode($reply, JSON_PRETTY_PRINT);
-		} else {
-			print json_encode($reply);
-		}
+		$this->respond($reply);
 	}
 
 	/**
@@ -564,7 +558,7 @@ class Feeds extends Handler_Protected {
 		$local_update_intervals = $update_intervals;
 		$local_update_intervals[0] .= sprintf(" (%s)", $update_intervals[Prefs::get(Prefs::DEFAULT_UPDATE_INTERVAL, $_SESSION['uid'])]);
 
-		print json_encode([
+		$this->respond([
 			"cat_select" => \Controls\select_feeds_cats("cat"),
 			"intervals" => [
 				"update" => $local_update_intervals
@@ -573,7 +567,7 @@ class Feeds extends Handler_Protected {
 	}
 
 	function search(): void {
-		print json_encode([
+		$this->respond([
 			"show_language" => true,
 			"show_syntax_help" => count(PluginHost::getInstance()->get_hooks(PluginHost::HOOK_SEARCH)) == 0,
 			"all_languages" => Pref_Feeds::get_ts_languages(),
@@ -595,8 +589,7 @@ class Feeds extends Handler_Protected {
 			}
 		}
 
-		header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
-		print "Feed not found or has an empty site URL.";
+		$this->respond("Feed not found or has an empty site URL.", 404);
 	}
 
 	function updatedebugger(): void {
@@ -619,7 +612,7 @@ class Feeds extends Handler_Protected {
 		$sth->execute([$feed_id, $_SESSION['uid']]);
 
 		if (!$sth->fetch()) {
-			print "Access denied.";
+			$this->respond("Access denied.", 401);
 			return;
 		}
 		?>
@@ -1008,7 +1001,7 @@ class Feeds extends Handler_Protected {
 
 		$rc = Feeds::_subscribe($feed, $cat, $login, $pass, $update_interval);
 
-		print json_encode(array("result" => $rc));
+		$this->respond(["result" => $rc]);
 	}
 
 	/**
