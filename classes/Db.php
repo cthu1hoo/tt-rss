@@ -86,6 +86,9 @@ class Db {
 
 			if (is_bool($value)) {
 				$stmt->bindValue($paramKey, $value, PDO::PARAM_BOOL);
+			} elseif (is_null($value)) {
+				// Explicitly bind NULL database types
+				$stmt->bindValue($paramKey, null, PDO::PARAM_NULL);
 			} else {
 				// Explicitly pass PARAM_STR for non-booleans to avoid mixed type issues
 				$stmt->bindValue($paramKey, $value, is_null($value) ? PDO::PARAM_NULL : PDO::PARAM_STR);
