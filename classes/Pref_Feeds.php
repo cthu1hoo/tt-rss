@@ -108,7 +108,7 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function getfeedtree(): void {
-		print json_encode($this->_makefeedtree());
+		$this->respond($this->_makefeedtree());
 	}
 
 	/**
@@ -532,7 +532,7 @@ class Pref_Feeds extends Handler_Protected {
 		if (file_exists($tmp_file))
 			unlink($tmp_file);
 
-		print json_encode(['rc' => $rc, 'icon_url' =>
+		$this->respond(['rc' => $rc, 'icon_url' =>
 			Feeds::_get_icon($feed_id) . "?ts=" . time() ]);
 	}
 
@@ -577,7 +577,7 @@ class Pref_Feeds extends Handler_Protected {
 
 			$user = ORM::for_table("ttrss_users")->find_one($_SESSION["uid"]);
 
-			print json_encode([
+			$this->respond([
 				"feed" => $row,
 				"cats" => [
 					"enabled" => Prefs::get(Prefs::ENABLE_FEED_CATS, $_SESSION['uid'], $profile),
@@ -1150,11 +1150,11 @@ class Pref_Feeds extends Handler_Protected {
 			$inactive_feed['last_article'] = TimeHelper::make_local_datetime($inactive_feed['last_article']);
 		}
 
-		print json_encode($inactive_feeds);
+		$this->respond($inactive_feeds);
 	}
 
 	function feedsWithErrors(): void {
-		print json_encode(ORM::for_table('ttrss_feeds')
+		$this->respond(ORM::for_table('ttrss_feeds')
 			->select_many('id', 'title', 'feed_url', 'last_error', 'site_url')
 			->where_not_equal('last_error', '')
 			->where('owner_uid', $_SESSION['uid'])
@@ -1205,7 +1205,7 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function batchSubscribe(): void {
-		print json_encode([
+		$this->respond([
 			"enable_cats" => (int)Prefs::get(Prefs::ENABLE_FEED_CATS, $_SESSION['uid'], $_SESSION['profile'] ?? null),
 			"cat_select" => \Controls\select_feeds_cats("cat")
 		]);
@@ -1259,7 +1259,7 @@ class Pref_Feeds extends Handler_Protected {
 
 		$new_key = Feeds::_update_access_key($feed_id, $is_cat, $_SESSION["uid"]);
 
-		print json_encode(["link" => $new_key]);
+		$this->respond(["link" => $new_key]);
 	}
 
 	function getSharedURL(): void {
@@ -1275,7 +1275,7 @@ class Pref_Feeds extends Handler_Protected {
 			'key' => Feeds::_get_access_key($feed_id, $is_cat, $_SESSION["uid"])
 		]);
 
-		print json_encode([
+		$this->respond([
 			"title" => Feeds::_get_title($feed_id, $_SESSION['uid'], $is_cat),
 			"link" => $link
 		]);
