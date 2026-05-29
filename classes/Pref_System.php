@@ -15,7 +15,7 @@ class Pref_System extends Handler_Administrative {
 	}
 
 	function sendTestEmail(): void {
-		$mail_address = clean($_REQUEST["mail_address"]);
+		$mail_address = $this->request->getString('mail_address');
 
 		$mailer = new Mailer();
 

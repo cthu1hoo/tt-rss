@@ -90,7 +90,7 @@ class Db {
 				// Explicitly bind NULL database types
 				$stmt->bindValue($paramKey, null, PDO::PARAM_NULL);
 			} else {
-				// Explicitly pass PARAM_STR for non-booleans to avoid mixed type issues
+				// Default to string for everything else (strings, ints, floats)
 				$stmt->bindValue($paramKey, $value, PDO::PARAM_STR);
 			}
 		}
