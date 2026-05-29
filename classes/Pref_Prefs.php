@@ -207,9 +207,9 @@ class Pref_Prefs extends Handler_Protected {
 		}
 
 		if ($need_reload) {
-			print "PREFS_NEED_RELOAD";
+			$this->respond("PREFS_NEED_RELOAD");
 		} else {
-			print __("The configuration was saved.");
+			$this->respond(__("The configuration was saved."));
 		}
 	}
 
@@ -252,13 +252,13 @@ class Pref_Prefs extends Handler_Protected {
 			$user->save();
 		}
 
-		print __("Your personal data has been saved.");
+		$this->respond(__("Your personal data has been saved."));
 	}
 
 	function resetconfig(): void {
 		Prefs::reset($_SESSION["uid"], $_SESSION["profile"] ?? null);
 
-		print "PREFS_NEED_RELOAD";
+		$this->respond("PREFS_NEED_RELOAD");
 	}
 
 	private function index_auth_personal(): void {
@@ -796,7 +796,7 @@ class Pref_Prefs extends Handler_Protected {
 
 		usort($rv, function($a, $b) { return strcmp($a["name"], $b["name"]); });
 
-		print json_encode(['plugins' => $rv, 'is_admin' => $_SESSION['access_level'] >= UserHelper::ACCESS_LEVEL_ADMIN]);
+		$this->respond(['plugins' => $rv, 'is_admin' => $_SESSION['access_level'] >= UserHelper::ACCESS_LEVEL_ADMIN]);
 	}
 
 	function index_plugins(): void {
@@ -945,12 +945,12 @@ class Pref_Prefs extends Handler_Protected {
 		/** @var Auth_Internal|null $authenticator -- this is only here to make check_password() visible to static analyzer */
 		if ($authenticator->check_password($_SESSION["uid"], $password)) {
 			if (UserHelper::enable_otp($_SESSION["uid"], $otp_check)) {
-				print "OK";
+				$this->respond("OK");
 			} else {
-				print "ERROR:".__("Incorrect one time password");
+				$this->respond("ERROR:".__("Incorrect one time password"));
 			}
 		} else {
-			print "ERROR:".__("Incorrect password");
+			$this->respond("ERROR:".__("Incorrect password"));
 		}
 	}
 
@@ -987,9 +987,9 @@ class Pref_Prefs extends Handler_Protected {
 
 			UserHelper::disable_otp($_SESSION["uid"]);
 
-			print "OK";
+			$this->respond("OK");
 		} else {
-			print "ERROR: ".__("Incorrect password");
+			$this->respond("ERROR: ".__("Incorrect password"));
 		}
 
 	}
@@ -1158,7 +1158,7 @@ class Pref_Prefs extends Handler_Protected {
 				$status = $this->_recursive_rmdir($plugin_dir);
 			}
 
-			print json_encode(['status' => $status]);
+			$this->respond(['status' => $status]);
 		}
 	}
 
@@ -1240,7 +1240,7 @@ class Pref_Prefs extends Handler_Protected {
 				$rv["result"] = self::PI_ERR_NO_WORKDIR;
 			}
 
-			print json_encode($rv);
+			$this->respond($rv);
 		}
 	}
 
@@ -1261,9 +1261,9 @@ class Pref_Prefs extends Handler_Protected {
 
 	function getAvailablePlugins(): void {
 		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			print json_encode($this->_get_available_plugins());
+			$this->respond($this->_get_available_plugins());
 		} else {
-			print "[]";
+			$this->respond([]);
 		}
 	}
 
@@ -1276,7 +1276,7 @@ class Pref_Prefs extends Handler_Protected {
 				["plugin" => $plugin_name, "rv" => self::_plugin_needs_update($root_dir, $plugin_name)],
 			];
 
-			print json_encode($rv);
+			$this->respond($rv);
 		}
 	}
 
@@ -1305,7 +1305,7 @@ class Pref_Prefs extends Handler_Protected {
 				}
 			}
 
-			print json_encode($rv);
+			$this->respond($rv);
 		}
 	}
 
@@ -1319,7 +1319,7 @@ class Pref_Prefs extends Handler_Protected {
 		$value = Prefs::get(Prefs::USER_STYLESHEET, $_SESSION['uid'], $_SESSION['profile'] ?? null);
 		$value = str_replace("<br/>", "\n", $value);
 
-		print json_encode(["value" => $value]);
+		$this->respond(["value" => $value]);
 	}
 
 	function activateprofile(): void {
@@ -1398,7 +1398,7 @@ class Pref_Prefs extends Handler_Protected {
 			array_push($rv, $profile->as_array());
 		};
 
-		print json_encode($rv);
+		$this->respond($rv);
 	}
 
 	private function _get_short_desc(string $pref_name): string {
