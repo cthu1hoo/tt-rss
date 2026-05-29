@@ -112,14 +112,16 @@ class RPC extends Handler_Protected {
 		$feed_id_count = $this->request->getInt('feed_id_count', -1);
 		$label_id_count = $this->request->getInt('label_id_count', -1);
 
-		// it seems impossible to distinguish empty array [] from a null - both become unset in $_REQUEST
-		// so, count is >= 0 means we had an array, -1 means null
-		// we need null because it means "return all counters"; [] would return nothing
+		// HTTP form encoding collapses empty arrays [] and missing fields into the same
+		// state (absent key) in Request(). We use a sentinel count value to distinguish:
+		//   count >= 0 → an array was sent (could be [] or [1,2,3]); use it as-is
+		//   count == -1 → field was omitted entirely; pass null to mean "return all counters"
 		if ($feed_id_count == -1)
 			$feed_ids = null;
 		else
 			$feed_ids = array_map("intval", $this->request->getArray('feed_ids', []));
 
+		// same as above ^
 		if ($label_id_count == -1)
 			$label_ids = null;
 		else
