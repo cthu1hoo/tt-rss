@@ -721,23 +721,24 @@ class Pref_Feeds extends Handler_Protected {
 
 	private function editsaveops(bool $batch): void {
 
-		$feed_title = clean($_POST["title"] ?? "");
-		$feed_url = clean($_POST["feed_url"] ?? "");
-		$site_url = clean($_POST["site_url"] ?? "");
-		$upd_intl = (int) clean($_POST["update_interval"] ?? 0);
-		$purge_intl = (int) clean($_POST["purge_interval"] ?? 0);
-		$feed_id = (int) clean($_POST["id"] ?? 0); /* editSave */
-		$feed_ids = explode(",", clean($_POST["ids"] ?? "")); /* batchEditSave */
-		$cat_id = (int) clean($_POST["cat_id"] ?? 0);
-		$auth_login = clean($_POST["auth_login"] ?? "");
-		$auth_pass = clean($_POST["auth_pass"] ?? "");
-		$private = $_POST["private"] === "on";
-		$cache_images = $_POST["cache_images"] === "on";
-		$hide_images = $_POST["hide_images"] === "on";
-		$always_display_enclosures = $_POST["always_display_enclosures"] === "on";
-		$mark_unread_on_update = $_POST["mark_unread_on_update"] === "on";
+		$post = $this->request->fromPost();
 
-		$feed_language = clean($_POST["feed_language"] ?? "");
+		$feed_title = $post->getString("title");
+		$feed_url = $post->getString("feed_url");
+		$site_url = $post->getString("site_url");
+		$upd_intl = $post->getInt("update_interval");
+		$purge_intl = $post->getInt("purge_interval");
+		$feed_id = $post->getInt("id"); /* editSave */
+		$feed_ids = $post->getArray(("ids")); /* batchEditSave */
+		$cat_id = $post->getInt("cat_id");
+		$auth_login = $post->getString("auth_login");
+		$auth_pass = $post->getString("auth_pass");
+		$private = $post->getBool("private");
+		$cache_images = $post->getBool("cache_images");
+		$hide_images = $post->getBool("hide_images");
+		$always_display_enclosures = $post->getBool("always_display_enclosures");
+		$mark_unread_on_update = $post->getBool("mark_unread_on_update");
+		$feed_language = $post->getBool("feed_language");
 
 		$key = Config::get(Config::ENCRYPTION_KEY);
 
