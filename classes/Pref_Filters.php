@@ -239,7 +239,7 @@ class Pref_Filters extends Handler_Protected {
 			}
 		}
 
-		print json_encode($rv);
+		$this->respond($rv);
 	}
 
 	private function _get_rules_list(int $filter_id): string {
@@ -346,7 +346,7 @@ class Pref_Filters extends Handler_Protected {
 			'items' => [$root]
 		];
 
-		print json_encode($fl);
+		$this->respond($fl);
 	}
 
 	function edit(): void {
@@ -441,7 +441,7 @@ class Pref_Filters extends Handler_Protected {
 					array_push($rv["actions"], $arow);
 				}
 			}
-			print json_encode($rv);
+			$this->respond($rv);
 		}
 	}
 
@@ -795,7 +795,7 @@ class Pref_Filters extends Handler_Protected {
 	function editrule(): void {
 		$feed_ids = $this->request->getArray('ids');
 
-		print json_encode([
+		$this->respond([
 			"multiselect" => $this->_feed_multi_select("feed_id", $feed_ids, 'required="1" style="width : 100%; height : 300px" dojoType="fox.form.ValidationMultiSelect"')
 		]);
 	}
