@@ -33,7 +33,7 @@ class Router_Prefs extends Router {
 		const __default_dark_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_DARK_THEME), 'themes/night.css') ?>";
 	</script>
 
-	<?php UserHelper::print_user_stylesheet() ?>
+	<?= UserHelper::get_user_stylesheet() ?>
 
 	<link rel="shortcut icon" type="image/png" href="images/favicon.png"/>
 	<link rel="icon" type="image/png" sizes="72x72" href="images/favicon-72px.png" />

@@ -208,15 +208,14 @@ class UserHelper {
 		}
 	}
 
-	static function print_user_stylesheet(): void {
+	static function get_user_stylesheet(): string {
 		$value = Prefs::get(Prefs::USER_STYLESHEET, $_SESSION['uid'], $_SESSION['profile'] ?? null);
 
 		if ($value) {
-			print "<style type='text/css' id='user_css_style'>";
-			print str_replace("<br/>", "\n", $value);
-			print "</style>";
+			return "<style type='text/css' id='user_css_style'>" . str_replace("<br/>", "\n", $value) . "</style>";
 		}
 
+		return "";
 	}
 
 	static function get_user_ip(): ?string {
