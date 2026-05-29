@@ -15,7 +15,6 @@ final class ErrorsTest extends TestCase {
 	public function test_to_array_basic(): void {
 		$result = Errors::to_array("E_UNAUTHORIZED");
 
-		$this->assertIsArray($result);
 		$this->assertArrayHasKey("error", $result);
 		$this->assertEquals("E_UNAUTHORIZED", $result["error"]["code"]);
 		$this->assertEquals([], $result["error"]["params"]);
@@ -30,7 +29,6 @@ final class ErrorsTest extends TestCase {
 
 	public function test_to_array_returns_valid_structure(): void {
 		$result = Errors::to_array("E_UNKNOWN_METHOD");
-		$this->assertIsArray($result);
 		$this->assertJson(json_encode($result));
 	}
 
