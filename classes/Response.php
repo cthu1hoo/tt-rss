@@ -12,8 +12,8 @@
  *   // JSON error
  *   Response::error('E_UNKNOWN_METHOD', ['info' => 'foo->bar']);
  *
- *   // API-style response with status wrapping
- *   Response::json(['data' => $items], Response::STATUS_OK);
+ *   // API-style response with seq/status/content wrapping
+ *   Response::api(['data' => $items], Response::STATUS_OK, $seq);
  *
  *   // Plain text
  *   Response::text('OK');
@@ -39,32 +39,25 @@ class Response {
 	private bool $sent = false;
 
 	/**
-	 * Create a JSON response with optional status wrapping.
+	 * Create a JSON response.
+	 *
+	 * Simply json_encodes the content with optional flags and HTTP status code.
+	 * For API-style wrapping (seq/status/content), use Response::api() instead.
 	 *
 	 * @param array<int|string, mixed> $content
-	 * @param int $status self::STATUS_OK or self::STATUS_ERR
-	 * @param int $seq Optional sequence number (for API compatibility)
 	 * @param int $options json_encode flags (default: 0)
+	 * @param int $httpStatus HTTP status code (default: 200)
 	 * @return self
 	 */
 	public static function json(
 		array $content,
-		int $status = self::STATUS_OK,
-		?int $seq = null,
-		int $options = 0
+		int $options = 0,
+		int $httpStatus = 200
 	): self {
 		$response = new self();
 		$response->headers['Content-Type'] = 'application/json; charset=utf-8';
-
-		if ($seq !== null) {
-			$response->body = json_encode([
-				'seq'     => $seq,
-				'status'  => $status,
-				'content' => $content,
-			], $options);
-		} else {
-			$response->body = json_encode($content, $options);
-		}
+		$response->statusCode = $httpStatus;
+		$response->body = json_encode($content, $options);
 
 		return $response;
 	}
@@ -258,30 +251,19 @@ class Response {
 	 * Clone the response with modified JSON content.
 	 *
 	 * @param array<int|string, mixed> $content
-	 * @param int $status
-	 * @param int|null $seq
-	 * @param int $options
+	 * @param int $options json_encode flags (default: 0)
+	 * @param int $httpStatus HTTP status code (default: 200)
 	 * @return self
 	 */
 	public function withJson(
 		array $content,
-		int $status = self::STATUS_OK,
-		?int $seq = null,
-		int $options = 0
+		int $options = 0,
+		int $httpStatus = 200
 	): self {
 		$clone = clone $this;
 		$clone->headers = ['Content-Type' => 'application/json; charset=utf-8'];
-		$clone->statusCode = 200;
-
-		if ($seq !== null) {
-			$clone->body = json_encode([
-				'seq'     => $seq,
-				'status'  => $status,
-				'content' => $content,
-			], $options);
-		} else {
-			$clone->body = json_encode($content, $options);
-		}
+		$clone->statusCode = $httpStatus;
+		$clone->body = json_encode($content, $options);
 
 		return $clone;
 	}
@@ -290,19 +272,37 @@ class Response {
 	 * Create a JSON response with API-style wrapping (seq/status/content).
 	 *
 	 * This is a convenience wrapper for the tt-rss API response format.
+	 * When $seq is provided, wraps content as {'seq': ..., 'status': ..., 'content': ...}.
+	 * When $seq is null, behaves like Response::json() (no wrapping).
 	 *
 	 * @param array<int|string, mixed> $content
 	 * @param int $status self::STATUS_OK or self::STATUS_ERR
 	 * @param int|null $seq Sequence number (null omits seq from response)
 	 * @param int $options json_encode flags
+	 * @param int $httpStatus HTTP status code (default: 200)
 	 * @return self
 	 */
 	public static function api(
 		array $content,
 		int $status = self::STATUS_OK,
 		?int $seq = null,
-		int $options = 0
+		int $options = 0,
+		int $httpStatus = 200
 	): self {
-		return self::json($content, $status, $seq, $options);
+		$response = new self();
+		$response->headers['Content-Type'] = 'application/json; charset=utf-8';
+		$response->statusCode = $httpStatus;
+
+		if ($seq !== null) {
+			$response->body = json_encode([
+				'seq'     => $seq,
+				'status'  => $status,
+				'content' => $content,
+			], $options);
+		} else {
+			$response->body = json_encode($content, $options);
+		}
+
+		return $response;
 	}
 }

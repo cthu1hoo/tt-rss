@@ -19,8 +19,25 @@ final class ResponseTest extends TestCase {
 		$this->assertEquals(['status' => 'ok', 'data' => [1, 2, 3]], $decoded);
 	}
 
-	public function test_json_with_seq(): void {
-		$response = Response::json(['items' => []], Response::STATUS_OK, 42);
+	public function test_json_with_options(): void {
+		$response = Response::json(['name' => 'test', 'value' => 123], JSON_PRETTY_PRINT);
+
+		// Should contain newlines due to JSON_PRETTY_PRINT
+		$this->assertStringContainsString("\n", $response->getContent());
+	}
+
+	public function test_json_with_http_status(): void {
+		$response = Response::json(['error' => 'not found'], 0, 404);
+
+		$this->assertEquals(404, $response->getStatusCode());
+		$decoded = json_decode($response->getContent(), true);
+		$this->assertEquals(['error' => 'not found'], $decoded);
+	}
+
+	// --- API responses (wrapping) ---
+
+	public function test_api_with_seq(): void {
+		$response = Response::api(['items' => []], Response::STATUS_OK, 42);
 
 		$decoded = json_decode($response->getContent(), true);
 		$this->assertEquals(42, $decoded['seq']);
@@ -28,26 +45,19 @@ final class ResponseTest extends TestCase {
 		$this->assertEquals(['items' => []], $decoded['content']);
 	}
 
-	public function test_json_with_error_status_and_seq(): void {
-		$response = Response::json(['error' => 'not found'], Response::STATUS_ERR, 1);
+	public function test_api_with_error_status_and_seq(): void {
+		$response = Response::api(['error' => 'not found'], Response::STATUS_ERR, 1);
 
 		$decoded = json_decode($response->getContent(), true);
 		$this->assertEquals(1, $decoded['status']);
 		$this->assertEquals(['error' => 'not found'], $decoded['content']);
 	}
 
-	public function test_json_error_status_without_seq_returns_flat(): void {
-		$response = Response::json(['error' => 'not found'], Response::STATUS_ERR);
+	public function test_api_without_seq_returns_flat(): void {
+		$response = Response::api(['error' => 'not found'], Response::STATUS_ERR);
 
 		$decoded = json_decode($response->getContent(), true);
 		$this->assertEquals(['error' => 'not found'], $decoded);
-	}
-
-	public function test_json_with_options(): void {
-		$response = Response::json(['name' => 'test', 'value' => 123], Response::STATUS_OK, null, JSON_PRETTY_PRINT);
-
-		// Should contain newlines due to JSON_PRETTY_PRINT
-		$this->assertStringContainsString("\n", $response->getContent());
 	}
 
 	// --- Error responses ---
@@ -238,11 +248,12 @@ final class ResponseTest extends TestCase {
 		$this->assertEquals('new', json_decode($response2->getContent(), true)['key']);
 	}
 
-	public function test_with_json_with_seq(): void {
-		$response = (new Response())->withJson(['items' => [1]], Response::STATUS_OK, 99);
+	public function test_with_json_with_http_status(): void {
+		$response = (new Response())->withJson(['items' => [1]], 0, 403);
 
+		$this->assertEquals(403, $response->getStatusCode());
 		$decoded = json_decode($response->getContent(), true);
-		$this->assertEquals(99, $decoded['seq']);
+		$this->assertEquals(['items' => [1]], $decoded);
 	}
 
 	// --- Static factory returns correct type ---
