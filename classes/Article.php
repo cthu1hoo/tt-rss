@@ -19,19 +19,18 @@ class Article extends Handler_Protected {
 			$article_url = UrlHelper::validate($article->link);
 
 			if ($article_url) {
-				header("Location: $article_url");
+				Response::redirect($article_url)->send();
 				return;
 			}
 		}
 
-		header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
-		print "Article not found or has an empty URL.";
+		$this->respond("Article not found or has an empty URL.", 404);
 	}
 
 	function printArticleTags(): void {
 		$id = $this->request->getInt('id', 0);
 
-		print json_encode(["id" => $id,
+		$this->respond(["id" => $id,
 			"tags" => self::_get_tags($id)]);
 	}
 
@@ -46,7 +45,7 @@ class Article extends Handler_Protected {
 
 		$sth->execute([$score, ...$ids, $_SESSION['uid']]);
 
-		print json_encode(["id" => $ids, "score" => $score]);
+		$this->respond(["id" => $ids, "score" => $score]);
 	}
 
 	function setArticleTags(): void {
@@ -104,7 +103,7 @@ class Article extends Handler_Protected {
 
 		// get latest tags from the database, original $tags is sometimes JSON-encoded as a hash ({}) - ???
 		$article_id = (int) $id;
-		print json_encode(["id" => $article_id, "tags" => $this->_get_tags($article_id)]);
+		$this->respond(["id" => $article_id, "tags" => $this->_get_tags($article_id)]);
 	}
 
 	function completeTags(): void {
@@ -123,7 +122,7 @@ class Article extends Handler_Protected {
 			array_push($results, $line["tag_name"]);
 		}
 
-		print json_encode($results);
+		$this->respond($results);
 	}
 
 	function assigntolabel(): void {
@@ -158,7 +157,7 @@ class Article extends Handler_Protected {
 
 		$reply["message"] = "UPDATE_COUNTERS";
 
-		print json_encode($reply);
+		$this->respond($reply);
 	}
 
 	/**
