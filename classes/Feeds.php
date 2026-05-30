@@ -553,7 +553,7 @@ class Feeds extends Handler_Protected {
 	}
 
 	function subscribeToFeed(): void {
-		global $update_intervals;
+		$update_intervals = Config::get_update_intervals();
 
 		$local_update_intervals = $update_intervals;
 		$local_update_intervals[0] .= sprintf(" (%s)", $update_intervals[Prefs::get(Prefs::DEFAULT_UPDATE_INTERVAL, $_SESSION['uid'])]);

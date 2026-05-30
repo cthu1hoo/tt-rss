@@ -537,8 +537,8 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function editfeed(): void {
-		global $purge_intervals;
-		global $update_intervals;
+		$purge_intervals = Config::get_purge_intervals();
+		$update_intervals = Config::get_update_intervals();
 
 		$profile = $_SESSION['profile'] ?? null;
 
@@ -549,7 +549,6 @@ class Pref_Feeds extends Handler_Protected {
 			->find_one($feed_id)->as_array();
 
 		if ($row) {
-
 			ob_start();
 			PluginHost::getInstance()->run_hooks(PluginHost::HOOK_PREFS_EDIT_FEED, $feed_id);
 			$plugin_data = trim((string)ob_get_clean());
@@ -608,8 +607,8 @@ class Pref_Feeds extends Handler_Protected {
 	}
 
 	function editfeeds(): void {
-		global $purge_intervals;
-		global $update_intervals;
+		$purge_intervals = Config::get_purge_intervals();
+		$update_intervals = Config::get_update_intervals();
 
 		$feed_ids = $this->request->getString('ids');
 
@@ -768,12 +767,12 @@ class Pref_Feeds extends Handler_Protected {
 				$feed->purge_interval =					$purge_intl;
 				$feed->auth_login = 						$auth_login;
 				$feed->auth_pass = 						$auth_pass;
-				$feed->private = 							(int)$private;
-				$feed->cache_images = 					(int)$cache_images;
-				$feed->hide_images = 					(int)$hide_images;
+				$feed->private = 							$private;
+				$feed->cache_images = 					$cache_images;
+				$feed->hide_images = 					$hide_images;
 				$feed->feed_language = 					$feed_language;
-				$feed->always_display_enclosures =	(int)$always_display_enclosures;
-				$feed->mark_unread_on_update = 		(int)$mark_unread_on_update;
+				$feed->always_display_enclosures =	$always_display_enclosures;
+				$feed->mark_unread_on_update = 		$mark_unread_on_update;
 
 				$feed->save();
 

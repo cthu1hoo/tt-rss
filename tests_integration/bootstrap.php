@@ -8,6 +8,7 @@
 
 	require_once __DIR__ . "/IntegrationTestCase.php";
 	require_once __DIR__ . "/DbTestCase.php";
+	require_once __DIR__ . "/HandlerTestCase.php";
 
 	// Force Config singleton to re-read the environment variables
 	Config::get_instance()->reload();

@@ -678,4 +678,56 @@ class Config {
 		return dirname(__DIR__); # we're in classes/Config.php
 	}
 
+	/** @return array <int,string> */
+	static function get_purge_intervals(): array {
+		return [
+			0  => __("Use default"),
+			-1 => __("Never purge"),
+			7  => __("1 week old"),
+			14 => __("2 weeks old"),
+			31 => __("1 month old"),
+			60 => __("2 months old"),
+			90 => __("3 months old")
+		];
+	}
+
+	/** @return array <int,string> */
+	static function get_update_intervals(): array {
+		return [
+			0   => __("Default interval"),
+			-1  => __("Disable updates"),
+			15  => __("15 minutes"),
+			30  => __("30 minutes"),
+			60  => __("Hourly"),
+			240 => __("4 hours"),
+			720 => __("12 hours"),
+			1440 => __("Daily"),
+			10080 => __("Weekly")
+		];
+	}
+
+	/** @return array <int,string> */
+	static function get_update_intervals_nodefault(): array {
+		return [
+			-1  => __("Disable updates"),
+			15  => __("15 minutes"),
+			30  => __("30 minutes"),
+			60  => __("Hourly"),
+			240 => __("4 hours"),
+			720 => __("12 hours"),
+			1440 => __("Daily"),
+			10080 => __("Weekly")
+		];
+	}
+
+	/** @return array <int,string> */
+	static function get_access_level_names() {
+		return [
+			UserHelper::ACCESS_LEVEL_DISABLED 	=> __("Disabled"),
+			UserHelper::ACCESS_LEVEL_READONLY 	=> __("Read Only"),
+			UserHelper::ACCESS_LEVEL_USER			=> __("User"),
+			UserHelper::ACCESS_LEVEL_POWERUSER	=> __("Power User"),
+			UserHelper::ACCESS_LEVEL_ADMIN		=> __("Administrator")
+		];
+	}
 }
