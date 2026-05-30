@@ -14,15 +14,6 @@ class Pref_Prefs extends Handler_Protected {
 
 	private const BLOCK_SEPARATOR = 'BLOCK_SEPARATOR';
 
-	const PI_RES_ALREADY_INSTALLED = "PI_RES_ALREADY_INSTALLED";
-	const PI_RES_SUCCESS = "PI_RES_SUCCESS";
-	const PI_ERR_NO_CLASS = "PI_ERR_NO_CLASS";
-	const PI_ERR_NO_INIT_PHP = "PI_ERR_NO_INIT_PHP";
-	const PI_ERR_EXEC_FAILED = "PI_ERR_EXEC_FAILED";
-	const PI_ERR_NO_TEMPDIR = "PI_ERR_NO_TEMPDIR";
-	const PI_ERR_PLUGIN_NOT_FOUND = "PI_ERR_PLUGIN_NOT_FOUND";
-	const PI_ERR_NO_WORKDIR = "PI_ERR_NO_WORKDIR";
-
 	function csrf_ignore(string $method) : bool {
 		$csrf_ignored = array("index", "updateself", "otpqrcode");
 
@@ -630,8 +621,6 @@ class Pref_Prefs extends Handler_Protected {
 						<?= \Controls\select_hash($pref_name, $value, $themes) ?>
 						<?= \Controls\button_tag(\Controls\icon("palette") . " " . __("Customize"), "",
 								["onclick" => "Helpers.Prefs.customizeCSS()"]) ?>
-						<?= \Controls\button_tag(\Controls\icon("open_in_new") . " " . __("More themes..."), "",
-								["class" => "alt-info", "onclick" => "window.open(\"https://tt-rss.org/Themes/\")"]) ?>
 
 						<?php
 
@@ -692,7 +681,7 @@ class Pref_Prefs extends Handler_Protected {
 
 						print \Controls\button_tag(\Controls\icon("help") . " " . __("More info..."), "", [
 							"class" => "alt-info",
-							"onclick" => "window.open('https://tt-rss.org/wiki/SSL%20Certificate%20Authentication')"]);
+							"onclick" => "window.open('')"]);
 
 					} else {
 						$regexp = ($type_hint == Config::T_INT) ? 'regexp="^\d*$"' : '';
@@ -852,7 +841,7 @@ class Pref_Prefs extends Handler_Protected {
 							print_error(
 								T_sprintf("The following plugins use per-feed content hooks. This may cause excessive data usage and origin server load resulting in a ban of your instance: <b>%s</b>" ,
 									implode(", ", array_map(fn($plugin) => get_class($plugin), $feed_handlers))
-								) . " (<a href='https://tt-rss.org/wiki/FeedHandlerPlugins' target='_blank'>".__("More info...")."</a>)"
+								) . " (<a href='#' target='_blank'>".__("More info...")."</a>)"
 							);
 						}
 					?> -->
@@ -864,7 +853,7 @@ class Pref_Prefs extends Handler_Protected {
 				</div>
 				<div dojoType="dijit.layout.ContentPane" region="bottom">
 
-					<button dojoType='dijit.form.Button' class="alt-info pull-right" onclick='window.open("https://tt-rss.org/Plugins/")'>
+					<button dojoType='dijit.form.Button' class="alt-info pull-right" >
 						<i class='material-icons'>help</i>
 						<?= __("More info") ?>
 					</button>
@@ -874,22 +863,6 @@ class Pref_Prefs extends Handler_Protected {
 
 					<?= \Controls\button_tag(\Controls\icon("refresh"), "", ["title" => __("Reload"), "onclick" => "Helpers.Plugins.reload()"]) ?>
 
-					<?php if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) { ?>
-						<?php if (Config::get(Config::CHECK_FOR_UPDATES) && Config::get(Config::CHECK_FOR_PLUGIN_UPDATES)) { ?>
-
-							<button class='alt-warning' dojoType='dijit.form.Button' onclick="Helpers.Plugins.update()">
-								<?= \Controls\icon("update") ?>
-								<?= __("Check for updates") ?>
-							</button>
-						<?php } ?>
-
-						<?php if (Config::get(Config::ENABLE_PLUGIN_INSTALLER)) { ?>
-							<button dojoType='dijit.form.Button' onclick="Helpers.Plugins.install()">
-								<?= \Controls\icon("add") ?>
-								<?= __("Install plugin") ?>
-							</button>
-						<?php } ?>
-					<?php } ?>
 				</div>
 			</div>
 		</form>
@@ -1024,292 +997,7 @@ class Pref_Prefs extends Handler_Protected {
 		return "";
 	}
 
-	/**
-	 * @return array<int, array{'plugin': string, 'rv': array{'stdout': false|string, 'stderr': false|string, 'git_status': int, 'need_update': bool}|null}>
-	 */
-	static function _get_updated_plugins(): array {
-		$root_dir = Config::get_self_dir();
-		$plugin_dirs = array_filter(glob("$root_dir/plugins.local/*"), "is_dir");
-		$rv = [];
-
-		foreach ($plugin_dirs as $dir) {
-			if (is_dir("$dir/.git")) {
-				$plugin_name = basename($dir);
-
-				array_push($rv, ["plugin" => $plugin_name, "rv" => self::_plugin_needs_update($root_dir, $plugin_name)]);
-			}
-		}
-
-		$rv = array_values(array_filter($rv, fn($item) => $item["rv"]["need_update"]));
-
-		return $rv;
-	}
-
-	/**
-	 * @return array{'stdout': false|string, 'stderr': false|string, 'git_status': int, 'need_update': bool}|null
-	 */
-	private static function _plugin_needs_update(string $root_dir, string $plugin_name): ?array {
-		$plugin_dir = "$root_dir/plugins.local/" . basename($plugin_name);
-		$rv = null;
-
-		if (is_dir($plugin_dir) && is_dir("$plugin_dir/.git")) {
-			$pipes = [];
-
-			$descriptorspec = [
-				//0 => ["pipe", "r"], // STDIN
-				1 => ["pipe", "w"], // STDOUT
-				2 => ["pipe", "w"], // STDERR
-			];
-
-			$proc = proc_open("git fetch -q origin -a && git log HEAD..origin/master --oneline", $descriptorspec, $pipes, $plugin_dir);
-
-			if (is_resource($proc)) {
-				$rv = [
-					"stdout" => stream_get_contents($pipes[1]),
-					"stderr" => stream_get_contents($pipes[2]),
-					"git_status" => proc_close($proc),
-				];
-				$rv["need_update"] = !empty($rv["stdout"]);
-			}
-		}
-
-		return $rv;
-	}
-
-
-	/**
-	 * @return array{'stdout': false|string, 'stderr': false|string, 'git_status': int}
-	 */
-	private function _update_plugin(string $root_dir, string $plugin_name): array {
-		$plugin_dir = "$root_dir/plugins.local/" . basename($plugin_name);
-		$rv = [];
-
-		if (is_dir($plugin_dir) && is_dir("$plugin_dir/.git")) {
-			$pipes = [];
-
-			$descriptorspec = [
-				//0 => ["pipe", "r"], // STDIN
-				1 => ["pipe", "w"], // STDOUT
-				2 => ["pipe", "w"], // STDERR
-			];
-
-			$proc = proc_open("git fetch origin -a && git log HEAD..origin/master --oneline && git pull --ff-only origin master", $descriptorspec, $pipes, $plugin_dir);
-
-			if (is_resource($proc)) {
-				$rv["stdout"] = stream_get_contents($pipes[1]);
-				$rv["stderr"] = stream_get_contents($pipes[2]);
-				$rv["git_status"] = proc_close($proc);
-			}
-		}
-
-		return $rv;
-	}
-
-	// https://gist.github.com/mindplay-dk/a4aad91f5a4f1283a5e2#gistcomment-2036828
-	private function _recursive_rmdir(string $dir, bool $keep_root = false): bool {
-		// Handle bad arguments.
-		if (empty($dir) || !file_exists($dir)) {
-			 return true; // No such file/dir$dir exists.
-		} elseif (is_file($dir) || is_link($dir)) {
-			 return unlink($dir); // Delete file/link.
-		}
-
-		// Delete all children.
-		$files = new \RecursiveIteratorIterator(
-			 new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
-			 \RecursiveIteratorIterator::CHILD_FIRST
-		);
-
-		foreach ($files as $fileinfo) {
-			 $action = $fileinfo->isDir() ? 'rmdir' : 'unlink';
-			 if (!$action($fileinfo->getRealPath())) {
-				  return false; // Abort due to the failure.
-			 }
-		}
-
-		return $keep_root ? true : rmdir($dir);
-	}
-
-	// https://stackoverflow.com/questions/7153000/get-class-name-from-file
-	private function _get_class_name_from_file(string $file): string {
-		$tokens = token_get_all(file_get_contents($file));
-
-		for ($i = 0; $i < count($tokens); $i++) {
-			if (isset($tokens[$i][0]) && $tokens[$i][0] == T_CLASS) {
-				for ($j = $i+1; $j < count($tokens); $j++) {
-					if (isset($tokens[$j][1]) && $tokens[$j][1] != " ") {
-						return $tokens[$j][1];
-					}
-				}
-			}
-		}
-
-		return "";
-	}
-
-	function uninstallPlugin():  void {
-		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			$plugin_name = basename($this->request->getString('plugin'));
-			$status = 0;
-
-			$plugin_dir = Config::get_self_dir() . "/plugins.local/$plugin_name";
-
-			if (is_dir($plugin_dir)) {
-				$status = $this->_recursive_rmdir($plugin_dir);
-			}
-
-			$this->respond(['status' => $status]);
-		}
-	}
-
-	function installPlugin(): void {
-		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN && Config::get(Config::ENABLE_PLUGIN_INSTALLER)) {
-			$plugin_name = basename($this->request->getString('plugin'));
-			$all_plugins = $this->_get_available_plugins();
-			$plugin_dir = Config::get_self_dir() . "/plugins.local";
-
-			$work_dir = "$plugin_dir/plugin-installer";
-
-			$rv = [ ];
-
-			if (is_dir($work_dir) || mkdir($work_dir)) {
-				foreach ($all_plugins as $plugin) {
-					if ($plugin['name'] == $plugin_name) {
-
-						$tmp_dir = tempnam($work_dir, $plugin_name);
-
-						if (file_exists($tmp_dir)) {
-							unlink($tmp_dir);
-
-							$pipes = [];
-
-							$descriptorspec = [
-								1 => ["pipe", "w"], // STDOUT
-								2 => ["pipe", "w"], // STDERR
-							];
-
-							$proc = proc_open("git clone " . escapeshellarg($plugin['clone_url']) . " " . $tmp_dir,
-											$descriptorspec, $pipes, sys_get_temp_dir());
-
-							if (is_resource($proc)) {
-								$rv["stdout"] = stream_get_contents($pipes[1]);
-								$rv["stderr"] = stream_get_contents($pipes[2]);
-								$rv["git_status"] = proc_close($proc);
-
-								// yeah I know about mysterious RC = -1
-								if (file_exists("$tmp_dir/init.php")) {
-									$class_name = strtolower(basename($this->_get_class_name_from_file("$tmp_dir/init.php")));
-
-									if ($class_name) {
-										$dst_dir = "$plugin_dir/$class_name";
-
-										if (is_dir($dst_dir)) {
-											$rv['result'] = self::PI_RES_ALREADY_INSTALLED;
-										} else {
-											if (rename($tmp_dir, "$plugin_dir/$class_name")) {
-												$rv['result'] = self::PI_RES_SUCCESS;
-											}
-										}
-									} else {
-										$rv['result'] = self::PI_ERR_NO_CLASS;
-									}
-								} else {
-									$rv['result'] = self::PI_ERR_NO_INIT_PHP;
-								}
-
-							} else {
-								$rv['result'] = self::PI_ERR_EXEC_FAILED;
-							}
-						} else {
-							$rv['result'] = self::PI_ERR_NO_TEMPDIR;
-						}
-
-						// cleanup after failure
-						if ($tmp_dir && is_dir($tmp_dir)) {
-							$this->_recursive_rmdir($tmp_dir);
-						}
-
-						break;
-					}
-				}
-
-				if (empty($rv['result']))
-					$rv['result'] = self::PI_ERR_PLUGIN_NOT_FOUND;
-
-			} else {
-				$rv["result"] = self::PI_ERR_NO_WORKDIR;
-			}
-
-			$this->respond($rv);
-		}
-	}
-
-	/**
-	 * @return array<int, array{'name': string, 'description': string, 'topics': array<int, string>, 'html_url': string, 'clone_url': string, 'last_update': string}>
-	 */
-	private function _get_available_plugins(): array {
-		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN && Config::get(Config::ENABLE_PLUGIN_INSTALLER)) {
-			$content = json_decode(UrlHelper::fetch(['url' => 'https://tt-rss.org/plugins.json']), true);
-
-			if ($content) {
-				return $content;
-			}
-		}
-
-		return [];
-	}
-
-	function getAvailablePlugins(): void {
-		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			$this->respond($this->_get_available_plugins());
-		} else {
-			$this->respond([]);
-		}
-	}
-
-	function checkForPluginUpdates(): void {
-		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN && Config::get(Config::CHECK_FOR_UPDATES) && Config::get(Config::CHECK_FOR_PLUGIN_UPDATES)) {
-			$plugin_name = $this->request->getString("name");
-			$root_dir = Config::get_self_dir();
-
-			$rv = empty($plugin_name) ? self::_get_updated_plugins() : [
-				["plugin" => $plugin_name, "rv" => self::_plugin_needs_update($root_dir, $plugin_name)],
-			];
-
-			$this->respond($rv);
-		}
-	}
-
-	function updateLocalPlugins(): void {
-		if ($_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN) {
-			$plugins = array_filter($this->request->getArray("plugins"), "strlen");
-			$root_dir = Config::get_self_dir();
-			$rv = [];
-
-			if ($plugins) {
-				foreach ($plugins as $plugin_name) {
-					array_push($rv, ["plugin" => $plugin_name, "rv" => $this->_update_plugin($root_dir, $plugin_name)]);
-				}
-			} else {
-				$plugin_dirs = array_filter(glob("$root_dir/plugins.local/*"), "is_dir");
-
-				foreach ($plugin_dirs as $dir) {
-					if (is_dir("$dir/.git")) {
-						$plugin_name = basename($dir);
-
-						$test = self::_plugin_needs_update($root_dir, $plugin_name);
-
-						if (!empty($test["stdout"]))
-							array_push($rv, ["plugin" => $plugin_name, "rv" => $this->_update_plugin($root_dir, $plugin_name)]);
-					}
-				}
-			}
-
-			$this->respond($rv);
-		}
-	}
-
-	function clearplugindata(): void {
+		function clearplugindata(): void {
 		$name = $this->request->getString('name');
 
 		PluginHost::getInstance()->clear_data(PluginHost::getInstance()->get_plugin($name));

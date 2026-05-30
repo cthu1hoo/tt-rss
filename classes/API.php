@@ -5,7 +5,7 @@
  * Implements the tt-rss API v23 endpoint handler. All public methods
  * output JSON responses via Response::api() with seq/status/content wrapping.
  *
- * @see https://tt-rss.org/wiki/Api
+ *
  */
 class API extends Handler {
 

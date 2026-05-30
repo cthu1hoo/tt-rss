@@ -907,12 +907,6 @@ class App {
 
          Headlines.initScrollHandler();
 
-         if (this.getInitParam('check_for_updates')) {
-            window.setInterval(() => {
-               this.checkForUpdates();
-            }, 3600 * 1000);
-         }
-
          PluginHost.run(PluginHost.HOOK_INIT_COMPLETE, null);
       }
 
@@ -927,34 +921,6 @@ class App {
 
       console.log("second stage ok");
 
-   }
-
-   static checkForUpdates() {
-      console.log('checking for updates...');
-
-      xhr.json("backend.php", {op: 'RPC', method: 'checkforupdates'})
-         .then((reply) => {
-            console.log('update reply', reply);
-
-            const icon = this.byId("updates-available");
-
-            if (reply.changeset.id || reply.plugins.length > 0) {
-               icon.show();
-
-               const tips = [];
-
-               if (reply.changeset.id)
-                  tips.push(__("Updates for Tiny Tiny RSS are available."));
-
-               if (reply.plugins.length > 0)
-                  tips.push(__("Updates for some local plugins are available."));
-
-               icon.setAttribute("title", tips.join("\n"));
-
-            } else {
-               icon.hide();
-            }
-         });
    }
 
    static updateTitle() {
