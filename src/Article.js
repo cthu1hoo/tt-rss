@@ -144,9 +144,8 @@ class Article {
 	}
 
 	static openInNewWindow(id) {
-		/* global __csrf_token */
 		App.postOpenWindow("backend.php",
-			{ "op": "Article", "method": "redirect", "id": id, "csrf_token": __csrf_token });
+			{ "op": "Article", "method": "redirect", "id": id, "csrf_token": App.getInitParam("csrf_token")});
 
 		Headlines.toggleUnread(id, 0);
 	}

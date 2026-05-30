@@ -1615,7 +1615,7 @@ class Headlines {
 				label: __("Open site"),
 				onClick: function() {
 					App.postOpenWindow("backend.php", {op: "Feeds", method: "opensite",
-						feed_id: this.getParent().currentTarget.getAttribute("data-feed-id"), csrf_token: __csrf_token});
+						feed_id: this.getParent().currentTarget.getAttribute("data-feed-id"), csrf_token: App.getInitParam("csrf_token")});
 				}}));
 
 			menu.addChild(new dijit.MenuSeparator());
@@ -1623,9 +1623,8 @@ class Headlines {
 			menu.addChild(new dijit.MenuItem({
 				label: __("Debug feed"),
 				onClick: function() {
-					/* global __csrf_token */
 					App.postOpenWindow("backend.php", {op: "Feeds", method: "updatedebugger",
-						feed_id: this.getParent().currentTarget.getAttribute("data-feed-id"), csrf_token: __csrf_token});
+						feed_id: this.getParent().currentTarget.getAttribute("data-feed-id"), csrf_token: App.getInitParam("csrf_token")});
 				}}));
 
 			menu.startup();

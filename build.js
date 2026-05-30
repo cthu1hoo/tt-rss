@@ -4,11 +4,9 @@ import * as esbuild from 'esbuild';
 import { readFile, writeFile } from 'fs/promises';
 
 import chokidar from 'chokidar';
-import cssnano from 'cssnano';
 import { glob } from 'glob';
 import less from 'less';
 import path from 'path';
-import postcss from 'postcss';
 import { readFileSync } from 'fs';
 
 // top level theme files
@@ -90,30 +88,38 @@ async function buildJS() {
 	console.log('js build done.');
 }
 
-async function buildCSSfile(file) {
+async function buildCSSfile(file, failures) {
 	try {
 		console.log(`building css file: ${file}...`);
 
 		const source = await readFile(file, 'utf-8');
 
+		const outputFile = file.replace(/\.less$/, '.css');
 		const lessResult = await less.render(source, {
-			paths: [path.dirname(file)]
+			paths: [path.dirname(file)],
+			compress: true,
 		});
 
-		const outputFile = file.replace(/\.less$/, '.css');
-		const minified = await postcss([cssnano]).process(lessResult.css, { from: outputFile });
-
-		await writeFile(outputFile, minified.css);
+		await writeFile(outputFile, lessResult.css);
 
 	} catch (e) {
-		console.warn(`css build failed for ${file}: `, e.message || e);
+		const msg = `css build failed for ${file}: ${e.message || e}`;
+		console.warn(msg);
+		if (failures) {
+			failures.push(msg);
+		}
 	}
 }
 
 async function buildCSS() {
 	console.log('building css...');
 
-	await Promise.all(LESS_FILES.map((file) => buildCSSfile(file)));
+	const failures = [];
+	await Promise.all(LESS_FILES.map((file) => buildCSSfile(file, failures)));
+
+	if (failures.length > 0) {
+		throw new Error(`${failures.length} CSS file(s) failed to build:\n${failures.join('\n')}`);
+	}
 }
 
 async function build() {

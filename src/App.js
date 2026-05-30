@@ -761,7 +761,6 @@ class App {
    static async init(parser, is_prefs) {
       this.is_prefs = is_prefs;
 
-      this.setInitParam("csrf_token", __csrf_token);
       this.setInitParam("default_light_theme", __default_light_theme);
       this.setInitParam("default_dark_theme", __default_dark_theme);
 
@@ -1193,9 +1192,8 @@ class App {
          this.hotkey_actions["feed_debug_update"] = () => {
             if (!Feeds.activeIsCat() && parseInt(Feeds.getActive()) > 0) {
 
-               /* global __csrf_token */
                this.postOpenWindow("backend.php", {op: "Feeds", method: "updatedebugger",
-                  feed_id: Feeds.getActive(), csrf_token: __csrf_token});
+                  feed_id: Feeds.getActive(), csrf_token: App.getInitParam("csrf_token")});
 
             } else {
                alert("You can't debug this kind of feed.");
@@ -1206,7 +1204,7 @@ class App {
 
             let query = {
                ...{op: "Feeds", method: "view", feed: Feeds.getActive(), timestamps: 1,
-                  debug: 1, cat: Feeds.activeIsCat(), csrf_token: __csrf_token},
+                  debug: 1, cat: Feeds.activeIsCat(), csrf_token: App.getInitParam("csrf_token")},
                ...dojo.formToObject("toolbar-main")
             };
 
@@ -1324,7 +1322,7 @@ class App {
             this.openPreferences();
             break;
          case "qmcLogout":
-            this.postCurrentWindow("public.php", {op: "logout", csrf_token: __csrf_token});
+            this.postCurrentWindow("public.php", {op: "logout", csrf_token: App.getInitParam("csrf_token")});
             break;
          case "qmcSearch":
             Feeds.search();

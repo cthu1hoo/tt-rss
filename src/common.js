@@ -2,7 +2,7 @@
 
 'use strict';
 
-/* global dijit, App, dojo, __csrf_token */
+/* global dijit, App, dojo */
 /* eslint-disable no-new */
 
 /* eslint-disable-next-line no-unused-vars */
@@ -201,8 +201,7 @@ class xhr {
 		console.log('xhr.post', '>>>', params);
 
 		return new Promise((resolve, reject) => {
-			if (typeof __csrf_token != "undefined")
-				params = {...params, ...{csrf_token: __csrf_token}};
+			params = {...params, ...{csrf_token: App.getInitParam("csrf_token")}};
 
 			dojo.xhrPost({url: url,
 				postData: dojo.objectToQuery(params),
@@ -267,8 +266,7 @@ function xhrPost(url, params = {}, complete = undefined) {
 	console.log("xhrPost:", params);
 
 	return new Promise((resolve, reject) => {
-		if (typeof __csrf_token != "undefined")
-			params = {...params, ...{csrf_token: __csrf_token}};
+		params = {...params, ...{csrf_token: App.getInitParam("csrf_token")}};
 
 		dojo.xhrPost({url: url,
 			postData: dojo.objectToQuery(params),

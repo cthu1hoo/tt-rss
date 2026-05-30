@@ -270,12 +270,11 @@ class	CommonDialogs {
 							Notify.progress("Opening debugger for selected feeds...", true);
 
 							for (let i = 0; i < sel_rows.length; i++) {
-								/* global __csrf_token */
 								App.postOpenWindow("backend.php", {
 									op: "Feeds",
 									method: "updatedebugger",
 									feed_id: sel_rows[i],
-									csrf_token: __csrf_token,
+									csrf_token: App.getInitParam("csrf_token"),
 								});
 							}
 						}

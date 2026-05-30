@@ -104,14 +104,6 @@ class OPML extends Handler_Protected {
 	function opml_export(string $filename, int $owner_uid, bool $hide_private_feeds = false, bool $include_settings = true, bool $file_output = false): bool|int|null {
 		if (!$owner_uid) return null;
 
-		if (!$file_output)
-			if (!$this->request->getBool("debug")) {
-				header("Content-type: application/xml+opml");
-				header("Content-Disposition: attachment; filename=$filename");
-			} else {
-				header("Content-type: text/xml");
-			}
-
 		$out = "<?xml version=\"1.0\" encoding=\"utf-8\"?".">";
 
 		$out .= "<opml version=\"1.0\">";

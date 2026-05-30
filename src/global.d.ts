@@ -57,8 +57,6 @@ declare interface String {
 	stripTags()
 }
 
-declare var __csrf_token: string;
-
 declare var __default_light_theme: string;
 declare var __default_dark_theme: string;
 

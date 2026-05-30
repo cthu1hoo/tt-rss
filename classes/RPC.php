@@ -1,11 +1,11 @@
 <?php
 class RPC extends Handler_Protected {
 
-	/*function csrf_ignore(string $method): bool {
-		$csrf_ignored = array("completelabels");
+	function csrf_ignore(string $method): bool {
+		$csrf_ignored = array("sanitycheck");
 
 		return array_search($method, $csrf_ignored) !== false;
-	}*/
+	}
 
 	/**
 	 * @return array<string, string>
@@ -351,6 +351,7 @@ class RPC extends Handler_Protected {
 		$params["icon_three_dots"] = $this->image_to_base64("images/three-dots.svg");
 		$params["icon_blank"] = $this->image_to_base64("images/blank_icon.gif");
 		$params["labels"] = Labels::get_all($_SESSION["uid"]);
+		$params["csrf_token"] = $_SESSION["csrf_token"];
 
 		return $params;
 	}
