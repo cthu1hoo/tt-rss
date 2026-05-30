@@ -700,9 +700,6 @@ class	CommonDialogs {
 							</div>
 						</section>
 						<footer>
-							<button dojoType='dijit.form.Button' style='float : left' class='alt-info'
-								>
-								<i class='material-icons'>help</i> ${__("More info...")}</button>
 							<button dojoType='dijit.form.Button' onclick="return App.dialogOf(this).regenFeedKey('${feed}', '${is_cat}')">
 								${App.FormFields.icon("refresh")}
 								${__('Generate new URL')}
