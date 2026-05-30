@@ -226,8 +226,7 @@ class Share extends Plugin {
 			</html>
 			<?php
 
-			$rv = ob_get_contents();
-			ob_end_clean();
+			$rv = ob_get_clean();
 
 			PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_FORMAT_ARTICLE,
 			function ($result) use (&$rv) {

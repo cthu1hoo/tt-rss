@@ -552,8 +552,7 @@ class Pref_Feeds extends Handler_Protected {
 
 			ob_start();
 			PluginHost::getInstance()->run_hooks(PluginHost::HOOK_PREFS_EDIT_FEED, $feed_id);
-			$plugin_data = trim((string)ob_get_contents());
-			ob_end_clean();
+			$plugin_data = trim((string)ob_get_clean());
 
 			$row["icon"] = Feeds::_get_icon($feed_id);
 			$row["auth_pass"] = Feeds::decrypt_feed_pass($row["auth_pass"]);
@@ -598,6 +597,8 @@ class Pref_Feeds extends Handler_Protected {
 					"all" => $this::get_ts_languages(),
 					]
 				]);
+		} else {
+			$this->respond(["error" => "Feed {$feed_id} not found"], 404);
 		}
 	}
 
@@ -1072,8 +1073,7 @@ class Pref_Feeds extends Handler_Protected {
 			<?php
 				ob_start();
 				PluginHost::getInstance()->run_hooks(PluginHost::HOOK_PREFS_TAB, "prefFeeds");
-				$plugin_data = trim((string)ob_get_contents());
-				ob_end_clean();
+				$plugin_data = trim((string)ob_get_clean());
 			?>
 
 			<?php if ($plugin_data) { ?>

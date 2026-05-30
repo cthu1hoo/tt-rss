@@ -66,8 +66,7 @@ class Pref_System extends Handler_Administrative {
 	function getphpinfo(): void {
 		ob_start();
 		phpinfo();
-		$info = ob_get_contents();
-		ob_end_clean();
+		$info = ob_get_clean();
 
 		$this->respond(preg_replace( '%^.*<body>(.*)</body>.*$%ms','$1', (string)$info));
 	}
