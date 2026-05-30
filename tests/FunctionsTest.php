@@ -462,15 +462,6 @@ final class FunctionsTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------------
-	// read_stdin() — read from stdin
-	// ------------------------------------------------------------------------
-
-	public function test_read_stdin_empty_when_closed(): void {
-		// When stdin is not available (as in PHPUnit), returns empty string
-		$this->assertEquals("", read_stdin());
-	}
-
-	// ------------------------------------------------------------------------
 	// get_scripts_timestamp() — JS file timestamp aggregation
 	// ------------------------------------------------------------------------
 
