@@ -394,10 +394,12 @@ class RSSUtils {
 			$feed_obj->last_update_started = Db::NOW();
 			$feed_obj->save();
 
+			$valid_languages = array_map('mb_strtolower', Pref_Feeds::get_ts_languages());
+
 			$feed_language = mb_strtolower($feed_obj->feed_language);
 
 			if (!$feed_language) $feed_language = mb_strtolower(Prefs::get(Prefs::DEFAULT_SEARCH_LANGUAGE, $feed_obj->owner_uid));
-			if (!$feed_language) $feed_language = 'simple';
+			if (!$feed_language || !in_array($feed_language, $valid_languages)) $feed_language = 'simple';
 
 			$user = ORM::for_table('ttrss_users')->find_one($feed_obj->owner_uid);
 

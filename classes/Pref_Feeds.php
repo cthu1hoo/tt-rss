@@ -729,7 +729,7 @@ class Pref_Feeds extends Handler_Protected {
 		$upd_intl = $post->getInt("update_interval");
 		$purge_intl = $post->getInt("purge_interval");
 		$feed_id = $post->getInt("id"); /* editSave */
-		$feed_ids = $post->getArray(("ids")); /* batchEditSave */
+		$feed_ids = $post->getArray("ids"); /* batchEditSave */
 		$cat_id = $post->getInt("cat_id");
 		$auth_login = $post->getString("auth_login");
 		$auth_pass = $post->getString("auth_pass");
@@ -738,7 +738,7 @@ class Pref_Feeds extends Handler_Protected {
 		$hide_images = $post->getBool("hide_images");
 		$always_display_enclosures = $post->getBool("always_display_enclosures");
 		$mark_unread_on_update = $post->getBool("mark_unread_on_update");
-		$feed_language = $post->getBool("feed_language");
+		$feed_language = $post->getString("feed_language");
 
 		$key = Config::get(Config::ENCRYPTION_KEY);
 
