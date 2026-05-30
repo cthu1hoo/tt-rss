@@ -2,7 +2,7 @@
 <!-- $BeginBlock feed -->
 <feed xmlns="http://www.w3.org/2005/Atom">
 <title>${FEED_TITLE}</title>
-<generator uri="http://tt-rss.org/">Tiny Tiny RSS/${VERSION}</generator>
+<generator>Tiny Tiny RSS/${VERSION}</generator>
 <updated>${FEED_UPDATED}</updated>
 <id>${FEED_URL}</id>
 <link href="${FEED_URL}" rel="self"/>
@@ -28,8 +28,8 @@
 	<category term="${ARTICLE_CATEGORY}"/>
 <!-- $EndBlock category -->
 <!-- $BeginBlock enclosure -->
-	<link rel="enclosure" 
-		type="${ARTICLE_ENCLOSURE_TYPE}" 
+	<link rel="enclosure"
+		type="${ARTICLE_ENCLOSURE_TYPE}"
 		length="${ARTICLE_ENCLOSURE_LENGTH}"
 		href="${ARTICLE_ENCLOSURE_URL}"/>
 <!-- $EndBlock enclosure -->
