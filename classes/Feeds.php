@@ -1776,12 +1776,6 @@ class Feeds extends Handler_Protected {
 					FROM
 						$from_qpart_query ORDER BY $order_by";
 
-			if ($request->getBool("debug")) {
-				print "\n*** MATERIALIZED VIEW QUERY ***\n$matview_query\n";
-				print "\n*** HEADLINES QUERY ***\n$query\n";
-				print "\n*** MATERIALIZED VIEW NAME $matview_name ***\n";
-			}
-
 			if ($offset == 0) {
 				$pdo->beginTransaction();
 				$pdo->query("DROP MATERIALIZED VIEW IF EXISTS $matview_name");
@@ -1842,10 +1836,6 @@ class Feeds extends Handler_Protected {
 							$start_ts_query_part
 							$query_strategy_part ORDER BY $order_by
 							$limit_query_part $offset_query_part";
-
-			if ($request->getBool("debug")) {
-				print "\n*** TAGS QUERY ***\n$query\n";
-			}
 
 			$res = $pdo->query($query);
 		}
@@ -2325,12 +2315,6 @@ class Feeds extends Handler_Protected {
 			$search_query_part = implode("AND ", $query_keywords);
 		else
 			$search_query_part = "false";
-
-		if ($request->getBool("debug")) {
-			print "\n*** SEARCH_TO_SQL ***\n";
-			print "QUERY: $search_query_part\n";
-			print "WORDS: " . json_encode($search_words) . "\n";
-		}
 
 		return array($search_query_part, $search_words);
 	}
