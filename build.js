@@ -4,11 +4,9 @@ import * as esbuild from 'esbuild';
 import { readFile, writeFile } from 'fs/promises';
 
 import chokidar from 'chokidar';
-import cssnano from 'cssnano';
 import { glob } from 'glob';
 import less from 'less';
 import path from 'path';
-import postcss from 'postcss';
 import { readFileSync } from 'fs';
 
 // top level theme files
@@ -96,14 +94,13 @@ async function buildCSSfile(file, failures) {
 
 		const source = await readFile(file, 'utf-8');
 
+		const outputFile = file.replace(/\.less$/, '.css');
 		const lessResult = await less.render(source, {
-			paths: [path.dirname(file)]
+			paths: [path.dirname(file)],
+			compress: true,
 		});
 
-		const outputFile = file.replace(/\.less$/, '.css');
-		const minified = await postcss([cssnano]).process(lessResult.css, { from: outputFile });
-
-		await writeFile(outputFile, minified.css);
+		await writeFile(outputFile, lessResult.css);
 
 	} catch (e) {
 		const msg = `css build failed for ${file}: ${e.message || e}`;
