@@ -144,3 +144,11 @@ INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, marked
 (9, 'uuid-mit-001', 4, 1, true, false, 'battery|ev', ''),
 (10, 'uuid-mit-002', 4, 1, true, false, 'crispr|healthcare', ''),
 (11, 'uuid-mit-003', 4, 1, false, true, 'quantum|computing', '');
+
+-- 5b. Enclosures for article id=1 (YouTube + image enclosure)
+DELETE FROM ttrss_enclosures;
+INSERT INTO ttrss_enclosures (content_url, content_type, title, duration, width, height, post_id) VALUES
+('https://example.com/video.mp4', 'video/mp4', 'Demo Video', '05:30', 1920, 1080, 1),
+('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg', 'image/jpeg', 'Thumbnail', 0, 480, 360, 1);
+
+SELECT setval(pg_get_serial_sequence('ttrss_enclosures', 'id'), (SELECT MAX(id) FROM ttrss_enclosures));
