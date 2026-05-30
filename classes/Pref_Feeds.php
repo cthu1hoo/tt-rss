@@ -5,11 +5,7 @@ class Pref_Feeds extends Handler_Protected {
 	const E_ICON_UPLOAD_FAILED = 'E_ICON_UPLOAD_FAILED';
 	const E_ICON_UPLOAD_SUCCESS = 'E_ICON_UPLOAD_SUCCESS';
 
-	function csrf_ignore(string $method): bool {
-		$csrf_ignored = array("index", "getfeedtree", "savefeedorder");
 
-		return array_search($method, $csrf_ignored) !== false;
-	}
 
 	/**
 	 * @return array<int, string>
@@ -107,6 +103,7 @@ class Pref_Feeds extends Handler_Protected {
 		return $items;
 	}
 
+	#[\CsrfIgnored]
 	function getfeedtree(): void {
 		$this->respond($this->_makefeedtree());
 	}
@@ -433,6 +430,7 @@ class Pref_Feeds extends Handler_Protected {
 		}
 	}
 
+	#[\CsrfIgnored]
 	function savefeedorder(): void {
 		$data = json_decode($_POST['payload'], true);
 
@@ -1050,6 +1048,7 @@ class Pref_Feeds extends Handler_Protected {
 		PluginHost::getInstance()->run_hooks(PluginHost::HOOK_PREFS_TAB_SECTION, "prefFeedsPublishedGenerated");
 	}
 
+	#[\CsrfIgnored]
 	function index(): void {
 		?>
 

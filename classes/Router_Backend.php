@@ -78,9 +78,27 @@ class Router_Backend extends Router {
 
 			if (implements_interface($handler, 'IHandler')) {
 
+				/** @var Handler $handler */
 				$handler->__construct($request);
 
-				if (validate_csrf($csrf_token) || $handler->csrf_ignore($method)) {
+				// Check CSRF exemption: class attribute > method attribute > legacy csrf_ignore()
+				$csrf_exempt = false;
+				$handlerClass = new ReflectionClass($handler);
+				if ($handlerClass->getAttributes(CsrfIgnored::class)) {
+					$csrf_exempt = true;
+				} else {
+					try {
+						$methodReflection = new ReflectionMethod($handler, $method);
+						$csrf_exempt = (bool) $methodReflection->getAttributes(CsrfIgnored::class);
+					} catch (ReflectionException) {
+						// Method not found on handler — will be caught later
+					}
+				}
+				if (!$csrf_exempt) {
+					$csrf_exempt = $handler->csrf_ignore($method);
+				}
+
+				if (validate_csrf($csrf_token) || $csrf_exempt) {
 
 					$before = $handler->before($method);
 

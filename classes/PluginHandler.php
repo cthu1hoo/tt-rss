@@ -1,8 +1,12 @@
 <?php
+/**
+ * TODO: PluginHandler exposes all plugin methods without CSRF validation.
+ * This is inherited from the legacy csrf_ignore() returning true for all methods.
+ * Need to investigate whether per-plugin CSRF control is needed — some plugins
+ * may perform write operations that should require CSRF tokens.
+ */
+#[\CsrfIgnored]
 class PluginHandler extends Handler_Protected {
-	function csrf_ignore(string $method): bool {
-		return true;
-	}
 
 	function catchall(string $method): void {
 		$plugin_name = $this->request->getString('plugin');

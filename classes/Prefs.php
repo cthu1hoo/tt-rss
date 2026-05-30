@@ -43,7 +43,6 @@ class Prefs {
 	const USER_TIMEZONE = "USER_TIMEZONE";
 	const USER_STYLESHEET = "USER_STYLESHEET";
 	//const SORT_HEADLINES_BY_FEED_DATE = "SORT_HEADLINES_BY_FEED_DATE";
-	const SSL_CERT_SERIAL = "SSL_CERT_SERIAL";
 	//const _PREFS_SHOW_EMPTY_CATS = "_PREFS_SHOW_EMPTY_CATS";
 	const _DEFAULT_INCLUDE_CHILDREN = "_DEFAULT_INCLUDE_CHILDREN";
 	//const AUTO_ASSIGN_LABELS = "AUTO_ASSIGN_LABELS";
@@ -101,7 +100,6 @@ class Prefs {
 		Prefs::USER_TIMEZONE => [ "Automatic", Config::T_STRING ],
 		Prefs::USER_STYLESHEET => [ "", Config::T_STRING ],
 		//Prefs::SORT_HEADLINES_BY_FEED_DATE => [ false, Config::T_BOOL ],
-		Prefs::SSL_CERT_SERIAL => [ "", Config::T_STRING ],
 		//Prefs::_PREFS_SHOW_EMPTY_CATS => [ false, Config::T_BOOL ],
 		Prefs::_DEFAULT_INCLUDE_CHILDREN => [ false, Config::T_BOOL ],
 		//Prefs::AUTO_ASSIGN_LABELS => [ false, Config::T_BOOL ],
@@ -128,7 +126,6 @@ class Prefs {
 		Prefs::DEFAULT_UPDATE_INTERVAL,
 		Prefs::USER_TIMEZONE,
 		//Prefs::SORT_HEADLINES_BY_FEED_DATE,
-		Prefs::SSL_CERT_SERIAL,
 		Prefs::_PREFS_MIGRATED
 	];
 

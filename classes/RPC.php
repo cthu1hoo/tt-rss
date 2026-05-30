@@ -1,12 +1,6 @@
 <?php
 class RPC extends Handler_Protected {
 
-	function csrf_ignore(string $method): bool {
-		$csrf_ignored = array("sanitycheck");
-
-		return array_search($method, $csrf_ignored) !== false;
-	}
-
 	/**
 	 * @return array<string, string>
 	 */
@@ -174,6 +168,7 @@ class RPC extends Handler_Protected {
 			"feeds" => Article::_feeds_of($ids)])->send();
 	}
 
+	#[\CsrfIgnored]
 	function sanityCheck(): void {
 		$_SESSION["hasSandbox"] = $this->request->getBool('hasSandbox');
 		$_SESSION["clientTzOffset"] = $this->request->getString('clientTzOffset');

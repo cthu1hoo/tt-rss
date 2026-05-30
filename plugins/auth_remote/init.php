@@ -23,23 +23,6 @@ class Auth_Remote extends Auth_Base {
 		}
 	}
 
-	function get_login_by_ssl_certificate() : string {
-		$cert_serial = Pref_Prefs::_get_ssl_certificate_id();
-
-		if ($cert_serial) {
-			$sth = $this->pdo->prepare("SELECT login FROM ttrss_user_prefs2, ttrss_users
-				WHERE pref_name = 'SSL_CERT_SERIAL' AND value = ? AND
-				owner_uid = ttrss_users.id");
-			$sth->execute([$cert_serial]);
-
-			if ($row = $sth->fetch()) {
-				return $row['login'];
-			}
-		}
-
-		return "";
-	}
-
 	function authenticate($login, $password, $service = '') {
 		$try_login = "";
 
@@ -49,8 +32,6 @@ class Auth_Remote extends Auth_Base {
 				break;
 			}
 		}
-
-		if (!$try_login) $try_login = $this->get_login_by_ssl_certificate();
 
 		if ($try_login) {
 			$user_id = $this->auto_create_user($try_login, $password);

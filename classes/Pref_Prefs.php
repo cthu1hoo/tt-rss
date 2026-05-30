@@ -14,12 +14,6 @@ class Pref_Prefs extends Handler_Protected {
 
 	private const BLOCK_SEPARATOR = 'BLOCK_SEPARATOR';
 
-	function csrf_ignore(string $method) : bool {
-		$csrf_ignored = array("index", "updateself", "otpqrcode");
-
-		return array_search($method, $csrf_ignored) !== false;
-	}
-
 	function __construct($args) {
 		parent::__construct($args);
 
@@ -65,8 +59,6 @@ class Pref_Prefs extends Handler_Protected {
 				Prefs::LONG_DATE_FORMAT,
 				Prefs::SHORT_DATE_FORMAT,
 				self::BLOCK_SEPARATOR,
-				Prefs::SSL_CERT_SERIAL,
-				self::BLOCK_SEPARATOR,
 				Prefs::DISABLE_CONDITIONAL_COUNTERS,
 				Prefs::HEADLINES_NO_DISTINCT,
 			],
@@ -98,7 +90,6 @@ class Pref_Prefs extends Handler_Protected {
 			Prefs::PURGE_UNREAD_ARTICLES => array(__("Purge unread articles")),
 			Prefs::SHORT_DATE_FORMAT => array(__("Short date format")),
 			Prefs::SHOW_CONTENT_PREVIEW => array(__("Show content preview in headlines")),
-			Prefs::SSL_CERT_SERIAL => array(__("SSL client certificate")),
 			Prefs::STRIP_IMAGES => array(__("Do not embed media")),
 			Prefs::USER_TIMEZONE => array(__("Time zone")),
 			Prefs::VFEED_GROUP_BY_FEED => array(__("Group by feed"), __("Group multiple-feed output by originating feed")),
@@ -366,6 +357,8 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	private function index_auth_app_passwords(): void {
+		ob_start();
+
 		print_notice("Separate passwords used for API clients. Required if you enable OTP.");
 		?>
 
@@ -387,9 +380,13 @@ class Pref_Prefs extends Handler_Protected {
 		</button>
 
 		<?php
+
+		$this->respond(ob_get_clean());
 	}
 
 	private function index_auth_2fa(): void {
+		ob_start();
+
 		$otp_enabled = UserHelper::is_otp_enabled($_SESSION["uid"]);
 
 		if ($_SESSION["auth_module"] == "auth_internal") {
@@ -489,6 +486,8 @@ class Pref_Prefs extends Handler_Protected {
 
 				</form>
 				<?php
+
+				$this->respond(ob_get_clean());
 			}
 		} else {
 			print_notice("OTP is only available when using <b>auth_internal</b> authentication module.");
@@ -496,6 +495,8 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function index_auth(): void {
+		ob_start();
+
 		?>
 		<div dojoType='dijit.layout.TabContainer'>
 			<div dojoType='dijit.layout.ContentPane' title="<?= __('Personal data') ?>">
@@ -516,9 +517,13 @@ class Pref_Prefs extends Handler_Protected {
 			</div>
 		</div>
 		<?php
+
+		$this->respond(ob_get_clean());
 	}
 
 	private function index_prefs_list(): void {
+		ob_start();
+
 		$profile = $_SESSION["profile"] ?? null;
 
 		if ($profile) {
@@ -664,25 +669,6 @@ class Pref_Prefs extends Handler_Protected {
 						else
 							print \Controls\input_tag($pref_name, $value, "text", $attributes);
 
-					} else if ($pref_name == Prefs::SSL_CERT_SERIAL) {
-
-						print \Controls\input_tag($pref_name, $value, "text", ["readonly" => true], "SSL_CERT_SERIAL");
-
-						$cert_serial = htmlspecialchars(self::_get_ssl_certificate_id());
-						$has_serial = ($cert_serial) ? true : false;
-
-						print \Controls\button_tag(\Controls\icon("security") . " " . __('Register'), "", [
-							"disabled" => !$has_serial,
-							"onclick" => "dijit.byId('SSL_CERT_SERIAL').attr('value', '$cert_serial')"]);
-
-						print \Controls\button_tag(\Controls\icon("clear") . " " . __('Clear'), "", [
-							"class" => "alt-danger",
-							"onclick" => "dijit.byId('SSL_CERT_SERIAL').attr('value', '')"]);
-
-						print \Controls\button_tag(\Controls\icon("help") . " " . __("More info..."), "", [
-							"class" => "alt-info",
-							"onclick" => "window.open('')"]);
-
 					} else {
 						$regexp = ($type_hint == Config::T_INT) ? 'regexp="^\d*$"' : '';
 
@@ -697,9 +683,13 @@ class Pref_Prefs extends Handler_Protected {
 			}
 		}
 		print \Controls\hidden_tag("boolean_prefs", htmlspecialchars(join(",", $listed_boolean_prefs)));
+
+		$this->respond(ob_get_clean());
 	}
 
 	private function index_prefs(): void {
+		ob_start();
+
 		?>
 		<form dojoType='dijit.form.Form' id='changeSettingsForm'>
 			<?= \Controls\hidden_tag("op", "Pref_Prefs") ?>
@@ -753,6 +743,8 @@ class Pref_Prefs extends Handler_Protected {
 			</div>
 		</form>
 		<?php
+
+		$this->respond(ob_get_clean());
 	}
 
 	function getPluginsList(): void {
@@ -789,6 +781,8 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	function index_plugins(): void {
+		ob_start();
+
 		?>
 		<form dojoType="dijit.form.Form" id="changePluginsForm">
 
@@ -867,9 +861,14 @@ class Pref_Prefs extends Handler_Protected {
 			</div>
 		</form>
 		<?php
+
+		$this->respond(ob_get_clean());
 	}
 
+	#[\CsrfIgnored]
 	function index(): void {
+		ob_start();
+
 		?>
 			<div dojoType='dijit.layout.AccordionContainer' region='center'>
 				<div dojoType='dijit.layout.AccordionPane' title="<i class='material-icons'>person</i> <?= __('Personal data / Authentication')?>">
@@ -892,6 +891,8 @@ class Pref_Prefs extends Handler_Protected {
 				<?php PluginHost::getInstance()->run_hooks(PluginHost::HOOK_PREFS_TAB, "prefPrefs") ?>
 			</div>
 		<?php
+
+		$this->respond(ob_get_clean());
 	}
 
 	function _get_otp_qrcode_img(): ?string {
@@ -909,6 +910,7 @@ class Pref_Prefs extends Handler_Protected {
 		return null;
 	}
 
+	// TODO this should return JSON
 	function otpenable(): void {
 		$password = $this->request->getString('password');
 		$otp_check = $this->request->getInt('otp');
@@ -927,6 +929,7 @@ class Pref_Prefs extends Handler_Protected {
 		}
 	}
 
+	// TODO this should return JSON
 	function otpdisable(): void {
 		$password = $this->request->getString('password');
 
@@ -1098,6 +1101,8 @@ class Pref_Prefs extends Handler_Protected {
 	}
 
 	private function appPasswordList(): void {
+		ob_start();
+
 		?>
 		<div dojoType='fox.Toolbar'>
 			<div dojoType='fox.form.DropDownButton'>
@@ -1145,6 +1150,8 @@ class Pref_Prefs extends Handler_Protected {
 			</table>
 		</div>
 		<?php
+
+		$this->respond(ob_get_clean());
 	}
 
 	function deleteAppPasswords(): void {
@@ -1175,22 +1182,6 @@ class Pref_Prefs extends Handler_Protected {
 		$password->save();
 
 		$this->appPasswordList();
-	}
-
-	static function _get_ssl_certificate_id(): string {
-		if ($_SERVER["REDIRECT_SSL_CLIENT_M_SERIAL"] ?? false) {
-			return sha1($_SERVER["REDIRECT_SSL_CLIENT_M_SERIAL"] .
-				$_SERVER["REDIRECT_SSL_CLIENT_V_START"] .
-				$_SERVER["REDIRECT_SSL_CLIENT_V_END"] .
-				$_SERVER["REDIRECT_SSL_CLIENT_S_DN"]);
-		}
-		if ($_SERVER["SSL_CLIENT_M_SERIAL"] ?? false) {
-			return sha1($_SERVER["SSL_CLIENT_M_SERIAL"] .
-				$_SERVER["SSL_CLIENT_V_START"] .
-				$_SERVER["SSL_CLIENT_V_END"] .
-				$_SERVER["SSL_CLIENT_S_DN"]);
-		}
-		return "";
 	}
 
 	private function format_otp_secret(string $secret): string {
