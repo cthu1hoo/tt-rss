@@ -297,35 +297,6 @@ class RPC extends Handler_Protected {
 		}
 	}
 
-	function checkforupdates(): void {
-		$rv = ["changeset" => [], "plugins" => []];
-
-		$version = Config::get_version(false);
-
-		$git_timestamp = $version["timestamp"] ?? false;
-		$git_commit = $version["commit"] ?? false;
-
-		if (Config::get(Config::CHECK_FOR_UPDATES) && $_SESSION["access_level"] >= UserHelper::ACCESS_LEVEL_ADMIN && $git_timestamp) {
-			$content = @UrlHelper::fetch(["url" => "https://tt-rss.org/version.json"]);
-
-			if ($content) {
-				$content = json_decode($content, true);
-
-				if ($content && isset($content["changeset"])) {
-					if ($git_timestamp < (int)$content["changeset"]["timestamp"] &&
-						$git_commit != $content["changeset"]["id"]) {
-
-						$rv["changeset"] = $content["changeset"];
-					}
-				}
-			}
-
-			$rv["plugins"] = Pref_Prefs::_get_updated_plugins();
-		}
-
-		Response::json($rv)->send();
-	}
-
 	/**
 	 * @return array<string, mixed>
 	 */
@@ -343,7 +314,6 @@ class RPC extends Handler_Protected {
 		}
 
 		$params["safe_mode"] = !empty($_SESSION["safe_mode"]);
-		$params["check_for_updates"] = Config::get(Config::CHECK_FOR_UPDATES);
 		$params["icons_url"] = Config::get_self_url() . '/public.php';
 		$params["cookie_lifetime"] = Config::get(Config::SESSION_COOKIE_LIFETIME);
 		$params["default_view_mode"] = Prefs::get(Prefs::_DEFAULT_VIEW_MODE, $_SESSION['uid'], $profile);

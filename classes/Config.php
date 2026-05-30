@@ -81,9 +81,6 @@ class Config {
 	/** send email using this address */
 	const SMTP_FROM_ADDRESS = "SMTP_FROM_ADDRESS";
 
-	/** enable built-in update checker, both for core code and plugins (using git) */
-	const CHECK_FOR_UPDATES = "CHECK_FOR_UPDATES";
-
 	/** system plugins enabled for all users, comma separated list, no quotes
 	 * keep at least one auth module in there (i.e. auth_internal) */
 	const PLUGINS = "PLUGINS";
@@ -159,12 +156,6 @@ class Config {
 	/** default session cookie name */
 	const SESSION_NAME = "SESSION_NAME";
 
-	/** enable plugin update checker (using git) */
-	const CHECK_FOR_PLUGIN_UPDATES = "CHECK_FOR_PLUGIN_UPDATES";
-
-	/** allow installing first party plugins using plugin installer in prefs */
-	const ENABLE_PLUGIN_INSTALLER = "ENABLE_PLUGIN_INSTALLER";
-
 	/** minimum amount of seconds required between authentication attempts */
 	const AUTH_MIN_INTERVAL = "AUTH_MIN_INTERVAL";
 
@@ -233,7 +224,6 @@ class Config {
 		Config::SESSION_COOKIE_LIFETIME => [ 86400,					Config::T_INT ],
 		Config::SMTP_FROM_NAME => [ "Tiny Tiny RSS",					Config::T_STRING ],
 		Config::SMTP_FROM_ADDRESS => [ "noreply@localhost",		Config::T_STRING ],
-		Config::CHECK_FOR_UPDATES => [ "false",						Config::T_BOOL ],
 		Config::PLUGINS => [ "auth_internal",							Config::T_STRING ],
 		Config::LOG_DESTINATION => [ Logger::LOG_DEST_SQL,			Config::T_STRING ],
 		Config::LOCAL_OVERRIDE_STYLESHEET => [ "local-overrides.css",
@@ -260,8 +250,6 @@ class Config {
 		Config::HTTP_PROXY => [ "",										Config::T_STRING ],
 		Config::FORBID_PASSWORD_CHANGES => [ "",						Config::T_BOOL ],
 		Config::SESSION_NAME => [ "ttrss_sid",							Config::T_STRING ],
-		Config::CHECK_FOR_PLUGIN_UPDATES => [ "false",				Config::T_BOOL ],
-		Config::ENABLE_PLUGIN_INSTALLER => [ "false",				Config::T_BOOL ],
 		Config::AUTH_MIN_INTERVAL => [ 5,								Config::T_INT ],
 		Config::HTTP_USER_AGENT => [ 'Tiny Tiny RSS/%s (https://tt-rss.org/)',
 																					Config::T_STRING ],
@@ -646,10 +634,6 @@ class Config {
 						<p>Please fix errors indicated by the following messages:</p>
 
 						<?php foreach ($errors as $error) { echo self::format_error($error); } ?>
-
-						<p>You might want to check the tt-rss <a target="_blank" href="https://tt-rss.org/wiki/InstallationNotes/">wiki</a> or
-							<a target="_blank" href="https://community.tt-rss.org/">forums</a> for more information. Please search the forums before creating a new topic
-							for your question.</p>
 					</div>
 				</body>
 			</html>

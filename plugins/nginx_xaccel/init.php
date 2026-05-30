@@ -6,7 +6,7 @@ class Nginx_Xaccel extends Plugin {
 			"Sends static files via nginx X-Accel-Redirect header",
 			"fox",
 			true,
-			"https://dev.tt-rss.org/fox/ttrss-nginx-xaccel");
+			"<dev URL>");
 	}
 
 	function init($host) {
