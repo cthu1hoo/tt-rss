@@ -78,7 +78,7 @@ class Router_Backend extends Router {
 
 			if (implements_interface($handler, 'IHandler')) {
 
-				/** @var IHandler $handler */
+				/** @var Handler $handler */
 				$handler->__construct($request);
 
 				// Check CSRF exemption: class attribute > method attribute > legacy csrf_ignore()
