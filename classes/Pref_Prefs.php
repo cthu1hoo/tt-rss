@@ -626,7 +626,7 @@ class Pref_Prefs extends Handler_Protected {
 
 					} else if ($pref_name == Prefs::DEFAULT_UPDATE_INTERVAL) {
 
-						global $update_intervals_nodefault;
+						$update_intervals_nodefault = Config::get_update_intervals_nodefault();
 
 						print \Controls\select_hash($pref_name, $value, $update_intervals_nodefault);
 

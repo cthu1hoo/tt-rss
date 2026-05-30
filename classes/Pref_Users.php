@@ -10,7 +10,7 @@ class Pref_Users extends Handler_Administrative {
 				->find_one($this->request->getInt("id"))
 				->as_array();
 
-			global $access_level_names;
+			$access_level_names = Config::get_access_level_names();
 
 			if ($user) {
 				$this->respond([
@@ -165,7 +165,7 @@ class Pref_Users extends Handler_Administrative {
 
 		function index(): void {
 
-			global $access_level_names;
+			$access_level_names = Config::get_access_level_names();
 
 			$user_search = $this->request->getString('search');
 
