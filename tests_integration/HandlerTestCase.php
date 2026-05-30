@@ -104,9 +104,9 @@ abstract class HandlerTestCase extends DbTestCase {
 		// The router calls Response::json()->send() which echoes JSON.
 		ob_start();
 
-		// Invoke the router (same path as backend.php)
-		$router = new Router_Backend();
-		$router->handle_request($request);
+		// Invoke the Handler
+		$router = new $handlerClass($request);
+		$router->$method();
 
 		$rawBody = ob_get_clean();
 
