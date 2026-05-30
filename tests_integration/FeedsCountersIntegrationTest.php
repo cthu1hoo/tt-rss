@@ -269,4 +269,154 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
 
 		$this->assertEmpty($feed_entries, "Empty feed_ids should yield no feed entries");
 	}
+
+	// ── Counters::get_all() ──
+
+	public function test_counters_get_all_returns_array(): void {
+		$result = Counters::get_all();
+
+		$this->assertNotEmpty($result);
+	}
+
+	public function test_counters_get_all_contains_global_unread(): void {
+		$result = Counters::get_all();
+
+		$global = array_values(array_filter($result, fn ($entry) =>
+			$entry["id"] === "global-unread"
+		));
+
+		$this->assertCount(1, $global);
+		$this->assertArrayHasKey("counter", $global[0]);
+		$this->assertIsInt($global[0]["counter"]);
+		$this->assertGreaterThanOrEqual(0, $global[0]["counter"]);
+	}
+
+	public function test_counters_get_all_contains_virtual_feeds(): void {
+		$result = Counters::get_all();
+
+		$virtual_ids = [Feeds::FEED_STARRED, Feeds::FEED_PUBLISHED, Feeds::FEED_FRESH, Feeds::FEED_ALL, Feeds::FEED_ARCHIVED];
+		$virtual_entries = array_values(array_filter($result, fn ($entry) =>
+			isset($entry["id"]) && in_array($entry["id"], $virtual_ids, true)
+		));
+
+		$this->assertGreaterThanOrEqual(5, count($virtual_entries), "Should contain at least 5 virtual feed entries");
+
+		// Verify each expected virtual feed has required keys
+		foreach ($virtual_entries as $entry) {
+			$this->assertArrayHasKey("counter", $entry);
+		}
+	}
+
+	public function test_counters_get_all_contains_category_entries(): void {
+		$result = Counters::get_all();
+
+		$cat_entries = array_values(array_filter($result, fn ($entry) =>
+			isset($entry["kind"]) && $entry["kind"] === "cat"
+		));
+
+		// Should have at least the Labels category + our 2 seed categories
+		$this->assertNotEmpty($cat_entries);
+	}
+
+	public function test_counters_get_all_contains_label_entries(): void {
+		$result = Counters::get_all();
+
+		// Label entries have negative ids (Labels::label_to_feed_id()) and a description key
+		$label_entries = array_values(array_filter($result, fn ($entry) =>
+			isset($entry["id"]) && $entry["id"] < 0 && isset($entry["description"])
+		));
+
+		// Seed data has 2 labels (test-label-1, test-label-2)
+		$this->assertCount(2, $label_entries, "Should contain seed label entries");
+	}
+
+	// ── Counters::get_labels() ──
+
+	public function test_counters_get_labels_returns_array(): void {
+		$result = Counters::get_labels();
+
+		$this->assertNotEmpty($result);
+	}
+
+	public function test_counters_get_labels_with_ids(): void {
+		$pdo = Db::pdo();
+
+		// Get existing label ids from seed data
+		$label_ids = $pdo->query("SELECT id FROM ttrss_labels2 WHERE owner_uid = 1")->fetchAll(
+			PDO::FETCH_COLUMN
+		);
+
+		$this->assertNotEmpty($label_ids);
+
+		$result = Counters::get_labels($label_ids);
+
+		// Should return entries for the requested labels
+		$this->assertCount(count($label_ids), $result);
+
+		// Each entry should have expected keys
+		foreach ($result as $entry) {
+			$this->assertArrayHasKey("id", $entry);
+			$this->assertArrayHasKey("counter", $entry);
+			$this->assertArrayHasKey("auxcounter", $entry);
+			$this->assertArrayHasKey("description", $entry);
+		}
+	}
+
+	public function test_counters_get_labels_empty_array(): void {
+		$result = Counters::get_labels([]);
+
+		$this->assertEmpty($result);
+	}
+
+	public function test_counters_get_labels_nonexistent_ids(): void {
+		// Nonexistent label ids should return empty array
+		$result = Counters::get_labels([99999, 99998]);
+
+		$this->assertEmpty($result);
+	}
+
+	// ── Counters::get_conditional with label_ids ──
+
+	public function test_counters_get_conditional_with_label_ids(): void {
+		$pdo = Db::pdo();
+
+		// Get existing label ids
+		$label_ids = $pdo->query("SELECT id FROM ttrss_labels2 WHERE owner_uid = 1")->fetchAll(
+			PDO::FETCH_COLUMN
+		);
+
+		$this->assertNotEmpty($label_ids);
+
+		$result = Counters::get_conditional(null, $label_ids);
+
+		// Should contain label entries for the requested labels
+		$label_entries = array_values(array_filter($result, fn ($entry) =>
+			isset($entry["id"]) && $entry["id"] < 0 && isset($entry["description"])
+		));
+
+		$this->assertCount(count($label_ids), $label_entries);
+	}
+
+	public function test_counters_get_conditional_with_both_feed_and_label_ids(): void {
+		$pdo = Db::pdo();
+
+		$feed_ids = [1, 2];
+		$label_ids = $pdo->query("SELECT id FROM ttrss_labels2 WHERE owner_uid = 1")->fetchAll(
+			PDO::FETCH_COLUMN
+		);
+
+		$result = Counters::get_conditional($feed_ids, $label_ids);
+
+		// Should contain both feed and label entries
+		// Note: may also include feed 0 (uncategorized) if any feeds lack a category
+		$feed_entries = array_filter($result, fn ($entry) =>
+			isset($entry["id"]) && is_int($entry["id"]) && $entry["id"] > 0
+		);
+		$label_entries = array_filter($result, fn ($entry) =>
+			isset($entry["id"]) && $entry["id"] < 0 && isset($entry["description"])
+		);
+
+		$this->assertGreaterThanOrEqual(2, count($feed_entries), "Should contain at least 2 requested feed entries");
+		$this->assertCount(count($label_ids), $label_entries, "Should contain label entries");
+	}
 }
