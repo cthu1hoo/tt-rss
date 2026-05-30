@@ -1,8 +1,5 @@
 <?php
 class Pref_Users extends Handler_Administrative {
-		function csrf_ignore(string $method): bool {
-			return $method == "index";
-		}
 
 		function edit(): void {
 			$user = ORM::for_table('ttrss_users')
@@ -163,6 +160,7 @@ class Pref_Users extends Handler_Administrative {
 			UserHelper::reset_password($this->request->getInt('id'));
 		}
 
+		#[\CsrfIgnored]
 		function index(): void {
 
 			$access_level_names = Config::get_access_level_names();

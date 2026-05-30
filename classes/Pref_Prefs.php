@@ -14,12 +14,6 @@ class Pref_Prefs extends Handler_Protected {
 
 	private const BLOCK_SEPARATOR = 'BLOCK_SEPARATOR';
 
-	function csrf_ignore(string $method) : bool {
-		$csrf_ignored = array("index", "updateself", "otpqrcode");
-
-		return array_search($method, $csrf_ignored) !== false;
-	}
-
 	function __construct($args) {
 		parent::__construct($args);
 
@@ -871,6 +865,7 @@ class Pref_Prefs extends Handler_Protected {
 		$this->respond(ob_get_clean());
 	}
 
+	#[\CsrfIgnored]
 	function index(): void {
 		ob_start();
 

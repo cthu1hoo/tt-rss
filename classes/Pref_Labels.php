@@ -1,12 +1,6 @@
 <?php
 class Pref_Labels extends Handler_Protected {
 
-	function csrf_ignore(string $method): bool {
-		$csrf_ignored = array("index", "getlabeltree");
-
-		return array_search($method, $csrf_ignored) !== false;
-	}
-
 	function edit(): void {
 		$label = ORM::for_table('ttrss_labels2')
 			->where('owner_uid', $_SESSION['uid'])
@@ -17,6 +11,7 @@ class Pref_Labels extends Handler_Protected {
 		}
 	}
 
+	#[\CsrfIgnored]
 	function getlabeltree(): void {
 		$root = array();
 		$root['id'] = 'root';
@@ -170,6 +165,7 @@ class Pref_Labels extends Handler_Protected {
 		}
 	}
 
+	#[\CsrfIgnored]
 	function index(): void {
 		?>
 		<div dojoType='dijit.layout.BorderContainer' gutters='false'>

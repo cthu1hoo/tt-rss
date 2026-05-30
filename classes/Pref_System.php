@@ -4,12 +4,6 @@ class Pref_System extends Handler_Administrative {
 
 	private const LOG_PAGE_LIMIT = 15;
 
-	function csrf_ignore(string $method): bool {
-		$csrf_ignored = array("index");
-
-		return array_search($method, $csrf_ignored) !== false;
-	}
-
 	function clearLog(): void {
 		$this->pdo->query("DELETE FROM ttrss_error_log");
 	}
@@ -187,6 +181,7 @@ class Pref_System extends Handler_Administrative {
 		<?php
 	}
 
+	#[\CsrfIgnored]
 	function index(): void {
 
 		$severity = $this->request->getInt("severity", E_USER_WARNING);

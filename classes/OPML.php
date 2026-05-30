@@ -1,15 +1,10 @@
 <?php
 class OPML extends Handler_Protected {
 
-	function csrf_ignore(string $method): bool {
-		$csrf_ignored = array("export", "import");
-
-		return array_search($method, $csrf_ignored) !== false;
-	}
-
 	/**
 	 * @return bool|int|null false if writing the file failed, true if printing succeeded, int if bytes were written to a file, or null if $owner_uid is missing
 	 */
+	#[\CsrfIgnored]
 	function export(): bool|int|null {
 		$output_name = sprintf("tt-rss_%s_%s.opml", $_SESSION["name"], date("Y-m-d"));
 		$include_settings = $this->request->getBool("include_settings");
@@ -567,6 +562,7 @@ class OPML extends Handler_Protected {
 	/**
 	 * @return bool|null false on failure, true if successful, null if $owner_uid is missing
 	 */
+	#[\CsrfIgnored]
 	function opml_import(int $owner_uid, string $filename = ""): ?bool {
 		if (!$owner_uid) return null;
 

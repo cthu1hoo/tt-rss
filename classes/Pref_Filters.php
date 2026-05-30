@@ -26,18 +26,13 @@ class Pref_Filters extends Handler_Protected {
 		return parent::before($method);
 	}
 
-	function csrf_ignore(string $method): bool {
-		$csrf_ignored = array("index", "getfiltertree", "savefilterorder");
-
-		return array_search($method, $csrf_ignored) !== false;
-	}
-
 	function filtersortreset(): void {
 		$sth = $this->pdo->prepare("UPDATE ttrss_filters2
 				SET order_id = 0 WHERE owner_uid = ?");
 		$sth->execute([$_SESSION['uid']]);
 	}
 
+	#[\CsrfIgnored]
 	function savefilterorder(): void {
 		$data = json_decode($_POST['payload'], true);
 
@@ -291,6 +286,7 @@ class Pref_Filters extends Handler_Protected {
 		return $rv;
 	}
 
+	#[\CsrfIgnored]
 	function getfiltertree(): void {
 		$root = [
 			'id' => 'root',
@@ -728,6 +724,7 @@ class Pref_Filters extends Handler_Protected {
 		}
 	}
 
+	#[\CsrfIgnored]
 	function index(): void {
 		if ($this->request->has('search')) {
 			$filter_search = $this->request->getString('search');
