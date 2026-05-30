@@ -415,16 +415,9 @@ const	Helpers = {
 									${plugin.more_info ?
 											App.FormFields.button_tag(App.FormFields.icon("help"), "",
 												{class: 'alt-info', onclick: `window.open("${App.escapeHtml(plugin.more_info)}")`}) : ''}
-									${is_admin && plugin.is_local ?
-										App.FormFields.button_tag(App.FormFields.icon("update"), "",
-											{title: __("Update"), class: 'alt-warning', "data-update-btn-for-plugin": plugin.name, style: 'display : none',
-												onclick: `Helpers.Plugins.update("${App.escapeHtml(plugin.name)}")`}) : ''}
 									${is_admin && plugin.has_data ?
 										App.FormFields.button_tag(App.FormFields.icon("clear"), "",
 											{title: __("Clear data"), onclick: `Helpers.Plugins.clearData("${App.escapeHtml(plugin.name)}")`}) : ''}
-									${is_admin && plugin.is_local ?
-										App.FormFields.button_tag(App.FormFields.icon("delete"), "",
-											{title: __("Uninstall"), onclick: `Helpers.Plugins.uninstall("${App.escapeHtml(plugin.name)}")`}) : ''}
 								</div>
 								<div class='version text-muted'>${plugin.version}</div>
 							</li>
@@ -449,22 +442,6 @@ const	Helpers = {
 				xhr.post("backend.php", {op: "Pref_Prefs", method: "clearPluginData", name: name}, () => {
 					Helpers.Prefs.refresh();
 				});
-			}
-		},
-		uninstall: function(plugin) {
-			const msg = __("Uninstall plugin %s?").replace("%s", plugin);
-
-			if (confirm(msg)) {
-				Notify.progress("Loading, please wait...");
-
-				xhr.json("backend.php", {op: "Pref_Prefs", method: "uninstallPlugin", plugin: plugin}, (reply) => {
-					if (reply && reply.status == 1)
-						Helpers.Plugins.reload();
-					else {
-						Notify.error("Plugin uninstallation failed.");
-					}
-				});
-
 			}
 		}
 	},
