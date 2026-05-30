@@ -90,7 +90,7 @@ async function buildJS() {
 	console.log('js build done.');
 }
 
-async function buildCSSfile(file) {
+async function buildCSSfile(file, failures) {
 	try {
 		console.log(`building css file: ${file}...`);
 
@@ -106,14 +106,23 @@ async function buildCSSfile(file) {
 		await writeFile(outputFile, minified.css);
 
 	} catch (e) {
-		console.warn(`css build failed for ${file}: `, e.message || e);
+		const msg = `css build failed for ${file}: ${e.message || e}`;
+		console.warn(msg);
+		if (failures) {
+			failures.push(msg);
+		}
 	}
 }
 
 async function buildCSS() {
 	console.log('building css...');
 
-	await Promise.all(LESS_FILES.map((file) => buildCSSfile(file)));
+	const failures = [];
+	await Promise.all(LESS_FILES.map((file) => buildCSSfile(file, failures)));
+
+	if (failures.length > 0) {
+		throw new Error(`${failures.length} CSS file(s) failed to build:\n${failures.join('\n')}`);
+	}
 }
 
 async function build() {
