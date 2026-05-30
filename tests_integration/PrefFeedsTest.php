@@ -11,6 +11,8 @@ final class PrefFeedsTest extends HandlerTestCase {
 	 * Pref_Feeds.editsaveops() calls $this->request->fromPost() which
 	 * switches the Request source to $_POST. The $args passed to the
 	 * constructor are ignored for non-batch operations.
+	 *
+	 * @param array<string, mixed> $data
 	 */
 	private function setPostData(array $data): void {
 		$_POST = $data;
