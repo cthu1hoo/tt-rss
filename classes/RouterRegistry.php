@@ -1,0 +1,129 @@
+<?php
+/**
+ * RouterRegistry provides a flexible routing mechanism for registering and
+ * invoking IHandler instances. Routes are registered with a key and can be
+ * invoked in a case-insensitive manner. Handler classes are instantiated
+ * lazily on invoke() rather than at registration time.
+ *
+ * The registry handles the IHandler lifecycle: before() → method() → after().
+ *
+ * Example usage:
+ *     $registry = new RouterRegistry();
+ *     $registry->addRoute('users/list', UserHandler::class, 'list');
+ *     $registry->invoke('Users/List'); // case-insensitive
+ */
+class RouterRegistry {
+    /**
+     * @var array<string, array{class-string, string}> Map of lowercased route keys to [handler class, method] tuples
+     */
+    protected array $routes = [];
+
+    /**
+     * Register a handler class for a given route key.
+     *
+     * The handler class is instantiated lazily when the route is invoked,
+     * not at registration time.
+     *
+     * @param string $route      The route identifier (case-insensitive)
+     * @param class-string $handlerClass  The handler class name (should implement IHandler)
+     * @param string $method     The method name to invoke on the handler
+     */
+    public function addRoute(string $route, string $handlerClass, string $method): void {
+        $lowerRoute = strtolower($route);
+        $this->routes[$lowerRoute] = [$handlerClass, $method];
+    }
+
+    /**
+     * Register a handler class and method for a route.
+     * Alias for addRoute(); kept for API compatibility.
+     *
+     * The handler class is instantiated lazily when the route is invoked.
+     *
+     * @param string $route        The route identifier (case-insensitive)
+     * @param class-string $handlerClass  The handler class name
+     * @param string $method       The method name to invoke
+     */
+    public function addRouteMethod(string $route, string $handlerClass, string $method): void {
+        $this->addRoute($route, $handlerClass, $method);
+    }
+
+    /**
+     * Invoke a handler by route key (case-insensitive).
+     *
+     * Instantiates the handler class lazily (no constructor) and executes
+     * the IHandler lifecycle: before($method) → $method(...) → after().
+     * If before() returns false, a RuntimeException is thrown.
+     *
+     * @param string $route The route identifier
+     * @param mixed ...$args Arguments to pass to the handler method
+     * @return mixed The handler's return value
+     * @throws \InvalidArgumentException If the route is not registered
+     * @throws \RuntimeException If before() denies the request
+     * @throws \ReflectionException If the handler class cannot be instantiated
+     */
+    public function invoke(string $route, mixed ...$args): mixed {
+        $lowerRoute = strtolower($route);
+
+        if (!isset($this->routes[$lowerRoute])) {
+            throw new \InvalidArgumentException("Route '$route' is not registered.");
+        }
+
+        [$handlerClass, $method] = $this->routes[$lowerRoute];
+
+        // Lazily instantiate the handler (no constructor, per IHandler contract)
+        $reflector = new ReflectionClass($handlerClass);
+        $handler = $reflector->newInstanceWithoutConstructor();
+
+        // IHandler lifecycle: before() check
+        if ($handler instanceof IHandler && $handler->before($method) === false) {
+            throw new \RuntimeException("Handler method '$method' denied by before() check.");
+        }
+
+        // Invoke the handler method
+        $result = $handler->$method(...$args);
+
+        // IHandler lifecycle: after()
+        if ($handler instanceof IHandler) {
+            $handler->after();
+        }
+
+        return $result;
+    }
+
+    /**
+     * Check if a route is registered.
+     *
+     * @param string $route The route identifier
+     * @return bool
+     */
+    public function hasRoute(string $route): bool {
+        return isset($this->routes[strtolower($route)]);
+    }
+
+    /**
+     * Remove a route.
+     *
+     * @param string $route The route identifier
+     * @return bool Whether the route was removed
+     */
+    public function removeRoute(string $route): bool {
+        $lowerRoute = strtolower($route);
+
+        if (isset($this->routes[$lowerRoute])) {
+            unset($this->routes[$lowerRoute]);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Get all registered route keys.
+     *
+     * @return array<int, string>
+     */
+    public function getRoutes(): array {
+        return array_keys($this->routes);
+    }
+}
