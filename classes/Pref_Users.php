@@ -146,13 +146,13 @@ class Pref_Users extends Handler_Administrative {
 				$user->save();
 
 				if (!is_null(UserHelper::find_user_by_login($login))) {
-					print T_sprintf("Added user %s with password %s",
-						$login, $new_password);
+					$this->respond(T_sprintf("Added user %s with password %s",
+						$login, $new_password));
 				} else {
-					print T_sprintf("Could not create user %s", $login);
+					$this->respond(T_sprintf("Could not create user %s", $login));
 				}
 			} else {
-				print T_sprintf("User %s already exists.", $login);
+				$this->respond(T_sprintf("User %s already exists.", $login));
 			}
 		}
 
