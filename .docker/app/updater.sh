@@ -14,26 +14,26 @@ unset AUTO_CREATE_USER_PASS
 sleep 30
 
 if ! id app; then
-	addgroup -g $OWNER_GID app
-	adduser -D -h $APP_INSTALL_BASE_DIR -G app -u $OWNER_UID app
+    addgroup -g $OWNER_GID app
+    adduser -D -h $APP_INSTALL_BASE_DIR -G app -u $OWNER_UID app
 fi
 
 update-ca-certificates || true
 
 # TODO this should do a reasonable amount of attempts and terminate with an error
 while ! pg_isready -h $TTRSS_DB_HOST -U $TTRSS_DB_USER -p $TTRSS_DB_PORT; do
-	echo waiting until $TTRSS_DB_HOST is ready...
-	sleep 3
+    echo waiting until $TTRSS_DB_HOST is ready...
+    sleep 3
 done
 
 sed -i.bak "s/^\(memory_limit\) = \(.*\)/\1 = ${PHP_WORKER_MEMORY_LIMIT}/" \
-	/etc/php${PHP_SUFFIX}/php.ini
+    /etc/php${PHP_SUFFIX}/php.ini
 
 DST_DIR=$APP_INSTALL_BASE_DIR/tt-rss
 
 while [ ! -e $DST_DIR/.app_is_ready ]; do
-	echo waiting for app container...
-	sleep 3
+    echo waiting for app container...
+    sleep 3
 done
 
 # this is some next level bullshit

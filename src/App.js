@@ -8,249 +8,249 @@
 /* global CommonDialogs, Plugins */
 
 class Hash {
-	static get() {
-		return dojo.queryToObject(window.location.hash.substring(1));
-	}
+    static get() {
+        return dojo.queryToObject(window.location.hash.substring(1));
+    }
 
-	static set(params) {
-		const obj = dojo.queryToObject(window.location.hash.substring(1));
-		window.location.hash = dojo.objectToQuery({...obj, ...params});
-	}
+    static set(params) {
+        const obj = dojo.queryToObject(window.location.hash.substring(1));
+        window.location.hash = dojo.objectToQuery({...obj, ...params});
+    }
 }
 
 class L10N {
-	static _translations = [];
+    static _translations = [];
 
-	static ngettext(msg1, msg2, n) {
-		return this.__((parseInt(n) > 1) ? msg2 : msg1);
-	}
+    static ngettext(msg1, msg2, n) {
+        return this.__((parseInt(n) > 1) ? msg2 : msg1);
+    }
 
-	static __(msg) {
-		return this._translations[msg] ? this._translations[msg] : msg;
-	}
+    static __(msg) {
+        return this._translations[msg] ? this._translations[msg] : msg;
+    }
 
-	static setTranslations(translations) {
-		this._translations = translations;
-	}
+    static setTranslations(translations) {
+        this._translations = translations;
+    }
 }
 
 class FormFields {
-	_app;
+    _app;
 
-	constructor(app) {
-		this._app = app;
-	}
+    constructor(app) {
+        this._app = app;
+    }
 
-	attributes_to_string(attributes) {
-		return Object.keys(attributes).map((k) =>
-			`${this._app.escapeHtml(k)}="${this._app.escapeHtml(attributes[k])}"`)
-			.join(" ");
-	}
+    attributes_to_string(attributes) {
+        return Object.keys(attributes).map((k) =>
+            `${this._app.escapeHtml(k)}="${this._app.escapeHtml(attributes[k])}"`)
+            .join(" ");
+    }
 
-	hidden_tag(name, value, attributes = {}, id = "") {
-		return `<input id="${this._app.escapeHtml(id)}" dojoType="dijit.form.TextBox" ${this.attributes_to_string(attributes)}
-			style="display : none" name="${this._app.escapeHtml(name)}" value="${this._app.escapeHtml(value)}"></input>`
-	}
+    hidden_tag(name, value, attributes = {}, id = "") {
+        return `<input id="${this._app.escapeHtml(id)}" dojoType="dijit.form.TextBox" ${this.attributes_to_string(attributes)}
+            style="display : none" name="${this._app.escapeHtml(name)}" value="${this._app.escapeHtml(value)}"></input>`
+    }
 
-	button_tag(value, type, attributes = {}) {
-		const icon = attributes.icon;
-		delete attributes.icon;
+    button_tag(value, type, attributes = {}) {
+        const icon = attributes.icon;
+        delete attributes.icon;
 
-		let inner = '';
-		if (icon !== undefined) {
-			inner += `<i class="material-icons">${this._app.escapeHtml(icon)}</i>`;
-		}
-		inner += this._app.escapeHtml(value);
+        let inner = '';
+        if (icon !== undefined) {
+            inner += `<i class="material-icons">${this._app.escapeHtml(icon)}</i>`;
+        }
+        inner += this._app.escapeHtml(value);
 
-		return `<button dojoType="dijit.form.Button" ${this.attributes_to_string(attributes)}
-			type="${this._app.escapeHtml(type)}">${inner}</button>`
-	}
+        return `<button dojoType="dijit.form.Button" ${this.attributes_to_string(attributes)}
+            type="${this._app.escapeHtml(type)}">${inner}</button>`
+    }
 
-	icon(icon, attributes = {}) {
-		return `<i class="material-icons" ${this.attributes_to_string(attributes)}>${this._app.escapeHtml(icon)}</i>`;
-	}
+    icon(icon, attributes = {}) {
+        return `<i class="material-icons" ${this.attributes_to_string(attributes)}>${this._app.escapeHtml(icon)}</i>`;
+    }
 
-	submit_tag(value, attributes = {}) {
-		return this.button_tag(value, "submit", {...{class: "alt-primary"}, ...attributes});
-	}
+    submit_tag(value, attributes = {}) {
+        return this.button_tag(value, "submit", {...{class: "alt-primary"}, ...attributes});
+    }
 
-	cancel_dialog_tag(value, attributes = {}) {
-		return this.button_tag(value, "", {...{onclick: "App.dialogOf(this).hide()"}, ...attributes});
-	}
+    cancel_dialog_tag(value, attributes = {}) {
+        return this.button_tag(value, "", {...{onclick: "App.dialogOf(this).hide()"}, ...attributes});
+    }
 
-	checkbox_tag(name, checked = false, value = "", attributes = {}, id = "") {
-		return `<input dojoType="dijit.form.CheckBox" type="checkbox" name="${this._app.escapeHtml(name)}"
-						${checked ? "checked" : ""}
-						${value ? `value="${this._app.escapeHtml(value)}"` : ""}
-						${this.attributes_to_string(attributes)} id="${this._app.escapeHtml(id)}">`
-	}
+    checkbox_tag(name, checked = false, value = "", attributes = {}, id = "") {
+        return `<input dojoType="dijit.form.CheckBox" type="checkbox" name="${this._app.escapeHtml(name)}"
+                        ${checked ? "checked" : ""}
+                        ${value ? `value="${this._app.escapeHtml(value)}"` : ""}
+                        ${this.attributes_to_string(attributes)} id="${this._app.escapeHtml(id)}">`
+    }
 
-	select_tag(name, value, values = [], attributes = {}, id = "") {
-		return `
-			<select name="${this._app.escapeHtml(name)}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
-				${values.map((v) =>
-					`<option ${v == value ? 'selected="selected"' : ''} value="${this._app.escapeHtml(v)}">${this._app.escapeHtml(v)}</option>`
-				).join("")}
-			</select>
-		`
-	}
+    select_tag(name, value, values = [], attributes = {}, id = "") {
+        return `
+            <select name="${this._app.escapeHtml(name)}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
+                ${values.map((v) =>
+                    `<option ${v == value ? 'selected="selected"' : ''} value="${this._app.escapeHtml(v)}">${this._app.escapeHtml(v)}</option>`
+                ).join("")}
+            </select>
+        `
+    }
 
-	select_hash(name, value, values = {}, attributes = {}, id = "", params = {}) {
-		let keys = Object.keys(values);
+    select_hash(name, value, values = {}, attributes = {}, id = "", params = {}) {
+        let keys = Object.keys(values);
 
-		if (params.numeric_sort)
-			keys = keys.sort((a,b) => parseInt(a) - parseInt(b));
+        if (params.numeric_sort)
+            keys = keys.sort((a,b) => parseInt(a) - parseInt(b));
 
-		return `
-			<select name="${this._app.escapeHtml(name)}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
-				${keys.map((vk) =>
-						`<option ${vk == value ? 'selected="selected"' : ''} value="${this._app.escapeHtml(vk)}">${this._app.escapeHtml(values[vk])}</option>`
-				).join("")}
-			</select>
-		`
-	}
+        return `
+            <select name="${this._app.escapeHtml(name)}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
+                ${keys.map((vk) =>
+                        `<option ${vk == value ? 'selected="selected"' : ''} value="${this._app.escapeHtml(vk)}">${this._app.escapeHtml(values[vk])}</option>`
+                ).join("")}
+            </select>
+        `
+    }
 }
 
 class Scrollable {
-	static scrollByPages(elem, page_offset) {
-		if (!elem) return;
+    static scrollByPages(elem, page_offset) {
+        if (!elem) return;
 
-		/* keep a line or so from the previous page  */
-		const offset = (elem.offsetHeight - (page_offset > 0 ? 50 : -50)) * page_offset;
+        /* keep a line or so from the previous page  */
+        const offset = (elem.offsetHeight - (page_offset > 0 ? 50 : -50)) * page_offset;
 
-		this.scroll(elem, offset);
-	}
+        this.scroll(elem, offset);
+    }
 
-	static scroll(elem, offset) {
-		if (!elem) return;
+    static scroll(elem, offset) {
+        if (!elem) return;
 
-		elem.scrollTop += offset;
-	}
+        elem.scrollTop += offset;
+    }
 
-	static isChildVisible(elem, ctr) {
-		if (!elem) return;
+    static isChildVisible(elem, ctr) {
+        if (!elem) return;
 
-		const ctop = ctr.scrollTop;
-		const cbottom = ctop + ctr.offsetHeight;
+        const ctop = ctr.scrollTop;
+        const cbottom = ctop + ctr.offsetHeight;
 
-		const etop = elem.offsetTop;
-		const ebottom = etop + elem.offsetHeight;
+        const etop = elem.offsetTop;
+        const ebottom = etop + elem.offsetHeight;
 
-		return etop >= ctop && ebottom <= cbottom ||
-			etop < ctop && ebottom > ctop || ebottom > cbottom && etop < cbottom;
-	}
+        return etop >= ctop && ebottom <= cbottom ||
+            etop < ctop && ebottom > ctop || ebottom > cbottom && etop < cbottom;
+    }
 
-	static fitsInContainer(elem, ctr) {
-		if (!elem) return;
+    static fitsInContainer(elem, ctr) {
+        if (!elem) return;
 
-		return elem.offsetTop + elem.offsetHeight <= ctr.scrollTop + ctr.offsetHeight &&
-			elem.offsetTop >= ctr.scrollTop;
-	}
+        return elem.offsetTop + elem.offsetHeight <= ctr.scrollTop + ctr.offsetHeight &&
+            elem.offsetTop >= ctr.scrollTop;
+    }
 
-	static scrollTo(elem, ctr, params = {}) {
-		const force_to_top = params.force_to_top || false;
+    static scrollTo(elem, ctr, params = {}) {
+        const force_to_top = params.force_to_top || false;
 
-		if (!elem || !ctr) return;
+        if (!elem || !ctr) return;
 
-		if (force_to_top || !App.Scrollable.fitsInContainer(elem, ctr)) {
-			ctr.scrollTop = elem.offsetTop;
-		}
-	}
+        if (force_to_top || !App.Scrollable.fitsInContainer(elem, ctr)) {
+            ctr.scrollTop = elem.offsetTop;
+        }
+    }
 }
 
 class AppError {
-	static E_SUCCESS = "E_SUCCESS";
-	static E_UNAUTHORIZED = "E_UNAUTHORIZED";
-	static E_SCHEMA_MISMATCH = "E_SCHEMA_MISMATCH";
-	static E_URL_SCHEME_MISMATCH = "E_URL_SCHEME_MISMATCH";
+    static E_SUCCESS = "E_SUCCESS";
+    static E_UNAUTHORIZED = "E_UNAUTHORIZED";
+    static E_SCHEMA_MISMATCH = "E_SCHEMA_MISMATCH";
+    static E_URL_SCHEME_MISMATCH = "E_URL_SCHEME_MISMATCH";
 
-	constructor() {
-		const self = this;
+    constructor() {
+        const self = this;
 
-		// called without context (this) from window.onerror
-		window.onerror = (message, filename, lineno, colno, error) => {
-			self.report(error,
-				{message: message, filename: filename, lineno: lineno, colno: colno});
-		};
-	}
+        // called without context (this) from window.onerror
+        window.onerror = (message, filename, lineno, colno, error) => {
+            self.report(error,
+                {message: message, filename: filename, lineno: lineno, colno: colno});
+        };
+    }
 
-	fatal(error, params = {}) {
-		if (error == AppError.E_UNAUTHORIZED) {
-			window.location.href = "index.php";
-			return;
-		} else if (error == AppError.E_SCHEMA_MISMATCH) {
-			window.location.href = "public.php?op=dbupdate";
-			return;
-		} else if (error == AppError.E_URL_SCHEME_MISMATCH) {
-			params.description = __("URL scheme reported by your browser (%a) doesn't match server-configured SELF_URL_PATH (%b), check X-Forwarded-Proto.")
-				.replace("%a", params.client_scheme)
-				.replace("%b", params.server_scheme);
-			params.info = `SELF_URL_PATH: ${params.self_url_path}\nCLIENT_LOCATION: ${document.location.href}`
-		}
+    fatal(error, params = {}) {
+        if (error == AppError.E_UNAUTHORIZED) {
+            window.location.href = "index.php";
+            return;
+        } else if (error == AppError.E_SCHEMA_MISMATCH) {
+            window.location.href = "public.php?op=dbupdate";
+            return;
+        } else if (error == AppError.E_URL_SCHEME_MISMATCH) {
+            params.description = __("URL scheme reported by your browser (%a) doesn't match server-configured SELF_URL_PATH (%b), check X-Forwarded-Proto.")
+                .replace("%a", params.client_scheme)
+                .replace("%b", params.server_scheme);
+            params.info = `SELF_URL_PATH: ${params.self_url_path}\nCLIENT_LOCATION: ${document.location.href}`
+        }
 
-		return this.report(error,
-			{...{title: __("Fatal error")}, ...params});
-	}
+        return this.report(error,
+            {...{title: __("Fatal error")}, ...params});
+    }
 
-	report(error, params = {}) {
-		if (!error) return;
+    report(error, params = {}) {
+        if (!error) return;
 
-		console.error("error.report:", error, params);
+        console.error("error.report:", error, params);
 
-		const message = params.message ? params.message : error.toString();
+        const message = params.message ? params.message : error.toString();
 
-		try {
-			xhr.post("backend.php",
-				{op: "RPC", method: "log",
-					file: params.filename ? params.filename : error.fileName,
-					line: params.lineno ? params.lineno : error.lineNumber,
-					msg: message,
-					context: error.stack},
-				(reply) => {
-					console.warn("[Error.report] log response", reply);
-				});
-		} catch (re) {
-			console.error("[Error.report] exception while saving logging error on server", re);
-		}
+        try {
+            xhr.post("backend.php",
+                {op: "RPC", method: "log",
+                    file: params.filename ? params.filename : error.fileName,
+                    line: params.lineno ? params.lineno : error.lineNumber,
+                    msg: message,
+                    context: error.stack},
+                (reply) => {
+                    console.warn("[Error.report] log response", reply);
+                });
+        } catch (re) {
+            console.error("[Error.report] exception while saving logging error on server", re);
+        }
 
-		try {
-			const dialog = new fox.SingleUseDialog({
-				title: params.title || __("Unhandled exception"),
-				content: `
-				<div class='exception-contents'>
-					<h3>${message}</h3>
+        try {
+            const dialog = new fox.SingleUseDialog({
+                title: params.title || __("Unhandled exception"),
+                content: `
+                <div class='exception-contents'>
+                    <h3>${message}</h3>
 
-					${params.description ? `<p>${params.description}</p>` : ''}
+                    ${params.description ? `<p>${params.description}</p>` : ''}
 
-					${error.stack ?
-					`<header>${__('Stack trace')}</header>
-					<section>
-						<textarea readonly='readonly'>${error.stack}</textarea>
-					</section>` : ''}
+                    ${error.stack ?
+                    `<header>${__('Stack trace')}</header>
+                    <section>
+                        <textarea readonly='readonly'>${error.stack}</textarea>
+                    </section>` : ''}
 
-					${params && params.info ?
-						`
-						<header>${__('Additional information')}</header>
-						<section>
-							<textarea readonly='readonly'>${params.info}</textarea>
-						</section>
-						` : ''}
-				</div>
-				<footer class='text-center'>
-					<button dojoType="dijit.form.Button" class='alt-primary' type='submit'>
-						${__('Close this window')}
-					</button>
-				</footer>
-			</div>`
-			});
+                    ${params && params.info ?
+                        `
+                        <header>${__('Additional information')}</header>
+                        <section>
+                            <textarea readonly='readonly'>${params.info}</textarea>
+                        </section>
+                        ` : ''}
+                </div>
+                <footer class='text-center'>
+                    <button dojoType="dijit.form.Button" class='alt-primary' type='submit'>
+                        ${__('Close this window')}
+                    </button>
+                </footer>
+            </div>`
+            });
 
-			dialog.show();
-		} catch (de) {
-			console.error("[Error.report] exception while showing error dialog", de);
+            dialog.show();
+        } catch (de) {
+            console.error("[Error.report] exception while showing error dialog", de);
 
-			alert(error.stack ? error.stack : message);
-		}
-	}
+            alert(error.stack ? error.stack : message);
+        }
+    }
 
 }
 
@@ -1254,7 +1254,7 @@ class App {
          };
          this.hotkey_actions["cat_toggle_collapse"] = () => {
             if (Feeds.activeIsCat()) {
-					/** @type {FeedTree} */ (dijit.byId("feedTree")).collapseCat(Feeds.getActive());
+                    /** @type {FeedTree} */ (dijit.byId("feedTree")).collapseCat(Feeds.getActive());
             }
          };
          this.hotkey_actions["goto_read"] = () => {

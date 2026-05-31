@@ -3,7 +3,7 @@ module.exports = {
         "browser": true,
         "es6": true,
         "jquery": false,
-		"webextensions": false
+        "webextensions": false
     },
     "extends": "eslint:recommended",
     "parserOptions": {

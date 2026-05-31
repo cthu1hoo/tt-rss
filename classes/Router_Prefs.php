@@ -1,171 +1,171 @@
 <?php
 class Router_Prefs extends Router {
-	function handle_request(mixed $request) : void {
-		require_once "sessions.php";
+    function handle_request(mixed $request) : void {
+        require_once "sessions.php";
 
-		Config::sanity_check();
+        Config::sanity_check();
 
-		if (!init_plugins()) return;
+        if (!init_plugins()) return;
 
-		UserHelper::login_sequence();
+        UserHelper::login_sequence();
 
-		header('Content-Type: text/html; charset=utf-8');
+        header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
 <html>
 <head>
-	<title>Tiny Tiny RSS : <?= __("Preferences") ?></title>
+    <title>Tiny Tiny RSS : <?= __("Preferences") ?></title>
     <meta name="viewport" content="initial-scale=1,width=device-width" />
 
-	<?php if ($_SESSION["uid"] && empty($_SESSION["safe_mode"])) {
-		$theme = Prefs::get(Prefs::USER_CSS_THEME, $_SESSION['uid'], $_SESSION['profile'] ?? null);
-		if ($theme && theme_exists("$theme")) {
-			echo stylesheet_tag(get_theme_path($theme), ['id' => 'theme_css']);
-		}
-	} ?>
+    <?php if ($_SESSION["uid"] && empty($_SESSION["safe_mode"])) {
+        $theme = Prefs::get(Prefs::USER_CSS_THEME, $_SESSION['uid'], $_SESSION['profile'] ?? null);
+        if ($theme && theme_exists("$theme")) {
+            echo stylesheet_tag(get_theme_path($theme), ['id' => 'theme_css']);
+        }
+    } ?>
 
-	<?= Config::get_override_links() ?>
+    <?= Config::get_override_links() ?>
 
-	<script type="text/javascript">
-		const __default_light_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_LIGHT_THEME), 'themes/light.css') ?>";
-		const __default_dark_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_DARK_THEME), 'themes/night.css') ?>";
-	</script>
+    <script type="text/javascript">
+        const __default_light_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_LIGHT_THEME), 'themes/light.css') ?>";
+        const __default_dark_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_DARK_THEME), 'themes/night.css') ?>";
+    </script>
 
-	<?= UserHelper::get_user_stylesheet() ?>
+    <?= UserHelper::get_user_stylesheet() ?>
 
-	<link rel="shortcut icon" type="image/png" href="images/favicon.png"/>
-	<link rel="icon" type="image/png" sizes="72x72" href="images/favicon-72px.png" />
+    <link rel="shortcut icon" type="image/png" href="images/favicon.png"/>
+    <link rel="icon" type="image/png" sizes="72x72" href="images/favicon-72px.png" />
 
-	<script>
-		dojoConfig = {
-			async: true,
-			cacheBust: "<?= get_scripts_timestamp(); ?>",
-			packages: [
-				{ name: "lib", location: "../" },
-				{ name: "fox", location: "../../js" },
-			]
-		};
-	</script>
+    <script>
+        dojoConfig = {
+            async: true,
+            cacheBust: "<?= get_scripts_timestamp(); ?>",
+            packages: [
+                { name: "lib", location: "../" },
+                { name: "fox", location: "../../js" },
+            ]
+        };
+    </script>
 
-	<?php
-	foreach (["lib/dojo/dojo.js",
-				"lib/dojo/tt-rss-layer.js",
-				"js/prefs.min.js"] as $jsfile) {
+    <?php
+    foreach (["lib/dojo/dojo.js",
+                "lib/dojo/tt-rss-layer.js",
+                "js/prefs.min.js"] as $jsfile) {
 
-		echo javascript_tag($jsfile);
+        echo javascript_tag($jsfile);
 
-	} ?>
+    } ?>
 
-	<script type="text/javascript">
-	require({cache:{}});
-	</script>
+    <script type="text/javascript">
+    require({cache:{}});
+    </script>
 
-	<script type="text/javascript">
-		const Plugins = {};
+    <script type="text/javascript">
+        const Plugins = {};
 
-		require(["dojo/_base/kernel",
-			"dojo/_base/declare",
-			"dojo/ready",
-			"dojo/parser",
-			"dojo/_base/loader",
-			"dojo/_base/html",
-			"dijit/ColorPalette",
-			"dijit/Dialog",
-			"dijit/form/Button",
-			"dijit/form/CheckBox",
-			"dijit/form/DropDownButton",
-			"dijit/form/FilteringSelect",
-			"dijit/form/MultiSelect",
-			"dijit/form/Form",
-			"dijit/form/RadioButton",
-			"dijit/form/ComboButton",
-			"dijit/form/Select",
-			"dijit/form/SimpleTextarea",
-			"dijit/form/TextBox",
-			"dijit/form/NumberSpinner",
-			"dijit/form/ValidationTextBox",
-			"dijit/InlineEditBox",
-			"dijit/layout/AccordionContainer",
-			"dijit/layout/AccordionPane",
-			"dijit/layout/BorderContainer",
-			"dijit/layout/ContentPane",
-			"dijit/layout/TabContainer",
-			"dijit/Menu",
-			"dijit/ProgressBar",
-			"dijit/Toolbar",
-			"dijit/Tree",
-			"dijit/tree/dndSource",
-			"dojo/data/ItemFileWriteStore",
-			"lib/CheckBoxStoreModel",
-			"lib/CheckBoxTree",
-			"fox/PrefFeedStore",
-			"fox/PrefFilterStore",
-			"fox/PrefFeedTree",
-			"fox/PrefFilterTree",
-			"fox/PrefLabelTree",
-			"fox/Toolbar",
-			"fox/SingleUseDialog",
-			"fox/form/ValidationMultiSelect",
-			"fox/form/ValidationTextArea",
-			"fox/form/Select",
-			"fox/form/ComboButton",
-			"fox/form/DropDownButton"], function (dojo, declare, ready, parser) {
+        require(["dojo/_base/kernel",
+            "dojo/_base/declare",
+            "dojo/ready",
+            "dojo/parser",
+            "dojo/_base/loader",
+            "dojo/_base/html",
+            "dijit/ColorPalette",
+            "dijit/Dialog",
+            "dijit/form/Button",
+            "dijit/form/CheckBox",
+            "dijit/form/DropDownButton",
+            "dijit/form/FilteringSelect",
+            "dijit/form/MultiSelect",
+            "dijit/form/Form",
+            "dijit/form/RadioButton",
+            "dijit/form/ComboButton",
+            "dijit/form/Select",
+            "dijit/form/SimpleTextarea",
+            "dijit/form/TextBox",
+            "dijit/form/NumberSpinner",
+            "dijit/form/ValidationTextBox",
+            "dijit/InlineEditBox",
+            "dijit/layout/AccordionContainer",
+            "dijit/layout/AccordionPane",
+            "dijit/layout/BorderContainer",
+            "dijit/layout/ContentPane",
+            "dijit/layout/TabContainer",
+            "dijit/Menu",
+            "dijit/ProgressBar",
+            "dijit/Toolbar",
+            "dijit/Tree",
+            "dijit/tree/dndSource",
+            "dojo/data/ItemFileWriteStore",
+            "lib/CheckBoxStoreModel",
+            "lib/CheckBoxTree",
+            "fox/PrefFeedStore",
+            "fox/PrefFilterStore",
+            "fox/PrefFeedTree",
+            "fox/PrefFilterTree",
+            "fox/PrefLabelTree",
+            "fox/Toolbar",
+            "fox/SingleUseDialog",
+            "fox/form/ValidationMultiSelect",
+            "fox/form/ValidationTextArea",
+            "fox/form/Select",
+            "fox/form/ComboButton",
+            "fox/form/DropDownButton"], function (dojo, declare, ready, parser) {
 
-			ready(function () {
-				try {
-					App.init(parser, true);
-				} catch (e) {
-					if (typeof App != "undefined" && App.Error)
-						App.Error.report(e);
-					else {
-						console.error(e);
-						alert(e);
-					}
-				}
-			});
-		});
-	</script>
+            ready(function () {
+                try {
+                    App.init(parser, true);
+                } catch (e) {
+                    if (typeof App != "undefined" && App.Error)
+                        App.Error.report(e);
+                    else {
+                        console.error(e);
+                        alert(e);
+                    }
+                }
+            });
+        });
+    </script>
 
-	<script type="text/javascript">
-	<?php
-		foreach (PluginHost::getInstance()->get_plugins() as $n => $p) {
-			$script = $p->get_prefs_js();
+    <script type="text/javascript">
+    <?php
+        foreach (PluginHost::getInstance()->get_plugins() as $n => $p) {
+            $script = $p->get_prefs_js();
 
-			if ($script) {
-				echo "try {
-					$script
-				} catch (e) {
-					console.warn('failed to initialize plugin JS: $n', e);
-				}";
-			}
-		}
-	?>
-	</script>
+            if ($script) {
+                echo "try {
+                    $script
+                } catch (e) {
+                    console.warn('failed to initialize plugin JS: $n', e);
+                }";
+            }
+        }
+    ?>
+    </script>
 
-	<style type="text/css">
-		@media (prefers-color-scheme: dark) {
-			body {
-				background : #303030;
-			}
-		}
+    <style type="text/css">
+        @media (prefers-color-scheme: dark) {
+            body {
+                background : #303030;
+            }
+        }
 
-		body.css_loading * {
-			display : none;
-		}
-	</style>
+        body.css_loading * {
+            display : none;
+        }
+    </style>
 
-	<noscript>
-		<style type="text/css">
-			body.css_loading noscript {
-				display : block;
-				margin : 16px;
-			}
-		</style>
+    <noscript>
+        <style type="text/css">
+            body.css_loading noscript {
+                display : block;
+                margin : 16px;
+            }
+        </style>
 
-		<?= stylesheet_tag("themes/light.css") ?>
-	</noscript>
+        <?= stylesheet_tag("themes/light.css") ?>
+    </noscript>
 
-	<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 </head>
 
 <body class="flat ttrss_main ttrss_prefs css_loading">
@@ -176,21 +176,21 @@ class Router_Prefs extends Router {
 <div id="cmdline" style="display : none"></div>
 
 <div id="overlay">
-	<div id="overlay_inner">
-		<?= __("Loading, please wait...") ?>
-		<div dojoType="dijit.ProgressBar" places="0" style="width : 300px" id="loading_bar"
-	     progress="0" maximum="100">
-		</div>
-	</div>
+    <div id="overlay_inner">
+        <?= __("Loading, please wait...") ?>
+        <div dojoType="dijit.ProgressBar" places="0" style="width : 300px" id="loading_bar"
+         progress="0" maximum="100">
+        </div>
+    </div>
 </div>
 
 <div id="header">
-	<i class="material-icons net-alert" style="display : none"
-   	title="<?= __("Communication problem with server.") ?>">error_outline</i>
-	<i class="material-icons log-alert" style="display : none" onclick="App.openPreferences('system')"
-		title="<?= __("Recent entries found in event log.") ?>">warning</i>
-	<i id="updates-available" class="material-icons icon-new-version" style="display : none">new_releases</i>
-	<a href="#" onclick="document.location.href = 'index.php'"><?= __('Exit preferences') ?></a>
+    <i class="material-icons net-alert" style="display : none"
+    title="<?= __("Communication problem with server.") ?>">error_outline</i>
+    <i class="material-icons log-alert" style="display : none" onclick="App.openPreferences('system')"
+        title="<?= __("Recent entries found in event log.") ?>">warning</i>
+    <i id="updates-available" class="material-icons icon-new-version" style="display : none">new_releases</i>
+    <a href="#" onclick="document.location.href = 'index.php'"><?= __('Exit preferences') ?></a>
 </div>
 
 <div id="main" dojoType="dijit.layout.BorderContainer">
@@ -222,10 +222,10 @@ class Router_Prefs extends Router {
             PluginHost::getInstance()->run_hooks(PluginHost::HOOK_PREFS_TABS);
         ?>
         </div>
-		<div id="footer" dojoType="dijit.layout.ContentPane" region="bottom">
-				Tiny Tiny RSS <span>v<?= Config::get_version_html() ?></span>
-				&copy; 2005-<?= date('Y') ?>
-			<a class="text-muted" target="_blank" href="https://fakecake.org/">Andrew Dolgov</a>
+        <div id="footer" dojoType="dijit.layout.ContentPane" region="bottom">
+                Tiny Tiny RSS <span>v<?= Config::get_version_html() ?></span>
+                &copy; 2005-<?= date('Y') ?>
+            <a class="text-muted" target="_blank" href="https://fakecake.org/">Andrew Dolgov</a>
     </div>
 </div>
 
@@ -233,5 +233,5 @@ class Router_Prefs extends Router {
 </html>
 
 <?php
-	}
+    }
 }

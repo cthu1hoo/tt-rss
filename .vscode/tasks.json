@@ -1,43 +1,43 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"type": "shell",
-			"label": "phpstan (watcher)",
-			"isBackground": true,
-			"problemMatcher": {
-				"fileLocation": "absolute",
-				"owner": "phpstan-watcher",
-				"pattern": {
-					"regexp": "(.*?):([0-9\\?]*):(.*)$",
-					"file": 1,
-					"line": 2,
-					"message": 3
-				},
-				"background": {
-					"activeOnStart": true,
-					"beginsPattern": "Using configuration file",
-					"endsPattern": "All done"
-				}
-			},
-			"command": "chmod +x ${workspaceRoot}/utils/phpstan-watcher.sh && ${workspaceRoot}/utils/phpstan-watcher.sh"
-		},
-		{
-			"type": "shell",
-			"label": "phpunit",
-			"command": "chmod +x ${workspaceRoot}/utils/phpunit.sh && ${workspaceRoot}/utils/phpunit.sh",
-			"problemMatcher": []
-		},
-		{
-			"type": "npm",
-			"script": "watch",
-			"problemMatcher": [],
-			"label": "esbuild (watcher)",
-			"options": {
-				"env": {
-					"PATH": "${workspaceRoot}/node_modules/.bin:$PATH"
-				}
-			}
-		}
-	]
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "shell",
+            "label": "phpstan (watcher)",
+            "isBackground": true,
+            "problemMatcher": {
+                "fileLocation": "absolute",
+                "owner": "phpstan-watcher",
+                "pattern": {
+                    "regexp": "(.*?):([0-9\\?]*):(.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "message": 3
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "Using configuration file",
+                    "endsPattern": "All done"
+                }
+            },
+            "command": "chmod +x ${workspaceRoot}/utils/phpstan-watcher.sh && ${workspaceRoot}/utils/phpstan-watcher.sh"
+        },
+        {
+            "type": "shell",
+            "label": "phpunit",
+            "command": "chmod +x ${workspaceRoot}/utils/phpunit.sh && ${workspaceRoot}/utils/phpunit.sh",
+            "problemMatcher": []
+        },
+        {
+            "type": "npm",
+            "script": "watch",
+            "problemMatcher": [],
+            "label": "esbuild (watcher)",
+            "options": {
+                "env": {
+                    "PATH": "${workspaceRoot}/node_modules/.bin:$PATH"
+                }
+            }
+        }
+    ]
 }

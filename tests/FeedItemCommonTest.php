@@ -10,11 +10,11 @@ use PHPUnit\Framework\TestCase;
  */
 final class FeedItemCommonTest extends TestCase {
 
-	// =========================================================================
-	// Fixtures — RSS 2.0
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — RSS 2.0
+    // =========================================================================
 
-	private const RSS2_ITEM_AUTHOR = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_AUTHOR = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -26,7 +26,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_AUTHOR_NAME_ONLY = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_AUTHOR_NAME_ONLY = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -38,7 +38,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_AUTHOR_EMAIL_ONLY = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_AUTHOR_EMAIL_ONLY = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -50,7 +50,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_AUTHOR_TEXT_ONLY = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_AUTHOR_TEXT_ONLY = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -62,7 +62,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_DC_CREATOR = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_DC_CREATOR = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
@@ -76,7 +76,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_NO_AUTHOR = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_NO_AUTHOR = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -87,7 +87,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_COMMENTS = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_COMMENTS = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -99,7 +99,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_COMMENTS_COUNT = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_COMMENTS_COUNT = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
   <channel>
@@ -112,7 +112,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_MEDIA_CONTENT = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_MEDIA_CONTENT = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
@@ -131,7 +131,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_MEDIA_THUMBNAIL = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_MEDIA_THUMBNAIL = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
@@ -146,7 +146,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_ENCLOSURE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_ENCLOSURE = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -160,7 +160,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_CATEGORIES = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_CATEGORIES = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
@@ -175,7 +175,7 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	private const RSS2_ITEM_SOURCE_REMOVED = '<?xml version="1.0" encoding="UTF-8"?>
+    private const RSS2_ITEM_SOURCE_REMOVED = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -187,11 +187,11 @@ final class FeedItemCommonTest extends TestCase {
   </channel>
 </rss>';
 
-	// =========================================================================
-	// Fixtures — Atom 1.0
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — Atom 1.0
+    // =========================================================================
 
-	private const ATOM1_ITEM_AUTHOR = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_AUTHOR = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -202,7 +202,7 @@ final class FeedItemCommonTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_REPLIES = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_REPLIES = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -215,7 +215,7 @@ final class FeedItemCommonTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_THREADED_REPLIES = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_THREADED_REPLIES = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"
       xmlns:thread="http://purl.org/syndication/thread/1.0">
   <title>Test</title>
@@ -229,7 +229,7 @@ final class FeedItemCommonTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_MEDIA_CONTENT = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_MEDIA_CONTENT = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"
       xmlns:media="http://search.yahoo.com/mrss/">
   <title>Test</title>
@@ -243,7 +243,7 @@ final class FeedItemCommonTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_ENCLOSURE_LINK = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_ENCLOSURE_LINK = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -257,7 +257,7 @@ final class FeedItemCommonTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_CATEGORIES = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_CATEGORIES = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"
       xmlns:dc="http://purl.org/dc/elements/1.1/">
   <title>Test</title>
@@ -271,7 +271,7 @@ final class FeedItemCommonTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_NO_AUTHOR = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_NO_AUTHOR = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -281,78 +281,78 @@ final class FeedItemCommonTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// get_author() — RSS
-	// =========================================================================
+    // =========================================================================
+    // get_author() — RSS
+    // =========================================================================
 
-	public function test_rss_get_author_with_name_and_email(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertCount(1, $items);
-		$this->assertEquals("Alice Smith", $items[0]->get_author());
-	}
+    public function test_rss_get_author_with_name_and_email(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertCount(1, $items);
+        $this->assertEquals("Alice Smith", $items[0]->get_author());
+    }
 
-	public function test_rss_get_author_name_only(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_AUTHOR_NAME_ONLY);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("Bob Jones", $items[0]->get_author());
-	}
+    public function test_rss_get_author_name_only(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_AUTHOR_NAME_ONLY);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("Bob Jones", $items[0]->get_author());
+    }
 
-	public function test_rss_get_author_email_only(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_AUTHOR_EMAIL_ONLY);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("bob@example.com", $items[0]->get_author());
-	}
+    public function test_rss_get_author_email_only(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_AUTHOR_EMAIL_ONLY);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("bob@example.com", $items[0]->get_author());
+    }
 
-	public function test_rss_get_author_text_only(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_AUTHOR_TEXT_ONLY);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("Charlie Brown", $items[0]->get_author());
-	}
+    public function test_rss_get_author_text_only(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_AUTHOR_TEXT_ONLY);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("Charlie Brown", $items[0]->get_author());
+    }
 
-	public function test_rss_get_author_dc_creator_single(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_DC_CREATOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		// dc:creator should be used when no <author> element exists
-		$this->assertEquals("Dave Author, Eve Writer", $items[0]->get_author());
-	}
+    public function test_rss_get_author_dc_creator_single(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_DC_CREATOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        // dc:creator should be used when no <author> element exists
+        $this->assertEquals("Dave Author, Eve Writer", $items[0]->get_author());
+    }
 
-	public function test_rss_get_author_none(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("", $items[0]->get_author());
-	}
+    public function test_rss_get_author_none(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("", $items[0]->get_author());
+    }
 
-	// =========================================================================
-	// get_author() — Atom
-	// =========================================================================
+    // =========================================================================
+    // get_author() — Atom
+    // =========================================================================
 
-	public function test_atom_get_author(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("Atom Author", $items[0]->get_author());
-	}
+    public function test_atom_get_author(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("Atom Author", $items[0]->get_author());
+    }
 
-	public function test_atom_get_author_none(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("", $items[0]->get_author());
-	}
+    public function test_atom_get_author_none(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("", $items[0]->get_author());
+    }
 
-	// =========================================================================
-	// get_author() — HTML entity / special character handling
-	// =========================================================================
+    // =========================================================================
+    // get_author() — HTML entity / special character handling
+    // =========================================================================
 
-	public function test_rss_get_author_with_html_entities(): void {
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>
+    public function test_rss_get_author_with_html_entities(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -363,112 +363,112 @@ final class FeedItemCommonTest extends TestCase {
     </item>
   </channel>
 </rss>';
-		$parser = new FeedParser($xml);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("John & Jane Doe", $items[0]->get_author());
-	}
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("John & Jane Doe", $items[0]->get_author());
+    }
 
-	// =========================================================================
-	// get_comments_url()
-	// =========================================================================
+    // =========================================================================
+    // get_comments_url()
+    // =========================================================================
 
-	public function test_rss_get_comments_url(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_COMMENTS);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("https://example.com/7/comments", $items[0]->get_comments_url());
-	}
+    public function test_rss_get_comments_url(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_COMMENTS);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("https://example.com/7/comments", $items[0]->get_comments_url());
+    }
 
-	public function test_rss_get_comments_url_none(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("", $items[0]->get_comments_url());
-	}
+    public function test_rss_get_comments_url_none(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("", $items[0]->get_comments_url());
+    }
 
-	public function test_atom_get_comments_url_replies(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_REPLIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("https://example.com/atom/2/replies", $items[0]->get_comments_url());
-	}
+    public function test_atom_get_comments_url_replies(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_REPLIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("https://example.com/atom/2/replies", $items[0]->get_comments_url());
+    }
 
-	// =========================================================================
-	// get_comments_count()
-	// =========================================================================
+    // =========================================================================
+    // get_comments_count()
+    // =========================================================================
 
-	public function test_rss_get_comments_count_slash(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_COMMENTS_COUNT);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals(42, $items[0]->get_comments_count());
-	}
+    public function test_rss_get_comments_count_slash(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_COMMENTS_COUNT);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals(42, $items[0]->get_comments_count());
+    }
 
-	public function test_atom_get_comments_count_thread(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_THREADED_REPLIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals(7, $items[0]->get_comments_count());
-	}
+    public function test_atom_get_comments_count_thread(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_THREADED_REPLIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals(7, $items[0]->get_comments_count());
+    }
 
-	public function test_rss_get_comments_count_none(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals(0, $items[0]->get_comments_count());
-	}
+    public function test_rss_get_comments_count_none(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals(0, $items[0]->get_comments_count());
+    }
 
-	public function test_atom_get_comments_count_none(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals(0, $items[0]->get_comments_count());
-	}
+    public function test_atom_get_comments_count_none(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals(0, $items[0]->get_comments_count());
+    }
 
-	// =========================================================================
-	// get_enclosures() — Media RSS
-	// =========================================================================
+    // =========================================================================
+    // get_enclosures() — Media RSS
+    // =========================================================================
 
-	public function test_rss_get_enclosures_media_content(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_MEDIA_CONTENT);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("https://example.com/video.mp4", $encs[0]->link);
-		$this->assertEquals("video/mp4", $encs[0]->type);
-		$this->assertEquals("123456", $encs[0]->length);
-		$this->assertEquals("720", $encs[0]->height);
-		$this->assertEquals("1280", $encs[0]->width);
-		$this->assertEquals("Video description", $encs[0]->title);
-	}
+    public function test_rss_get_enclosures_media_content(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_MEDIA_CONTENT);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/video.mp4", $encs[0]->link);
+        $this->assertEquals("video/mp4", $encs[0]->type);
+        $this->assertEquals("123456", $encs[0]->length);
+        $this->assertEquals("720", $encs[0]->height);
+        $this->assertEquals("1280", $encs[0]->width);
+        $this->assertEquals("Video description", $encs[0]->title);
+    }
 
-	public function test_rss_get_enclosures_media_thumbnail(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_MEDIA_THUMBNAIL);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("https://example.com/thumb.jpg", $encs[0]->link);
-		$this->assertEquals("image/generic", $encs[0]->type);
-		$this->assertEquals("360", $encs[0]->height);
-		$this->assertEquals("640", $encs[0]->width);
-	}
+    public function test_rss_get_enclosures_media_thumbnail(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_MEDIA_THUMBNAIL);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/thumb.jpg", $encs[0]->link);
+        $this->assertEquals("image/generic", $encs[0]->type);
+        $this->assertEquals("360", $encs[0]->height);
+        $this->assertEquals("640", $encs[0]->width);
+    }
 
-	public function test_rss_get_enclosures_rss_enclosure(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_ENCLOSURE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("https://example.com/audio.mp3", $encs[0]->link);
-		$this->assertEquals("audio/mpeg", $encs[0]->type);
-		$this->assertEquals("987654", $encs[0]->length);
-	}
+    public function test_rss_get_enclosures_rss_enclosure(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_ENCLOSURE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/audio.mp3", $encs[0]->link);
+        $this->assertEquals("audio/mpeg", $encs[0]->type);
+        $this->assertEquals("987654", $encs[0]->length);
+    }
 
-	public function test_rss_get_enclosures_media_and_rss_combined(): void {
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>
+    public function test_rss_get_enclosures_media_and_rss_combined(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
@@ -485,57 +485,57 @@ final class FeedItemCommonTest extends TestCase {
     </item>
   </channel>
 </rss>';
-		$parser = new FeedParser($xml);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		// RSS enclosure + media:content + media:thumbnail = 3
-		$this->assertCount(3, $encs);
-	}
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        // RSS enclosure + media:content + media:thumbnail = 3
+        $this->assertCount(3, $encs);
+    }
 
-	public function test_atom_get_enclosures_media_content(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_MEDIA_CONTENT);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("https://example.com/atom-video.mp4", $encs[0]->link);
-		$this->assertEquals("video/mp4", $encs[0]->type);
-	}
+    public function test_atom_get_enclosures_media_content(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_MEDIA_CONTENT);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/atom-video.mp4", $encs[0]->link);
+        $this->assertEquals("video/mp4", $encs[0]->type);
+    }
 
-	public function test_atom_get_enclosures_enclosure_link(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE_LINK);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("https://example.com/atom-podcast.mp3", $encs[0]->link);
-		$this->assertEquals("audio/mpeg", $encs[0]->type);
-		$this->assertEquals("1234567", $encs[0]->length);
-	}
+    public function test_atom_get_enclosures_enclosure_link(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE_LINK);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/atom-podcast.mp3", $encs[0]->link);
+        $this->assertEquals("audio/mpeg", $encs[0]->type);
+        $this->assertEquals("1234567", $encs[0]->length);
+    }
 
-	public function test_rss_get_enclosures_none(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertEmpty($encs);
-	}
+    public function test_rss_get_enclosures_none(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertEmpty($encs);
+    }
 
-	public function test_atom_get_enclosures_none(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertEmpty($encs);
-	}
+    public function test_atom_get_enclosures_none(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertEmpty($encs);
+    }
 
-	// =========================================================================
-	// get_enclosures() — media:group
-	// =========================================================================
+    // =========================================================================
+    // get_enclosures() — media:group
+    // =========================================================================
 
-	public function test_rss_get_enclosures_media_group(): void {
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>
+    public function test_rss_get_enclosures_media_group(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
@@ -553,24 +553,24 @@ final class FeedItemCommonTest extends TestCase {
     </item>
   </channel>
 </rss>';
-		$parser = new FeedParser($xml);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("https://example.com/highres.jpg", $encs[0]->link);
-		$this->assertEquals("image/jpeg", $encs[0]->type);
-		$this->assertEquals("1080", $encs[0]->height);
-		$this->assertEquals("1920", $encs[0]->width);
-		$this->assertEquals("High resolution image", $encs[0]->title);
-	}
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/highres.jpg", $encs[0]->link);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+        $this->assertEquals("1080", $encs[0]->height);
+        $this->assertEquals("1920", $encs[0]->width);
+        $this->assertEquals("High resolution image", $encs[0]->title);
+    }
 
-	// =========================================================================
-	// get_enclosures() — medium attribute fallback
-	// =========================================================================
+    // =========================================================================
+    // get_enclosures() — medium attribute fallback
+    // =========================================================================
 
-	public function test_rss_get_enclosures_medium_attribute(): void {
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>
+    public function test_rss_get_enclosures_medium_attribute(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
@@ -582,231 +582,231 @@ final class FeedItemCommonTest extends TestCase {
     </item>
   </channel>
 </rss>';
-		$parser = new FeedParser($xml);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("video/generic", $encs[0]->type);
-	}
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("video/generic", $encs[0]->type);
+    }
 
-	// =========================================================================
-	// normalize_categories() — static method
-	// =========================================================================
+    // =========================================================================
+    // normalize_categories() — static method
+    // =========================================================================
 
-	/**
-	 * Helper: check that two arrays have the same values (order-independent),
-	 * since normalize_categories uses asort() which may behave differently
-	 * depending on locale and preserves keys from array_filter.
-	 *
-	 * @param list<string> $expected
-	 * @param list<string> $actual
-	 */
-	private function assertNormalizeCategoriesEquals(array $expected, array $actual): void {
-		$expectedSorted = $expected;
-		$actualSorted = $actual;
-		sort($expectedSorted);
-		sort($actualSorted);
-		$this->assertEquals($expectedSorted, $actualSorted);
-	}
+    /**
+     * Helper: check that two arrays have the same values (order-independent),
+     * since normalize_categories uses asort() which may behave differently
+     * depending on locale and preserves keys from array_filter.
+     *
+     * @param list<string> $expected
+     * @param list<string> $actual
+     */
+    private function assertNormalizeCategoriesEquals(array $expected, array $actual): void {
+        $expectedSorted = $expected;
+        $actualSorted = $actual;
+        sort($expectedSorted);
+        sort($actualSorted);
+        $this->assertEquals($expectedSorted, $actualSorted);
+    }
 
-	public function test_normalize_categories_simple(): void {
-		$result = FeedItem_Common::normalize_categories(["Technology", "Programming"]);
-		$this->assertNormalizeCategoriesEquals(["programming", "technology"], $result);
-	}
+    public function test_normalize_categories_simple(): void {
+        $result = FeedItem_Common::normalize_categories(["Technology", "Programming"]);
+        $this->assertNormalizeCategoriesEquals(["programming", "technology"], $result);
+    }
 
-	public function test_normalize_categories_csv_split(): void {
-		$result = FeedItem_Common::normalize_categories(["Tech, Programming"]);
-		$this->assertNormalizeCategoriesEquals(["programming", "tech"], $result);
-	}
+    public function test_normalize_categories_csv_split(): void {
+        $result = FeedItem_Common::normalize_categories(["Tech, Programming"]);
+        $this->assertNormalizeCategoriesEquals(["programming", "tech"], $result);
+    }
 
-	public function test_normalize_categories_csv_multiple(): void {
-		$result = FeedItem_Common::normalize_categories(["A, B", "C, D"]);
-		$this->assertNormalizeCategoriesEquals(["a", "b", "c", "d"], $result);
-	}
+    public function test_normalize_categories_csv_multiple(): void {
+        $result = FeedItem_Common::normalize_categories(["A, B", "C, D"]);
+        $this->assertNormalizeCategoriesEquals(["a", "b", "c", "d"], $result);
+    }
 
-	public function test_normalize_categories_numeric_prefix(): void {
-		$result = FeedItem_Common::normalize_categories(["123", "456"]);
-		$this->assertNormalizeCategoriesEquals(["t:123", "t:456"], $result);
-	}
+    public function test_normalize_categories_numeric_prefix(): void {
+        $result = FeedItem_Common::normalize_categories(["123", "456"]);
+        $this->assertNormalizeCategoriesEquals(["t:123", "t:456"], $result);
+    }
 
-	public function test_normalize_categories_lowercase(): void {
-		$result = FeedItem_Common::normalize_categories(["Technology", "PROGRAMMING"]);
-		$this->assertNormalizeCategoriesEquals(["programming", "technology"], $result);
-	}
+    public function test_normalize_categories_lowercase(): void {
+        $result = FeedItem_Common::normalize_categories(["Technology", "PROGRAMMING"]);
+        $this->assertNormalizeCategoriesEquals(["programming", "technology"], $result);
+    }
 
-	public function test_normalize_categories_strip_quotes(): void {
-		$result = FeedItem_Common::normalize_categories(["'Tech'", '"Web"']);
-		$this->assertNormalizeCategoriesEquals(["tech", "web"], $result);
-	}
+    public function test_normalize_categories_strip_quotes(): void {
+        $result = FeedItem_Common::normalize_categories(["'Tech'", '"Web"']);
+        $this->assertNormalizeCategoriesEquals(["tech", "web"], $result);
+    }
 
-	public function test_normalize_categories_trim_whitespace(): void {
-		$result = FeedItem_Common::normalize_categories(["  Technology  "]);
-		$this->assertEquals(["technology"], $result);
-	}
+    public function test_normalize_categories_trim_whitespace(): void {
+        $result = FeedItem_Common::normalize_categories(["  Technology  "]);
+        $this->assertEquals(["technology"], $result);
+    }
 
-	public function test_normalize_categories_truncate_long(): void {
-		$long = str_repeat("a", 300);
-		$result = FeedItem_Common::normalize_categories([$long]);
-		$this->assertEquals(250, mb_strlen($result[0]));
-	}
+    public function test_normalize_categories_truncate_long(): void {
+        $long = str_repeat("a", 300);
+        $result = FeedItem_Common::normalize_categories([$long]);
+        $this->assertEquals(250, mb_strlen($result[0]));
+    }
 
-	public function test_normalize_categories_remove_empty(): void {
-		$result = FeedItem_Common::normalize_categories(["", "  ", "Valid"]);
-		$this->assertCount(1, $result);
-		$this->assertEquals("valid", array_values($result)[0]);
-	}
+    public function test_normalize_categories_remove_empty(): void {
+        $result = FeedItem_Common::normalize_categories(["", "  ", "Valid"]);
+        $this->assertCount(1, $result);
+        $this->assertEquals("valid", array_values($result)[0]);
+    }
 
-	public function test_normalize_categories_empty_input(): void {
-		$result = FeedItem_Common::normalize_categories([]);
-		$this->assertEmpty($result);
-	}
+    public function test_normalize_categories_empty_input(): void {
+        $result = FeedItem_Common::normalize_categories([]);
+        $this->assertEmpty($result);
+    }
 
-	public function test_normalize_categories_dedup(): void {
-		$result = FeedItem_Common::normalize_categories(["Tech", "tech", "TECH"]);
-		$this->assertEquals(["tech"], $result);
-	}
+    public function test_normalize_categories_dedup(): void {
+        $result = FeedItem_Common::normalize_categories(["Tech", "tech", "TECH"]);
+        $this->assertEquals(["tech"], $result);
+    }
 
-	public function test_normalize_categories_mixed(): void {
-		$result = FeedItem_Common::normalize_categories(["News, Politics", "world", "123"]);
-		$this->assertNormalizeCategoriesEquals(["news", "politics", "t:123", "world"], $result);
-	}
+    public function test_normalize_categories_mixed(): void {
+        $result = FeedItem_Common::normalize_categories(["News, Politics", "world", "123"]);
+        $this->assertNormalizeCategoriesEquals(["news", "politics", "t:123", "world"], $result);
+    }
 
-	// =========================================================================
-	// count_children()
-	// =========================================================================
+    // =========================================================================
+    // count_children()
+    // =========================================================================
 
-	public function test_count_children_empty(): void {
-		$doc = new DOMDocument();
-		$doc->appendChild($doc->createElement("root"));
-		$root = $doc->documentElement;
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$parser->init();
-		$items = $parser->get_items();
-		// FeedItem_Common is abstract, use FeedItem_RSS
-		$common = $items[0];
-		// Use reflection to access protected count_children
-		$ref = new ReflectionMethod($common, "count_children");
-		$ref->setAccessible(true);
-		$this->assertEquals(0, $ref->invoke($common, $root));
-	}
+    public function test_count_children_empty(): void {
+        $doc = new DOMDocument();
+        $doc->appendChild($doc->createElement("root"));
+        $root = $doc->documentElement;
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $parser->init();
+        $items = $parser->get_items();
+        // FeedItem_Common is abstract, use FeedItem_RSS
+        $common = $items[0];
+        // Use reflection to access protected count_children
+        $ref = new ReflectionMethod($common, "count_children");
+        $ref->setAccessible(true);
+        $this->assertEquals(0, $ref->invoke($common, $root));
+    }
 
-	public function test_count_children_with_siblings(): void {
-		$doc = new DOMDocument();
-		$parent = $doc->createElement("parent");
-		$parent->appendChild($doc->createElement("child1"));
-		$parent->appendChild($doc->createElement("child2"));
-		$parent->appendChild($doc->createElement("child3"));
-		$doc->appendChild($parent);
+    public function test_count_children_with_siblings(): void {
+        $doc = new DOMDocument();
+        $parent = $doc->createElement("parent");
+        $parent->appendChild($doc->createElement("child1"));
+        $parent->appendChild($doc->createElement("child2"));
+        $parent->appendChild($doc->createElement("child3"));
+        $doc->appendChild($parent);
 
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$parser->init();
-		$items = $parser->get_items();
-		$common = $items[0];
-		$ref = new ReflectionMethod($common, "count_children");
-		$ref->setAccessible(true);
-		$this->assertEquals(3, $ref->invoke($common, $parent));
-	}
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $parser->init();
+        $items = $parser->get_items();
+        $common = $items[0];
+        $ref = new ReflectionMethod($common, "count_children");
+        $ref->setAccessible(true);
+        $this->assertEquals(3, $ref->invoke($common, $parent));
+    }
 
-	// =========================================================================
-	// subtree_or_text()
-	// =========================================================================
+    // =========================================================================
+    // subtree_or_text()
+    // =========================================================================
 
-	public function test_subtree_or_text_leaf_node(): void {
-		$doc = new DOMDocument();
-		$node = $doc->createElement("title", "Simple Title");
-		$doc->appendChild($node);
+    public function test_subtree_or_text_leaf_node(): void {
+        $doc = new DOMDocument();
+        $node = $doc->createElement("title", "Simple Title");
+        $doc->appendChild($node);
 
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$parser->init();
-		$items = $parser->get_items();
-		$common = $items[0];
-		$ref = new ReflectionMethod($common, "subtree_or_text");
-		$ref->setAccessible(true);
-		$result = $ref->invoke($common, $node);
-		$this->assertEquals("Simple Title", $result);
-	}
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $parser->init();
+        $items = $parser->get_items();
+        $common = $items[0];
+        $ref = new ReflectionMethod($common, "subtree_or_text");
+        $ref->setAccessible(true);
+        $result = $ref->invoke($common, $node);
+        $this->assertEquals("Simple Title", $result);
+    }
 
-	public function test_subtree_or_text_element_with_children(): void {
-		$doc = new DOMDocument();
-		$node = $doc->createElement("content");
-		$text = $doc->createTextNode("Hello ");
-		$bold = $doc->createElement("b");
-		$bold->appendChild($doc->createTextNode("world"));
-		$node->appendChild($text);
-		$node->appendChild($bold);
-		$doc->appendChild($node);
+    public function test_subtree_or_text_element_with_children(): void {
+        $doc = new DOMDocument();
+        $node = $doc->createElement("content");
+        $text = $doc->createTextNode("Hello ");
+        $bold = $doc->createElement("b");
+        $bold->appendChild($doc->createTextNode("world"));
+        $node->appendChild($text);
+        $node->appendChild($bold);
+        $doc->appendChild($node);
 
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$parser->init();
-		$items = $parser->get_items();
-		$common = $items[0];
-		$ref = new ReflectionMethod($common, "subtree_or_text");
-		$ref->setAccessible(true);
-		$result = $ref->invoke($common, $node);
-		$this->assertNotEquals("Hello world", $result);
-		// Should return c14n serialized XML, not plain text
-		$this->assertStringContainsString("<b>", $result);
-	}
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $parser->init();
+        $items = $parser->get_items();
+        $common = $items[0];
+        $ref = new ReflectionMethod($common, "subtree_or_text");
+        $ref->setAccessible(true);
+        $result = $ref->invoke($common, $node);
+        $this->assertNotEquals("Hello world", $result);
+        // Should return c14n serialized XML, not plain text
+        $this->assertStringContainsString("<b>", $result);
+    }
 
-	// =========================================================================
-	// get_element()
-	// =========================================================================
+    // =========================================================================
+    // get_element()
+    // =========================================================================
 
-	public function test_get_element_returns_dom_element(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		// get_element is defined in FeedItem_Common, not abstract FeedItem
-		/** @var \FeedItem_Common $item */
-		$item = $items[0];
-		$elem = $item->get_element();
-		$this->assertInstanceOf(DOMElement::class, $elem);
-		$this->assertEquals("item", $elem->tagName);
-	}
+    public function test_get_element_returns_dom_element(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_NO_AUTHOR);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        // get_element is defined in FeedItem_Common, not abstract FeedItem
+        /** @var \FeedItem_Common $item */
+        $item = $items[0];
+        $elem = $item->get_element();
+        $this->assertInstanceOf(DOMElement::class, $elem);
+        $this->assertEquals("item", $elem->tagName);
+    }
 
-	// =========================================================================
-	// Source element removal in constructor
-	// =========================================================================
+    // =========================================================================
+    // Source element removal in constructor
+    // =========================================================================
 
-	public function test_constructor_removes_source_element(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_SOURCE_REMOVED);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		// get_element is defined in FeedItem_Common, not abstract FeedItem
-		/** @var \FeedItem_Common $item */
-		$item = $items[0];
-		$elem = $item->get_element();
-		$sources = $elem->getElementsByTagName("source");
-		$this->assertEquals(0, $sources->length);
-	}
+    public function test_constructor_removes_source_element(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_SOURCE_REMOVED);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        // get_element is defined in FeedItem_Common, not abstract FeedItem
+        /** @var \FeedItem_Common $item */
+        $item = $items[0];
+        $elem = $item->get_element();
+        $sources = $elem->getElementsByTagName("source");
+        $this->assertEquals(0, $sources->length);
+    }
 
-	// =========================================================================
-	// get_categories() — via normalize_categories (common logic)
-	// =========================================================================
+    // =========================================================================
+    // get_categories() — via normalize_categories (common logic)
+    // =========================================================================
 
-	public function test_rss_get_categories(): void {
-		$parser = new FeedParser(self::RSS2_ITEM_CATEGORIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$cats = $items[0]->get_categories();
-		$this->assertNormalizeCategoriesEquals(["design", "programming", "technology", "web"], $cats);
-	}
+    public function test_rss_get_categories(): void {
+        $parser = new FeedParser(self::RSS2_ITEM_CATEGORIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $cats = $items[0]->get_categories();
+        $this->assertNormalizeCategoriesEquals(["design", "programming", "technology", "web"], $cats);
+    }
 
-	public function test_atom_get_categories(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_CATEGORIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$cats = $items[0]->get_categories();
-		$this->assertEquals(["news", "politics", "world"], $cats);
-	}
+    public function test_atom_get_categories(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CATEGORIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $cats = $items[0]->get_categories();
+        $this->assertEquals(["news", "politics", "world"], $cats);
+    }
 
-	// =========================================================================
-	// get_author() — dc:creator fallback when <author> has no name/email
-	// =========================================================================
+    // =========================================================================
+    // get_author() — dc:creator fallback when <author> has no name/email
+    // =========================================================================
 
-	public function test_rss_get_author_author_element_no_name_or_email(): void {
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>
+    public function test_rss_get_author_author_element_no_name_or_email(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>Test</title>
@@ -817,20 +817,20 @@ final class FeedItemCommonTest extends TestCase {
     </item>
   </channel>
 </rss>';
-		$parser = new FeedParser($xml);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		// <author> exists but has no name/email child; nodeValue returns
-		// the concatenated text of child nodes ("value"), so that is returned
-		$this->assertEquals("value", $items[0]->get_author());
-	}
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        // <author> exists but has no name/email child; nodeValue returns
+        // the concatenated text of child nodes ("value"), so that is returned
+        $this->assertEquals("value", $items[0]->get_author());
+    }
 
-	// =========================================================================
-	// get_comments_count() — non-numeric value
-	// =========================================================================
+    // =========================================================================
+    // get_comments_count() — non-numeric value
+    // =========================================================================
 
-	public function test_get_comments_count_non_numeric(): void {
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>
+    public function test_get_comments_count_non_numeric(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
   <channel>
@@ -842,18 +842,18 @@ final class FeedItemCommonTest extends TestCase {
     </item>
   </channel>
 </rss>';
-		$parser = new FeedParser($xml);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals(0, $items[0]->get_comments_count());
-	}
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals(0, $items[0]->get_comments_count());
+    }
 
-	// =========================================================================
-	// get_enclosures() — media:content with medium fallback
-	// =========================================================================
+    // =========================================================================
+    // get_enclosures() — media:content with medium fallback
+    // =========================================================================
 
-	public function test_get_enclosures_media_content_no_type(): void {
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>
+    public function test_get_enclosures_media_content_no_type(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
@@ -865,20 +865,20 @@ final class FeedItemCommonTest extends TestCase {
     </item>
   </channel>
 </rss>';
-		$parser = new FeedParser($xml);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$encs = $items[0]->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("application/generic", $encs[0]->type);
-	}
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("application/generic", $encs[0]->type);
+    }
 
-	// =========================================================================
-	// get_comments_url() — atom:link rel=replies in RSS
-	// =========================================================================
+    // =========================================================================
+    // get_comments_url() — atom:link rel=replies in RSS
+    // =========================================================================
 
-	public function test_rss_get_comments_url_atom_replies(): void {
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>
+    public function test_rss_get_comments_url_atom_replies(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"
      xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -892,9 +892,9 @@ final class FeedItemCommonTest extends TestCase {
     </item>
   </channel>
 </rss>';
-		$parser = new FeedParser($xml);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("https://example.com/atom-replies/comments", $items[0]->get_comments_url());
-	}
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("https://example.com/atom-replies/comments", $items[0]->get_comments_url());
+    }
 }

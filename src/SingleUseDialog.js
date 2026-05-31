@@ -2,7 +2,7 @@
 /* eslint-disable prefer-rest-params */
 /* global dijit, define */
 define(["dojo/_base/declare", "dijit/Dialog"], function (declare) {
-	return declare("fox.SingleUseDialog", dijit.Dialog, {
+    return declare("fox.SingleUseDialog", dijit.Dialog, {
       create: function(params) {
             const extant = dijit.byId(params.id);
 
@@ -16,5 +16,5 @@ define(["dojo/_base/declare", "dijit/Dialog"], function (declare) {
       onHide: function() {
          this.destroyRecursive();
       }
-	});
+    });
 });

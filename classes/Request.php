@@ -18,235 +18,235 @@
  */
 class Request {
 
-	public const SOURCE_REQUEST = 'request';
-	public const SOURCE_GET     = 'get';
-	public const SOURCE_POST    = 'post';
+    public const SOURCE_REQUEST = 'request';
+    public const SOURCE_GET     = 'get';
+    public const SOURCE_POST    = 'post';
 
-	/** @var array<int|string, mixed>|null */
-	private ?array $data = null;
+    /** @var array<int|string, mixed>|null */
+    private ?array $data = null;
 
-	/** @var self::SOURCE_* */
-	private string $source = self::SOURCE_REQUEST;
+    /** @var self::SOURCE_* */
+    private string $source = self::SOURCE_REQUEST;
 
-	/**
-	 * @param array<int|string, mixed>|null $data Optional explicit data source (e.g. from constructor arg)
-	 */
-	public function __construct(?array $data = null) {
-		$this->data = $data;
-	}
+    /**
+     * @param array<int|string, mixed>|null $data Optional explicit data source (e.g. from constructor arg)
+     */
+    public function __construct(?array $data = null) {
+        $this->data = $data;
+    }
 
-	/**
-	 * Extract from the given superglobal.
-	 *
-	 * @param self::SOURCE_* $source
-	 * @return $this
-	 */
-	public function from(string $source): self {
-		$this->source = $source;
-		return $this;
-	}
+    /**
+     * Extract from the given superglobal.
+     *
+     * @param self::SOURCE_* $source
+     * @return $this
+     */
+    public function from(string $source): self {
+        $this->source = $source;
+        return $this;
+    }
 
-	/**
-	 * Extract from $_POST.
-	 * @return $this
-	 */
-	public function fromPost(): self {
-		return $this->from(self::SOURCE_POST);
-	}
+    /**
+     * Extract from $_POST.
+     * @return $this
+     */
+    public function fromPost(): self {
+        return $this->from(self::SOURCE_POST);
+    }
 
-	/**
-	 * Extract from $_GET.
-	 * @return $this
-	 */
-	public function fromGet(): self {
-		return $this->from(self::SOURCE_GET);
-	}
+    /**
+     * Extract from $_GET.
+     * @return $this
+     */
+    public function fromGet(): self {
+        return $this->from(self::SOURCE_GET);
+    }
 
-	/**
-	 * Extract from $_REQUEST (default).
-	 * @return $this
-	 */
-	public function fromRequest(): self {
-		return $this->from(self::SOURCE_REQUEST);
-	}
+    /**
+     * Extract from $_REQUEST (default).
+     * @return $this
+     */
+    public function fromRequest(): self {
+        return $this->from(self::SOURCE_REQUEST);
+    }
 
-	/**
-	 * Get a sanitized string value.
-	 *
-	 * @param string $key
-	 * @param string $default
-	 * @return string
-	 */
-	public function getString(string $key, string $default = ''): string {
-		$value = $this->getRaw($key);
-		if ($value === null) {
-			return $default;
-		}
-		return clean((string)$value);
-	}
+    /**
+     * Get a sanitized string value.
+     *
+     * @param string $key
+     * @param string $default
+     * @return string
+     */
+    public function getString(string $key, string $default = ''): string {
+        $value = $this->getRaw($key);
+        if ($value === null) {
+            return $default;
+        }
+        return clean((string)$value);
+    }
 
-	/**
-	 * Get a sanitized integer value.
-	 *
-	 * @param string $key
-	 * @param int $default
-	 * @return int
-	 */
-	public function getInt(string $key, int $default = 0): int {
-		$value = $this->getRaw($key);
-		if ($value === null) {
-			return $default;
-		}
-		return (int) clean((string)$value);
-	}
+    /**
+     * Get a sanitized integer value.
+     *
+     * @param string $key
+     * @param int $default
+     * @return int
+     */
+    public function getInt(string $key, int $default = 0): int {
+        $value = $this->getRaw($key);
+        if ($value === null) {
+            return $default;
+        }
+        return (int) clean((string)$value);
+    }
 
-	/**
-	 * Get a sanitized float value.
-	 *
-	 * @param string $key
-	 * @param float $default
-	 * @return float
-	 */
-	public function getFloat(string $key, float $default = 0.0): float {
-		$value = $this->getRaw($key);
-		if ($value === null) {
-			return $default;
-		}
-		return (float) clean((string)$value);
-	}
+    /**
+     * Get a sanitized float value.
+     *
+     * @param string $key
+     * @param float $default
+     * @return float
+     */
+    public function getFloat(string $key, float $default = 0.0): float {
+        $value = $this->getRaw($key);
+        if ($value === null) {
+            return $default;
+        }
+        return (float) clean((string)$value);
+    }
 
-	/**
-	 * Get a sanitized boolean value.
-	 *
-	 * Treats the following as true: "1", "true", "t", "on", non-zero integers,
-	 * non-empty strings. All other values are treated as false.
-	 *
-	 * @param string $key
-	 * @param bool $default
-	 * @return bool
-	 */
-	public function getBool(string $key, bool $default = false): bool {
-		$value = $this->getRaw($key);
-		if ($value === null) {
-			return $default;
-		}
-		return self::_to_bool($value);
-	}
+    /**
+     * Get a sanitized boolean value.
+     *
+     * Treats the following as true: "1", "true", "t", "on", non-zero integers,
+     * non-empty strings. All other values are treated as false.
+     *
+     * @param string $key
+     * @param bool $default
+     * @return bool
+     */
+    public function getBool(string $key, bool $default = false): bool {
+        $value = $this->getRaw($key);
+        if ($value === null) {
+            return $default;
+        }
+        return self::_to_bool($value);
+    }
 
-	/**
-	 * Get a sanitized array value.
-	 *
-	 * If the value is a comma-separated string, it will be split into an array.
-	 * Each element is trimmed and HTML tags are stripped.
-	 *
-	 * @param string $key
-	 * @param array<int|string, mixed> $default
-	 * @return array<int|string, mixed>
-	 */
-	public function getArray(string $key, array $default = []): array {
-		$value = $this->getRaw($key);
-		if ($value === null) {
-			return $default;
-		}
+    /**
+     * Get a sanitized array value.
+     *
+     * If the value is a comma-separated string, it will be split into an array.
+     * Each element is trimmed and HTML tags are stripped.
+     *
+     * @param string $key
+     * @param array<int|string, mixed> $default
+     * @return array<int|string, mixed>
+     */
+    public function getArray(string $key, array $default = []): array {
+        $value = $this->getRaw($key);
+        if ($value === null) {
+            return $default;
+        }
 
-		if (is_array($value)) {
-			return clean($value);
-		}
+        if (is_array($value)) {
+            return clean($value);
+        }
 
-		// Handle comma-separated string values
-		$cleaned = clean((string)$value);
-		if ($cleaned === '') {
-			return [];
-		}
+        // Handle comma-separated string values
+        $cleaned = clean((string)$value);
+        if ($cleaned === '') {
+            return [];
+        }
 
-		return array_map('trim', explode(',', $cleaned));
-	}
+        return array_map('trim', explode(',', $cleaned));
+    }
 
-	/**
-	 * Get the raw (unsanitized) value.
-	 *
-	 * @param string $key
-	 * @return mixed|null
-	 */
-	public function getRaw(string $key): mixed {
-		$super = match ($this->source) {
-			self::SOURCE_POST => $_POST,
-			self::SOURCE_GET  => $_GET,
-			default           => $this->data !== null ? $this->data : $_REQUEST,
-		};
+    /**
+     * Get the raw (unsanitized) value.
+     *
+     * @param string $key
+     * @return mixed|null
+     */
+    public function getRaw(string $key): mixed {
+        $super = match ($this->source) {
+            self::SOURCE_POST => $_POST,
+            self::SOURCE_GET  => $_GET,
+            default           => $this->data !== null ? $this->data : $_REQUEST,
+        };
 
-		return $super[$key] ?? null;
-	}
+        return $super[$key] ?? null;
+    }
 
-	/**
-	 * Check if a key exists in the current source.
-	 *
-	 * @param string $key
-	 * @return bool
-	 */
-	public function has(string $key): bool {
-		$super = match ($this->source) {
-			self::SOURCE_POST => $_POST,
-			self::SOURCE_GET  => $_GET,
-			default           => $this->data !== null ? $this->data : $_REQUEST,
-		};
+    /**
+     * Check if a key exists in the current source.
+     *
+     * @param string $key
+     * @return bool
+     */
+    public function has(string $key): bool {
+        $super = match ($this->source) {
+            self::SOURCE_POST => $_POST,
+            self::SOURCE_GET  => $_GET,
+            default           => $this->data !== null ? $this->data : $_REQUEST,
+        };
 
-		return array_key_exists($key, $super);
-	}
+        return array_key_exists($key, $super);
+    }
 
-	/**
-	 * Get all parameters from the current source.
-	 *
-	 * @return array<int|string, mixed>
-	 */
-	public function all(): array {
-		return match ($this->source) {
-			self::SOURCE_POST => $_POST,
-			self::SOURCE_GET  => $_GET,
-			default           => $this->data !== null ? $this->data : $_REQUEST,
-		};
-	}
+    /**
+     * Get all parameters from the current source.
+     *
+     * @return array<int|string, mixed>
+     */
+    public function all(): array {
+        return match ($this->source) {
+            self::SOURCE_POST => $_POST,
+            self::SOURCE_GET  => $_GET,
+            default           => $this->data !== null ? $this->data : $_REQUEST,
+        };
+    }
 
-	/**
-	 * Get a subset of parameters by key names.
-	 *
-	 * @param array<int, string> $keys
-	 * @return array<int|string, mixed>
-	 */
-	public function only(array $keys): array {
-		$result = [];
-		foreach ($keys as $key) {
-			$result[$key] = $this->getRaw($key);
-		}
-		return $result;
-	}
+    /**
+     * Get a subset of parameters by key names.
+     *
+     * @param array<int, string> $keys
+     * @return array<int|string, mixed>
+     */
+    public function only(array $keys): array {
+        $result = [];
+        foreach ($keys as $key) {
+            $result[$key] = $this->getRaw($key);
+        }
+        return $result;
+    }
 
-	/**
-	 * Convert a value to boolean using the same logic as Handler::_param_to_bool().
-	 *
-	 * @param mixed $value
-	 * @return bool
-	 */
-	public static function _to_bool(mixed $value): bool {
-		$value = clean($value);
+    /**
+     * Convert a value to boolean using the same logic as Handler::_param_to_bool().
+     *
+     * @param mixed $value
+     * @return bool
+     */
+    public static function _to_bool(mixed $value): bool {
+        $value = clean($value);
 
-		if (is_bool($value)) {
-			return $value;
-		}
+        if (is_bool($value)) {
+            return $value;
+        }
 
-		if (is_int($value)) {
-			return $value !== 0;
-		}
+        if (is_int($value)) {
+            return $value !== 0;
+        }
 
-		if (is_float($value)) {
-			return $value != 0.0;
-		}
+        if (is_float($value)) {
+            return $value != 0.0;
+        }
 
-		if (is_string($value)) {
-			$lower = strtolower($value);
-			return in_array($lower, ['1', 'true', 't', 'on'], true);
-		}
+        if (is_string($value)) {
+            $lower = strtolower($value);
+            return in_array($lower, ['1', 'true', 't', 'on'], true);
+        }
 
-		return (bool) $value;
-	}
+        return (bool) $value;
+    }
 }

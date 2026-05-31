@@ -11,11 +11,11 @@ use PHPUnit\Framework\TestCase;
  */
 final class FeedItemAtomTest extends TestCase {
 
-	// =========================================================================
-	// Fixtures — get_id()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_id()
+    // =========================================================================
 
-	private const ATOM1_ITEM_WITH_ID = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_WITH_ID = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -25,7 +25,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_NO_ID = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_NO_ID = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -34,7 +34,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_ID_WITH_WHITESPACE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_ID_WITH_WHITESPACE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -44,11 +44,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — get_date()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_date()
+    // =========================================================================
 
-	private const ATOM1_ITEM_UPDATED = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_UPDATED = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -59,7 +59,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_PUBLISHED = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_PUBLISHED = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -70,7 +70,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_BOTH_UPDATED_AND_PUBLISHED = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_BOTH_UPDATED_AND_PUBLISHED = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -82,7 +82,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_DC_DATE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_DC_DATE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"
       xmlns:dc="http://purl.org/dc/elements/1.1/">
   <title>Test</title>
@@ -94,7 +94,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_NO_DATE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_NO_DATE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -104,11 +104,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — get_link()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_link()
+    // =========================================================================
 
-	private const ATOM1_ITEM_LINK_ALTERNATE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_LINK_ALTERNATE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -118,7 +118,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_LINK_STANDOUT = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_LINK_STANDOUT = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -128,7 +128,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_LINK_NO_REL = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_LINK_NO_REL = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -138,7 +138,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_LINK_SELF_IGNORED = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_LINK_SELF_IGNORED = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -149,7 +149,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_NO_LINK = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_NO_LINK = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -158,7 +158,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_XML_BASE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_XML_BASE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://example.com/base/">
   <title>Test</title>
   <entry>
@@ -168,7 +168,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_LINK_WHITESPACE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_LINK_WHITESPACE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -178,11 +178,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — get_title()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_title()
+    // =========================================================================
 
-	private const ATOM1_ITEM_TITLE_WITH_WHITESPACE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_TITLE_WITH_WHITESPACE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -192,7 +192,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_TITLE_EMPTY = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_TITLE_EMPTY = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -202,7 +202,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_TITLE_ENTITY = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_TITLE_ENTITY = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -212,11 +212,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — get_content()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_content()
+    // =========================================================================
 
-	private const ATOM1_ITEM_CONTENT_TEXT = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_CONTENT_TEXT = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -227,7 +227,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_CONTENT_HTML = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_CONTENT_HTML = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -238,7 +238,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_CONTENT_XHTML = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_CONTENT_XHTML = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -253,7 +253,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_CONTENT_WITH_BASE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_CONTENT_WITH_BASE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://cdn.example.com/">
   <title>Test</title>
   <entry>
@@ -264,7 +264,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_NO_CONTENT = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_NO_CONTENT = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -274,11 +274,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — get_description()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_description()
+    // =========================================================================
 
-	private const ATOM1_ITEM_SUMMARY_TEXT = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_SUMMARY_TEXT = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -289,7 +289,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_SUMMARY_XHTML = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_SUMMARY_XHTML = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -304,7 +304,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_NO_SUMMARY = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_NO_SUMMARY = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -314,11 +314,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — get_categories()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_categories()
+    // =========================================================================
 
-	private const ATOM1_ITEM_CATEGORIES_TERM = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_CATEGORIES_TERM = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -330,7 +330,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_CATEGORIES_DC_SUBJECT = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_CATEGORIES_DC_SUBJECT = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"
       xmlns:dc="http://purl.org/dc/elements/1.1/">
   <title>Test</title>
@@ -343,7 +343,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_CATEGORIES_BOTH = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_CATEGORIES_BOTH = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"
       xmlns:dc="http://purl.org/dc/elements/1.1/">
   <title>Test</title>
@@ -356,7 +356,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_NO_CATEGORIES = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_NO_CATEGORIES = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -366,11 +366,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — get_enclosures()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_enclosures()
+    // =========================================================================
 
-	private const ATOM1_ITEM_ENCLOSURE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_ENCLOSURE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -384,7 +384,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_ENCLOSURE_WITH_BASE = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_ENCLOSURE_WITH_BASE = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://cdn.example.com/">
   <title>Test</title>
   <entry>
@@ -398,7 +398,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_ENCLOSURE_NO_REL = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_ENCLOSURE_NO_REL = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -409,7 +409,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_ENCLOSURE_MEDIA = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_ENCLOSURE_MEDIA = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"
       xmlns:media="http://search.yahoo.com/mrss/">
   <title>Test</title>
@@ -426,11 +426,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — get_language()
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — get_language()
+    // =========================================================================
 
-	private const ATOM1_ITEM_LANG_ENTRY = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_LANG_ENTRY = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry xml:lang="en-US">
@@ -440,7 +440,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_LANG_FEED_FALLBACK = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_LANG_FEED_FALLBACK = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="fr-FR">
   <title>Test</title>
   <entry>
@@ -450,7 +450,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_LANG_ENTRY_OVERRIDES_FEED = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_LANG_ENTRY_OVERRIDES_FEED = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="ja">
   <title>Test</title>
   <entry xml:lang="de-AT">
@@ -460,7 +460,7 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	private const ATOM1_ITEM_NO_LANG = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_ITEM_NO_LANG = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -470,11 +470,11 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// Fixtures — multiple entries
-	// =========================================================================
+    // =========================================================================
+    // Fixtures — multiple entries
+    // =========================================================================
 
-	private const ATOM1_MULTIPLE_ENTRIES = '<?xml version="1.0" encoding="UTF-8"?>
+    private const ATOM1_MULTIPLE_ENTRIES = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
   <entry>
@@ -496,464 +496,464 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
-	// =========================================================================
-	// get_id()
-	// =========================================================================
+    // =========================================================================
+    // get_id()
+    // =========================================================================
 
-	public function test_get_id_with_id_element(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_WITH_ID);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("urn:uuid:abc123", $item->get_id());
-	}
+    public function test_get_id_with_id_element(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_WITH_ID);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("urn:uuid:abc123", $item->get_id());
+    }
 
-	public function test_get_id_fallback_to_link(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_ID);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("https://example.com/2", $item->get_id());
-	}
+    public function test_get_id_fallback_to_link(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_ID);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("https://example.com/2", $item->get_id());
+    }
 
-	public function test_get_id_does_not_trim_id(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_ID_WITH_WHITESPACE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		// get_id returns raw nodeValue, not cleaned
-		$this->assertEquals("  urn:uuid:whitespace  ", $item->get_id());
-	}
+    public function test_get_id_does_not_trim_id(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_ID_WITH_WHITESPACE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        // get_id returns raw nodeValue, not cleaned
+        $this->assertEquals("  urn:uuid:whitespace  ", $item->get_id());
+    }
 
-	// =========================================================================
-	// get_date()
-	// =========================================================================
+    // =========================================================================
+    // get_date()
+    // =========================================================================
 
-	public function test_get_date_updated(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_UPDATED);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$date = $item->get_date();
-		$this->assertIsInt($date);
-		$this->assertEquals(strtotime("2024-01-15T10:30:00Z"), $date);
-	}
+    public function test_get_date_updated(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_UPDATED);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $date = $item->get_date();
+        $this->assertIsInt($date);
+        $this->assertEquals(strtotime("2024-01-15T10:30:00Z"), $date);
+    }
 
-	public function test_get_date_published(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_PUBLISHED);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$date = $item->get_date();
-		$this->assertIsInt($date);
-		$this->assertEquals(strtotime("2023-06-20T08:00:00Z"), $date);
-	}
+    public function test_get_date_published(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_PUBLISHED);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $date = $item->get_date();
+        $this->assertIsInt($date);
+        $this->assertEquals(strtotime("2023-06-20T08:00:00Z"), $date);
+    }
 
-	public function test_get_date_prefers_updated_over_published(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_BOTH_UPDATED_AND_PUBLISHED);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$date = $item->get_date();
-		$this->assertIsInt($date);
-		// Should use updated, not published
-		$this->assertEquals(strtotime("2024-03-01T12:00:00Z"), $date);
-		$this->assertNotEquals(strtotime("2023-01-01T00:00:00Z"), $date);
-	}
+    public function test_get_date_prefers_updated_over_published(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_BOTH_UPDATED_AND_PUBLISHED);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $date = $item->get_date();
+        $this->assertIsInt($date);
+        // Should use updated, not published
+        $this->assertEquals(strtotime("2024-03-01T12:00:00Z"), $date);
+        $this->assertNotEquals(strtotime("2023-01-01T00:00:00Z"), $date);
+    }
 
-	public function test_get_date_dc_date(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_DC_DATE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$date = $item->get_date();
-		$this->assertIsInt($date);
-		$this->assertEquals(strtotime("2022-11-11T00:00:00Z"), $date);
-	}
+    public function test_get_date_dc_date(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_DC_DATE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $date = $item->get_date();
+        $this->assertIsInt($date);
+        $this->assertEquals(strtotime("2022-11-11T00:00:00Z"), $date);
+    }
 
-	public function test_get_date_none(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_DATE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertFalse($item->get_date());
-	}
+    public function test_get_date_none(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_DATE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertFalse($item->get_date());
+    }
 
-	// =========================================================================
-	// get_link()
-	// =========================================================================
+    // =========================================================================
+    // get_link()
+    // =========================================================================
 
-	public function test_get_link_rel_alternate(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_LINK_ALTERNATE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("https://example.com/9/alt", $item->get_link());
-	}
+    public function test_get_link_rel_alternate(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_LINK_ALTERNATE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("https://example.com/9/alt", $item->get_link());
+    }
 
-	public function test_get_link_rel_standout(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_LINK_STANDOUT);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("https://example.com/10/standout", $item->get_link());
-	}
+    public function test_get_link_rel_standout(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_LINK_STANDOUT);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("https://example.com/10/standout", $item->get_link());
+    }
 
-	public function test_get_link_no_rel(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_LINK_NO_REL);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("https://example.com/11", $item->get_link());
-	}
+    public function test_get_link_no_rel(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_LINK_NO_REL);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("https://example.com/11", $item->get_link());
+    }
 
-	public function test_get_link_ignores_self_rel(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_LINK_SELF_IGNORED);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("https://example.com/12/alternate", $item->get_link());
-	}
+    public function test_get_link_ignores_self_rel(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_LINK_SELF_IGNORED);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("https://example.com/12/alternate", $item->get_link());
+    }
 
-	public function test_get_link_no_link(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_LINK);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("", $item->get_link());
-	}
+    public function test_get_link_no_link(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_LINK);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("", $item->get_link());
+    }
 
-	public function test_get_link_xml_base(): void {
-		// xml:base on feed root is not picked up due to XPath namespace
-		// limitations (ancestor-or-self::* only matches no-namespace elements).
-		// The link is returned as-is without base rewriting.
-		$parser = new FeedParser(self::ATOM1_ITEM_XML_BASE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("https://example.com/relative/path", $item->get_link());
-	}
+    public function test_get_link_xml_base(): void {
+        // xml:base on feed root is not picked up due to XPath namespace
+        // limitations (ancestor-or-self::* only matches no-namespace elements).
+        // The link is returned as-is without base rewriting.
+        $parser = new FeedParser(self::ATOM1_ITEM_XML_BASE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("https://example.com/relative/path", $item->get_link());
+    }
 
-	public function test_get_link_trims_whitespace(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_LINK_WHITESPACE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("https://example.com/15/trimmed", $item->get_link());
-	}
+    public function test_get_link_trims_whitespace(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_LINK_WHITESPACE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("https://example.com/15/trimmed", $item->get_link());
+    }
 
-	// =========================================================================
-	// get_title()
-	// =========================================================================
+    // =========================================================================
+    // get_title()
+    // =========================================================================
 
-	public function test_get_title_trims_whitespace(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_TITLE_WITH_WHITESPACE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("Title With Spaces", $item->get_title());
-	}
+    public function test_get_title_trims_whitespace(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_TITLE_WITH_WHITESPACE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("Title With Spaces", $item->get_title());
+    }
 
-	public function test_get_title_empty(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_TITLE_EMPTY);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("", $item->get_title());
-	}
+    public function test_get_title_empty(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_TITLE_EMPTY);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("", $item->get_title());
+    }
 
-	public function test_get_title_decodes_entities(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_TITLE_ENTITY);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		// XML parser decodes &amp;amp; to &amp; and &lt; to <, &gt; to >
-		// clean() then applies htmlspecialchars, encoding & and < and >
-		$this->assertStringContainsString("Entity", $item->get_title());
-		$this->assertStringContainsString("amp", $item->get_title());
-	}
+    public function test_get_title_decodes_entities(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_TITLE_ENTITY);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        // XML parser decodes &amp;amp; to &amp; and &lt; to <, &gt; to >
+        // clean() then applies htmlspecialchars, encoding & and < and >
+        $this->assertStringContainsString("Entity", $item->get_title());
+        $this->assertStringContainsString("amp", $item->get_title());
+    }
 
-	// =========================================================================
-	// get_content()
-	// =========================================================================
+    // =========================================================================
+    // get_content()
+    // =========================================================================
 
-	public function test_get_content_text(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_CONTENT_TEXT);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("Plain text content", $item->get_content());
-	}
+    public function test_get_content_text(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CONTENT_TEXT);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("Plain text content", $item->get_content());
+    }
 
-	public function test_get_content_html(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_CONTENT_HTML);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$content = $item->get_content();
-		$this->assertStringContainsString("HTML", $content);
-		$this->assertStringContainsString("strong", $content);
-	}
+    public function test_get_content_html(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CONTENT_HTML);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $content = $item->get_content();
+        $this->assertStringContainsString("HTML", $content);
+        $this->assertStringContainsString("strong", $content);
+    }
 
-	public function test_get_content_xhtml(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_CONTENT_XHTML);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$content = $item->get_content();
-		$this->assertStringContainsString("XHTML content", $content);
-	}
+    public function test_get_content_xhtml(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CONTENT_XHTML);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $content = $item->get_content();
+        $this->assertStringContainsString("XHTML content", $content);
+    }
 
-	public function test_get_content_no_content(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_CONTENT);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("", $item->get_content());
-	}
+    public function test_get_content_no_content(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_CONTENT);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("", $item->get_content());
+    }
 
-	public function test_get_content_rewrites_relative_urls(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_CONTENT_WITH_BASE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$content = $item->get_content();
-		$this->assertStringContainsString("https://cdn.example.com/images/photo.jpg", $content);
-	}
+    public function test_get_content_rewrites_relative_urls(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CONTENT_WITH_BASE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $content = $item->get_content();
+        $this->assertStringContainsString("https://cdn.example.com/images/photo.jpg", $content);
+    }
 
-	// =========================================================================
-	// get_description()
-	// =========================================================================
+    // =========================================================================
+    // get_description()
+    // =========================================================================
 
-	public function test_get_description_text(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_SUMMARY_TEXT);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("Summary description text", $item->get_description());
-	}
+    public function test_get_description_text(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_SUMMARY_TEXT);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("Summary description text", $item->get_description());
+    }
 
-	public function test_get_description_xhtml(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_SUMMARY_XHTML);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$desc = $item->get_description();
-		$this->assertStringContainsString("XHTML summary", $desc);
-	}
+    public function test_get_description_xhtml(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_SUMMARY_XHTML);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $desc = $item->get_description();
+        $this->assertStringContainsString("XHTML summary", $desc);
+    }
 
-	public function test_get_description_none(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_SUMMARY);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("", $item->get_description());
-	}
+    public function test_get_description_none(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_SUMMARY);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("", $item->get_description());
+    }
 
-	// =========================================================================
-	// get_categories()
-	// =========================================================================
+    // =========================================================================
+    // get_categories()
+    // =========================================================================
 
-	public function test_get_categories_term(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_CATEGORIES_TERM);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$cats = $item->get_categories();
-		$this->assertCount(2, $cats);
-		$this->assertContains("technology", $cats);
-		$this->assertContains("programming", $cats);
-	}
+    public function test_get_categories_term(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CATEGORIES_TERM);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $cats = $item->get_categories();
+        $this->assertCount(2, $cats);
+        $this->assertContains("technology", $cats);
+        $this->assertContains("programming", $cats);
+    }
 
-	public function test_get_categories_dc_subject(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_CATEGORIES_DC_SUBJECT);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$cats = $item->get_categories();
-		$this->assertCount(2, $cats);
-		$this->assertContains("science", $cats);
-		$this->assertContains("research", $cats);
-	}
+    public function test_get_categories_dc_subject(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CATEGORIES_DC_SUBJECT);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $cats = $item->get_categories();
+        $this->assertCount(2, $cats);
+        $this->assertContains("science", $cats);
+        $this->assertContains("research", $cats);
+    }
 
-	public function test_get_categories_both(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_CATEGORIES_BOTH);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$cats = $item->get_categories();
-		$this->assertEquals(["news", "world"], $cats);
-	}
+    public function test_get_categories_both(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CATEGORIES_BOTH);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $cats = $item->get_categories();
+        $this->assertEquals(["news", "world"], $cats);
+    }
 
-	public function test_get_categories_none(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_CATEGORIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEmpty($item->get_categories());
-	}
+    public function test_get_categories_none(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_CATEGORIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEmpty($item->get_categories());
+    }
 
-	// =========================================================================
-	// get_enclosures()
-	// =========================================================================
+    // =========================================================================
+    // get_enclosures()
+    // =========================================================================
 
-	public function test_get_enclosure_rel_enclosure(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$encs = $item->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("https://example.com/podcast.mp3", $encs[0]->link);
-		$this->assertEquals("audio/mpeg", $encs[0]->type);
-		$this->assertEquals("1234567", $encs[0]->length);
-	}
+    public function test_get_enclosure_rel_enclosure(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $encs = $item->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/podcast.mp3", $encs[0]->link);
+        $this->assertEquals("audio/mpeg", $encs[0]->type);
+        $this->assertEquals("1234567", $encs[0]->length);
+    }
 
-	public function test_get_enclosure_rewrites_relative_with_base(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE_WITH_BASE);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$encs = $item->get_enclosures();
-		$this->assertCount(1, $encs);
-		$this->assertEquals("https://cdn.example.com/relative/audio.mp3", $encs[0]->link);
-	}
+    public function test_get_enclosure_rewrites_relative_with_base(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE_WITH_BASE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $encs = $item->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://cdn.example.com/relative/audio.mp3", $encs[0]->link);
+    }
 
-	public function test_get_enclosure_ignores_non_enclosure_links(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE_NO_REL);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$encs = $item->get_enclosures();
-		$this->assertEmpty($encs);
-	}
+    public function test_get_enclosure_ignores_non_enclosure_links(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE_NO_REL);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $encs = $item->get_enclosures();
+        $this->assertEmpty($encs);
+    }
 
-	public function test_get_enclosure_combined_with_media(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE_MEDIA);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$encs = $item->get_enclosures();
-		// rel=enclosure link + media:content = 2 enclosures
-		$this->assertCount(2, $encs);
-	}
+    public function test_get_enclosure_combined_with_media(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_ENCLOSURE_MEDIA);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $encs = $item->get_enclosures();
+        // rel=enclosure link + media:content = 2 enclosures
+        $this->assertCount(2, $encs);
+    }
 
-	// =========================================================================
-	// get_language()
-	// =========================================================================
+    // =========================================================================
+    // get_language()
+    // =========================================================================
 
-	public function test_get_language_entry_lang(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_LANG_ENTRY);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("en-US", $item->get_language());
-	}
+    public function test_get_language_entry_lang(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_LANG_ENTRY);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("en-US", $item->get_language());
+    }
 
-	public function test_get_language_feed_fallback(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_LANG_FEED_FALLBACK);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("fr-FR", $item->get_language());
-	}
+    public function test_get_language_feed_fallback(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_LANG_FEED_FALLBACK);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("fr-FR", $item->get_language());
+    }
 
-	public function test_get_language_entry_overrides_feed(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_LANG_ENTRY_OVERRIDES_FEED);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("de-AT", $item->get_language());
-	}
+    public function test_get_language_entry_overrides_feed(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_LANG_ENTRY_OVERRIDES_FEED);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("de-AT", $item->get_language());
+    }
 
-	public function test_get_language_none(): void {
-		$parser = new FeedParser(self::ATOM1_ITEM_NO_LANG);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		/** @var \FeedItem_Atom $item */
-		$item = $items[0];
-		$this->assertEquals("", $item->get_language());
-	}
+    public function test_get_language_none(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_NO_LANG);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertEquals("", $item->get_language());
+    }
 
-	// =========================================================================
-	// Multiple entries — ensure each entry is parsed independently
-	// =========================================================================
+    // =========================================================================
+    // Multiple entries — ensure each entry is parsed independently
+    // =========================================================================
 
-	public function test_multiple_entries_have_independent_ids(): void {
-		$parser = new FeedParser(self::ATOM1_MULTIPLE_ENTRIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertCount(3, $items);
-		$this->assertEquals("id-a", $items[0]->get_id());
-		$this->assertEquals("id-b", $items[1]->get_id());
-		$this->assertEquals("id-c", $items[2]->get_id());
-	}
+    public function test_multiple_entries_have_independent_ids(): void {
+        $parser = new FeedParser(self::ATOM1_MULTIPLE_ENTRIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertCount(3, $items);
+        $this->assertEquals("id-a", $items[0]->get_id());
+        $this->assertEquals("id-b", $items[1]->get_id());
+        $this->assertEquals("id-c", $items[2]->get_id());
+    }
 
-	public function test_multiple_entries_have_independent_dates(): void {
-		$parser = new FeedParser(self::ATOM1_MULTIPLE_ENTRIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertIsInt($items[0]->get_date());
-		$this->assertEquals(strtotime("2024-01-01T00:00:00Z"), $items[0]->get_date());
+    public function test_multiple_entries_have_independent_dates(): void {
+        $parser = new FeedParser(self::ATOM1_MULTIPLE_ENTRIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertIsInt($items[0]->get_date());
+        $this->assertEquals(strtotime("2024-01-01T00:00:00Z"), $items[0]->get_date());
 
-		$this->assertIsInt($items[1]->get_date());
-		$this->assertEquals(strtotime("2023-06-15T12:00:00Z"), $items[1]->get_date());
+        $this->assertIsInt($items[1]->get_date());
+        $this->assertEquals(strtotime("2023-06-15T12:00:00Z"), $items[1]->get_date());
 
-		$this->assertFalse($items[2]->get_date());
-	}
+        $this->assertFalse($items[2]->get_date());
+    }
 
-	public function test_multiple_entries_have_independent_links(): void {
-		$parser = new FeedParser(self::ATOM1_MULTIPLE_ENTRIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("https://example.com/a", $items[0]->get_link());
-		$this->assertEquals("https://example.com/b", $items[1]->get_link());
-		$this->assertEquals("https://example.com/c", $items[2]->get_link());
-	}
+    public function test_multiple_entries_have_independent_links(): void {
+        $parser = new FeedParser(self::ATOM1_MULTIPLE_ENTRIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("https://example.com/a", $items[0]->get_link());
+        $this->assertEquals("https://example.com/b", $items[1]->get_link());
+        $this->assertEquals("https://example.com/c", $items[2]->get_link());
+    }
 
-	public function test_multiple_entries_have_independent_titles(): void {
-		$parser = new FeedParser(self::ATOM1_MULTIPLE_ENTRIES);
-		$this->assertTrue($parser->init());
-		$items = $parser->get_items();
-		$this->assertEquals("First Entry", $items[0]->get_title());
-		$this->assertEquals("Second Entry", $items[1]->get_title());
-		$this->assertEquals("Third Entry", $items[2]->get_title());
-	}
+    public function test_multiple_entries_have_independent_titles(): void {
+        $parser = new FeedParser(self::ATOM1_MULTIPLE_ENTRIES);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $this->assertEquals("First Entry", $items[0]->get_title());
+        $this->assertEquals("Second Entry", $items[1]->get_title());
+        $this->assertEquals("Third Entry", $items[2]->get_title());
+    }
 }

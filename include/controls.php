@@ -1,9 +1,9 @@
 <?php
    namespace Controls;
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function attributes_to_string(array $attributes): string {
       $rv = [];
 
@@ -34,9 +34,9 @@
                hidden_tag("method", $method);
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function button_tag(string $value, string $type, array $attributes = []): string {
       $icon = $attributes['icon'] ?? null;
       unset($attributes['icon']);
@@ -50,9 +50,9 @@
       return "<button dojoType=\"dijit.form.Button\" ".attributes_to_string($attributes)." type=\"".htmlspecialchars($type)."\">$inner</button>";
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function input_tag(string $name, string $value, string $type = "text", array $attributes = [], string $id = ""): string {
       $attributes_str = attributes_to_string($attributes);
       $dojo_type = str_contains($attributes_str, "dojoType") ? "" : "dojoType='dijit.form.TextBox'";
@@ -61,38 +61,38 @@
          type=\"".htmlspecialchars($type)."\" value=\"".htmlspecialchars($value)."\">";
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function number_spinner_tag(string $name, string $value, array $attributes = [], string $id = ""): string {
       return input_tag($name, $value, 'text', ['dojoType' => 'dijit.form.NumberSpinner', ...$attributes], $id);
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function submit_tag(string $value, array $attributes = []): string {
       return button_tag($value, 'submit', ['class' => 'alt-primary', ...$attributes]);
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function cancel_dialog_tag(string $value, array $attributes = []): string {
       return button_tag($value, '', ['onclick' => 'App.dialogOf(this).hide()', ...$attributes]);
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function icon(string $icon, array $attributes = []): string {
       return "<i class=\"material-icons\" ".attributes_to_string($attributes).">".htmlspecialchars($icon)."</i>";
    }
 
-	/**
-	 * @param array<int|string, string> $values
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<int|string, string> $values
+     * @param array<string, mixed> $attributes
+     */
    function select_tag(string $name, mixed $value, array $values, array $attributes = [], string $id = ""): string {
       $attributes_str = attributes_to_string($attributes);
       $dojo_type = str_contains($attributes_str, "dojoType") ? "" : "dojoType='fox.form.Select'";
@@ -117,11 +117,11 @@
       return select_tag($name, $value, $values, $attributes, $id);
    }*/
 
-	/**
-	 * @param mixed $value
-	 * @param array<int|string, string> $values
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param mixed $value
+     * @param array<int|string, string> $values
+     * @param array<string, mixed> $attributes
+     */
    function select_hash(string $name, $value, array $values, array $attributes = [], string $id = ""): string {
       $attributes_str = attributes_to_string($attributes);
       $dojo_type = str_contains($attributes_str, "dojoType") ? "" : "dojoType='fox.form.Select'";
@@ -140,18 +140,18 @@
       return $rv;
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function hidden_tag(string $name, string $value, array $attributes = []): string {
       return "<input dojoType=\"dijit.form.TextBox\" style=\"display : none\"
                ".attributes_to_string($attributes)." name=\"".htmlspecialchars($name)."\"
                value=\"".htmlspecialchars($value)."\">";
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function checkbox_tag(string $name, bool $checked = false, string $value = "", array $attributes = [], string $id = ""): string {
       $is_checked = $checked ? "checked" : "";
       $value_str = $value ? "value=\"".htmlspecialchars($value)."\"" : "";
@@ -160,9 +160,9 @@
                   $value_str $is_checked ".attributes_to_string($attributes)." id=\"".htmlspecialchars($id)."\">";
    }
 
-	/**
-	 * @param array<string, mixed> $attributes
-	 */
+    /**
+     * @param array<string, mixed> $attributes
+     */
    function select_feeds_cats(string $name, ?int $default_id = null, array $attributes = [],
                   bool $include_all_cats = true, ?string $root_id = null, int $nest_level = 0, string $id = ""): string {
 
