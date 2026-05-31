@@ -166,6 +166,38 @@ final class ControlsCompatTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('alert-danger', $result);
     }
 
+    public function test_format_warning_xss(): void
+    {
+        $result = format_warning('<script>alert(1)</script>');
+
+        $this->assertStringContainsString('&lt;script&gt;', $result);
+        $this->assertStringNotContainsString('<script>', $result);
+    }
+
+    public function test_format_notice_xss(): void
+    {
+        $result = format_notice('<b>Bold</b>');
+
+        $this->assertStringContainsString('&lt;b&gt;Bold&lt;/b&gt;', $result);
+        $this->assertStringNotContainsString('<b>', $result);
+    }
+
+    public function test_format_error_xss(): void
+    {
+        $result = format_error('<img onerror="alert(1)">');
+
+        $this->assertStringContainsString('&lt;img', $result);
+        $this->assertStringNotContainsString('onerror="', $result);
+    }
+
+    public function test_format_xss_id_attribute(): void
+    {
+        $result = format_warning('msg', '"><script>alert(1)</script>');
+
+        $this->assertStringContainsString('id="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"', $result);
+        $this->assertStringNotContainsString('<script>', $result);
+    }
+
     // --- print_* ---
 
     public function test_print_notice_output(): void

@@ -31,15 +31,15 @@ function javascript_tag(string $filename, array $attributes = []): string {
 }
 
 function format_warning(string $msg, string $id = ""): string {
-	return "<div class=\"alert\" id=\"$id\">$msg</div>";
+	return "<div class=\"alert\" id=\"".htmlspecialchars($id)."\">".htmlspecialchars($msg)."</div>";
 }
 
 function format_notice(string $msg, string $id = ""): string {
-	return "<div class=\"alert alert-info\" id=\"$id\">$msg</div>";
+	return "<div class=\"alert alert-info\" id=\"".htmlspecialchars($id)."\">".htmlspecialchars($msg)."</div>";
 }
 
 function format_error(string $msg, string $id = ""): string {
-	return "<div class=\"alert alert-danger\" id=\"$id\">$msg</div>";
+	return "<div class=\"alert alert-danger\" id=\"".htmlspecialchars($id)."\">".htmlspecialchars($msg)."</div>";
 }
 
 function print_notice(string $msg): string {
