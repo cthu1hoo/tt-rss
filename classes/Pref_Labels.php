@@ -7,7 +7,7 @@ class Pref_Labels extends Handler_Protected {
             ->find_one($this->request->getInt('id'));
 
         if ($label) {
-            $this->respond($label->as_array());
+            Response::json($label->as_array())->send();
         }
     }
 
@@ -42,7 +42,7 @@ class Pref_Labels extends Handler_Protected {
         $fl['label'] = 'name';
         $fl['items'] = array($root);
 
-        $this->respond($fl);
+        Response::json($fl)->send();
     }
 
     function colorset(): void {
@@ -131,10 +131,10 @@ class Pref_Labels extends Handler_Protected {
 
                     Response::text($this->request->getString('caption'))->send();
                 } else {
-                    $this->respond($old_caption);
+                    Response::text($old_caption)->send();
                 }
             } else {
-                $this->respond($old_caption);
+                Response::text($old_caption)->send();
             }
         }
 

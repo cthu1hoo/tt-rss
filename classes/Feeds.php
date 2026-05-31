@@ -431,7 +431,7 @@ class Feeds extends Handler_Protected {
                         last_read = NOW(), unread = false WHERE unread = true AND owner_uid = ?");
         $sth->execute([$_SESSION['uid']]);
 
-        $this->respond(["message" => "UPDATE_COUNTERS"]);
+        Response::json(["message" => "UPDATE_COUNTERS"])->send();
     }
 
     function view(): void {
@@ -475,7 +475,7 @@ class Feeds extends Handler_Protected {
         }
 
         if ($sth && !$sth->fetch()) {
-            $this->respond($this->_generate_error_feed(__("Feed not found.")));
+            Response::json($this->_generate_error_feed(__("Feed not found.")))->send();
             return;
         }
 
@@ -524,7 +524,7 @@ class Feeds extends Handler_Protected {
         // this is parsed by handleRpcJson() on first viewfeed() to set cdm expanded, etc
         $reply['runtime-info'] = RPC::_make_runtime_info();
 
-        $this->respond($reply);
+        Response::json($reply)->send();
     }
 
     /**
@@ -552,21 +552,21 @@ class Feeds extends Handler_Protected {
         $local_update_intervals = $update_intervals;
         $local_update_intervals[0] .= sprintf(" (%s)", $update_intervals[Prefs::get(Prefs::DEFAULT_UPDATE_INTERVAL, $_SESSION['uid'])]);
 
-        $this->respond([
+        Response::json([
             "cat_select" => \Controls\select_feeds_cats("cat"),
             "intervals" => [
                 "update" => $local_update_intervals
             ]
-        ]);
+        ])->send();
     }
 
     function search(): void {
-        $this->respond([
+        Response::json([
             "show_language" => true,
             "show_syntax_help" => count(PluginHost::getInstance()->get_hooks(PluginHost::HOOK_SEARCH)) == 0,
             "all_languages" => Pref_Feeds::get_ts_languages(),
             "default_language" => Prefs::get(Prefs::DEFAULT_SEARCH_LANGUAGE, $_SESSION['uid'], $_SESSION['profile'] ?? null)
-        ]);
+        ])->send();
     }
 
     function opensite(): void {
@@ -995,7 +995,7 @@ class Feeds extends Handler_Protected {
 
         $rc = Feeds::_subscribe($feed, $cat, $login, $pass, $update_interval);
 
-        $this->respond(["result" => $rc]);
+        Response::json(["result" => $rc])->send();
     }
 
     /**

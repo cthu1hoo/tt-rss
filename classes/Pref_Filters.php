@@ -234,7 +234,7 @@ class Pref_Filters extends Handler_Protected {
             }
         }
 
-        $this->respond($rv);
+        Response::json($rv)->send();
     }
 
     private function _get_rules_list(int $filter_id): string {
@@ -342,7 +342,7 @@ class Pref_Filters extends Handler_Protected {
             'items' => [$root]
         ];
 
-        $this->respond($fl);
+        Response::json($fl)->send();
     }
 
     function edit(): void {
@@ -437,7 +437,7 @@ class Pref_Filters extends Handler_Protected {
                     array_push($rv["actions"], $arow);
                 }
             }
-            $this->respond($rv);
+            Response::json($rv)->send();
         }
     }
 
@@ -489,7 +489,7 @@ class Pref_Filters extends Handler_Protected {
         }
 
     function printRuleName(): void {
-        $this->respond($this->_get_rule_name(json_decode($this->request->getString('rule'), true)));
+        Response::text($this->_get_rule_name(json_decode($this->request->getString('rule'), true)))->send();
     }
 
     /**
@@ -524,7 +524,7 @@ class Pref_Filters extends Handler_Protected {
     }
 
     function printActionName(): void {
-        $this->respond($this->_get_action_name(json_decode($this->request->getString('action'), true)));
+        Response::text($this->_get_action_name(json_decode($this->request->getString('action'), true)))->send();
     }
 
     function editSave(): void {
@@ -792,9 +792,9 @@ class Pref_Filters extends Handler_Protected {
     function editrule(): void {
         $feed_ids = $this->request->getArray('ids');
 
-        $this->respond([
+        Response::json([
             "multiselect" => $this->_feed_multi_select("feed_id", $feed_ids, 'required="1" style="width : 100%; height : 300px" dojoType="fox.form.ValidationMultiSelect"')
-        ]);
+        ])->send();
     }
 
     /**

@@ -30,8 +30,8 @@ class Article extends Handler_Protected {
     function printArticleTags(): void {
         $id = $this->request->getInt('id', 0);
 
-        $this->respond(["id" => $id,
-            "tags" => self::_get_tags($id)]);
+        Response::json(["id" => $id,
+            "tags" => self::_get_tags($id)])->send();
     }
 
     function setScore(): void {
@@ -45,7 +45,7 @@ class Article extends Handler_Protected {
 
         $sth->execute([$score, ...$ids, $_SESSION['uid']]);
 
-        $this->respond(["id" => $ids, "score" => $score]);
+        Response::json(["id" => $ids, "score" => $score])->send();
     }
 
     function setArticleTags(): void {
@@ -103,7 +103,7 @@ class Article extends Handler_Protected {
 
         // get latest tags from the database, original $tags is sometimes JSON-encoded as a hash ({}) - ???
         $article_id = (int) $id;
-        $this->respond(["id" => $article_id, "tags" => $this->_get_tags($article_id)]);
+        Response::json(["id" => $article_id, "tags" => $this->_get_tags($article_id)])->send();
     }
 
     function completeTags(): void {
@@ -122,7 +122,7 @@ class Article extends Handler_Protected {
             array_push($results, $line["tag_name"]);
         }
 
-        $this->respond($results);
+        Response::json($results)->send();
     }
 
     function assigntolabel(): void {
@@ -157,7 +157,7 @@ class Article extends Handler_Protected {
 
         $reply["message"] = "UPDATE_COUNTERS";
 
-        $this->respond($reply);
+        Response::json($reply)->send();
     }
 
     /**

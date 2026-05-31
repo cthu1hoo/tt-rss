@@ -10,10 +10,10 @@ class Pref_Users extends Handler_Administrative {
             $access_level_names = Config::get_access_level_names();
 
             if ($user) {
-                $this->respond([
+                Response::json([
                     "user" => $user,
                     "access_level_names" => $access_level_names
-                ]);
+                ])->send();
             }
         }
 

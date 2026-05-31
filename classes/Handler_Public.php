@@ -179,13 +179,7 @@ class Handler_Public extends Handler {
             $tpl->addBlock('feed');
             $tpl->generateOutputToString($tmp);
 
-            if (!$this->request->getBool('noxml')) {
-                header("Content-Type: text/xml; charset=utf-8");
-            } else {
-                header("Content-Type: text/plain; charset=utf-8");
-            }
-
-            $this->respond($tmp);
+            Response::xml($tmp)->send();
         } else { // $format == 'json'
 
             $feed = [
@@ -275,7 +269,7 @@ class Handler_Public extends Handler {
             }
         }
 
-        $this->respond($rv);
+        Response::json($rv)->send();
     }
 
     function logout(): void {
@@ -301,7 +295,7 @@ class Handler_Public extends Handler {
             header("Location: " . $redirect_url);
         } else {
             header("Content-Type: application/json");
-            $this->respond(Errors::to_array(Errors::E_UNAUTHORIZED), 401);
+            Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), httpStatus: 401)->send();
         }
     }
 

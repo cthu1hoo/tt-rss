@@ -14,15 +14,15 @@ class PluginHandler extends Handler_Protected {
                     $plugin->$method();
                 } else {
                     user_error("Rejected {$plugin_name}->{$method}(): invalid CSRF token.", E_USER_WARNING);
-                    $this->respond(Errors::to_array(Errors::E_UNAUTHORIZED));
+                    Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
                 }
             } else {
                 user_error("Rejected {$plugin_name}->{$method}(): unknown method.", E_USER_WARNING);
-                $this->respond(Errors::to_array(Errors::E_UNKNOWN_METHOD));
+                Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
             }
         } else {
             user_error("Rejected {$plugin_name}->{$method}(): unknown plugin.", E_USER_WARNING);
-            $this->respond(Errors::to_array(Errors::E_UNKNOWN_PLUGIN));
+            Response::json(Errors::to_array(Errors::E_UNKNOWN_PLUGIN))->send();
         }
     }
 }

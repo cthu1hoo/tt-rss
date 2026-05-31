@@ -777,7 +777,7 @@ class Pref_Prefs extends Handler_Protected {
 
         usort($rv, function($a, $b) { return strcmp($a["name"], $b["name"]); });
 
-        $this->respond(['plugins' => $rv, 'is_admin' => $_SESSION['access_level'] >= UserHelper::ACCESS_LEVEL_ADMIN]);
+        Response::json(['plugins' => $rv, 'is_admin' => $_SESSION['access_level'] >= UserHelper::ACCESS_LEVEL_ADMIN])->send();
     }
 
     function index_plugins(): void {
@@ -1010,7 +1010,7 @@ class Pref_Prefs extends Handler_Protected {
         $value = Prefs::get(Prefs::USER_STYLESHEET, $_SESSION['uid'], $_SESSION['profile'] ?? null);
         $value = str_replace("<br/>", "\n", $value);
 
-        $this->respond(["value" => $value]);
+        Response::json(["value" => $value])->send();
     }
 
     function activateprofile(): void {
@@ -1089,7 +1089,7 @@ class Pref_Prefs extends Handler_Protected {
             array_push($rv, $profile->as_array());
         };
 
-        $this->respond($rv);
+        Response::json($rv)->send();
     }
 
     private function _get_short_desc(string $pref_name): string {
