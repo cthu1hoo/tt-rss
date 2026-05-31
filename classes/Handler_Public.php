@@ -300,7 +300,7 @@ class Handler_Public extends Handler {
 			header("Location: " . $redirect_url);
 		} else {
 			header("Content-Type: application/json");
-			$this->respond(Errors::to_array(Errors::E_UNAUTHORIZED));
+			$this->respond(Errors::to_array(Errors::E_UNAUTHORIZED), 401);
 		}
 	}
 
@@ -864,17 +864,17 @@ class Handler_Public extends Handler {
 				} else {
 					user_error("PluginHandler[PUBLIC]: Requested private method '$method' of plugin '$plugin_name'.", E_USER_WARNING);
 					header("Content-Type: application/json");
-					Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
+					Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), 401)->send();
 				}
 			} else {
 				user_error("PluginHandler[PUBLIC]: Requested unknown method '$method' of plugin '$plugin_name'.", E_USER_WARNING);
 				header("Content-Type: application/json");
-				Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
+				Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 404)->send();
 			}
 		} else {
 			user_error("PluginHandler[PUBLIC]: Requested method '$method' of unknown plugin '$plugin_name'.", E_USER_WARNING);
 			header("Content-Type: application/json");
-			Response::json(Errors::to_array(Errors::E_UNKNOWN_PLUGIN, ['plugin' => $plugin_name]))->send();
+			Response::json(Errors::to_array(Errors::E_UNKNOWN_PLUGIN, ['plugin' => $plugin_name]), 404)->send();
 		}
 	}
 
