@@ -254,24 +254,6 @@ class Handler_Public extends Handler {
 		}
 	}
 
-	function getUnread(): void {
-		$login = $this->request->getString('login');
-		$fresh = $this->request->getBool('fresh');
-
-		$uid = UserHelper::find_user_by_login($login);
-
-		if ($uid) {
-			print Feeds::_get_global_unread($uid);
-
-			if ($fresh) {
-				print ";";
-				print Feeds::_get_counters(Feeds::FEED_FRESH, false, true, $uid);
-			}
-		} else {
-			print "-1;User not found";
-		}
-	}
-
 	function getProfiles(): void {
 		$login = $this->request->getString('login');
 		$rv = [];
