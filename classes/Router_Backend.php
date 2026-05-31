@@ -43,15 +43,6 @@ class Router_Backend extends Router {
         else
             $method = strtolower($method);
 
-        /* Public calls compatibility shim */
-
-        $public_calls = array("rss", "getUnread", "getProfiles", "share");
-
-        if (array_search($op, $public_calls) !== false) {
-            header("Location: public.php?" . $_SERVER['QUERY_STRING']);
-            return;
-        }
-
         $csrf_token = $_POST['csrf_token'] ?? "";
 
         $op = (string)clean($op);
