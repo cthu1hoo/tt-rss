@@ -336,7 +336,7 @@ class Handler_Public extends Handler {
 			}
 		}
 
-		header('HTTP/1.1 403 Forbidden');
+		$this->respond("Forbidden.", 403);
 	}
 
 	function login(): void {
@@ -757,8 +757,7 @@ class Handler_Public extends Handler {
 		$cache_dir = $this->request->getString('d');
 
 		if (!$this->cache_is_public($cache_dir)) {
-			header($_SERVER["SERVER_PROTOCOL"]." 401 Unauthorized");
-			echo "Access denied.";
+			$this->respond("Access denied.", 401);
 
 			return;
 		}
@@ -791,8 +790,7 @@ class Handler_Public extends Handler {
 		list ($cache_dir, $filename) = explode("/", $_GET["file"], 2);
 
 		if (!$this->cache_is_public($cache_dir)) {
-			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
-			echo "File not found.";
+			$this->respond("File not found.", 404);
 
 			return;
 		}
@@ -816,8 +814,7 @@ class Handler_Public extends Handler {
 				$cache->send($filename);
 			}
 		} else {
-			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
-			echo "File not found.";
+			$this->respond("File not found.", 404);
 		}
 	}
 
