@@ -4,7 +4,6 @@
  * Marks a handler method as CSRF-exempt.
  *
  * Used by Router_Backend to skip CSRF validation for read-only or public methods.
- * Replaces the legacy csrf_ignore() method pattern on IHandler implementations.
  *
  * @example
  *   #[CsrfIgnored]

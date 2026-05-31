@@ -81,7 +81,7 @@ class Router_Backend extends Router {
                 /** @var Handler $handler */
                 $handler->__construct($request);
 
-                // Check CSRF exemption: class attribute > method attribute > legacy csrf_ignore()
+                // Check CSRF exemption: class attribute > method attribute
                 $csrf_exempt = false;
                 $handlerClass = new ReflectionClass($handler);
                 if ($handlerClass->getAttributes(CsrfIgnored::class)) {
@@ -93,9 +93,6 @@ class Router_Backend extends Router {
                     } catch (ReflectionException) {
                         // Method not found on handler — will be caught later
                     }
-                }
-                if (!$csrf_exempt) {
-                    $csrf_exempt = $handler->csrf_ignore($method);
                 }
 
                 if (validate_csrf($csrf_token) || $csrf_exempt) {

@@ -15,11 +15,6 @@ class Handler implements IHandler {
         $this->request = new Request($args);
     }
 
-    /** @deprecated use annotations instead */
-    function csrf_ignore(string $method): bool {
-        return false;
-    }
-
     function before(string $method): bool {
         return true;
     }
