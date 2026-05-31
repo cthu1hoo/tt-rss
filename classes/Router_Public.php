@@ -51,17 +51,12 @@ class Router_Public extends Router {
 					user_error("Refusing to invoke method $method which has required parameters.", E_USER_WARNING);
 					header("Content-Type: application/json");
 					Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-
 				}
-			} else if (method_exists($handler, 'index')) {
-				$handler->index();
+
+				$handler->after();
+				return;
 			}
-
-			$handler->after();
-			return;
 		}
-
-		header("Content-Type: text/plain");
 
 		Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
 	}

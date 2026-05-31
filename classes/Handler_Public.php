@@ -391,10 +391,6 @@ class Handler_Public extends Handler {
 		}
 	}
 
-	function index(): void {
-		$this->respond(Errors::to_array(Errors::E_UNKNOWN_METHOD));
-	}
-
 	function forgotpass(): void {
 		if (Config::get(Config::DISABLE_LOGIN_FORM) || !str_contains(Config::get(Config::PLUGINS), "auth_internal")) {
 			$this->respond("Forbidden.", 403);
