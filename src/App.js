@@ -49,18 +49,25 @@ class FormFields {
 
 	hidden_tag(name, value, attributes = {}, id = "") {
 		return `<input id="${this._app.escapeHtml(id)}" dojoType="dijit.form.TextBox" ${this.attributes_to_string(attributes)}
-			style="display : none" name="${name}" value="${this._app.escapeHtml(value)}"></input>`
+			style="display : none" name="${this._app.escapeHtml(name)}" value="${this._app.escapeHtml(value)}"></input>`
 	}
 
-	// allow html inside because of icons
 	button_tag(value, type, attributes = {}) {
-		return `<button dojoType="dijit.form.Button" ${this.attributes_to_string(attributes)}
-			type="${type}">${value}</button>`
+		const icon = attributes.icon;
+		delete attributes.icon;
 
+		let inner = '';
+		if (icon !== undefined) {
+			inner += `<i class="material-icons">${this._app.escapeHtml(icon)}</i>`;
+		}
+		inner += this._app.escapeHtml(value);
+
+		return `<button dojoType="dijit.form.Button" ${this.attributes_to_string(attributes)}
+			type="${this._app.escapeHtml(type)}">${inner}</button>`
 	}
 
 	icon(icon, attributes = {}) {
-		return `<i class="material-icons" ${this.attributes_to_string(attributes)}>${icon}</i>`;
+		return `<i class="material-icons" ${this.attributes_to_string(attributes)}>${this._app.escapeHtml(icon)}</i>`;
 	}
 
 	submit_tag(value, attributes = {}) {
@@ -80,7 +87,7 @@ class FormFields {
 
 	select_tag(name, value, values = [], attributes = {}, id = "") {
 		return `
-			<select name="${name}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
+			<select name="${this._app.escapeHtml(name)}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
 				${values.map((v) =>
 					`<option ${v == value ? 'selected="selected"' : ''} value="${this._app.escapeHtml(v)}">${this._app.escapeHtml(v)}</option>`
 				).join("")}
@@ -95,7 +102,7 @@ class FormFields {
 			keys = keys.sort((a,b) => parseInt(a) - parseInt(b));
 
 		return `
-			<select name="${name}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
+			<select name="${this._app.escapeHtml(name)}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
 				${keys.map((vk) =>
 						`<option ${vk == value ? 'selected="selected"' : ''} value="${this._app.escapeHtml(vk)}">${this._app.escapeHtml(values[vk])}</option>`
 				).join("")}

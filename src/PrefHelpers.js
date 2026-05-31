@@ -194,7 +194,7 @@ const	Helpers = {
 
 								<div class="pull-right">
 									<input name='newprofile' dojoType='dijit.form.ValidationTextBox' required='1'>
-									${App.FormFields.button_tag(App.FormFields.icon("add_circle") + " " + __('Add'), "", {onclick: 'App.dialogOf(this).addProfile()'})}
+									${App.FormFields.button_tag(__("Add"), "", {icon: "add_circle", onclick: 'App.dialogOf(this).addProfile()'})}
 								</div>
 							</div>
 
@@ -226,11 +226,9 @@ const	Helpers = {
 								</div>
 
 								<footer>
-									${App.FormFields.button_tag(App.FormFields.icon("delete") + " " +__('Remove selected'), "",
-										{class: 'pull-left alt-danger', onclick: 'App.dialogOf(this).removeSelected()'})}
-									${App.FormFields.button_tag(App.FormFields.icon("content_copy") + " " + __('Clone'), "",
-									{class: '', onclick: 'App.dialogOf(this).cloneSelected()'})}
-									${App.FormFields.submit_tag(App.FormFields.icon("check") + " " + __('Activate'), {onclick: 'App.dialogOf(this).execute()'})}
+									${App.FormFields.button_tag(__("Remove selected"), "", {icon: "delete", class: 'pull-left alt-danger', onclick: 'App.dialogOf(this).removeSelected()'})}
+									${App.FormFields.button_tag(__("Clone"), "", {icon: "content_copy", class: '', onclick: 'App.dialogOf(this).cloneSelected()'})}
+									${App.FormFields.submit_tag(__('Activate'), {icon: "check", onclick: 'App.dialogOf(this).execute()'})}
 									${App.FormFields.cancel_dialog_tag(__('Cancel'))}
 								</footer>
 							</form>
@@ -410,14 +408,11 @@ const	Helpers = {
 								</label>
 								<div class='actions'>
 									${plugin.is_system ?
-										App.FormFields.button_tag(App.FormFields.icon("security"), "",
-											{disabled: true}) : ''}
+										App.FormFields.button_tag("", "", {icon: "security", disabled: true}) : ''}
 									${plugin.more_info ?
-											App.FormFields.button_tag(App.FormFields.icon("help"), "",
-												{class: 'alt-info', onclick: `window.open("${App.escapeHtml(plugin.more_info)}")`}) : ''}
+											App.FormFields.button_tag("", "", {icon: "help", class: 'alt-info', onclick: `window.open("${App.escapeHtml(plugin.more_info)}")`}) : ''}
 									${is_admin && plugin.has_data ?
-										App.FormFields.button_tag(App.FormFields.icon("clear"), "",
-											{title: __("Clear data"), onclick: `Helpers.Plugins.clearData("${App.escapeHtml(plugin.name)}")`}) : ''}
+										App.FormFields.button_tag("", "", {icon: "clear", title: __("Clear data"), onclick: `Helpers.Plugins.clearData("${App.escapeHtml(plugin.name)}")`}) : ''}
 								</div>
 								<div class='version text-muted'>${plugin.version}</div>
 							</li>
