@@ -15,7 +15,7 @@ class RouterRegistry_Public extends RouterRegistry {
         'logout'          => [Handler_Public::class, 'logout'],
         'forgotpass'      => [Handler_Public::class, 'forgotpass'],
         'dbupdate'        => [Handler_Public::class, 'dbupdate'],
-        'getProfiles'     => [Handler_Public::class, 'getProfiles'],
+        'getprofiles'     => [Handler_Public::class, 'getProfiles'],
         'cached_redirect' => [Handler_Public::class, 'cached_redirect'],
         'cached'          => [Handler_Public::class, 'cached'],
         'feed_icon'       => [Handler_Public::class, 'feed_icon'],
