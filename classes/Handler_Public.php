@@ -11,7 +11,7 @@ class Handler_Public extends Handler {
 
         // fail early if the requested format isn't recognized
         if (!in_array($format, ['atom', 'json'])) {
-            $this->respond("Unknown format: $format.", 400);
+            Response::text("Unknown format: $format.", 400)->send();
             return;
         }
 
@@ -337,7 +337,7 @@ class Handler_Public extends Handler {
             }
         }
 
-        $this->respond("Forbidden.", 403);
+        Response::text("Forbidden.", 403)->send();
     }
 
     function login(): void {
@@ -394,7 +394,7 @@ class Handler_Public extends Handler {
 
     function forgotpass(): void {
         if (Config::get(Config::DISABLE_LOGIN_FORM) || !str_contains(Config::get(Config::PLUGINS), "auth_internal")) {
-            $this->respond("Forbidden.", 403);
+            Response::text("Forbidden.", 403)->send();
 
             return;
         }
@@ -753,7 +753,7 @@ class Handler_Public extends Handler {
         $cache_dir = $this->request->getString('d');
 
         if (!$this->cache_is_public($cache_dir)) {
-            $this->respond("Access denied.", 401);
+            Response::text("Access denied.", 401)->send();
 
             return;
         }
@@ -786,7 +786,7 @@ class Handler_Public extends Handler {
         list ($cache_dir, $filename) = explode("/", $_GET["file"], 2);
 
         if (!$this->cache_is_public($cache_dir)) {
-            $this->respond("File not found.", 404);
+            Response::text("File not found.", 404)->send();
 
             return;
         }
@@ -810,7 +810,7 @@ class Handler_Public extends Handler {
                 $cache->send($filename);
             }
         } else {
-            $this->respond("File not found.", 404);
+            Response::text("File not found.", 404)->send();
         }
     }
 
@@ -888,7 +888,7 @@ class Handler_Public extends Handler {
 
     // implicit Config::sanity_check() does the actual checking */
     public function healthcheck() : void {
-        $this->respond("OK");
+        Response::text("OK")->send();
     }
 
 }

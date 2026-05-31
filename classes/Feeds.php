@@ -583,7 +583,7 @@ class Feeds extends Handler_Protected {
             }
         }
 
-        $this->respond("Feed not found or has an empty site URL.", 404);
+        Response::text("Feed not found or has an empty site URL.", 404)->send();
     }
 
     function updatedebugger(): void {
@@ -606,7 +606,7 @@ class Feeds extends Handler_Protected {
         $sth->execute([$feed_id, $_SESSION['uid']]);
 
         if (!$sth->fetch()) {
-            $this->respond("Access denied.", 401);
+            Response::text("Access denied.", 401)->send();
             return;
         }
         ?>

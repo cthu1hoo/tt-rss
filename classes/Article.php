@@ -24,7 +24,7 @@ class Article extends Handler_Protected {
             }
         }
 
-        $this->respond("Article not found or has an empty URL.", 404);
+        Response::text("Article not found or has an empty URL.", 404)->send();
     }
 
     function printArticleTags(): void {

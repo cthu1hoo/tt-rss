@@ -189,9 +189,9 @@ class Pref_Prefs extends Handler_Protected {
         }
 
         if ($need_reload) {
-            $this->respond("PREFS_NEED_RELOAD");
+            Response::text("PREFS_NEED_RELOAD")->send();
         } else {
-            $this->respond(__("The configuration was saved."));
+            Response::text(__("The configuration was saved."))->send();
         }
     }
 
@@ -234,13 +234,13 @@ class Pref_Prefs extends Handler_Protected {
             $user->save();
         }
 
-        $this->respond(__("Your personal data has been saved."));
+        Response::text(__("Your personal data has been saved."))->send();
     }
 
     function resetconfig(): void {
         Prefs::reset($_SESSION["uid"], $_SESSION["profile"] ?? null);
 
-        $this->respond("PREFS_NEED_RELOAD");
+        Response::text("PREFS_NEED_RELOAD")->send();
     }
 
     private function index_auth_personal(): void {
@@ -920,12 +920,12 @@ class Pref_Prefs extends Handler_Protected {
         /** @var Auth_Internal|null $authenticator -- this is only here to make check_password() visible to static analyzer */
         if ($authenticator->check_password($_SESSION["uid"], $password)) {
             if (UserHelper::enable_otp($_SESSION["uid"], $otp_check)) {
-                $this->respond("OK");
+                Response::text("OK")->send();
             } else {
-                $this->respond("ERROR:".__("Incorrect one time password"));
+                Response::text("ERROR:".__("Incorrect one time password"))->send();
             }
         } else {
-            $this->respond("ERROR:".__("Incorrect password"));
+            Response::text("ERROR:".__("Incorrect password"))->send();
         }
     }
 
@@ -963,9 +963,9 @@ class Pref_Prefs extends Handler_Protected {
 
             UserHelper::disable_otp($_SESSION["uid"]);
 
-            $this->respond("OK");
+            Response::text("OK")->send();
         } else {
-            $this->respond("ERROR: ".__("Incorrect password"));
+            Response::text("ERROR: ".__("Incorrect password"))->send();
         }
 
     }

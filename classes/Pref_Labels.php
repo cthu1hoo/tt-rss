@@ -129,7 +129,7 @@ class Pref_Labels extends Handler_Protected {
 
                     $sth->execute([$caption, $old_caption, $_SESSION['uid']]);
 
-                    $this->respond($this->request->getString('caption'));
+                    Response::text($this->request->getString('caption'))->send();
                 } else {
                     $this->respond($old_caption);
                 }
@@ -159,7 +159,7 @@ class Pref_Labels extends Handler_Protected {
         if ($caption) {
             if (Labels::create($caption)) {
                 if (!$output) {
-                    $this->respond(T_sprintf("Created label <b>%s</b>", htmlspecialchars($caption)));
+                    Response::text(T_sprintf("Created label <b>%s</b>", htmlspecialchars($caption)))->send();
                 }
             }
         }
