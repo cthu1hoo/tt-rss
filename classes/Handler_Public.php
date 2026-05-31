@@ -402,6 +402,7 @@ class Handler_Public extends Handler {
 
 			return;
 		}
+		ob_start();
 
 		startup_gettext();
 		session_start();
@@ -599,6 +600,8 @@ class Handler_Public extends Handler {
 		print "</div>";
 		print "</body>";
 		print "</html>";
+
+		$this->respond(ob_get_clean());
 	}
 
 	function dbupdate(): void {
@@ -609,6 +612,8 @@ class Handler_Public extends Handler {
 			$this->_render_login_form();
 			exit;
 		}
+
+		ob_start();
 
 		?>
 		<!DOCTYPE html>
@@ -741,6 +746,8 @@ class Handler_Public extends Handler {
 			</body>
 			</html>
 		<?php
+
+		$this->respond(ob_get_clean());
 	}
 
 	private function cache_is_public(string $cache_dir) : bool {
