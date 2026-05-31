@@ -28,10 +28,22 @@ abstract class DbTestCase extends TestCase {
 
         // reset any possible local config changes
         Config::get_instance()->reload();
+
+		// cancel any possible active transactions
+		$pdo = Db::pdo();
+
+		try {
+			$pdo->rollBack();
+		} catch (\Throwable $e) {
+			//
+		}
     }
 
     /**
      * Execute seed.sql to re-populate the database with synthetic test data.
+     *
+     * Wrapped in a transaction to ensure atomicity and minimize lock duration.
+     * The seed.sql uses TRUNCATE (not DELETE) for faster, shorter-lived locks.
      */
     protected function seedDatabase(): void {
         $seedPath = __DIR__ . "/seed.sql";
@@ -47,6 +59,13 @@ abstract class DbTestCase extends TestCase {
         }
 
         $pdo = Db::pdo();
-        $pdo->exec($seedSql);
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec($seedSql);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
     }
 }

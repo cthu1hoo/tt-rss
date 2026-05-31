@@ -3,8 +3,31 @@
 -- Based on tt-rss-dev.sql dump structure.
 -- Run after schema migration, before tests.
 --
+-- NOTE: This file must be executed within a single transaction (wrapped by PHP).
+-- Deleting in FK dependency order (children first) avoids constraint violations.
+-- The entire operation is wrapped in a transaction to minimize lock duration
+-- and avoid deadlocks when the PHP dev server concurrently accesses the DB.
+--
 
+-- Clear all tables in FK dependency order.
+-- Must be executed within a single transaction (wrapped by PHP seedDatabase()).
+-- Delete order follows FK references: child tables first, then parent tables.
+--
+-- FK order (child -> parent):
+--   ttrss_tags -> ttrss_user_entries -> ttrss_entries
+--   ttrss_user_labels2 -> ttrss_entries, ttrss_labels2
+--   ttrss_enclosures -> ttrss_entries
+--   ttrss_user_entries -> ttrss_entries, ttrss_feeds
+--   ttrss_feeds -> ttrss_feed_categories
+
+DELETE FROM ttrss_tags;
+DELETE FROM ttrss_user_labels2;
+DELETE FROM ttrss_enclosures;
+DELETE FROM ttrss_user_entries;
+DELETE FROM ttrss_feeds;
 DELETE FROM ttrss_feed_categories;
+DELETE FROM ttrss_labels2;
+DELETE FROM ttrss_entries;
 
 -- 2. Feed categories
 INSERT INTO ttrss_feed_categories (id, owner_uid, title) VALUES
@@ -13,16 +36,12 @@ INSERT INTO ttrss_feed_categories (id, owner_uid, title) VALUES
 
 SELECT setval(pg_get_serial_sequence('ttrss_feed_categories', 'id'), (SELECT MAX(id) FROM ttrss_feed_categories));
 
-DELETE FROM ttrss_labels2;
-
 -- 2b. Labels
 INSERT INTO ttrss_labels2 (id, owner_uid, caption) VALUES
 (1, 1, 'test-label-1'),
 (2, 1, 'test-label-2');
 
 SELECT setval(pg_get_serial_sequence('ttrss_labels2', 'id'), (SELECT MAX(id) FROM ttrss_labels2));
-
-DELETE FROM ttrss_feeds;
 
 -- 3. Feeds
 -- Columns: id, owner_uid, title, cat_id, feed_url, update_interval, purge_interval, site_url
@@ -33,8 +52,6 @@ INSERT INTO ttrss_feeds (id, owner_uid, title, cat_id, feed_url, update_interval
 (4, 1, 'MIT Tech Review', 2, 'https://www.technologyreview.com/feed/', 120, 0, 'https://www.technologyreview.com');
 
 SELECT setval(pg_get_serial_sequence('ttrss_feeds', 'id'), (SELECT MAX(id) FROM ttrss_feeds));
-
-DELETE FROM ttrss_entries;
 
 -- 4. Articles (ttrss_entries)
 INSERT INTO ttrss_entries (id, title, guid, link, updated, content, content_hash, date_entered, date_updated) VALUES
@@ -109,7 +126,7 @@ INSERT INTO ttrss_entries (id, title, guid, link, updated, content, content_hash
  'tag:technologyreview.com,2026:mit-002', 'https://www.technologyreview.com/2026/05/24/crispr-therapy/',
  '2026-05-24 12:00:00',
  '<p>Clinical trials of a new CRISPR-based gene therapy have shown remarkable results in treating sickle cell disease and beta-thalassemia, with 95% of patients showing significant improvement.</p>',
- 'SHA1:d1d2d3d4d5d6d7d8d9d0e1e2e3e4e5e6e7e8e9e0',
+ 'SHA1:d1d2d3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3',
  '2026-05-24 12:00:00', '2026-05-24 12:00:00'),
 
 (11, 'The quantum computing race: IBM and Google push qubit records',
@@ -120,8 +137,6 @@ INSERT INTO ttrss_entries (id, title, guid, link, updated, content, content_hash
  '2026-05-23 15:00:00', '2026-05-23 15:00:00');
 
 SELECT setval(pg_get_serial_sequence('ttrss_entries', 'id'), (SELECT MAX(id) FROM ttrss_entries));
-
-DELETE FROM ttrss_user_entries;
 
 -- 5. User entries (ttrss_user_entries) — mix of read/unread
 -- Columns: ref_id, uuid, feed_id, owner_uid, unread, marked, tag_cache, label_cache
@@ -146,7 +161,6 @@ INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, marked
 (11, 'uuid-mit-003', 4, 1, false, true, 'quantum|computing', '');
 
 -- 5b. Enclosures for article id=1 (YouTube + image enclosure)
-DELETE FROM ttrss_enclosures;
 INSERT INTO ttrss_enclosures (content_url, content_type, title, duration, width, height, post_id) VALUES
 ('https://example.com/video.mp4', 'video/mp4', 'Demo Video', '05:30', 1920, 1080, 1),
 ('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg', 'image/jpeg', 'Thumbnail', 0, 480, 360, 1);
