@@ -31,6 +31,8 @@ abstract class Plugin {
     /**
      * @param string $method
      *
+     * @deprecated TODO - should be replaced with method annotation
+     *
      * @return bool */
     function is_public_method($method) {
         return false;

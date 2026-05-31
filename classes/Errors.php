@@ -6,6 +6,7 @@ class Errors {
     const E_UNKNOWN_PLUGIN = "E_UNKNOWN_PLUGIN";
     const E_SCHEMA_MISMATCH = "E_SCHEMA_MISMATCH";
     const E_URL_SCHEME_MISMATCH = "E_URL_SCHEME_MISMATCH";
+    const E_INVALID_REQUEST = "E_INVALID_REQUEST";
 
     /**
      * @param Errors::E_* $code

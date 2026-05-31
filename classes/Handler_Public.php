@@ -1,4 +1,5 @@
 <?php
+#[\CsrfIgnored]
 class Handler_Public extends Handler {
 
     /**
@@ -859,6 +860,7 @@ class Handler_Public extends Handler {
 
         if ($plugin) {
             if (method_exists($plugin, $method)) {
+                // TODO replace with method annotation
                 if ($plugin->is_public_method($method)) {
                     $plugin->$method();
                 } else {

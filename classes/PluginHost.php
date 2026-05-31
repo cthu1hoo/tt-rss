@@ -542,40 +542,6 @@ class PluginHost {
         return ($about[3] ?? false) === true;
     }
 
-    // only system plugins are allowed to modify routing
-    function add_handler(string $handler, string $method, Plugin $sender): void {
-        $handler = str_replace("-", "_", strtolower($handler));
-        $method = strtolower($method);
-
-        if ($this->is_system($sender)) {
-            $this->handlers[$handler] ??= [];
-            $this->handlers[$handler][$method] = $sender;
-        }
-    }
-
-    function del_handler(string $handler, string $method, Plugin $sender): void {
-        $handler = str_replace("-", "_", strtolower($handler));
-        $method = strtolower($method);
-
-        if ($this->is_system($sender)) {
-            unset($this->handlers[$handler][$method]);
-        }
-    }
-
-    /**
-     * @return false|Plugin false if the handler couldn't be found, otherwise the Plugin/handler
-     */
-    function lookup_handler(string $handler, string $method): false|Plugin {
-        $handler = str_replace("-", "_", strtolower($handler));
-        $method = strtolower($method);
-
-        if (isset($this->handlers[$handler])) {
-            return $this->handlers[$handler]["*"] ?? $this->handlers[$handler][$method];
-        }
-
-        return false;
-    }
-
     function add_command(string $command, string $description, Plugin $sender, string $suffix = "", string $arghelp = ""): void {
         $command = str_replace("-", "_", strtolower($command));
 

@@ -55,13 +55,13 @@ class RouterRegistry {
      * If before() returns false, a RuntimeException is thrown.
      *
      * @param string $route The route identifier
-     * @param mixed ...$args Arguments to pass to the handler method
+     * @param array<mixed> $args Arguments to pass to the handler method
      * @return mixed The handler's return value
      * @throws \InvalidArgumentException If the route is not registered
      * @throws \RuntimeException If before() denies the request
      * @throws \ReflectionException If the handler class cannot be instantiated
      */
-    public function invoke(string $route, mixed ...$args): mixed {
+    public function invoke(string $route, array $args, string $csrf_token): mixed {
         $lowerRoute = strtolower($route);
 
         if (!isset($this->routes[$lowerRoute])) {
@@ -74,20 +74,39 @@ class RouterRegistry {
         $reflector = new ReflectionClass($handlerClass);
         $handler = $reflector->newInstanceWithoutConstructor();
 
-        // IHandler lifecycle: before() check
-        if ($handler instanceof IHandler && $handler->before($method) === false) {
-            throw new \RuntimeException("Handler method '$method' denied by before() check.");
+        $csrf_exempt = false;
+        if ($reflector->getAttributes(CsrfIgnored::class)) {
+            $csrf_exempt = true;
+        } else {
+            try {
+                $methodReflection = new ReflectionMethod($handler, $method);
+                $csrf_exempt = (bool) $methodReflection->getAttributes(CsrfIgnored::class);
+            } catch (ReflectionException) {
+                // Method not found on handler — will be caught later
+            }
         }
 
-        // Invoke the handler method
-        $result = $handler->$method(...$args);
+        if (validate_csrf($csrf_token) || $csrf_exempt) {
+            /** @var Handler $handler */
+            $handler->__construct($args);
 
-        // IHandler lifecycle: after()
-        if ($handler instanceof IHandler) {
-            $handler->after();
+            // IHandler lifecycle: before() check
+            if ($handler->before($method) === false) {
+                throw new \RuntimeException("Handler method '$method' denied by before() check.");
+            }
+
+            // Invoke the handler method
+            $result = $handler->$method($args);
+
+            // IHandler lifecycle: after()
+            if ($handler instanceof IHandler) {
+                $handler->after();
+            }
+
+            return $result;
+        } else {
+            throw new \InvalidArgumentException("Unauthorized (CSRF)");
         }
-
-        return $result;
     }
 
     /**
