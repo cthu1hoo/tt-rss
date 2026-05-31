@@ -59,6 +59,14 @@ final class ControlsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('disabled', $result);
     }
 
+    public function test_attributes_to_string_escapes_key(): void
+    {
+        $result = Controls\attributes_to_string(['"><script>alert(1)</script>' => 'value']);
+
+        $this->assertStringContainsString('&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;', $result);
+        $this->assertStringNotContainsString('<script>', $result);
+    }
+
     // ------------------------------------------------------------------------
     // hidden_tag
     // ------------------------------------------------------------------------
@@ -114,6 +122,15 @@ final class ControlsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('id="btn-1"', $result);
     }
 
+    public function test_button_tag_escapes_value_and_type(): void
+    {
+        $result = Controls\button_tag('<script>alert(1)</script>', 'sub"mit');
+
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $result);
+        $this->assertStringContainsString('type="sub&quot;mit"', $result);
+        $this->assertStringNotContainsString('<script>', $result);
+    }
+
     // ------------------------------------------------------------------------
     // input_tag
     // ------------------------------------------------------------------------
@@ -158,6 +175,14 @@ final class ControlsTest extends \PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString('name="name&lt;&gt;"', $result);
         $this->assertStringContainsString('value="val&amp;ue"', $result);
+    }
+
+    public function test_input_tag_escapes_type(): void
+    {
+        $result = Controls\input_tag('test', '', 'text" onfocus="alert(1)');
+
+        $this->assertStringContainsString('type="text&quot; onfocus=&quot;alert(1)"', $result);
+        $this->assertStringNotContainsString('onfocus="', $result);
     }
 
     // ------------------------------------------------------------------------

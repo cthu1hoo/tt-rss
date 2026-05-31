@@ -13,7 +13,7 @@
          if ($k === "disabled" && !sql_bool_to_bool($v))
             continue;
 
-         array_push($rv, "$k=\"" . htmlspecialchars($v) . "\"");
+         array_push($rv, htmlspecialchars($k)."=\"" . htmlspecialchars($v) . "\"");
       }
 
       return implode(" ", $rv);
@@ -38,7 +38,7 @@
 	 * @param array<string, mixed> $attributes
 	 */
    function button_tag(string $value, string $type, array $attributes = []): string {
-      return "<button dojoType=\"dijit.form.Button\" ".attributes_to_string($attributes)." type=\"$type\">$value</button>";
+      return "<button dojoType=\"dijit.form.Button\" ".attributes_to_string($attributes)." type=\"".htmlspecialchars($type)."\">".htmlspecialchars($value)."</button>";
    }
 
 	/**
@@ -49,7 +49,7 @@
       $dojo_type = str_contains($attributes_str, "dojoType") ? "" : "dojoType='dijit.form.TextBox'";
 
       return "<input name=\"".htmlspecialchars($name)."\" $dojo_type ".attributes_to_string($attributes)." id=\"".htmlspecialchars($id)."\"
-         type=\"$type\" value=\"".htmlspecialchars($value)."\">";
+         type=\"".htmlspecialchars($type)."\" value=\"".htmlspecialchars($value)."\">";
    }
 
 	/**
