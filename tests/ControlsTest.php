@@ -233,11 +233,16 @@ final class ControlsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('delete</i>', $result);
     }
 
-    public function test_icon_escapes_icon_name(): void
+    public function test_icon_xss(): void
     {
-        $result = Controls\icon('<script>');
+        // Ensure user-controlled icon names cannot inject arbitrary HTML/JS
+        $result = Controls\icon('<script>alert(1)</script>');
 
         $this->assertStringContainsString('&lt;script&gt;', $result);
+        $this->assertStringContainsString('&lt;/script&gt;', $result);
+        $this->assertStringNotContainsString('<script>', $result);
+        $this->assertStringNotContainsString('</script>', $result);
+        $this->assertStringContainsString('<i class="material-icons"', $result);
         $this->assertStringContainsString('</i>', $result);
     }
 

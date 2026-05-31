@@ -77,7 +77,7 @@
 	 * @param array<string, mixed> $attributes
 	 */
    function icon(string $icon, array $attributes = []): string {
-      return "<i class=\"material-icons\" ".attributes_to_string($attributes).">$icon</i>";
+      return "<i class=\"material-icons\" ".attributes_to_string($attributes).">".htmlspecialchars($icon)."</i>";
    }
 
 	/**
