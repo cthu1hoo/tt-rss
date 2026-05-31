@@ -131,6 +131,29 @@ final class ControlsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('<script>', $result);
     }
 
+    public function test_button_tag_with_icon(): void
+    {
+        $result = Controls\button_tag('Enable', 'button', ['icon' => 'check']);
+
+        $this->assertStringContainsString('<i class="material-icons">check</i>', $result);
+        $this->assertStringContainsString('Enable</button>', $result);
+    }
+
+    public function test_button_tag_icon_escapes_name(): void
+    {
+        $result = Controls\button_tag('Click', 'button', ['icon' => '<script>alert(1)</script>']);
+
+        $this->assertStringContainsString('&lt;script&gt;', $result);
+        $this->assertStringNotContainsString('<script>', $result);
+    }
+
+    public function test_button_tag_icon_only(): void
+    {
+        $result = Controls\button_tag('', 'button', ['icon' => 'refresh']);
+
+        $this->assertStringContainsString('<i class="material-icons">refresh</i>', $result);
+    }
+
     // ------------------------------------------------------------------------
     // input_tag
     // ------------------------------------------------------------------------

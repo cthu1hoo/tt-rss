@@ -38,7 +38,16 @@
 	 * @param array<string, mixed> $attributes
 	 */
    function button_tag(string $value, string $type, array $attributes = []): string {
-      return "<button dojoType=\"dijit.form.Button\" ".attributes_to_string($attributes)." type=\"".htmlspecialchars($type)."\">".htmlspecialchars($value)."</button>";
+      $icon = $attributes['icon'] ?? null;
+      unset($attributes['icon']);
+
+      $inner = '';
+      if ($icon !== null) {
+         $inner .= '<i class="material-icons">' . htmlspecialchars($icon) . '</i>' . '&nbsp;';
+      }
+      $inner .= htmlspecialchars($value);
+
+      return "<button dojoType=\"dijit.form.Button\" ".attributes_to_string($attributes)." type=\"".htmlspecialchars($type)."\">$inner</button>";
    }
 
 	/**

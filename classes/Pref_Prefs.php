@@ -624,8 +624,8 @@ class Pref_Prefs extends Handler_Protected {
 						?>
 
 						<?= \Controls\select_hash($pref_name, $value, $themes) ?>
-						<?= \Controls\button_tag(\Controls\icon("palette") . " " . __("Customize"), "",
-								["onclick" => "Helpers.Prefs.customizeCSS()"]) ?>
+						<?= \Controls\button_tag("Customize", "", ["icon" => "palette",
+																	"onclick" => "Helpers.Prefs.customizeCSS()"]) ?>
 
 						<?php
 
@@ -852,10 +852,10 @@ class Pref_Prefs extends Handler_Protected {
 						<?= __("More info") ?>
 					</button>
 
-					<?= \Controls\button_tag(\Controls\icon("check") . " " .__("Enable selected"), "", ["class" => "alt-primary",
-						"onclick" => "Helpers.Plugins.enableSelected()"]) ?>
+					<?= \Controls\button_tag("Enable selected", "", ["icon" => "check", "class" => "alt-primary",
+													"onclick" => "Helpers.Plugins.enableSelected()"]) ?>
 
-					<?= \Controls\button_tag(\Controls\icon("refresh"), "", ["title" => __("Reload"), "onclick" => "Helpers.Plugins.reload()"]) ?>
+					<?= \Controls\button_tag("", "", ["icon" => "refresh", "title" => __("Reload"), "onclick" => "Helpers.Plugins.reload()"]) ?>
 
 				</div>
 			</div>
