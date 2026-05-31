@@ -59,10 +59,3 @@
 		// $handler->after();
 	}
 
-	$content_length = ob_get_length();
-
-	header("Api-Content-Length: $content_length");
-	header("Content-Length: $content_length");
-
-	ob_end_flush();
-

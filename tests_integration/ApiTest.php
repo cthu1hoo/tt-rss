@@ -404,6 +404,32 @@ final class ApiTest extends IntegrationTestCase {
 		$this->assertFalse($found, "Unsubscribed feed should not appear in getFeedTree");
 	}
 
+	public function test_apiResponseHasContentLength() : void {
+		$ch = curl_init($this->api_url);
+
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json"]);
+		curl_setopt($ch, CURLOPT_POST, true);
+		curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
+			"op"   => "getVersion",
+			"sid"  => $this->sid,
+		]));
+
+		$resp = curl_exec($ch);
+		$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+		$this->assertEquals(200, $status);
+
+		$contentLength = curl_getinfo($ch, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+		$this->assertGreaterThan(0, $contentLength, "Content-Length header should be present and nonzero");
+
+		// Verify the reported Content-Length matches the actual body length
+		$this->assertEquals(strlen($resp), (int) $contentLength,
+			"Content-Length should match actual response body size");
+
+		curl_close($ch);
+	}
+
 	public function test_catchupFeed() : void {
 		$feed_url = $this->app_url . "/tests_integration/feed.xml";
 

@@ -303,6 +303,8 @@ class Response {
 			$response->body = json_encode($content, $options);
 		}
 
+		$response->headers['Content-Length'] = (string) strlen($response->body);
+
 		return $response;
 	}
 }
