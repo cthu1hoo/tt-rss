@@ -9,12 +9,12 @@ $sessions->configure();
 $sessions->extend_session();
 
 if (\Config::get_schema_version() >= 0) {
-	session_set_save_handler($sessions);
+    session_set_save_handler($sessions);
 
-	if (!defined('NO_SESSION_AUTOSTART')) {
-		if (isset($_COOKIE[session_name()])) {
-			if (session_status() != PHP_SESSION_ACTIVE)
-					session_start();
-		}
-	}
+    if (!defined('NO_SESSION_AUTOSTART')) {
+        if (isset($_COOKIE[session_name()])) {
+            if (session_status() != PHP_SESSION_ACTIVE)
+                    session_start();
+        }
+    }
 }

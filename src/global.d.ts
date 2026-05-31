@@ -1,67 +1,67 @@
 declare var fox: {
-	// TODO - this should be made less permissive, maybe different types for different dialogs?
-	SingleUseDialog(dialog: any): void;
+    // TODO - this should be made less permissive, maybe different types for different dialogs?
+    SingleUseDialog(dialog: any): void;
 
-	FeedTree: FeedTree;
-	FeedStoreModel: FeedStoreModel;
+    FeedTree: FeedTree;
+    FeedStoreModel: FeedStoreModel;
 }
 
 /**
  * lib namespace — custom widgets defined in lib/ directory.
  */
 declare var lib: {
-	/** CheckBoxTree — tree with checkbox support */
-	CheckBoxTree: CheckBoxTreeConstructor;
-	/** _CheckBoxTreeNode — tree node with checkbox element */
-	_CheckBoxTreeNode: _CheckBoxTreeNodeConstructor;
-	/** CheckBoxStoreModel — store model with checkbox state management */
-	CheckBoxStoreModel: CheckBoxStoreModelConstructor;
+    /** CheckBoxTree — tree with checkbox support */
+    CheckBoxTree: CheckBoxTreeConstructor;
+    /** _CheckBoxTreeNode — tree node with checkbox element */
+    _CheckBoxTreeNode: _CheckBoxTreeNodeConstructor;
+    /** CheckBoxStoreModel — store model with checkbox state management */
+    CheckBoxStoreModel: CheckBoxStoreModelConstructor;
 };
 
 declare interface HTMLElement {
-	value: string,
+    value: string,
 }
 
 declare interface EventTarget {
-	value: string,
+    value: string,
 }
 
 declare interface ChildNode {
-	offsetTop: any,
-	offsetHeight: any,
-	id: any,
+    offsetTop: any,
+    offsetHeight: any,
+    id: any,
 }
 
 declare interface Node {
-	hide: Function,
-	show: Function,
-	hasClassName: Function,
-	addClassName: Function,
-	removeClassName: Function,
-	toggleClassName: Function,
-	setStyle: Function,
-	style: any,
-	toggle: Function,
-	visible: Function,
-	fadeOut: Function,
-	fadeIn: Function,
-	getAttribute: Function,
+    hide: Function,
+    show: Function,
+    hasClassName: Function,
+    addClassName: Function,
+    removeClassName: Function,
+    toggleClassName: Function,
+    setStyle: Function,
+    style: any,
+    toggle: Function,
+    visible: Function,
+    fadeOut: Function,
+    fadeIn: Function,
+    getAttribute: Function,
 }
 
 declare interface Array<T> {
-	remove: Function,
-	uniq: Function,
+    remove: Function,
+    uniq: Function,
 }
 
 declare interface String {
-	stripTags()
+    stripTags()
 }
 
 declare var __default_light_theme: string;
 declare var __default_dark_theme: string;
 
 declare var UtilityApp: {
-	init()
+    init()
 }
 
 declare var Plugins: any;

@@ -1,68 +1,63 @@
 <?php
 class Router_Public extends Router {
-	function handle_request(mixed $request) : void {
-		require_once "sessions.php";
+    function handle_request(mixed $request) : void {
+        require_once "sessions.php";
 
-		Config::sanity_check();
+        Config::sanity_check();
 
-		startup_gettext();
+        startup_gettext();
 
-		if (!init_plugins()) return;
+        if (!init_plugins()) return;
 
-		$method = (string)clean($_REQUEST["op"]);
+        $method = (string)clean($_REQUEST["op"] ?? "index");
 
-		// shortcut syntax for public (exposed) methods (?op=plugin--pmethod&...params)
-		$plugin = null;
-		$pmethod = null;
-		if (str_contains($method, PluginHost::PUBLIC_METHOD_DELIMITER)) {
-			list ($plugin, $pmethod) = explode(PluginHost::PUBLIC_METHOD_DELIMITER, $method, 2);
-			$method = "pluginhandler";
-		}
+        // shortcut syntax for public (exposed) methods (?op=plugin--pmethod&...params)
+        $plugin = null;
+        $pmethod = null;
+        if (str_contains($method, PluginHost::PUBLIC_METHOD_DELIMITER)) {
+            list ($plugin, $pmethod) = explode(PluginHost::PUBLIC_METHOD_DELIMITER, $method, 2);
+            $method = "pluginhandler";
+        }
 
-		$override = PluginHost::getInstance()->lookup_handler("public", $method);
+        $override = PluginHost::getInstance()->lookup_handler("public", $method);
 
-		if ($override) {
-			$handler = $override;
-		} else {
-			$args = $_REQUEST;
-			if ($plugin !== null) {
-				$args["plugin"] = $plugin;
-				$args["pmethod"] = $pmethod;
-			}
-			$handler = new Handler_Public($args);
-		}
+        if ($override) {
+            $handler = $override;
+        } else {
+            $args = $_REQUEST;
+            if ($plugin !== null) {
+                $args["plugin"] = $plugin;
+                $args["pmethod"] = $pmethod;
+            }
+            $handler = new Handler_Public($args);
+        }
 
-		if (str_starts_with($method, "_")) {
-			user_error("Refusing to invoke method $method which starts with underscore.", E_USER_WARNING);
-			header("Content-Type: application/json");
-			Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
+        if (str_starts_with($method, "_")) {
+            user_error("Refusing to invoke method $method which starts with underscore.", E_USER_WARNING);
+            header("Content-Type: application/json");
+            Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
 
-			return;
-		}
+            return;
+        }
 
-		if (implements_interface($handler, "IHandler") && $handler->before($method)) {
+        if (implements_interface($handler, "IHandler") && $handler->before($method)) {
 
-			if ($method && method_exists($handler, $method)) {
-				$reflection = new ReflectionMethod($handler, $method);
+            if ($method && method_exists($handler, $method)) {
+                $reflection = new ReflectionMethod($handler, $method);
 
-				if ($reflection->getNumberOfRequiredParameters() == 0) {
-					$handler->$method();
-				} else {
-					user_error("Refusing to invoke method $method which has required parameters.", E_USER_WARNING);
-					header("Content-Type: application/json");
-					Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
+                if ($reflection->getNumberOfRequiredParameters() == 0) {
+                    $handler->$method();
+                } else {
+                    user_error("Refusing to invoke method $method which has required parameters.", E_USER_WARNING);
+                    header("Content-Type: application/json");
+                    Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
+                }
 
-				}
-			} else if (method_exists($handler, 'index')) {
-				$handler->index();
-			}
+                $handler->after();
+                return;
+            }
+        }
 
-			$handler->after();
-			return;
-		}
-
-		header("Content-Type: text/plain");
-
-		Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
-	}
+        Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
+    }
 }

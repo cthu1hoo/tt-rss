@@ -21,7 +21,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 log() {
-	echo "[$(date '+%H:%M:%S')] [run] $*"
+    echo "[$(date '+%H:%M:%S')] [run] $*"
 }
 
 # ── Configuration ────────────────────────────────────────────────────────────
@@ -35,25 +35,25 @@ export PG_PASS="ttrss_test"
 export PG_DB="ttrss_test"
 
 if [[ -n "${__TTRSS_PG_DATA_DIR:-}" ]]; then
-	export PG_DATA_DIR="$__TTRSS_PG_DATA_DIR"
+    export PG_DATA_DIR="$__TTRSS_PG_DATA_DIR"
 fi
 
 PHP_BIN=""
 
 if [[ -n "${__TTRSS_PHP_BIN:-}" ]]; then
-	PHP_BIN="${__TTRSS_PHP_BIN}"
+    PHP_BIN="${__TTRSS_PHP_BIN}"
 else
-	# Try common locations for php
-	for candidate in \
-		"php84" \
-		"php8.4" \
-		"php" \
-	; do
-		if command -v $candidate >/dev/null; then
-			PHP_BIN=$(command -v $candidate)
-			break
-		fi
-	done
+    # Try common locations for php
+    for candidate in \
+        "php84" \
+        "php8.4" \
+        "php" \
+    ; do
+        if command -v $candidate >/dev/null; then
+            PHP_BIN=$(command -v $candidate)
+            break
+        fi
+    done
 fi
 
 CLEANUP_ONLY=false
@@ -62,49 +62,49 @@ PHPUNIT_ARGS=()
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
-	case "$1" in
-		--cleanup-only) CLEANUP_ONLY=true; shift ;;
-		--keep-db)      KEEP_DB=true; shift ;;
-		-*)             PHPUNIT_ARGS+=("$1"); shift ;;
-		*)              PHPUNIT_ARGS+=("$1"); shift ;;
-	esac
+    case "$1" in
+        --cleanup-only) CLEANUP_ONLY=true; shift ;;
+        --keep-db)      KEEP_DB=true; shift ;;
+        -*)             PHPUNIT_ARGS+=("$1"); shift ;;
+        *)              PHPUNIT_ARGS+=("$1"); shift ;;
+    esac
 done
 
 # ── Functions ────────────────────────────────────────────────────────────────
 
 cleanup() {
-	local RC=$?
+    local RC=$?
 
-	log "Cleaning up ..."
+    log "Cleaning up ..."
 
-	# Stop PHP server
-	if [[ -n "${PHP_SERVER1_PID:-}" ]] && kill -0 "$PHP_SERVER1_PID" 2>/dev/null; then
-		log "Stopping PHP server 1 (pid $PHP_SERVER1_PID) ..."
-		kill "$PHP_SERVER1_PID" 2>/dev/null || true
-		wait "$PHP_SERVER1_PID" 2>/dev/null || true
-	fi
+    # Stop PHP server
+    if [[ -n "${PHP_SERVER1_PID:-}" ]] && kill -0 "$PHP_SERVER1_PID" 2>/dev/null; then
+        log "Stopping PHP server 1 (pid $PHP_SERVER1_PID) ..."
+        kill "$PHP_SERVER1_PID" 2>/dev/null || true
+        wait "$PHP_SERVER1_PID" 2>/dev/null || true
+    fi
 
-	if [[ -n "${PHP_SERVER2_PID:-}" ]] && kill -0 "$PHP_SERVER2_PID" 2>/dev/null; then
-		log "Stopping PHP server 2 (pid $PHP_SERVER2_PID) ..."
-		kill "$PHP_SERVER2_PID" 2>/dev/null || true
-		wait "$PHP_SERVER2_PID" 2>/dev/null || true
-	fi
+    if [[ -n "${PHP_SERVER2_PID:-}" ]] && kill -0 "$PHP_SERVER2_PID" 2>/dev/null; then
+        log "Stopping PHP server 2 (pid $PHP_SERVER2_PID) ..."
+        kill "$PHP_SERVER2_PID" 2>/dev/null || true
+        wait "$PHP_SERVER2_PID" 2>/dev/null || true
+    fi
 
-	# Stop PostgreSQL
-	if [[ -n "${PG_HELPER:-}" ]]; then
-		"$PG_HELPER" stop 2>/dev/null || true
-		if [[ "$KEEP_DB" != "true" ]]; then
-			"$PG_HELPER" cleanup 2>/dev/null || true
-		fi
-	fi
+    # Stop PostgreSQL
+    if [[ -n "${PG_HELPER:-}" ]]; then
+        "$PG_HELPER" stop 2>/dev/null || true
+        if [[ "$KEEP_DB" != "true" ]]; then
+            "$PG_HELPER" cleanup 2>/dev/null || true
+        fi
+    fi
 
-	# if [ $RC != 0 ]; then
-	# 	cat "$PROJECT_ROOT/tests_integration/php_server1.log"
-	# 	cat "$PROJECT_ROOT/tests_integration/php_server2.log"
-	# fi
+    # if [ $RC != 0 ]; then
+    #   cat "$PROJECT_ROOT/tests_integration/php_server1.log"
+    #   cat "$PROJECT_ROOT/tests_integration/php_server2.log"
+    # fi
 
-	rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
-	rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
+    rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
+    rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
 }
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -114,8 +114,8 @@ trap cleanup EXIT INT TERM
 
 # Cleanup-only mode
 if [[ "$CLEANUP_ONLY" == "true" ]]; then
-	log "Cleanup-only mode."
-	exit 0
+    log "Cleanup-only mode."
+    exit 0
 fi
 
 # Ensure we're in the project root
@@ -174,41 +174,41 @@ log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2.
 
 # Start PHP server in background, redirect its output
 nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT1" -t "$PROJECT_ROOT" \
-	> "$PROJECT_ROOT/tests_integration/php_server1.log" 2>&1 &
+    > "$PROJECT_ROOT/tests_integration/php_server1.log" 2>&1 &
 PHP_SERVER1_PID=$!
 
 # Since it is single-threaded we need to run another one for mock outgoing requests
 nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT2" -t "$PROJECT_ROOT" \
-	> "$PROJECT_ROOT/tests_integration/php_server2.log" 2>&1 &
+    > "$PROJECT_ROOT/tests_integration/php_server2.log" 2>&1 &
 PHP_SERVER2_PID=$!
 
 # Wait for PHP server to be ready
 log "Waiting for PHP server 1 to start ..."
 for i in $(seq 1 30); do
-	if curl -fs "http://localhost:$PHP_PORT1/api/" >/dev/null 2>&1; then
-		log "PHP server is ready."
-		break
-	fi
-	if (( i == 30 )); then
-		log "PHP server did not start in time. Logs:"
-		cat "$PROJECT_ROOT/tests_integration/php_server1.log" >&2
-		exit 1
-	fi
-	sleep 0.5
+    if curl -fs "http://localhost:$PHP_PORT1/api/" >/dev/null 2>&1; then
+        log "PHP server is ready."
+        break
+    fi
+    if (( i == 30 )); then
+        log "PHP server did not start in time. Logs:"
+        cat "$PROJECT_ROOT/tests_integration/php_server1.log" >&2
+        exit 1
+    fi
+    sleep 0.5
 done
 
 log "Waiting for PHP server 2 to start ..."
 for i in $(seq 1 30); do
-	if curl -fs "http://localhost:$PHP_PORT2/api/" >/dev/null 2>&1; then
-		log "PHP server is ready."
-		break
-	fi
-	if (( i == 30 )); then
-		log "PHP server did not start in time. Logs:"
-		cat "$PROJECT_ROOT/tests_integration/php_server2.log" >&2
-		exit 1
-	fi
-	sleep 0.5
+    if curl -fs "http://localhost:$PHP_PORT2/api/" >/dev/null 2>&1; then
+        log "PHP server is ready."
+        break
+    fi
+    if (( i == 30 )); then
+        log "PHP server did not start in time. Logs:"
+        cat "$PROJECT_ROOT/tests_integration/php_server2.log" >&2
+        exit 1
+    fi
+    sleep 0.5
 done
 
 # Step 5: Run PHPUnit
@@ -220,5 +220,5 @@ export APP_URL="http://localhost:$PHP_PORT2"
 
 # Run PHPUnit with the integration testsuite
 "$PHP_BIN" -d zend_extension=xdebug vendor/bin/phpunit \
-	--configuration "$PROJECT_ROOT/phpunit.integration.xml" \
-	"${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}"
+    --configuration "$PROJECT_ROOT/phpunit.integration.xml" \
+    "${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}"

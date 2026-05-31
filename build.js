@@ -20,115 +20,115 @@ const LESS_FILES = [
 ];
 
 const JS_FILES_INDEX = [
-	"src/common.js",
-	"src/App.js",
-	"src/Article.js",
-	"src/CommonDialogs.js",
-	"src/CommonFilters.js",
-	"src/Feeds.js",
-	"src/Headlines.js",
-	"src/PluginHost.js",
+    "src/common.js",
+    "src/App.js",
+    "src/Article.js",
+    "src/CommonDialogs.js",
+    "src/CommonFilters.js",
+    "src/Feeds.js",
+    "src/Headlines.js",
+    "src/PluginHost.js",
 ];
 
 const JS_FILES_PREFS = [
-	"src/common.js",
-	"src/App.js",
-	"src/CommonDialogs.js",
-	"src/CommonFilters.js",
-	"src/PluginHost.js",
-	"src/PrefHelpers.js",
-	"src/PrefUsers.js",
+    "src/common.js",
+    "src/App.js",
+    "src/CommonDialogs.js",
+    "src/CommonFilters.js",
+    "src/PluginHost.js",
+    "src/PrefHelpers.js",
+    "src/PrefUsers.js",
 ];
 
 const JS_FILES_UTILITY = [
-	"src/common.js",
-	"src/utility.js",
+    "src/common.js",
+    "src/utility.js",
 ];
 
 async function buildJS() {
-	console.log('building js...');
+    console.log('building js...');
 
-	const indexContent = JS_FILES_INDEX.map((f) => readFileSync(f, 'utf8')).join('\n');
-	const prefsContent = JS_FILES_PREFS.map((f) => readFileSync(f, 'utf8')).join('\n');
-	const utilityContent = JS_FILES_UTILITY.map((f) => readFileSync(f, 'utf8')).join('\n');
+    const indexContent = JS_FILES_INDEX.map((f) => readFileSync(f, 'utf8')).join('\n');
+    const prefsContent = JS_FILES_PREFS.map((f) => readFileSync(f, 'utf8')).join('\n');
+    const utilityContent = JS_FILES_UTILITY.map((f) => readFileSync(f, 'utf8')).join('\n');
 
-	await esbuild.build({
-		stdin: { contents: indexContent, resolveDir: process.cwd(), loader: 'js' },
-		bundle: false,
-		minify: true,
-		outfile: 'js/index.min.js',
-		charset: 'utf8',
-	});
+    await esbuild.build({
+        stdin: { contents: indexContent, resolveDir: process.cwd(), loader: 'js' },
+        bundle: false,
+        minify: true,
+        outfile: 'js/index.min.js',
+        charset: 'utf8',
+    });
 
-	await esbuild.build({
-		stdin: { contents: prefsContent, resolveDir: process.cwd(), loader: 'js' },
-		bundle: false,
-		minify: true,
-		outfile: 'js/prefs.min.js',
-		charset: 'utf8',
-	});
+    await esbuild.build({
+        stdin: { contents: prefsContent, resolveDir: process.cwd(), loader: 'js' },
+        bundle: false,
+        minify: true,
+        outfile: 'js/prefs.min.js',
+        charset: 'utf8',
+    });
 
-	await esbuild.build({
-		stdin: { contents: utilityContent, resolveDir: process.cwd(), loader: 'js' },
-		bundle: false,
-		minify: true,
-		outfile: 'js/utility.min.js',
-		charset: 'utf8',
-	});
+    await esbuild.build({
+        stdin: { contents: utilityContent, resolveDir: process.cwd(), loader: 'js' },
+        bundle: false,
+        minify: true,
+        outfile: 'js/utility.min.js',
+        charset: 'utf8',
+    });
 
-	// this minifies the rest which is mostly Dojo modules
-	await esbuild.build({
-		entryPoints: await glob('src/**/*.js', {"ignore": JS_FILES_INDEX.concat(JS_FILES_PREFS).concat(JS_FILES_UTILITY) }),
-		outdir: 'js',
-		bundle: false,
-		minify: true,
-		charset: 'utf8',
-	});
+    // this minifies the rest which is mostly Dojo modules
+    await esbuild.build({
+        entryPoints: await glob('src/**/*.js', {"ignore": JS_FILES_INDEX.concat(JS_FILES_PREFS).concat(JS_FILES_UTILITY) }),
+        outdir: 'js',
+        bundle: false,
+        minify: true,
+        charset: 'utf8',
+    });
 
-	console.log('js build done.');
+    console.log('js build done.');
 }
 
 async function buildCSSfile(file, failures) {
-	try {
-		console.log(`building css file: ${file}...`);
+    try {
+        console.log(`building css file: ${file}...`);
 
-		const source = await readFile(file, 'utf-8');
+        const source = await readFile(file, 'utf-8');
 
-		const outputFile = file.replace(/\.less$/, '.css');
-		const lessResult = await less.render(source, {
-			paths: [path.dirname(file)],
-			compress: true,
-		});
+        const outputFile = file.replace(/\.less$/, '.css');
+        const lessResult = await less.render(source, {
+            paths: [path.dirname(file)],
+            compress: true,
+        });
 
-		await writeFile(outputFile, lessResult.css);
+        await writeFile(outputFile, lessResult.css);
 
-	} catch (e) {
-		const msg = `css build failed for ${file}: ${e.message || e}`;
-		console.warn(msg);
-		if (failures) {
-			failures.push(msg);
-		}
-	}
+    } catch (e) {
+        const msg = `css build failed for ${file}: ${e.message || e}`;
+        console.warn(msg);
+        if (failures) {
+            failures.push(msg);
+        }
+    }
 }
 
 async function buildCSS() {
-	console.log('building css...');
+    console.log('building css...');
 
-	const failures = [];
-	await Promise.all(LESS_FILES.map((file) => buildCSSfile(file, failures)));
+    const failures = [];
+    await Promise.all(LESS_FILES.map((file) => buildCSSfile(file, failures)));
 
-	if (failures.length > 0) {
-		throw new Error(`${failures.length} CSS file(s) failed to build:\n${failures.join('\n')}`);
-	}
+    if (failures.length > 0) {
+        throw new Error(`${failures.length} CSS file(s) failed to build:\n${failures.join('\n')}`);
+    }
 }
 
 async function build() {
-	console.log('performing full build...');
+    console.log('performing full build...');
 
-	await buildJS();
-	await buildCSS();
+    await buildJS();
+    await buildCSS();
 
-	console.log('build done.');
+    console.log('build done.');
 }
 
 await build();
@@ -136,16 +136,16 @@ await build();
 const isWatch = process.argv.includes('--watch') || process.argv.includes('-w');
 
 if (isWatch) {
-	console.log('watching for changes...');
+    console.log('watching for changes...');
 
-	chokidar.watch('themes/**/*.less', { ignoreInitial: true })
-		.on('change', (file) => {
-			if (LESS_FILES.includes(file))
-				buildCSSfile(file);
-			else
-				buildCSS();
-		});
+    chokidar.watch('themes/**/*.less', { ignoreInitial: true })
+        .on('change', (file) => {
+            if (LESS_FILES.includes(file))
+                buildCSSfile(file);
+            else
+                buildCSS();
+        });
 
-	chokidar.watch('src/**/*.js', { ignoreInitial: true })
-		.on('change', () => { buildJS() });
+    chokidar.watch('src/**/*.js', { ignoreInitial: true })
+        .on('change', () => { buildJS() });
 }
