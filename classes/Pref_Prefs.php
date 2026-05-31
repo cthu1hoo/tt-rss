@@ -855,7 +855,7 @@ class Pref_Prefs extends Handler_Protected {
 					<?= \Controls\button_tag("Enable selected", "", ["icon" => "check", "class" => "alt-primary",
 													"onclick" => "Helpers.Plugins.enableSelected()"]) ?>
 
-					<?= \Controls\button_tag("", "", ["icon" => "refresh", "title" => __("Reload"), "onclick" => "Helpers.Plugins.reload()"]) ?>
+					<?= \Controls\button_tag("Reload", "", ["icon" => "refresh", "onclick" => "Helpers.Plugins.reload()"]) ?>
 
 				</div>
 			</div>
