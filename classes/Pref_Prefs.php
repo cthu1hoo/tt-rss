@@ -381,7 +381,7 @@ class Pref_Prefs extends Handler_Protected {
 
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     private function index_auth_2fa(): void {
@@ -487,7 +487,7 @@ class Pref_Prefs extends Handler_Protected {
                 </form>
                 <?php
 
-                $this->respond(ob_get_clean());
+                Response::html(ob_get_clean())->send();
             }
         } else {
             print_notice("OTP is only available when using <b>auth_internal</b> authentication module.");
@@ -518,7 +518,7 @@ class Pref_Prefs extends Handler_Protected {
         </div>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     private function index_prefs_list(): void {
@@ -684,7 +684,7 @@ class Pref_Prefs extends Handler_Protected {
         }
         print \Controls\hidden_tag("boolean_prefs", htmlspecialchars(join(",", $listed_boolean_prefs)));
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     private function index_prefs(): void {
@@ -744,7 +744,7 @@ class Pref_Prefs extends Handler_Protected {
         </form>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     function getPluginsList(): void {
@@ -862,7 +862,7 @@ class Pref_Prefs extends Handler_Protected {
         </form>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     #[\CsrfIgnored]
@@ -892,7 +892,7 @@ class Pref_Prefs extends Handler_Protected {
             </div>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     function _get_otp_qrcode_img(): ?string {
@@ -1151,7 +1151,7 @@ class Pref_Prefs extends Handler_Protected {
         </div>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     function deleteAppPasswords(): void {

@@ -405,7 +405,6 @@ class Handler_Public extends Handler {
 
         $hash = $this->request->getString('hash');
 
-        header('Content-Type: text/html; charset=utf-8');
         ?>
         <!DOCTYPE html>
         <html>
@@ -597,7 +596,7 @@ class Handler_Public extends Handler {
         print "</body>";
         print "</html>";
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     function dbupdate(): void {
@@ -743,7 +742,7 @@ class Handler_Public extends Handler {
             </html>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     private function cache_is_public(string $cache_dir) : bool {
