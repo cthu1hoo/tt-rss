@@ -46,7 +46,7 @@ class Router_Backend extends Router {
         $op = (string)clean($op);
         $method = (string)clean($method);
 
-        $registry = new BackendRouterRegistry();
+        $registry = new RouterRegistry_Backend();
 
         if ($registry->hasRoute("{$op}/{$method}")) {
             //try {

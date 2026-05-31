@@ -63,12 +63,32 @@ class RouterRegistry {
      */
     public function invoke(string $route, array $args, string $csrf_token): mixed {
         $lowerRoute = strtolower($route);
+        $wildcardArg = null;
+        $handlerClass = '';
+        $method = '';
 
-        if (!isset($this->routes[$lowerRoute])) {
-            throw new \InvalidArgumentException("Route '$route' is not registered.");
+        // Check for exact match first
+        if (isset($this->routes[$lowerRoute])) {
+            [$handlerClass, $method] = $this->routes[$lowerRoute];
+        } else {
+            // Check for wildcard patterns (e.g., handler/*)
+            foreach ($this->routes as $registeredRoute => [$hClass, $m]) {
+                if (str_ends_with($registeredRoute, '/*')) {
+                    $prefix = substr($registeredRoute, 0, -2);
+                    $prefixLower = strtolower($prefix);
+                    if (str_starts_with($lowerRoute, $prefixLower . '/')) {
+                        $wildcardArg = substr($lowerRoute, strlen($prefixLower) + 1);
+                        $handlerClass = $hClass;
+                        $method = $m;
+                        break;
+                    }
+                }
+            }
+
+            if ($handlerClass === '') {
+                throw new \InvalidArgumentException("Route '$route' is not registered.");
+            }
         }
-
-        [$handlerClass, $method] = $this->routes[$lowerRoute];
 
         // Lazily instantiate the handler (no constructor, per IHandler contract)
         $reflector = new ReflectionClass($handlerClass);
@@ -96,7 +116,11 @@ class RouterRegistry {
             }
 
             // Invoke the handler method
-            $result = $handler->$method($args);
+            if ($wildcardArg !== null) {
+                $result = $handler->$method($wildcardArg);
+            } else {
+                $result = $handler->$method($args);
+            }
 
             // IHandler lifecycle: after()
             if ($handler instanceof IHandler) {
@@ -110,13 +134,30 @@ class RouterRegistry {
     }
 
     /**
-     * Check if a route is registered.
+     * Check if a route is registered, including wildcard patterns.
      *
      * @param string $route The route identifier
      * @return bool
      */
     public function hasRoute(string $route): bool {
-        return isset($this->routes[strtolower($route)]);
+        $lowerRoute = strtolower($route);
+
+        if (isset($this->routes[$lowerRoute])) {
+            return true;
+        }
+
+        // Check for wildcard patterns (e.g., handler/*)
+        foreach ($this->routes as $registeredRoute => [$handlerClass, $method]) {
+            if (str_ends_with($registeredRoute, '/*')) {
+                $prefix = substr($registeredRoute, 0, -2);
+                $prefixLower = strtolower($prefix);
+                if (str_starts_with($lowerRoute, $prefixLower . '/')) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

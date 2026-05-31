@@ -26,7 +26,7 @@ class Router_Public extends Router {
             }
         }
 
-        $registry = new PublicRouterRegistry();
+        $registry = new RouterRegistry_Public();
 
         if ($registry->hasRoute($method)) {
             try {

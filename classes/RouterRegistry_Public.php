@@ -5,7 +5,7 @@
  *
  * Generated from classes/Handler_Public.php — do not edit manually.
  */
-class PublicRouterRegistry extends RouterRegistry {
+class RouterRegistry_Public extends RouterRegistry {
     /**
      * @var array<string, array{class-string, string}>
      */

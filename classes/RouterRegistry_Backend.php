@@ -5,7 +5,7 @@
  *
  * Generated from backend_routes.txt — do not edit manually.
  */
-class BackendRouterRegistry extends RouterRegistry {
+class RouterRegistry_Backend extends RouterRegistry {
     /**
      * @var array<string, array{class-string, string}>
      */
@@ -26,6 +26,7 @@ class BackendRouterRegistry extends RouterRegistry {
         'feeds/updatedebugger' => [Feeds::class, 'updatedebugger'],
         'feeds/add' => [Feeds::class, 'add'],
         'opml/export' => [OPML::class, 'export'],
+        'pluginhandler/*' => [PluginHandler::class, 'catchall'],
         'pref_feeds/get_ts_languages' => [Pref_Feeds::class, 'get_ts_languages'],
         'pref_feeds/renamecat' => [Pref_Feeds::class, 'renameCat'],
         'pref_feeds/getfeedtree' => [Pref_Feeds::class, 'getfeedtree'],

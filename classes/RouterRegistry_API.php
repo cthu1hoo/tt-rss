@@ -5,7 +5,7 @@
  *
  * Generated from classes/API.php — do not edit manually.
  */
-class APIRouterRegistry extends RouterRegistry {
+class RouterRegistry_API extends RouterRegistry {
     /**
      * @var array<string, array{class-string, string}>
      */
