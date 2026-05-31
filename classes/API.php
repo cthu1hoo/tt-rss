@@ -7,6 +7,7 @@
  *
  *
  */
+#[\CsrfIgnored]
 class API extends Handler {
 
     /** API version level */
@@ -47,7 +48,7 @@ class API extends Handler {
 
             $this->seq = $this->request->getInt('seq', 0);
 
-            if (empty($_SESSION["uid"]) && $method != "login" && $method != "isloggedin") {
+            if (empty($_SESSION["uid"]) && $method != "login" && $method != "isLoggedIn") {
                 Response::api(array("error" => self::E_NOT_LOGGED_IN), self::STATUS_ERR, $this->seq)->send();
                 return false;
             }

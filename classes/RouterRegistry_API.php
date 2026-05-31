@@ -32,6 +32,7 @@ class RouterRegistry_API extends RouterRegistry {
         'subscribetofeed'     => [API::class, 'subscribeToFeed'],
         'getfeedtree'         => [API::class, 'getFeedTree'],
         'getfeedicon'         => [API::class, 'getFeedIcon'],
+        '/*'                  => [API::class, 'index'],
     ];
 
     public function __construct() {

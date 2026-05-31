@@ -18,10 +18,10 @@
 
     ob_start();
 
-    $_REQUEST = json_decode((string)file_get_contents("php://input"), true) ?? [];
+    $args = json_decode((string)file_get_contents("php://input"), true) ?? $_REQUEST;
 
-    if (!empty($_REQUEST["sid"])) {
-        session_id($_REQUEST["sid"]);
+    if (!empty($args["sid"])) {
+        session_id($args["sid"]);
         session_start();
     }
 
@@ -31,31 +31,20 @@
 
     if (!empty($_SESSION["uid"])) {
         if (!Sessions::validate_session()) {
-            header("Content-Type: application/json");
-
-            print json_encode([
-                        "seq" => -1,
-                        "status" => API::STATUS_ERR,
-                        "content" => [ "error" => API::E_NOT_LOGGED_IN ]
-                    ]);
-
-            return;
+            return Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR, -1)->send();
         }
 
         UserHelper::load_user_plugins($_SESSION["uid"]);
     }
 
-    $method = strtolower($_REQUEST["op"] ?? "");
+    $method = strtolower($args["op"] ?? "");
 
-    $handler = new API($_REQUEST);
+    $registry = new RouterRegistry_API();
 
-    if ($handler->before($method)) {
-        if ($method && method_exists($handler, $method)) {
-            $handler->$method();
-        } else /* if (method_exists($handler, 'index')) */ {
-            $handler->index($method);
+    if ($registry->hasRoute($method)) {
+        try {
+            $registry->invoke($method, $args, "");
+        } catch (\Throwable $e) {
+            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1)->send();
         }
-        // API isn't currently overriding Handler#after()
-        // $handler->after();
     }
-

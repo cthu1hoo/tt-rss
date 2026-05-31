@@ -53,7 +53,7 @@ abstract class IntegrationTestCase extends TestCase {
             $ch = curl_init($this->api_url);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["op" => "getVersion"]));
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["op" => "isLoggedIn"]));
             curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500);
             $resp = curl_exec($ch);
             $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
