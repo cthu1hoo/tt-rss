@@ -403,12 +403,12 @@ final class RouterRegistryTest extends TestCase {
         $this->assertContains('after', $log);
     }
 
-    public function test_invoke_throws_when_before_returns_false(): void {
+    public function test_invoke_errors_when_before_returns_false(): void {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestDeniedHandler::class, 'testMethod');
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage("Handler method 'testMethod' denied by before() check.");
+        $this->expectError();
+        $this->expectErrorMessage("Rejected route RouterRegistryTestDeniedHandler/testMethod: denied by before() check.");
 
         $registry->invoke('test/handler', [], '');
     }
