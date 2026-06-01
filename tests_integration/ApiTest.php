@@ -4,7 +4,7 @@
 /**
  * Mock plugin used to test the wildcard route → API::index() → PluginHost API method dispatch.
  *
- * Must be a system plugin (about()[3] === true) for add_api_method() to register it.
+ * Uses #[ApiMethod] attribute for auto-registration (must be a system plugin).
  */
 class ApiTestMockPlugin extends Plugin {
     public static string $lastCalledMethod = '';
@@ -19,10 +19,11 @@ class ApiTestMockPlugin extends Plugin {
     }
 
     /**
-     * API method callable via PluginHost::get_api_method('testPluginMethod').
+     * API method auto-registered via #[ApiMethod] attribute.
      *
      * @return array<int, mixed> [status, content]
      */
+    #[ApiMethod]
     public function testPluginMethod(): array {
         self::$lastCalledMethod = 'testPluginMethod';
         self::$lastReturn = ['status' => 'plugin-works', 'data' => ['hello' => 'world']];
@@ -476,9 +477,9 @@ final class ApiTest extends IntegrationTestCase {
     public function test_wildcard_route_dispatches_to_plugin_api_method() : void {
         ApiTestMockPlugin::reset();
 
-        // Register the mock plugin as a system plugin via PluginHost
+        // Register the mock plugin via #[ApiMethod] auto-discovery
         $mockPlugin = new ApiTestMockPlugin();
-        PluginHost::getInstance()->add_api_method('testPluginMethod', $mockPlugin);
+        PluginHost::getInstance()->register_api_methods($mockPlugin);
 
         try {
             // Call the API directly (not via HTTP) so the mock plugin is visible.

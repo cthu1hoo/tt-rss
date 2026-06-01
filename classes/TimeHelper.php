@@ -47,10 +47,7 @@ class TimeHelper {
 
         if (!$timestamp) $timestamp = '1970-01-01 0:00';
 
-        global $utc_tz;
-        global $user_tz;
-
-        if (!$utc_tz) $utc_tz = new DateTimeZone('UTC');
+        $utc_tz = new DateTimeZone('UTC');
 
         $timestamp = substr($timestamp, 0, 19);
 
@@ -62,7 +59,7 @@ class TimeHelper {
         if ($user_tz_string != 'Automatic') {
 
             try {
-                if (!$user_tz) $user_tz = new DateTimeZone($user_tz_string);
+                $user_tz = new DateTimeZone($user_tz_string);
             } catch (Exception $e) {
                 $user_tz = $utc_tz;
             }

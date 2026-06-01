@@ -14,7 +14,6 @@ class RouterRegistry_Public extends RouterRegistry {
     protected static array $definitions = [
         'rss'             => [Handler_Public::class, 'rss'],
         'login'           => [Handler_Public::class, 'login'],
-        'logout'          => [Handler_Public::class, 'logout'],
         'forgotpass'      => [Handler_Public::class, 'forgotpass'],
         'dbupdate'        => [Handler_Public::class, 'dbupdate'],
         'getprofiles'     => [Handler_Public::class, 'getProfiles'],

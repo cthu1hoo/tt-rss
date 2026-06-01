@@ -1339,7 +1339,7 @@ class App {
             this.openPreferences();
             break;
          case "qmcLogout":
-            this.postCurrentWindow("public.php", {op: "logout", csrf_token: App.getInitParam("csrf_token")});
+            this.postCurrentWindow("backend.php", {op: "pref_prefs", method: "logout", csrf_token: App.getInitParam("csrf_token")});
             break;
          case "qmcSearch":
             Feeds.search();

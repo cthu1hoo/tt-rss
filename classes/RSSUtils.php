@@ -505,10 +505,6 @@ class RSSUtils {
         if (!$feed_data) {
             Debug::log("last unconditional update request: {$feed_obj->last_unconditional}", Debug::LOG_VERBOSE);
 
-            if (ini_get("open_basedir") && function_exists("curl_init")) {
-                Debug::log("not using CURL due to open_basedir restrictions", Debug::LOG_VERBOSE);
-            }
-
             if (time() - strtotime($feed_obj->last_unconditional ?? "") > Config::get(Config::MAX_CONDITIONAL_INTERVAL)) {
                 Debug::log("maximum allowed interval for conditional requests exceeded, forcing refetch", Debug::LOG_VERBOSE);
 

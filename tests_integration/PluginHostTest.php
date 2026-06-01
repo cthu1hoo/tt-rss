@@ -289,24 +289,36 @@ final class PluginHostTest extends DbTestCase {
         $this->assertEquals(-$feedId, $back);
     }
 
-    // ── API methods ──
+    // ── API methods (#[ApiMethod] auto-discovery) ──
 
-    public function test_add_api_method_and_get(): void {
-        $plugin = new TestPluginSystem(); // system plugin required for API methods
+    public function test_register_api_methods_discovers_attribute(): void {
+        $plugin = new TestPluginSystemWithApiMethod();
         $host = $this->createHost();
 
-        $host->add_api_method('my_api_method', $plugin);
+        $host->register_api_methods($plugin);
 
-        $this->assertSame($plugin, $host->get_api_method('my_api_method'));
+        $this->assertSame($plugin, $host->get_api_method('myapimethod'));
     }
 
-    public function test_get_api_method_case_insensitive(): void {
-        $plugin = new TestPluginSystem();
+    public function test_register_api_methods_ignored_for_non_system_plugins(): void {
+        $plugin = new TestPluginWithApiMethodNotSystem();
         $host = $this->createHost();
 
-        $host->add_api_method('MyMethod', $plugin);
+        $host->register_api_methods($plugin);
 
-        $this->assertSame($plugin, $host->get_api_method('mymethod'));
+        // Should not be registered because the plugin is not a system plugin
+        $this->assertNull($host->get_api_method('myapimethod'));
+    }
+
+    public function test_register_api_methods_multiple_methods(): void {
+        $plugin = new TestPluginSystemWithMultipleApiMethods();
+        $host = $this->createHost();
+
+        $host->register_api_methods($plugin);
+
+        $this->assertSame($plugin, $host->get_api_method('firstmethod'));
+        $this->assertSame($plugin, $host->get_api_method('secondmethod'));
+        $this->assertSame($plugin, $host->get_api_method('thirdmethod'));
     }
 
     public function test_get_api_method_returns_null_when_missing(): void {
@@ -452,4 +464,46 @@ class TestPluginVirtualFeed extends Plugin implements IVirtualFeed {
     public function get_unread(int $feed_id): int { return 0; }
     public function get_total(int $feed_id): int { return 0; }
     public function get_headlines(int $feed_id, array $options): array { return []; }
+}
+
+/**
+ * System plugin with #[ApiMethod] attributes for auto-discovery testing.
+ */
+class TestPluginSystemWithApiMethod extends Plugin {
+    public function init($host): void {}
+    public function about(): array { return [1.0, 'test', '', true]; }
+    public function api_version(): int { return PluginHost::API_VERSION; }
+
+    #[ApiMethod]
+    public function myApiMethod(): array { return [0, []]; }
+}
+
+/**
+ * Non-system plugin with #[ApiMethod] — should be ignored by auto-discovery.
+ */
+class TestPluginWithApiMethodNotSystem extends Plugin {
+    public function init($host): void {}
+    public function about(): array { return [1.0, 'test', '', false]; }
+    public function api_version(): int { return PluginHost::API_VERSION; }
+
+    #[ApiMethod]
+    public function myApiMethod(): array { return [0, []]; }
+}
+
+/**
+ * System plugin with multiple #[ApiMethod] attributes.
+ */
+class TestPluginSystemWithMultipleApiMethods extends Plugin {
+    public function init($host): void {}
+    public function about(): array { return [1.0, 'test', '', true]; }
+    public function api_version(): int { return PluginHost::API_VERSION; }
+
+    #[ApiMethod]
+    public function firstMethod(): array { return [0, []]; }
+
+    #[ApiMethod]
+    public function secondMethod(): array { return [0, []]; }
+
+    #[ApiMethod]
+    public function thirdMethod(): array { return [0, []]; }
 }

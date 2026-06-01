@@ -23,7 +23,7 @@ class PluginHost {
     /** @var array<int, array{'id': int, 'title': string, 'sender': Plugin, 'icon': string}> */
     private array $special_feeds = [];
 
-    /** @var array<string, Plugin> API method name, Plugin sender */
+    /** @var array<string, Plugin> API method name → Plugin sender (auto-discovered via #[ApiMethod]) */
     private array $api_methods = [];
 
     /** @var array<string, array<int, array{'action': string, 'description': string, 'sender': Plugin}>> */
@@ -237,6 +237,39 @@ class PluginHost {
     private function register_plugin(string $name, Plugin $plugin): void {
         //array_push($this->plugins, $plugin);
         $this->plugins[$name] = $plugin;
+
+        // Auto-discover API methods via #[ApiMethod] attributes
+        $this->register_api_methods($plugin);
+    }
+
+    /**
+     * Auto-discover and register API methods from a plugin via #[ApiMethod] attributes.
+     *
+     * Only system plugins (about()[3] === true) are eligible for API method registration.
+     *
+     * @param Plugin $plugin The plugin to scan for API methods
+     */
+    function register_api_methods(Plugin $plugin): void {
+        if (!$this->is_system($plugin)) {
+            return;
+        }
+
+        $reflector = new ReflectionClass($plugin);
+
+        foreach ($reflector->getMethods() as $method) {
+            if ($method->getAttributes(ApiMethod::class)) {
+                $this->api_methods[strtolower($method->getName())] = $plugin;
+            }
+        }
+    }
+
+    /**
+     * Look up the plugin that handles a given API method name.
+     *
+     * @return (Plugin&object)|null
+     */
+    function get_api_method(string $name): ?object {
+        return $this->api_methods[$name] ?? null;
     }
 
     /** needed for compatibility with API 1 */
@@ -793,16 +826,6 @@ class PluginHost {
 
     static function feed_to_pfeed_id(int $feed): int {
         return PLUGIN_FEED_BASE_INDEX - 1 + abs($feed);
-    }
-
-    function add_api_method(string $name, Plugin $sender): void {
-        if ($this->is_system($sender)) {
-            $this->api_methods[strtolower($name)] = $sender;
-        }
-    }
-
-    function get_api_method(string $name): ?Plugin {
-        return $this->api_methods[$name] ?? null;
     }
 
     function add_filter_action(Plugin $sender, string $action_name, string $action_desc): void {

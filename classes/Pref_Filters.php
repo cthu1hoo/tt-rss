@@ -33,7 +33,7 @@ class Pref_Filters extends Handler {
     }
 
     function savefilterorder(): void {
-        $data = json_decode($_POST['payload'], true);
+        $data = json_decode($this->request->fromPost()->getString('payload'), true);
 
         #file_put_contents("/tmp/saveorder.json", clean($_POST['payload']));
         #$data = json_decode(file_get_contents("/tmp/saveorder.json"), true);

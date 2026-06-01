@@ -168,6 +168,8 @@ class Pref_Prefs extends Handler {
 
         $need_reload = false;
 
+        // TODO: switch to $request->fromPost()->all() instead of directly iterating $_POST
+        // (requires tests for saveconfig before migration)
         foreach (array_keys($_POST) as $pref_name) {
 
             $value = $_POST[$pref_name];
@@ -1187,5 +1189,26 @@ class Pref_Prefs extends Handler {
 
     private function format_otp_secret(string $secret): string {
         return implode(" ", str_split($secret, 4));
+    }
+
+    function logout(): void {
+        $login = $_SESSION["name"];
+        $user_id = $_SESSION["uid"];
+
+        UserHelper::logout();
+
+        $redirect_url = "";
+
+        PluginHost::getInstance()->run_hooks_callback(PluginHost::HOOK_POST_LOGOUT,
+            function ($result) use (&$redirect_url) {
+                if (!empty($result[0]))
+                    $redirect_url = UrlHelper::validate($result[0]);
+            },
+            $login, $user_id);
+
+        if (!$redirect_url)
+            $redirect_url = Config::get_self_url() . "/index.php";
+
+        header("Location: " . $redirect_url);
     }
 }

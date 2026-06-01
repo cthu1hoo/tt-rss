@@ -272,33 +272,6 @@ class Handler_Public extends Handler {
         Response::json($rv)->send();
     }
 
-    function logout(): void {
-        if (validate_csrf($_POST["csrf_token"])) {
-
-            $login = $_SESSION["name"];
-            $user_id = $_SESSION["uid"];
-
-            UserHelper::logout();
-
-            $redirect_url = "";
-
-            PluginHost::getInstance()->run_hooks_callback(PluginHost::HOOK_POST_LOGOUT,
-                function ($result) use (&$redirect_url) {
-                    if (!empty($result[0]))
-                        $redirect_url = UrlHelper::validate($result[0]);
-                },
-                $login, $user_id);
-
-            if (!$redirect_url)
-                $redirect_url = Config::get_self_url() . "/index.php";
-
-            header("Location: " . $redirect_url);
-        } else {
-            header("Content-Type: application/json");
-            Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), httpStatus: 401)->send();
-        }
-    }
-
     function rss(): void {
         $feed = $this->request->getString('id');
         $key = $this->request->getString('key');
@@ -358,7 +331,7 @@ class Handler_Public extends Handler {
                 $_SESSION["bw_limit"] = $post->getBool('bw_limit');
                 $_SESSION["safe_mode"] = $safe_mode;
 
-                if (!empty($_POST["profile"])) {
+                if (!empty($post->getString('profile'))) {
                     $profile = $post->getInt('profile');
 
                     $profile_obj = ORM::for_table('ttrss_settings_profiles')
@@ -777,7 +750,7 @@ class Handler_Public extends Handler {
     }
 
     function cached(): void {
-        list ($cache_dir, $filename) = explode("/", $_GET["file"], 2);
+        list ($cache_dir, $filename) = explode("/", $this->request->fromGet()->getString('file'), 2);
 
         if (!$this->cache_is_public($cache_dir)) {
             Response::text("File not found.", 404)->send();
