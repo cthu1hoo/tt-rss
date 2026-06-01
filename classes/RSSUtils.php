@@ -465,12 +465,17 @@ class RSSUtils {
             }
         }
 
+        // because chain_hooks_callback() accepts variables by reference,
+        // ORM properties accessed via __get() cannot be passed directly
+        $hff_auth_login = $feed_obj->auth_login;
+        $hff_auth_pass_plaintext = $feed_auth_pass_plaintext;
+
         $pluginhost->chain_hooks_callback(PluginHost::HOOK_FETCH_FEED,
             function ($result, $plugin) use (&$feed_data, $start_ts) {
                 $feed_data = $result;
                 Debug::log(sprintf("=== %.4f (sec) %s", microtime(true) - $start_ts, get_class($plugin)), Debug::LOG_VERBOSE);
             },
-            $feed_data, $hff_feed_url, $hff_owner_uid, $feed, $last_article_timestamp, $feed_obj->auth_login, $feed_auth_pass_plaintext);
+            $feed_data, $hff_feed_url, $hff_owner_uid, $feed, $last_article_timestamp, $hff_auth_login, $hff_auth_pass_plaintext);
 
         if ($feed_data) {
             Debug::log("feed data has been modified by a plugin.", Debug::LOG_VERBOSE);
