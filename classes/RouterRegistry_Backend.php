@@ -8,6 +8,8 @@
 class RouterRegistry_Backend extends RouterRegistry {
     /**
      * @var array<string, array{class-string, string}>
+     *
+     * routes should be defined in lowercase
      */
     protected static array $definitions = [
         'article/redirect' => [Article::class, 'redirect'],

@@ -8,6 +8,8 @@
 class RouterRegistry_Public extends RouterRegistry {
     /**
      * @var array<string, array{class-string, string}>
+     *
+     * routes should be defined in lowercase
      */
     protected static array $definitions = [
         'rss'             => [Handler_Public::class, 'rss'],

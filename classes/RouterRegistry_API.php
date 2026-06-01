@@ -8,6 +8,8 @@
 class RouterRegistry_API extends RouterRegistry {
     /**
      * @var array<string, array{class-string, string}>
+     *
+     * routes should be defined in lowercase
      */
     protected static array $definitions = [
         'getversion'          => [API::class, 'getVersion'],
