@@ -444,10 +444,21 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestDeniedHandler::class, 'testMethod');
 
-        $this->expectError();
-        $this->expectErrorMessage("Rejected route RouterRegistryTestDeniedHandler/testMethod: denied by before() check.");
+        // Suppress user_error emitted by RouterRegistry before throwing
+        $errorHandled = false;
+        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
+            $errorHandled = true;
+            return true;
+        }, E_USER_WARNING);
 
-        $registry->invoke('test/handler', [], '');
+        try {
+            $this->expectException(ForbiddenException::class);
+            $this->expectExceptionMessage("Handler method 'testMethod' denied by before() check.");
+            $registry->invoke('test/handler', [], '');
+        } finally {
+            restore_error_handler();
+            $this->assertTrue($errorHandled, 'Expected user_error to have been emitted');
+        }
     }
 
     // =========================================================================
@@ -489,7 +500,7 @@ final class RouterRegistryTest extends TestCase {
         }, E_USER_WARNING);
 
         try {
-            $this->expectException(\InvalidArgumentException::class);
+            $this->expectException(UnauthorizedException::class);
             $this->expectExceptionMessage('Unauthorized (CSRF)');
             $registry->invoke('test/handler', [], 'wrong_token');
         } finally {
@@ -547,10 +558,21 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestNoArgHandler::class, 'testMethod');
 
-        $this->expectError();
-        $this->expectErrorMessage("Route not found: /.");
+        // Suppress user_error emitted by RouterRegistry before throwing
+        $errorHandled = false;
+        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
+            $errorHandled = true;
+            return true;
+        }, E_USER_WARNING);
 
-        $registry->invoke('unknown/route', [], '');
+        try {
+            $this->expectException(RouteNotFoundException::class);
+            $this->expectExceptionMessage("Route 'unknown/route' is not registered.");
+            $registry->invoke('unknown/route', [], '');
+        } finally {
+            restore_error_handler();
+            $this->assertTrue($errorHandled, 'Expected user_error to have been emitted');
+        }
     }
 
     // =========================================================================

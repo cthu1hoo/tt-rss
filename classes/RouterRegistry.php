@@ -7,11 +7,18 @@
  *
  * The registry handles the IHandler lifecycle: before() → method() → after().
  *
+ * Throws typed exceptions with HTTP status codes:
+ *   - RouteNotFoundException (404) when route is not registered
+ *   - UnauthorizedException (401) when CSRF validation fails
+ *   - ForbiddenException (403) when before() denies the request
+ *
  * Example usage:
  *     $registry = new RouterRegistry();
  *     $registry->addRoute('users/list', UserHandler::class, 'list');
  *     $registry->invoke('Users/List'); // case-insensitive
  */
+require_once __DIR__ . '/RouterExceptions.php';
+
 class RouterRegistry {
     /**
      * @var array<string, array{class-string, string}> Map of lowercased route keys to [handler class, method] tuples
@@ -52,13 +59,15 @@ class RouterRegistry {
      *
      * Instantiates the handler class lazily (no constructor) and executes
      * the IHandler lifecycle: before($method) → $method(...) → after().
-     * If before() returns false, a RuntimeException is thrown.
+     * If before() returns false, a ForbiddenException is thrown.
      *
      * @param string $route The route identifier
      * @param array<mixed> $args Arguments to pass to the handler method
+     * @param string $csrf_token CSRF token for validation
      * @return mixed The handler's return value
-     * @throws \InvalidArgumentException If the route is not registered
-     * @throws \RuntimeException If before() denies the request
+     * @throws RouteNotFoundException If the route is not registered (HTTP 404)
+     * @throws UnauthorizedException If CSRF validation fails (HTTP 401)
+     * @throws ForbiddenException If before() denies the request (HTTP 403)
      * @throws \ReflectionException If the handler class cannot be instantiated
      */
     public function invoke(string $route, array $args, string $csrf_token): mixed {
@@ -86,8 +95,8 @@ class RouterRegistry {
             }
 
             if ($handlerClass === '') {
-                user_error("Route not found: {$handlerClass}/{$method}.", E_USER_WARNING);
-                throw new \InvalidArgumentException("Route '$route' is not registered.");
+                user_error("Route not found: {$route}.", E_USER_WARNING);
+                throw new RouteNotFoundException("Route '{$route}' is not registered.");
             }
         }
 
@@ -107,31 +116,32 @@ class RouterRegistry {
             }
         }
 
-        if (validate_csrf($csrf_token) || $csrf_exempt) {
-            /** @var Handler $handler */
-            $handler->__construct($args);
-
-            // IHandler lifecycle: before() check
-            if ($handler->before($method) === false) {
-                user_error("Rejected route {$handlerClass}/{$method}: denied by before() check.", E_USER_WARNING);
-                throw new \RuntimeException("Handler method '$method' denied by before() check.");
-            }
-
-            // Invoke the handler method
-            if ($wildcardArg !== null) {
-                $result = $handler->$method($wildcardArg);
-            } else {
-                $result = $handler->$method($args);
-            }
-
-            // Invoke final lifecycle method
-            $handler->after();
-
-            return $result;
-        } else {
+        // CSRF validation (skip if handler has CsrfIgnored attribute)
+        if (!validate_csrf($csrf_token) && !$csrf_exempt) {
             user_error("Rejected route {$handlerClass}/{$method}: invalid CSRF token.", E_USER_WARNING);
-            throw new \InvalidArgumentException("Unauthorized (CSRF)");
+            throw new UnauthorizedException("Unauthorized (CSRF)");
         }
+
+        /** @var Handler $handler */
+        $handler->__construct($args);
+
+        // IHandler lifecycle: before() check
+        if ($handler->before($method) === false) {
+            user_error("Rejected route {$handlerClass}/{$method}: denied by before() check.", E_USER_WARNING);
+            throw new ForbiddenException("Handler method '{$method}' denied by before() check.");
+        }
+
+        // Invoke the handler method
+        if ($wildcardArg !== null) {
+            $result = $handler->$method($wildcardArg);
+        } else {
+            $result = $handler->$method($args);
+        }
+
+        // Invoke final lifecycle method
+        $handler->after();
+
+        return $result;
     }
 
     /**

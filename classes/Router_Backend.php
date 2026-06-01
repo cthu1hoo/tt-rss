@@ -52,14 +52,30 @@ class Router_Backend extends Router {
         if ($registry->hasRoute("{$op}/{$method}")) {
             try {
                 $registry->invoke("{$op}/{$method}", $request, $csrf_token);
+            } catch (RouteNotFoundException $e) {
+                user_error("Route not found: {$op}/{$method}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
+                return;
+            } catch (UnauthorizedException $e) {
+                user_error("Unauthorized: {$e->getMessage()}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), 0, Errors::http_status(Errors::E_UNAUTHORIZED))->send();
+                return;
+            } catch (ForbiddenException $e) {
+                user_error("Forbidden: {$e->getMessage()}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
+                return;
             } catch (\Throwable $e) {
-                // TODO return something more descriptive/fitting here
-                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST))->send();
+                // Unexpected handler error — log for debugging
+                error_log("Router error ({$op}/{$method}): " . $e->getMessage() . 
+                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
+                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
+                return;
             }
             return;
         } else {
-            header("Content-Type: application/json");
-            Response::json(Errors::to_array(Errors::E_INVALID_REQUEST))->send();
+            user_error("Route not found: {$op}/{$method}", E_USER_WARNING);
+            Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
+            return;
         }
     }
 }
