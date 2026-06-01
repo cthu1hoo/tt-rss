@@ -14,9 +14,6 @@ class PluginHost {
     /** @var array<string, Plugin> */
     private array $plugins = [];
 
-    /** @var array<string, array<string, Plugin>> handler type -> method type -> Plugin */
-    private array $handlers = [];
-
     /** @var array<string, array{'description': string, 'suffix': string, 'arghelp': string, 'class': Plugin}> command type -> details array */
     private array $commands = [];
 

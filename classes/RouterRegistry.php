@@ -122,10 +122,8 @@ class RouterRegistry {
                 $result = $handler->$method($args);
             }
 
-            // IHandler lifecycle: after()
-            if ($handler instanceof IHandler) {
-                $handler->after();
-            }
+            // Invoke final lifecycle method
+            $handler->after();
 
             return $result;
         } else {

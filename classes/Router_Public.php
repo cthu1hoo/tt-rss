@@ -20,10 +20,8 @@ class Router_Public extends Router {
             list ($plugin, $pmethod) = explode(PluginHost::PUBLIC_METHOD_DELIMITER, $method, 2);
             $method = "pluginhandler";
 
-            if ($plugin !== null) {
-                $args["plugin"] = $plugin;
-                $args["pmethod"] = $pmethod;
-            }
+            $args["plugin"] = $plugin;
+            $args["pmethod"] = $pmethod;
         }
 
         $registry = new RouterRegistry_Public();

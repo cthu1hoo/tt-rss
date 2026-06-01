@@ -16,13 +16,15 @@
     // Block requests explicitly initiated by a web browser environment
     // TODO should return meaningful status (401)
     if (isset($_SERVER['HTTP_SEC_FETCH_MODE'])) {
-        return Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR, -1)->send();
+        Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR, -1)->send();
+        return;
     }
 
     // Block requests with invalid content-type
     // TODO should return meaningful status (415 Unsupported Media Type)
     if (!in_array($_SERVER['CONTENT_TYPE'] ?? '', ['text/json', 'application/json'])) {
-        return Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1)->send();
+        Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1)->send();
+        return;
     }
 
     ini_set('session.use_cookies', "0");
@@ -43,7 +45,8 @@
 
     if (!empty($_SESSION["uid"])) {
         if (!Sessions::validate_session()) {
-            return Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR, -1)->send();
+            Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR, -1)->send();
+            return;
         }
 
         UserHelper::load_user_plugins($_SESSION["uid"]);
