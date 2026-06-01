@@ -28,27 +28,6 @@ abstract class Plugin {
         return array();
     }
 
-    /**
-     * @param string $method
-     *
-     * @deprecated TODO - should be replaced with method annotation
-     *
-     * @return bool */
-    function is_public_method($method) {
-        return false;
-    }
-
-    /**
-     * @param string $method
-     *
-     * @deprecated removed, TODO - should use method annotation instead, will be only implemented if there's a legitimate need for it;
-     * class annotations will not be allowed for plugins
-     *
-     * @return bool */
-    function csrf_ignore($method) {
-        return false;
-    }
-
     /** @return string */
     function get_js() {
         return "";

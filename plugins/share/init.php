@@ -16,10 +16,6 @@ class Share extends Plugin {
         $host->add_hook($host::HOOK_PREFS_TAB_SECTION, $this);
     }
 
-    function is_public_method($method) {
-        return $method == "get";
-    }
-
     function get_js() {
         return file_get_contents(__DIR__ . "/share.js");
     }
@@ -94,6 +90,7 @@ class Share extends Plugin {
     }
 
     /** @return void */
+    #[PublicMethod]
     function get() {
         $uuid = clean($_REQUEST["key"] ?? "");
 

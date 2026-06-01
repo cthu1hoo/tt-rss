@@ -860,7 +860,14 @@ class PluginHost {
      * @param array<int|string, mixed> $params
      */
     function get_public_method_url(Plugin $sender, string $method, array $params = []): ?string  {
-        if ($sender->is_public_method($method)) {
+        try {
+            $reflector = new ReflectionMethod($sender, $method);
+            $is_public = (bool) $reflector->getAttributes(PublicMethod::class);
+        } catch (ReflectionException) {
+            $is_public = false;
+        }
+
+        if ($is_public) {
             return Config::get_self_url() . "/public.php?" .
                 http_build_query([
                     'op' => strtolower(get_class($sender) . self::PUBLIC_METHOD_DELIMITER . $method),

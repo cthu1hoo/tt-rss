@@ -841,7 +841,6 @@ class Handler_Public extends Handler {
     // plugin data is not loaded because there's no user context and owner_uid/session may or may not be available
     // in general, don't do anything user-related in here and do not modify $_SESSION
     //
-    // TODO: is_public_method() should be replaced with a new method-only annotation
     public function pluginhandler(): void {
         $host = new PluginHost();
 
@@ -855,8 +854,10 @@ class Handler_Public extends Handler {
 
         if ($plugin) {
             if (method_exists($plugin, $method)) {
-                // TODO replace with method annotation
-                if ($plugin->is_public_method($method)) {
+                $reflector = new ReflectionMethod($plugin, $method);
+                $is_public = (bool) $reflector->getAttributes(PublicMethod::class);
+
+                if ($is_public) {
                     $plugin->$method();
                 } else {
                     user_error("PluginHandler[PUBLIC]: Requested private method '$method' of plugin '$plugin_name'.", E_USER_WARNING);
