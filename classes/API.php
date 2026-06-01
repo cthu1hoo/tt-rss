@@ -32,6 +32,8 @@ class API extends Handler {
     const E_OPERATION_FAILED = "E_OPERATION_FAILED";
     /** Error code: the requested resource was not found */
     const E_NOT_FOUND = "E_NOT_FOUND";
+    /** Error code: access denied */
+    const E_ACCESS_DENIED = "E_ACCESS_DENIED";
 
     /** Request sequence number for request-response correlation */
     private ?int $seq = null;

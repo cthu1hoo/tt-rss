@@ -13,6 +13,18 @@
     require_once "autoload.php";
     require_once "sessions.php";
 
+    // Block requests explicitly initiated by a web browser environment
+    // TODO should return meaningful status (401)
+    if (isset($_SERVER['HTTP_SEC_FETCH_MODE'])) {
+        return Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR, -1)->send();
+    }
+
+    // Block requests with invalid content-type
+    // TODO should return meaningful status (415 Unsupported Media Type)
+    if (in_array($_SERVER['CONTENT_TYPE'] ?? '', ['text/json', 'application/json'])) {
+        return Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1)->send();
+    }
+
     ini_set('session.use_cookies', "0");
     ini_set("session.gc_maxlifetime", "86400");
 

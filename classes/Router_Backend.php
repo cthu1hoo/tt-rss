@@ -48,14 +48,16 @@ class Router_Backend extends Router {
 
         $registry = new RouterRegistry_Backend();
 
-        if ($registry->hasRoute("{$op}/{$method}")) {
-            //try {
-                $registry->invoke("{$op}/{$method}", $request, $_POST['csrf_token'] ?? "");
-            //} catch (\Throwable $e) {
-                // TODO return something more descriptive/fitting here
+        // we only accept it from POST for security
+        $csrf_token = $_POST['csrf_token'] ?? "";
 
-            //    Response::json(Errors::to_array(Errors::E_INVALID_REQUEST))->send();
-            //}
+        if ($registry->hasRoute("{$op}/{$method}")) {
+            try {
+                $registry->invoke("{$op}/{$method}", $request, $csrf_token);
+            } catch (\Throwable $e) {
+                // TODO return something more descriptive/fitting here
+                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST))->send();
+            }
             return;
         } else {
             header("Content-Type: application/json");
