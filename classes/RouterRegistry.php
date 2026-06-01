@@ -80,9 +80,15 @@ class RouterRegistry {
         if (isset($this->routes[$lowerRoute])) {
             [$handlerClass, $method] = $this->routes[$lowerRoute];
         } else {
-            // Check for wildcard patterns (e.g., handler/*)
+            // Check for wildcard patterns (e.g., handler/* or *)
             foreach ($this->routes as $registeredRoute => [$hClass, $m]) {
-                if (str_ends_with($registeredRoute, '/*')) {
+                if ($registeredRoute === '*') {
+                    // Bare wildcard matches any route
+                    $wildcardArg = $lowerRoute;
+                    $handlerClass = $hClass;
+                    $method = $m;
+                    break;
+                } elseif (str_ends_with($registeredRoute, '/*')) {
                     $prefix = substr($registeredRoute, 0, -2);
                     $prefixLower = strtolower($prefix);
                     if (str_starts_with($lowerRoute, $prefixLower . '/')) {
@@ -157,9 +163,12 @@ class RouterRegistry {
             return true;
         }
 
-        // Check for wildcard patterns (e.g., handler/*)
+        // Check for wildcard patterns (e.g., handler/* or *)
         foreach ($this->routes as $registeredRoute => [$handlerClass, $method]) {
-            if (str_ends_with($registeredRoute, '/*')) {
+            if ($registeredRoute === '*') {
+                // Bare wildcard matches any route
+                return true;
+            } elseif (str_ends_with($registeredRoute, '/*')) {
                 $prefix = substr($registeredRoute, 0, -2);
                 $prefixLower = strtolower($prefix);
                 if (str_starts_with($lowerRoute, $prefixLower . '/')) {

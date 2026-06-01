@@ -390,6 +390,31 @@ final class RouterRegistryTest extends TestCase {
     }
 
     // =========================================================================
+    // hasRoute — bare wildcard (*)
+    // =========================================================================
+
+    public function test_hasRoute_bare_wildcard_matches_any_route(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('*', RouterRegistryTestWildcardHandler::class, 'catchall');
+
+        $this->assertTrue($registry->hasRoute('anyroute'));
+        $this->assertTrue($registry->hasRoute('pluginhandler/myplugin'));
+        $this->assertTrue($registry->hasRoute('getVersion'));
+        $this->assertTrue($registry->hasRoute('GETVERSION'));
+    }
+
+    public function test_hasRoute_bare_wildcard_takes_no_exact_match(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('exact/route', RouterRegistryTestNoArgHandler::class, 'testMethod');
+        $registry->addRoute('*', RouterRegistryTestWildcardHandler::class, 'catchall');
+
+        // Exact matches still take priority
+        $this->assertTrue($registry->hasRoute('exact/route'));
+        // But bare wildcard matches everything else too
+        $this->assertTrue($registry->hasRoute('other/route'));
+    }
+
+    // =========================================================================
     // invoke — basic invocation (using CsrfIgnored handler)
     // =========================================================================
 
@@ -548,6 +573,27 @@ final class RouterRegistryTest extends TestCase {
         $result = $registry->invoke('PLUGINHANDLER/MyPluGin', [], '');
 
         $this->assertEquals(['wildcard' => 'myplugin'], $result);
+    }
+
+    public function test_invoke_bare_wildcard_passes_route_as_arg(): void {
+        RouterRegistryTestWildcardHandler::reset();
+        $registry = new RouterRegistry();
+        $registry->addRoute('*', RouterRegistryTestWildcardHandler::class, 'catchall');
+
+        $result = $registry->invoke('testPluginMethod', [], '');
+
+        $this->assertEquals(['wildcard' => 'testpluginmethod'], $result);
+        $this->assertEquals('testpluginmethod', RouterRegistryTestWildcardHandler::$wildcardArg);
+    }
+
+    public function test_invoke_bare_wildcard_case_insensitive(): void {
+        RouterRegistryTestWildcardHandler::reset();
+        $registry = new RouterRegistry();
+        $registry->addRoute('*', RouterRegistryTestWildcardHandler::class, 'catchall');
+
+        $result = $registry->invoke('TESTMETHOD', [], '');
+
+        $this->assertEquals(['wildcard' => 'testmethod'], $result);
     }
 
     // =========================================================================
