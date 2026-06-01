@@ -1,5 +1,6 @@
 <?php
-class RPC extends Handler_Protected {
+#[\AuthRequired]
+class RPC extends Handler {
 
     /**
      * @return array<string, string>

@@ -19,10 +19,6 @@ class Handler implements IHandler {
         return true;
     }
 
-    function after(): bool {
-        return true;
-    }
-
     /**
      * @param mixed $p
      */

@@ -5,7 +5,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Mock handler that implements IHandler for RouterRegistry testing.
  *
- * Used to verify the IHandler lifecycle (before → method → after)
+ * Used to verify the IHandler lifecycle (before → method)
  * without depending on real handler dependencies (PDO, Request, etc.).
  */
 /**
@@ -32,11 +32,6 @@ class RouterRegistryTestHandler implements IHandler {
         $this->calledMethod = $method;
         self::$log[] = "before($method)";
         return $this->beforeResult;
-    }
-
-    public function after(): bool {
-        self::$log[] = 'after';
-        return true;
     }
 
     /**
@@ -70,10 +65,6 @@ class RouterRegistryTestDeniedHandler implements IHandler {
         return false;
     }
 
-    public function after(): bool {
-        return true;
-    }
-
     /**
      * @param array<string|int, mixed> $args
      */
@@ -96,10 +87,6 @@ class RouterRegistryTestCsrfExemptHandler implements IHandler {
         return true;
     }
 
-    public function after(): bool {
-        return true;
-    }
-
     /**
      * @param array<string|int, mixed> $args
      */
@@ -118,10 +105,6 @@ class RouterRegistryTestCsrfExemptMethodHandler implements IHandler {
     public function __construct(array $_args) {}
 
     public function before(string $method): bool {
-        return true;
-    }
-
-    public function after(): bool {
         return true;
     }
 
@@ -151,11 +134,6 @@ class RouterRegistryTestNoArgHandler implements IHandler {
 
     public function before(string $method): bool {
         self::$log[] = "before($method)";
-        return true;
-    }
-
-    public function after(): bool {
-        self::$log[] = 'after';
         return true;
     }
 
@@ -192,11 +170,6 @@ class RouterRegistryTestCsrfProtectedHandler implements IHandler {
         return true;
     }
 
-    public function after(): bool {
-        self::$log[] = 'after';
-        return true;
-    }
-
     /**
      * @param array<string|int, mixed> $_args
      */
@@ -224,10 +197,6 @@ class RouterRegistryTestWildcardHandler implements IHandler {
         return true;
     }
 
-    public function after(): bool {
-        return true;
-    }
-
     public function catchall(string $arg): mixed {
         self::$wildcardArg = $arg;
         return ['wildcard' => $arg];
@@ -236,6 +205,30 @@ class RouterRegistryTestWildcardHandler implements IHandler {
     public static function reset(): void {
         self::$wildcardArg = '';
     }
+}
+
+/**
+ * Mock handler with AuthRequired attribute.
+ */
+#[\AuthRequired]
+class RouterRegistryTestAuthRequiredHandler implements IHandler {
+    /** @param array<string|int,mixed> $_args */
+    public function __construct(array $_args) {}
+    public function before(string $method): bool { return true; }
+    /** @param array<string|int,mixed> $args */
+    public function testMethod(array $args): mixed { return ['ok' => true]; }
+}
+
+/**
+ * Mock handler with AdminRequired attribute.
+ */
+#[\AdminRequired]
+class RouterRegistryTestAdminRequiredHandler implements IHandler {
+    /** @param array<string|int,mixed> $_args */
+    public function __construct(array $_args) {}
+    public function before(string $method): bool { return true; }
+    /** @param array<string|int,mixed> $args */
+    public function testMethod(array $args): mixed { return ['ok' => true]; }
 }
 
 /**
@@ -453,7 +446,7 @@ final class RouterRegistryTest extends TestCase {
     // invoke — IHandler lifecycle
     // =========================================================================
 
-    public function test_invoke_calls_before_method_and_after(): void {
+    public function test_invoke_calls_before_and_method(): void {
         RouterRegistryTestHandler::resetLog();
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestHandler::class, 'testMethod');
@@ -462,7 +455,6 @@ final class RouterRegistryTest extends TestCase {
 
         $log = RouterRegistryTestHandler::$log;
         $this->assertContains('before(testMethod)', $log);
-        $this->assertContains('after', $log);
     }
 
     public function test_invoke_errors_when_before_returns_false(): void {
@@ -901,5 +893,96 @@ final class RouterRegistryTest extends TestCase {
         $this->assertTrue($registry->hasRoute('api/v1/users'));
         $this->assertTrue($registry->hasRoute('pluginhandler/myplugin'));
         $this->assertFalse($registry->hasRoute('api/v2/users'));
+    }
+
+    // =========================================================================
+    // invoke — attribute-based authentication
+    // =========================================================================
+
+    public function test_auth_required_denies_unauthenticated(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/auth', RouterRegistryTestAuthRequiredHandler::class, 'testMethod');
+
+        // Simulate no session
+        $_SESSION = [];
+
+        $errorHandled = false;
+        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
+            $errorHandled = true;
+            return true;
+        }, E_USER_WARNING);
+
+        try {
+            $this->expectException(ForbiddenException::class);
+            $this->expectExceptionMessage("requires authentication");
+            $registry->invoke('test/auth', [], '');
+        } finally {
+            restore_error_handler();
+            $this->assertTrue($errorHandled);
+        }
+    }
+
+    public function test_auth_required_allows_authenticated(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/auth', RouterRegistryTestAuthRequiredHandler::class, 'testMethod');
+
+        $_SESSION = ['uid' => 1, 'access_level' => 0];
+
+        $result = $registry->invoke('test/auth', [], '');
+        $this->assertEquals(['ok' => true], $result);
+    }
+
+    public function test_admin_required_denies_non_admin(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/admin', RouterRegistryTestAdminRequiredHandler::class, 'testMethod');
+
+        $_SESSION = ['uid' => 1, 'access_level' => 0];
+
+        $errorHandled = false;
+        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
+            $errorHandled = true;
+            return true;
+        }, E_USER_WARNING);
+
+        try {
+            $this->expectException(ForbiddenException::class);
+            $this->expectExceptionMessage("requires admin access");
+            $registry->invoke('test/admin', [], '');
+        } finally {
+            restore_error_handler();
+            $this->assertTrue($errorHandled);
+        }
+    }
+
+    public function test_admin_required_denies_unauthenticated(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/admin', RouterRegistryTestAdminRequiredHandler::class, 'testMethod');
+
+        $_SESSION = [];
+
+        $errorHandled = false;
+        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
+            $errorHandled = true;
+            return true;
+        }, E_USER_WARNING);
+
+        try {
+            $this->expectException(ForbiddenException::class);
+            $this->expectExceptionMessage("requires admin access");
+            $registry->invoke('test/admin', [], '');
+        } finally {
+            restore_error_handler();
+            $this->assertTrue($errorHandled);
+        }
+    }
+
+    public function test_admin_required_allows_admin(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/admin', RouterRegistryTestAdminRequiredHandler::class, 'testMethod');
+
+        $_SESSION = ['uid' => 1, 'access_level' => 10];
+
+        $result = $registry->invoke('test/admin', [], '');
+        $this->assertEquals(['ok' => true], $result);
     }
 }

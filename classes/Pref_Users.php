@@ -1,5 +1,6 @@
 <?php
-class Pref_Users extends Handler_Administrative {
+#[\AdminRequired]
+class Pref_Users extends Handler {
 
         function edit(): void {
             $user = ORM::for_table('ttrss_users')

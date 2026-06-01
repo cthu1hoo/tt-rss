@@ -1,5 +1,6 @@
 <?php
-class OPML extends Handler_Protected {
+#[\AuthRequired]
+class OPML extends Handler {
 
     /**
      * @return bool|int|null false if writing the file failed, true if printing succeeded, int if bytes were written to a file, or null if $owner_uid is missing

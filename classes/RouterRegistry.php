@@ -12,7 +12,13 @@
  *
  * See fnmatch() documentation for supported patterns.
  *
- * The registry handles the IHandler lifecycle: before() -> method() -> after().
+ * The registry handles the IHandler lifecycle: attribute checks -> before() -> method().
+ *
+ * Authentication is enforced via class attributes:
+ *   - #[AuthRequired]  → requires a valid session (uid present)
+ *   - #[AdminRequired] → requires admin access level (>= 10)
+ *
+ * The before() hook is retained for backward compatibility (e.g., API handler).
  *
  * Throws typed exceptions with HTTP status codes:
  *   - RouteNotFoundException (404) when route is not registered
@@ -67,8 +73,10 @@ class RouterRegistry {
      * Invoke a handler by route key (case-insensitive).
      *
      * Instantiates the handler class lazily (no constructor) and executes
-     * the IHandler lifecycle: before($method) -> $method(...) -> after().
-     * If before() returns false, a ForbiddenException is thrown.
+     * the IHandler lifecycle: attribute checks -> before($method) -> $method(...).
+     * Authentication is enforced via #[AuthRequired] / #[AdminRequired] attributes.
+     * The before() hook is retained for backward compatibility.
+     * If auth is denied, a ForbiddenException is thrown.
      *
      * @param string $route The route identifier
      * @param array<mixed> $args Arguments to pass to the handler method
@@ -76,7 +84,7 @@ class RouterRegistry {
      * @return mixed The handler's return value
      * @throws RouteNotFoundException If the route is not registered (HTTP 404)
      * @throws UnauthorizedException If CSRF validation fails (HTTP 401)
-     * @throws ForbiddenException If before() denies the request (HTTP 403)
+     * @throws ForbiddenException If auth attributes deny the request (HTTP 403)
      * @throws \ReflectionException If the handler class cannot be instantiated
      */
     public function invoke(string $route, array $args, string $csrf_token): mixed {
@@ -135,7 +143,24 @@ class RouterRegistry {
         /** @var Handler $handler */
         $handler->__construct($args);
 
-        // IHandler lifecycle: before() check
+        // Authentication checks via class attributes
+        $attrs = $reflector->getAttributes();
+        foreach ($attrs as $attr) {
+            $name = $attr->getName();
+            if ($name === AuthRequired::class) {
+                if (empty($_SESSION['uid'])) {
+                    user_error("Rejected route {$handlerClass}/{$method}: requires authentication.", E_USER_WARNING);
+                    throw new ForbiddenException("Handler method '{$method}' requires authentication.");
+                }
+            } elseif ($name === AdminRequired::class) {
+                if (empty($_SESSION['uid']) || ($_SESSION['access_level'] ?? 0) < UserHelper::ACCESS_LEVEL_ADMIN) {
+                    user_error("Rejected route {$handlerClass}/{$method}: requires admin access.", E_USER_WARNING);
+                    throw new ForbiddenException("Handler method '{$method}' requires admin access.");
+                }
+            }
+        }
+
+        // Legacy before() hook — kept for API compatibility
         if ($handler->before($method) === false) {
             user_error("Rejected route {$handlerClass}/{$method}: denied by before() check.", E_USER_WARNING);
             throw new ForbiddenException("Handler method '{$method}' denied by before() check.");
@@ -147,9 +172,6 @@ class RouterRegistry {
         } else {
             $result = $handler->$method($args);
         }
-
-        // Invoke final lifecycle method
-        $handler->after();
 
         return $result;
     }

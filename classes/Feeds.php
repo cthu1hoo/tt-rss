@@ -1,7 +1,8 @@
 <?php
 require_once "colors.php";
 
-class Feeds extends Handler_Protected {
+#[\AuthRequired]
+class Feeds extends Handler {
     /** special feed for archived articles */
     const FEED_ARCHIVED = 0;
 

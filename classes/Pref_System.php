@@ -1,6 +1,7 @@
 <?php
 
-class Pref_System extends Handler_Administrative {
+#[\AdminRequired]
+class Pref_System extends Handler {
 
     private const LOG_PAGE_LIMIT = 15;
 

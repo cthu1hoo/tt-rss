@@ -1,5 +1,6 @@
 <?php
-class PluginHandler extends Handler_Protected {
+#[\AuthRequired]
+class PluginHandler extends Handler {
 
     function catchall(string $method): void {
         $plugin_name = $this->request->getString('plugin');
