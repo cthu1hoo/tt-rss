@@ -12,7 +12,7 @@
  *
  * See fnmatch() documentation for supported patterns.
  *
- * The registry handles the IHandler lifecycle: before() -> method() -> after().
+ * The registry handles the IHandler lifecycle: before() -> method().
  *
  * Throws typed exceptions with HTTP status codes:
  *   - RouteNotFoundException (404) when route is not registered
@@ -147,9 +147,6 @@ class RouterRegistry {
         } else {
             $result = $handler->$method($args);
         }
-
-        // Invoke final lifecycle method
-        $handler->after();
 
         return $result;
     }

@@ -15,15 +15,14 @@ class Pref_Filters extends Handler_Protected {
     /** @var array<int,array<mixed>> $action_descriptions */
     private array $action_descriptions = [];
 
-    function before(string $method) : bool {
+    function __construct(array $args) {
+        parent::__construct($args);
 
         $descriptions = ORM::for_table("ttrss_filter_actions")->find_array();
 
         foreach ($descriptions as $desc) {
             $this->action_descriptions[$desc['id']] = $desc;
         }
-
-        return parent::before($method);
     }
 
     function filtersortreset(): void {

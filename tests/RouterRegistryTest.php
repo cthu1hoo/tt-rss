@@ -5,7 +5,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Mock handler that implements IHandler for RouterRegistry testing.
  *
- * Used to verify the IHandler lifecycle (before → method → after)
+ * Used to verify the IHandler lifecycle (before → method)
  * without depending on real handler dependencies (PDO, Request, etc.).
  */
 /**
@@ -32,11 +32,6 @@ class RouterRegistryTestHandler implements IHandler {
         $this->calledMethod = $method;
         self::$log[] = "before($method)";
         return $this->beforeResult;
-    }
-
-    public function after(): bool {
-        self::$log[] = 'after';
-        return true;
     }
 
     /**
@@ -70,10 +65,6 @@ class RouterRegistryTestDeniedHandler implements IHandler {
         return false;
     }
 
-    public function after(): bool {
-        return true;
-    }
-
     /**
      * @param array<string|int, mixed> $args
      */
@@ -96,10 +87,6 @@ class RouterRegistryTestCsrfExemptHandler implements IHandler {
         return true;
     }
 
-    public function after(): bool {
-        return true;
-    }
-
     /**
      * @param array<string|int, mixed> $args
      */
@@ -118,10 +105,6 @@ class RouterRegistryTestCsrfExemptMethodHandler implements IHandler {
     public function __construct(array $_args) {}
 
     public function before(string $method): bool {
-        return true;
-    }
-
-    public function after(): bool {
         return true;
     }
 
@@ -151,11 +134,6 @@ class RouterRegistryTestNoArgHandler implements IHandler {
 
     public function before(string $method): bool {
         self::$log[] = "before($method)";
-        return true;
-    }
-
-    public function after(): bool {
-        self::$log[] = 'after';
         return true;
     }
 
@@ -192,11 +170,6 @@ class RouterRegistryTestCsrfProtectedHandler implements IHandler {
         return true;
     }
 
-    public function after(): bool {
-        self::$log[] = 'after';
-        return true;
-    }
-
     /**
      * @param array<string|int, mixed> $_args
      */
@@ -221,10 +194,6 @@ class RouterRegistryTestWildcardHandler implements IHandler {
     public function __construct(array $_args) {}
 
     public function before(string $method): bool {
-        return true;
-    }
-
-    public function after(): bool {
         return true;
     }
 
@@ -453,7 +422,7 @@ final class RouterRegistryTest extends TestCase {
     // invoke — IHandler lifecycle
     // =========================================================================
 
-    public function test_invoke_calls_before_method_and_after(): void {
+    public function test_invoke_calls_before_and_method(): void {
         RouterRegistryTestHandler::resetLog();
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestHandler::class, 'testMethod');
@@ -462,7 +431,6 @@ final class RouterRegistryTest extends TestCase {
 
         $log = RouterRegistryTestHandler::$log;
         $this->assertContains('before(testMethod)', $log);
-        $this->assertContains('after', $log);
     }
 
     public function test_invoke_errors_when_before_returns_false(): void {
