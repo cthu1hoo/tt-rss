@@ -168,6 +168,8 @@ class Pref_Prefs extends Handler {
 
         $need_reload = false;
 
+        // TODO: switch to $request->fromPost()->all() instead of directly iterating $_POST
+        // (requires tests for saveconfig before migration)
         foreach (array_keys($_POST) as $pref_name) {
 
             $value = $_POST[$pref_name];
