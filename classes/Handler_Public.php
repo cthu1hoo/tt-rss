@@ -840,6 +840,8 @@ class Handler_Public extends Handler {
     // this should be used very carefully because this endpoint is exposed to unauthenticated users
     // plugin data is not loaded because there's no user context and owner_uid/session may or may not be available
     // in general, don't do anything user-related in here and do not modify $_SESSION
+    //
+    // TODO: is_public_method() should be replaced with a new method-only annotation
     public function pluginhandler(): void {
         $host = new PluginHost();
 

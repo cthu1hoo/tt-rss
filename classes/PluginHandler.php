@@ -1,5 +1,4 @@
 <?php
-// this method does its own csrf validation (Plugin->csrf_ignore())
 class PluginHandler extends Handler_Protected {
 
     function catchall(string $method): void {
