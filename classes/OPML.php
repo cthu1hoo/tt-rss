@@ -562,7 +562,6 @@ class OPML extends Handler_Protected {
     /**
      * @return bool|null false on failure, true if successful, null if $owner_uid is missing
      */
-    #[\CsrfIgnored]
     function opml_import(int $owner_uid, string $filename = ""): ?bool {
         if (!$owner_uid) return null;
 
