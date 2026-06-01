@@ -466,12 +466,12 @@ final class RouterRegistryTest extends TestCase {
     // invoke — error cases
     // =========================================================================
 
-    public function test_invoke_throws_for_unregistered_route(): void {
+    public function test_invoke_errors_for_unregistered_route(): void {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestNoArgHandler::class, 'testMethod');
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage("Route 'unknown/route' is not registered.");
+        $this->expectError();
+        $this->expectErrorMessage("Route not found: /.");
 
         $registry->invoke('unknown/route', [], '');
     }
