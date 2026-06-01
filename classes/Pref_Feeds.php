@@ -1,5 +1,6 @@
 <?php
-class Pref_Feeds extends Handler_Protected {
+#[\AuthRequired]
+class Pref_Feeds extends Handler {
     const E_ICON_FILE_TOO_LARGE = 'E_ICON_FILE_TOO_LARGE';
     const E_ICON_RENAME_FAILED = 'E_ICON_RENAME_FAILED';
     const E_ICON_UPLOAD_FAILED = 'E_ICON_UPLOAD_FAILED';

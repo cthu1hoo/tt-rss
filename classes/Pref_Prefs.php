@@ -1,5 +1,6 @@
 <?php
-class Pref_Prefs extends Handler_Protected {
+#[\AuthRequired]
+class Pref_Prefs extends Handler {
     /** @var array<Prefs::*, array<int, string>> */
     private array $pref_help = [];
 

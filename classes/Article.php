@@ -1,5 +1,6 @@
 <?php
-class Article extends Handler_Protected {
+#[\AuthRequired]
+class Article extends Handler {
     const ARTICLE_KIND_ALBUM = 1;
     const ARTICLE_KIND_VIDEO = 2;
     const ARTICLE_KIND_YOUTUBE = 3;

@@ -27,7 +27,7 @@ class UnauthorizedException extends \RuntimeException {
 }
 
 /**
- * Thrown when the handler's before() method denies the request.
+ * Thrown when authentication/authorization fails (auth attributes or other checks).
  * Maps to HTTP 403 Forbidden.
  */
 class ForbiddenException extends \RuntimeException {

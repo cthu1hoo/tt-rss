@@ -1,5 +1,6 @@
 <?php
-class Pref_Filters extends Handler_Protected {
+#[\AuthRequired]
+class Pref_Filters extends Handler {
 
     const ACTION_TAG = 4;
     const ACTION_SCORE = 6;

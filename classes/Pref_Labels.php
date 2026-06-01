@@ -1,5 +1,6 @@
 <?php
-class Pref_Labels extends Handler_Protected {
+#[\AuthRequired]
+class Pref_Labels extends Handler {
 
     function edit(): void {
         $label = ORM::for_table('ttrss_labels2')
