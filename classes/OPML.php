@@ -4,7 +4,6 @@ class OPML extends Handler_Protected {
     /**
      * @return bool|int|null false if writing the file failed, true if printing succeeded, int if bytes were written to a file, or null if $owner_uid is missing
      */
-    #[\CsrfIgnored]
     function export(): bool|int|null {
         $output_name = sprintf("tt-rss_%s_%s.opml", $_SESSION["name"], date("Y-m-d"));
         $include_settings = $this->request->getBool("include_settings");

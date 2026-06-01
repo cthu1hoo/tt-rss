@@ -1011,16 +1011,18 @@ class Pref_Feeds extends Handler_Protected {
 
         <?php print_notice("Only main settings profile can be migrated using OPML.") ?>
 
-        <form dojoType='dijit.form.Form' id='opmlExportForm' style='display : inline-block'>
-            <button dojoType='dijit.form.Button' onclick='Helpers.OPML.export()'>
-                <?= \Controls\icon("file_download") ?>
-                <?= __('Export OPML') ?>
-            </button>
-
+        <form id='opmlExportForm' action='backend.php' method='post' enctype='application/x-www-form-urlencoded' style='display : inline-block'>
+            <input type='hidden' name='op' value='OPML'>
+            <input type='hidden' name='method' value='export'>
+            <input type='hidden' name='csrf_token' value='<?= $_SESSION['csrf_token'] ?>'>
             <label class='checkbox'>
                 <?= \Controls\checkbox_tag("include_settings", true, "1") ?>
                 <?= __("Include tt-rss settings") ?>
             </label>
+            <button type='submit' dojoType='dijit.form.Button'>
+                <?= \Controls\icon("file_download") ?>
+                <?= __('Export OPML') ?>
+            </button>
         </form>
 
         <?php
