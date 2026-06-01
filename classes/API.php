@@ -705,9 +705,8 @@ class API extends Handler {
     function index(string $method): void {
         $plugin = PluginHost::getInstance()->get_api_method(strtolower($method));
 
-        if ($plugin && method_exists($plugin, $method)) {
+        if ($plugin) {
             $reply = $plugin->$method();
-
             Response::api($reply[1], $reply[0])->send();
 
         } else {

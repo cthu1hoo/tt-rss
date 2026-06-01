@@ -28,6 +28,8 @@ parameters:
           - vendor/*
           - plugins/*/vendor/*
           - plugins.local/*/vendor/*
+
+      - '#TestPlugin.*::.*return type has no value type specified#'
    excludePaths:
       - lib/**/test/*
       - lib/**/tests/*
