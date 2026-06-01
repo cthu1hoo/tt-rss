@@ -124,6 +124,7 @@ class RouterRegistry_Backend extends RouterRegistry {
         'rpc/get_hotkeys_info' => [RPC::class, 'get_hotkeys_info'],
         'rpc/get_hotkeys_map' => [RPC::class, 'get_hotkeys_map'],
         'rpc/hotkeyhelp' => [RPC::class, 'hotkeyHelp'],
+        'pref_prefs/logout' => [Pref_Prefs::class, 'logout'],
     ];
 
     public function __construct() {

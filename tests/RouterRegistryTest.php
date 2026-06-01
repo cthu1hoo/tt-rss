@@ -719,6 +719,7 @@ final class RouterRegistryTest extends TestCase {
         $this->assertTrue($registry->hasRoute('pref_filters/testfilterdo'));
         $this->assertTrue($registry->hasRoute('rpc/mark'));
         $this->assertTrue($registry->hasRoute('opml/export'));
+        $this->assertTrue($registry->hasRoute('pref_prefs/logout'));
     }
 
     // =========================================================================
@@ -774,7 +775,6 @@ final class RouterRegistryTest extends TestCase {
 
         $this->assertTrue($registry->hasRoute('rss'));
         $this->assertTrue($registry->hasRoute('login'));
-        $this->assertTrue($registry->hasRoute('logout'));
         $this->assertTrue($registry->hasRoute('forgotpass'));
         $this->assertTrue($registry->hasRoute('healthcheck'));
         $this->assertTrue($registry->hasRoute('feed_icon'));
