@@ -80,6 +80,7 @@ class Router_Index extends Router {
             "dojo/_base/declare",
             "dojo/ready",
             "dojo/parser",
+            "require",
             "dojo/_base/loader",
             "dojo/_base/html",
             "dojo/query",
@@ -119,11 +120,11 @@ class Router_Index extends Router {
             "fox/form/ValidationTextArea",
             "fox/form/Select",
             "fox/form/ComboButton",
-            "fox/form/DropDownButton"], function (dojo, declare, ready, parser) {
+            "fox/form/DropDownButton"], function (dojo, declare, ready, parser, require) {
 
             ready(function () {
                 try {
-                    App.init(parser, false);
+                    App.init(parser, false, require);
                 } catch (e) {
                     if (typeof App != "undefined" && App.Error)
                         App.Error.report(e);

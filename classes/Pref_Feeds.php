@@ -430,7 +430,6 @@ class Pref_Feeds extends Handler_Protected {
         }
     }
 
-    #[\CsrfIgnored]
     function savefeedorder(): void {
         $data = json_decode($_POST['payload'], true);
 

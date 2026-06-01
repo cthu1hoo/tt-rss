@@ -32,7 +32,6 @@ class Pref_Filters extends Handler_Protected {
         $sth->execute([$_SESSION['uid']]);
     }
 
-    #[\CsrfIgnored]
     function savefilterorder(): void {
         $data = json_decode($_POST['payload'], true);
 
