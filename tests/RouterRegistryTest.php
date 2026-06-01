@@ -173,6 +173,43 @@ class RouterRegistryTestNoArgHandler implements IHandler {
 }
 
 /**
+ * Mock handler with a proper constructor (no CsrfIgnored).
+ * Used for CSRF enforcement tests.
+ */
+class RouterRegistryTestCsrfProtectedHandler implements IHandler {
+    /** @var list<string> */
+    public static array $log = [];
+
+    /**
+     * @param array<string|int, mixed> $_args
+     */
+    public function __construct(array $_args) {
+        self::$log[] = 'construct';
+    }
+
+    public function before(string $method): bool {
+        self::$log[] = "before($method)";
+        return true;
+    }
+
+    public function after(): bool {
+        self::$log[] = 'after';
+        return true;
+    }
+
+    /**
+     * @param array<string|int, mixed> $_args
+     */
+    public function testMethod(array $_args): mixed {
+        return ['ok' => true];
+    }
+
+    public static function resetLog(): void {
+        self::$log = [];
+    }
+}
+
+/**
  * Mock handler for wildcard tests.
  */
 class RouterRegistryTestWildcardHandler implements IHandler {
@@ -435,6 +472,46 @@ final class RouterRegistryTest extends TestCase {
         $result = $registry->invoke('test/handler', [], '');
 
         $this->assertEquals(['result' => 'csrf-exempt-method'], $result);
+    }
+
+    public function test_invoke_rejects_invalid_csrf_token_on_non_exempt_handler(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/handler', RouterRegistryTestCsrfProtectedHandler::class, 'testMethod');
+
+        // Set a valid CSRF token in session, then send a wrong one
+        $_SESSION['csrf_token'] = 'valid_token_123';
+
+        // RouterRegistry emits user_error before throwing; convert to exception
+        $errorHandled = false;
+        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
+            $errorHandled = true;
+            return true; // suppress the error
+        }, E_USER_WARNING);
+
+        try {
+            $this->expectException(\InvalidArgumentException::class);
+            $this->expectExceptionMessage('Unauthorized (CSRF)');
+            $registry->invoke('test/handler', [], 'wrong_token');
+        } finally {
+            restore_error_handler();
+            $this->assertTrue($errorHandled, 'Expected user_error to have been emitted');
+            unset($_SESSION['csrf_token']); // clean up to avoid leaking to other tests
+        }
+    }
+
+    public function test_invoke_accepts_valid_csrf_token_on_non_exempt_handler(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/handler', RouterRegistryTestCsrfProtectedHandler::class, 'testMethod');
+
+        // Set a valid CSRF token in session and send the same one
+        $_SESSION['csrf_token'] = 'valid_token_456';
+
+        try {
+            $result = $registry->invoke('test/handler', [], 'valid_token_456');
+            $this->assertEquals(['ok' => true], $result);
+        } finally {
+            unset($_SESSION['csrf_token']); // clean up to avoid leaking to other tests
+        }
     }
 
     // =========================================================================
