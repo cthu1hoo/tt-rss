@@ -597,6 +597,32 @@ final class RouterRegistryTest extends TestCase {
     }
 
     // =========================================================================
+    // invoke — glob pattern examples
+    // =========================================================================
+
+    public function test_invoke_glob_pattern_prefix_suffix(): void {
+        RouterRegistryTestWildcardHandler::reset();
+        $registry = new RouterRegistry();
+        // Pattern like 'handler/method*' matches 'handler/methodfoo', 'handler/methodbar' etc.
+        $registry->addRoute('handler/method*', RouterRegistryTestWildcardHandler::class, 'catchall');
+
+        $result = $registry->invoke('handler/methodfoo', [], '');
+
+        $this->assertEquals(['wildcard' => 'handler/methodfoo'], $result);
+    }
+
+    public function test_invoke_glob_pattern_mixed(): void {
+        RouterRegistryTestWildcardHandler::reset();
+        $registry = new RouterRegistry();
+        // Pattern like 'plugin/*/method' matches 'plugin/foo/method', 'plugin/bar/method' etc.
+        $registry->addRoute('plugin/*/method', RouterRegistryTestWildcardHandler::class, 'catchall');
+
+        $result = $registry->invoke('plugin/foo/method', [], '');
+
+        $this->assertEquals(['wildcard' => 'plugin/foo/method'], $result);
+    }
+
+    // =========================================================================
     // invoke — error cases
     // =========================================================================
 
