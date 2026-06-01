@@ -133,9 +133,14 @@ class Response {
      * @param string $xml
      * @return self
      */
-    public static function opml(string $xml): self {
+    public static function opml(string $xml, ?string $fileName = null): self {
         $response = new self();
         $response->headers['Content-Type'] = 'application/xml+opml';
+
+        if ($fileName) {
+            $response->headers['Content-Disposition'] = "attachment; filename={$fileName}";
+        }
+
         $response->body = $xml;
 
         return $response;
@@ -163,9 +168,14 @@ class Response {
      * @param string $body
      * @return self
      */
-    public static function raw(string $contentType, string $body): self {
+    public static function raw(string $contentType, string $body, ?string $fileName = null): self {
         $response = new self();
         $response->headers['Content-Type'] = $contentType;
+
+        if ($fileName) {
+            $response->headers['Content-Disposition'] = "attachment; filename={$fileName}";
+        }
+
         $response->body = $body;
 
         return $response;

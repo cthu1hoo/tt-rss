@@ -256,7 +256,7 @@ class OPML extends Handler_Protected {
         if ($file_output)
             return file_put_contents($filename, $res) > 0;
 
-        Response::raw('application/xml+opml', $res)->send();
+        Response::opml($res, $filename)->send();
         return true;
     }
 
