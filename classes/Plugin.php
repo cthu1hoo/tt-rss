@@ -41,6 +41,9 @@ abstract class Plugin {
     /**
      * @param string $method
      *
+     * @deprecated removed, TODO - should use method annotation instead, will be only implemented if there's a legitimate need for it;
+     * class annotations will not be allowed for plugins
+     *
      * @return bool */
     function csrf_ignore($method) {
         return false;
