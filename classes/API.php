@@ -151,7 +151,7 @@ class API extends Handler {
      * @return void
      */
     function isLoggedIn(): void {
-        Response::api(array("status" => ($_SESSION["uid"] ?? '') ? Api::STATUS_OK : API::STATUS_ERR), self::STATUS_OK)->send();
+        Response::api(array("status" => ($_SESSION["uid"] ?? '') ? API::STATUS_OK : API::STATUS_ERR), self::STATUS_OK)->send();
     }
 
     /**

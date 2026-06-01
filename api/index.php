@@ -22,7 +22,7 @@
     }
 
     // we need to deal with stuff like ;charset=utf-8
-    $contentType = strtolower(explode(";", $_SERVER['CONTENT_TYPE'])[0] ?? '');
+    $contentType = strtolower(explode(";", $_SERVER['CONTENT_TYPE'] ?? '')[0]);
 
     // Block requests with invalid content-type
     if (!in_array($contentType, ['text/json', 'application/json'])) {
