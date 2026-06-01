@@ -169,4 +169,45 @@ abstract class IntegrationTestCase extends TestCase {
     protected function getSid() : string {
         return $this->sid;
     }
+
+    /**
+     * Invoke an API route through RouterRegistry_API in the test process,
+     * bypassing the HTTP layer.
+     *
+     * This is necessary for tests that register mock plugins via PluginHost, since
+     * the HTTP dev server runs in a separate process and would not see those mocks.
+     *
+     * The full routing chain exercised is:
+     *   RouterRegistry_API::invoke($method) → API::index($method) → PluginHost::get_api_method()
+     *
+     * Sets up a session as the admin user (uid=1) with API access enabled,
+     * then invokes the route through RouterRegistry_API and captures the JSON response.
+     *
+     * @param string $method The API method name (corresponds to "op" in HTTP requests)
+     * @param array<string, mixed> $args Optional request arguments (defaults to empty)
+     * @return array<string, mixed>|null Decoded JSON response, or null on failure
+     */
+    protected function directApi(string $method, array $args = []) : ?array {
+        // Ensure a valid session (admin uid=1, API access enabled)
+        $_SESSION['uid'] = 1;
+        $_SESSION['pwd_hash'] = 'SHA1:5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8';
+        $_SESSION['name'] = 'admin';
+        $_SESSION['access_level'] = 1;
+
+        // Capture output from Response::send() which echoes JSON
+        ob_start();
+
+        $registry = new RouterRegistry_API();
+        $registry->invoke($method, $args, '');
+
+        $rawBody = ob_get_clean();
+
+        if ($rawBody === '') {
+            return null;
+        }
+
+        $decoded = json_decode($rawBody, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
 }

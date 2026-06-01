@@ -1,5 +1,40 @@
 <?php
 /** @group integration */
+
+/**
+ * Mock plugin used to test the wildcard route → API::index() → PluginHost API method dispatch.
+ *
+ * Must be a system plugin (about()[3] === true) for add_api_method() to register it.
+ */
+class ApiTestMockPlugin extends Plugin {
+    public static string $lastCalledMethod = '';
+    /** @var array<string, mixed> */
+    public static array $lastReturn = [];
+
+    public function init($host): void {}
+
+    /** @return array<null|float|string|bool> */
+    public function about(): array {
+        return [1.0, "Mock plugin for API wildcard route tests", "Test", true];
+    }
+
+    /**
+     * API method callable via PluginHost::get_api_method('testPluginMethod').
+     *
+     * @return array<int, mixed> [status, content]
+     */
+    public function testPluginMethod(): array {
+        self::$lastCalledMethod = 'testPluginMethod';
+        self::$lastReturn = ['status' => 'plugin-works', 'data' => ['hello' => 'world']];
+        return [API::STATUS_OK, self::$lastReturn];
+    }
+
+    public static function reset(): void {
+        self::$lastCalledMethod = '';
+        self::$lastReturn = [];
+    }
+}
+
 final class ApiTest extends IntegrationTestCase {
 
     protected function setUp(): void {
@@ -428,6 +463,74 @@ final class ApiTest extends IntegrationTestCase {
             "Content-Length should match actual response body size");
 
         curl_close($ch);
+    }
+
+    /**
+     * Test that a plugin-registered API method is correctly dispatched through
+     * the wildcard route * → API::index() → PluginHost::get_api_method().
+     *
+     * Verifies the full dispatch chain:
+     *   RouterRegistry_API('*') → API::index($method)
+     *   → PluginHost::get_api_method($method) → $plugin->$method()
+     */
+    public function test_wildcard_route_dispatches_to_plugin_api_method() : void {
+        ApiTestMockPlugin::reset();
+
+        // Register the mock plugin as a system plugin via PluginHost
+        $mockPlugin = new ApiTestMockPlugin();
+        PluginHost::getInstance()->add_api_method('testPluginMethod', $mockPlugin);
+
+        try {
+            // Call the API directly (not via HTTP) so the mock plugin is visible.
+            // 'testPluginMethod' is NOT in RouterRegistry_API::$definitions,
+            // so it falls through to the '/*' wildcard → API::index()
+            $resp = $this->directApi('testPluginMethod');
+
+            $this->assertNotNull($resp, "API response should not be null");
+            $this->common_assertions($resp);
+
+            $this->assertArrayHasKey('content', $resp);
+            $this->assertEquals('plugin-works', $resp['content']['status'],
+                "Should return the status set by the plugin method");
+            $this->assertArrayHasKey('data', $resp['content']);
+            $this->assertEquals(['hello' => 'world'], $resp['content']['data'],
+                "Should return the data set by the plugin method");
+
+            // Verify the plugin method was actually called
+            $this->assertEquals('testPluginMethod', ApiTestMockPlugin::$lastCalledMethod,
+                "Plugin method should have been invoked");
+        } finally {
+            // Clean up: remove the registered API method to avoid leaking to other tests
+            $ref = new \ReflectionProperty(PluginHost::class, 'api_methods');
+            $ref->setAccessible(true);
+            /** @var array<string, Plugin> $apiMethods */
+            $apiMethods = $ref->getValue(PluginHost::getInstance());
+            unset($apiMethods['testpluginmethod']);
+            $ref->setValue(PluginHost::getInstance(), $apiMethods);
+            ApiTestMockPlugin::reset();
+        }
+    }
+
+    /**
+     * Test that the wildcard route * in RouterRegistry_API correctly invokes
+     * API::index() for unknown operations. Since no plugin handles arbitrary
+     * methods, this verifies the fallback error path through the wildcard.
+     */
+    public function test_wildcard_route_invokes_api_index() : void {
+        // Use a method name that is NOT in RouterRegistry_API::$definitions
+        // so it falls through to the '/*' wildcard → API::index()
+        $resp = $this->directApi('nonexistent_plugin_method');
+
+        $this->assertNotNull($resp, "Response should not be null");
+
+        // Should return API error status (not a server error)
+        $this->assertEquals(API::STATUS_ERR, $resp['status'], "Should return API error status");
+        $this->assertArrayHasKey('content', $resp);
+        $this->assertArrayHasKey('error', $resp['content']);
+        $this->assertEquals(API::E_UNKNOWN_METHOD, $resp['content']['error'],
+            "Should report unknown method via wildcard route");
+        $this->assertEquals('nonexistent_plugin_method', $resp['content']['method'],
+            "Should echo back the method name passed through wildcard");
     }
 
     public function test_catchupFeed() : void {

@@ -713,7 +713,7 @@ class API extends Handler {
             Response::api($reply[1], $reply[0])->send();
 
         } else {
-            Response::api(array("error" => self::E_UNKNOWN_METHOD, "method" => $method), self::STATUS_ERR)->send();
+            Response::api(array("error" => self::E_UNKNOWN_METHOD, "method" => $method), self::STATUS_ERR, null, 0, 404)->send();
         }
     }
 
@@ -1069,7 +1069,7 @@ class API extends Handler {
             Pref_Feeds::remove_feed($feed_id, $_SESSION['uid']);
             Response::api(['status' => 'OK'], self::STATUS_OK)->send();
         } else {
-            Response::api(['error' => self::E_OPERATION_FAILED], self::STATUS_ERR)->send();
+            Response::api(['error' => self::E_OPERATION_FAILED], self::STATUS_ERR, null, 0, 400)->send();
         }
     }
 
@@ -1098,7 +1098,7 @@ class API extends Handler {
 
             Response::api(array("status" => $rc), self::STATUS_OK)->send();
         } else {
-            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR)->send();
+            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, null, 0, 400)->send();
         }
     }
 
@@ -1137,7 +1137,7 @@ class API extends Handler {
             $cache->send((string)$id);
             return;
         } else {
-            Response::api(array("error" => self::E_NOT_FOUND), self::STATUS_ERR)->send();
+            Response::api(array("error" => self::E_NOT_FOUND), self::STATUS_ERR, null, 0, 404)->send();
         }
     }
 

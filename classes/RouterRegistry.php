@@ -5,7 +5,14 @@
  * invoked in a case-insensitive manner. Handler classes are instantiated
  * lazily on invoke() rather than at registration time.
  *
- * The registry handles the IHandler lifecycle: before() → method() → after().
+ * Routes support glob-like wildcards via fnmatch():
+ *   - wildcard pattern matches any route (catch-all)
+ *   - prefix/wildcard matches any route starting with prefix/
+ *   - plugin/wildcard/method matches plugin/foo/method etc.
+ *
+ * See fnmatch() documentation for supported patterns.
+ *
+ * The registry handles the IHandler lifecycle: before() -> method() -> after().
  *
  * Throws typed exceptions with HTTP status codes:
  *   - RouteNotFoundException (404) when route is not registered
@@ -15,7 +22,9 @@
  * Example usage:
  *     $registry = new RouterRegistry();
  *     $registry->addRoute('users/list', UserHandler::class, 'list');
- *     $registry->invoke('Users/List'); // case-insensitive
+ *     $registry->addRoute('pluginhandler/*', PluginHandler::class, 'catchall');
+ *     $registry->invoke('Users/List');        // exact match
+ *     $registry->invoke('pluginhandler/foo'); // wildcard match
  */
 require_once __DIR__ . '/RouterExceptions.php';
 
@@ -58,7 +67,7 @@ class RouterRegistry {
      * Invoke a handler by route key (case-insensitive).
      *
      * Instantiates the handler class lazily (no constructor) and executes
-     * the IHandler lifecycle: before($method) → $method(...) → after().
+     * the IHandler lifecycle: before($method) -> $method(...) -> after().
      * If before() returns false, a ForbiddenException is thrown.
      *
      * @param string $route The route identifier
@@ -80,17 +89,18 @@ class RouterRegistry {
         if (isset($this->routes[$lowerRoute])) {
             [$handlerClass, $method] = $this->routes[$lowerRoute];
         } else {
-            // Check for wildcard patterns (e.g., handler/*)
+            // Check for glob wildcard patterns (e.g., handler/* or *)
             foreach ($this->routes as $registeredRoute => [$hClass, $m]) {
-                if (str_ends_with($registeredRoute, '/*')) {
-                    $prefix = substr($registeredRoute, 0, -2);
-                    $prefixLower = strtolower($prefix);
-                    if (str_starts_with($lowerRoute, $prefixLower . '/')) {
-                        $wildcardArg = substr($lowerRoute, strlen($prefixLower) + 1);
-                        $handlerClass = $hClass;
-                        $method = $m;
-                        break;
+                if (fnmatch($registeredRoute, $lowerRoute, FNM_CASEFOLD)) {
+                    // Extract wildcard portion as argument
+                    $wildcardArg = $lowerRoute;
+                    if (str_ends_with($registeredRoute, '/*')) {
+                        $prefix = substr($registeredRoute, 0, -2);
+                        $wildcardArg = substr($lowerRoute, strlen($prefix) + 1);
                     }
+                    $handlerClass = $hClass;
+                    $method = $m;
+                    break;
                 }
             }
 
@@ -157,14 +167,10 @@ class RouterRegistry {
             return true;
         }
 
-        // Check for wildcard patterns (e.g., handler/*)
+        // Check for glob wildcard patterns (e.g., handler/* or *)
         foreach ($this->routes as $registeredRoute => [$handlerClass, $method]) {
-            if (str_ends_with($registeredRoute, '/*')) {
-                $prefix = substr($registeredRoute, 0, -2);
-                $prefixLower = strtolower($prefix);
-                if (str_starts_with($lowerRoute, $prefixLower . '/')) {
-                    return true;
-                }
+            if (fnmatch($registeredRoute, $lowerRoute, FNM_CASEFOLD)) {
+                return true;
             }
         }
 
