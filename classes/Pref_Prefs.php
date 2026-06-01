@@ -189,9 +189,9 @@ class Pref_Prefs extends Handler_Protected {
         }
 
         if ($need_reload) {
-            $this->respond("PREFS_NEED_RELOAD");
+            Response::text("PREFS_NEED_RELOAD")->send();
         } else {
-            $this->respond(__("The configuration was saved."));
+            Response::text(__("The configuration was saved."))->send();
         }
     }
 
@@ -234,13 +234,13 @@ class Pref_Prefs extends Handler_Protected {
             $user->save();
         }
 
-        $this->respond(__("Your personal data has been saved."));
+        Response::text(__("Your personal data has been saved."))->send();
     }
 
     function resetconfig(): void {
         Prefs::reset($_SESSION["uid"], $_SESSION["profile"] ?? null);
 
-        $this->respond("PREFS_NEED_RELOAD");
+        Response::text("PREFS_NEED_RELOAD")->send();
     }
 
     private function index_auth_personal(): void {
@@ -381,7 +381,7 @@ class Pref_Prefs extends Handler_Protected {
 
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     private function index_auth_2fa(): void {
@@ -487,7 +487,7 @@ class Pref_Prefs extends Handler_Protected {
                 </form>
                 <?php
 
-                $this->respond(ob_get_clean());
+                Response::html(ob_get_clean())->send();
             }
         } else {
             print_notice("OTP is only available when using <b>auth_internal</b> authentication module.");
@@ -518,7 +518,7 @@ class Pref_Prefs extends Handler_Protected {
         </div>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     private function index_prefs_list(): void {
@@ -684,7 +684,7 @@ class Pref_Prefs extends Handler_Protected {
         }
         print \Controls\hidden_tag("boolean_prefs", htmlspecialchars(join(",", $listed_boolean_prefs)));
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     private function index_prefs(): void {
@@ -744,7 +744,7 @@ class Pref_Prefs extends Handler_Protected {
         </form>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     function getPluginsList(): void {
@@ -777,7 +777,7 @@ class Pref_Prefs extends Handler_Protected {
 
         usort($rv, function($a, $b) { return strcmp($a["name"], $b["name"]); });
 
-        $this->respond(['plugins' => $rv, 'is_admin' => $_SESSION['access_level'] >= UserHelper::ACCESS_LEVEL_ADMIN]);
+        Response::json(['plugins' => $rv, 'is_admin' => $_SESSION['access_level'] >= UserHelper::ACCESS_LEVEL_ADMIN])->send();
     }
 
     function index_plugins(): void {
@@ -862,7 +862,7 @@ class Pref_Prefs extends Handler_Protected {
         </form>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     #[\CsrfIgnored]
@@ -892,7 +892,7 @@ class Pref_Prefs extends Handler_Protected {
             </div>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     function _get_otp_qrcode_img(): ?string {
@@ -920,12 +920,12 @@ class Pref_Prefs extends Handler_Protected {
         /** @var Auth_Internal|null $authenticator -- this is only here to make check_password() visible to static analyzer */
         if ($authenticator->check_password($_SESSION["uid"], $password)) {
             if (UserHelper::enable_otp($_SESSION["uid"], $otp_check)) {
-                $this->respond("OK");
+                Response::text("OK")->send();
             } else {
-                $this->respond("ERROR:".__("Incorrect one time password"));
+                Response::text("ERROR:".__("Incorrect one time password"))->send();
             }
         } else {
-            $this->respond("ERROR:".__("Incorrect password"));
+            Response::text("ERROR:".__("Incorrect password"))->send();
         }
     }
 
@@ -963,9 +963,9 @@ class Pref_Prefs extends Handler_Protected {
 
             UserHelper::disable_otp($_SESSION["uid"]);
 
-            $this->respond("OK");
+            Response::text("OK")->send();
         } else {
-            $this->respond("ERROR: ".__("Incorrect password"));
+            Response::text("ERROR: ".__("Incorrect password"))->send();
         }
 
     }
@@ -1010,7 +1010,7 @@ class Pref_Prefs extends Handler_Protected {
         $value = Prefs::get(Prefs::USER_STYLESHEET, $_SESSION['uid'], $_SESSION['profile'] ?? null);
         $value = str_replace("<br/>", "\n", $value);
 
-        $this->respond(["value" => $value]);
+        Response::json(["value" => $value])->send();
     }
 
     function activateprofile(): void {
@@ -1089,7 +1089,7 @@ class Pref_Prefs extends Handler_Protected {
             array_push($rv, $profile->as_array());
         };
 
-        $this->respond($rv);
+        Response::json($rv)->send();
     }
 
     private function _get_short_desc(string $pref_name): string {
@@ -1151,7 +1151,7 @@ class Pref_Prefs extends Handler_Protected {
         </div>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     function deleteAppPasswords(): void {

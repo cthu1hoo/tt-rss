@@ -765,7 +765,17 @@ class App {
       return a.canPlayType(ctype);
    }
 
-   static async init(parser, is_prefs) {
+   static async init(parser, is_prefs, require) {
+
+      require(["dojo/aspect"], function(aspect) {
+         aspect.before(dojo, "xhrPost", function(args){
+               args = args || {};
+               args.content = args.content || {};
+               args.content.csrf_token = App.getInitParam("csrf_token");
+               return [args];
+         });
+      });
+
       this.is_prefs = is_prefs;
 
       this.setInitParam("default_light_theme", __default_light_theme);

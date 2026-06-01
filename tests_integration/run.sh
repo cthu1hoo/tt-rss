@@ -185,7 +185,7 @@ PHP_SERVER2_PID=$!
 # Wait for PHP server to be ready
 log "Waiting for PHP server 1 to start ..."
 for i in $(seq 1 30); do
-    if curl -fs "http://localhost:$PHP_PORT1/api/" >/dev/null 2>&1; then
+    if curl -fs "http://localhost:$PHP_PORT1/public.php?op=healthcheck" >/dev/null 2>&1; then
         log "PHP server is ready."
         break
     fi
@@ -199,7 +199,7 @@ done
 
 log "Waiting for PHP server 2 to start ..."
 for i in $(seq 1 30); do
-    if curl -fs "http://localhost:$PHP_PORT2/api/" >/dev/null 2>&1; then
+    if curl -fs "http://localhost:$PHP_PORT2/public.php?op=healthcheck" >/dev/null 2>&1; then
         log "PHP server is ready."
         break
     fi

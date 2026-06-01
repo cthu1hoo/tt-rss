@@ -133,9 +133,14 @@ class Response {
      * @param string $xml
      * @return self
      */
-    public static function opml(string $xml): self {
+    public static function opml(string $xml, ?string $fileName = null): self {
         $response = new self();
         $response->headers['Content-Type'] = 'application/xml+opml';
+
+        if ($fileName) {
+            $response->headers['Content-Disposition'] = "attachment; filename={$fileName}";
+        }
+
         $response->body = $xml;
 
         return $response;
@@ -163,9 +168,14 @@ class Response {
      * @param string $body
      * @return self
      */
-    public static function raw(string $contentType, string $body): self {
+    public static function raw(string $contentType, string $body, ?string $fileName = null): self {
         $response = new self();
         $response->headers['Content-Type'] = $contentType;
+
+        if ($fileName) {
+            $response->headers['Content-Disposition'] = "attachment; filename={$fileName}";
+        }
+
         $response->body = $body;
 
         return $response;
@@ -277,7 +287,6 @@ class Response {
      *
      * @param array<int|string, mixed> $content
      * @param int $status self::STATUS_OK or self::STATUS_ERR
-     * @param int|null $seq Sequence number (null omits seq from response)
      * @param int $options json_encode flags
      * @param int $httpStatus HTTP status code (default: 200)
      * @return self
@@ -293,15 +302,10 @@ class Response {
         $response->headers['Content-Type'] = 'application/json; charset=utf-8';
         $response->statusCode = $httpStatus;
 
-        if ($seq !== null) {
-            $response->body = json_encode([
-                'seq'     => $seq,
-                'status'  => $status,
-                'content' => $content,
-            ], $options);
-        } else {
-            $response->body = json_encode($content, $options);
-        }
+        $response->body = json_encode([
+            'status'  => $status,
+            'content' => $content,
+        ], $options);
 
         $response->headers['Content-Length'] = (string) strlen($response->body);
 

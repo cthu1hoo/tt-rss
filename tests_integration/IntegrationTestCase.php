@@ -26,13 +26,55 @@ abstract class IntegrationTestCase extends TestCase {
     /**
      * Reset the database to a clean state and re-seed with synthetic test data.
      * Called before each test method to ensure test isolation.
+     *
+     * Before seeding, checks that the PHP dev server is ready and not processing
+     * lingering requests from previous tests. This prevents deadlocks caused by
+     * the test process and PHP dev server accessing the same tables concurrently.
      */
     protected function setUp() : void {
+        $this->waitForApiReady();
         $this->seedDatabase();
     }
 
     /**
+     * Poll the API until it responds successfully, ensuring the PHP dev server
+     * is ready before we start database operations.
+     *
+     * This prevents deadlocks where the test process holds DB locks while the
+     * PHP dev server is still processing a request from a previous test.
+     */
+    protected function waitForApiReady() : void {
+        if (empty($this->api_url)) {
+            return;
+        }
+
+        $maxAttempts = 30;
+        for ($i = 0; $i < $maxAttempts; $i++) {
+            $ch = curl_init($this->api_url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["op" => "isLoggedIn"]));
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json"]);
+            curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500);
+            $resp = curl_exec($ch);
+            $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($status === 200) {
+                return;
+            }
+
+            usleep(100000); // 100ms
+        }
+
+        $this->fail("PHP dev server did not become ready within " . ($maxAttempts * 100) . "ms");
+    }
+
+    /**
      * Execute seed.sql to re-populate the database with synthetic test data.
+     *
+     * Wrapped in a transaction to ensure atomicity and minimize lock duration.
+     * The seed.sql uses TRUNCATE (not DELETE) for faster, shorter-lived locks.
      */
     protected function seedDatabase() : void {
         $seedPath = $this->seedSqlPath ?? __DIR__ . "/seed.sql";
@@ -48,7 +90,14 @@ abstract class IntegrationTestCase extends TestCase {
         }
 
         $pdo = Db::pdo();
-        $pdo->exec($seedSql);
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec($seedSql);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
     }
 
     /**
@@ -86,7 +135,7 @@ abstract class IntegrationTestCase extends TestCase {
             return null;
         }
 
-        if ($resp_json['status'] != 0) {
+        if ($resp_json['status'] != API::STATUS_OK) {
             print_r($resp_json);
 
             return null;

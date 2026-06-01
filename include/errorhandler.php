@@ -90,6 +90,12 @@ function ttrss_fatal_handler(): bool {
     return false;
 }
 
-register_shutdown_function('ttrss_fatal_handler');
+// Don't register the fatal shutdown handler when running PHPUnit tests.
+// PHPUnit's vendor code (e.g. SebastianBergmann\Exporter) may trigger
+// PHP 8.4 deprecation warnings during shutdown that would otherwise be
+// caught by our handler and cause a spurious fatal error.
+if (!class_exists('PHPUnit\Framework\TestCase', false)) {
+    register_shutdown_function('ttrss_fatal_handler');
+}
 set_error_handler('ttrss_error_handler');
 

@@ -105,7 +105,7 @@ class Pref_Feeds extends Handler_Protected {
 
     #[\CsrfIgnored]
     function getfeedtree(): void {
-        $this->respond($this->_makefeedtree());
+        Response::json($this->_makefeedtree())->send();
     }
 
     /**
@@ -430,7 +430,6 @@ class Pref_Feeds extends Handler_Protected {
         }
     }
 
-    #[\CsrfIgnored]
     function savefeedorder(): void {
         $data = json_decode($_POST['payload'], true);
 
@@ -530,8 +529,8 @@ class Pref_Feeds extends Handler_Protected {
         if (file_exists($tmp_file))
             unlink($tmp_file);
 
-        $this->respond(['rc' => $rc, 'icon_url' =>
-            Feeds::_get_icon($feed_id) . "?ts=" . time() ]);
+        Response::json(['rc' => $rc, 'icon_url' =>
+            Feeds::_get_icon($feed_id) . "?ts=" . time() ])->send();
     }
 
     function editfeed(): void {
@@ -573,7 +572,7 @@ class Pref_Feeds extends Handler_Protected {
 
             $user = ORM::for_table("ttrss_users")->find_one($_SESSION["uid"]);
 
-            $this->respond([
+            Response::json([
                 "feed" => $row,
                 "cats" => [
                     "enabled" => Prefs::get(Prefs::ENABLE_FEED_CATS, $_SESSION['uid'], $profile),
@@ -593,9 +592,9 @@ class Pref_Feeds extends Handler_Protected {
                     "default" => Prefs::get(Prefs::DEFAULT_SEARCH_LANGUAGE, $_SESSION['uid'], $profile),
                     "all" => $this::get_ts_languages(),
                     ]
-                ]);
+                ])->send();
         } else {
-            $this->respond(["error" => "Feed {$feed_id} not found"], 404);
+            Response::json(["error" => "Feed {$feed_id} not found"], httpStatus: 404)->send();
         }
     }
 
@@ -780,6 +779,7 @@ class Pref_Feeds extends Handler_Protected {
         } else {
             $feed_data = array();
 
+            // TODO: switch to $request->fromPost() instead of directly accessing $_POST and maybe rework how this works entirely
             foreach (array_keys($_POST) as $k) {
                 if ($k != "op" && $k != "method" && $k != "ids") {
                     $feed_data[$k] = clean($_POST[$k]);
@@ -1012,16 +1012,18 @@ class Pref_Feeds extends Handler_Protected {
 
         <?php print_notice("Only main settings profile can be migrated using OPML.") ?>
 
-        <form dojoType='dijit.form.Form' id='opmlExportForm' style='display : inline-block'>
-            <button dojoType='dijit.form.Button' onclick='Helpers.OPML.export()'>
-                <?= \Controls\icon("file_download") ?>
-                <?= __('Export OPML') ?>
-            </button>
-
+        <form id='opmlExportForm' action='backend.php' method='post' enctype='application/x-www-form-urlencoded' style='display : inline-block'>
+            <input type='hidden' name='op' value='OPML'>
+            <input type='hidden' name='method' value='export'>
+            <input type='hidden' name='csrf_token' value='<?= $_SESSION['csrf_token'] ?>'>
             <label class='checkbox'>
                 <?= \Controls\checkbox_tag("include_settings", true, "1") ?>
                 <?= __("Include tt-rss settings") ?>
             </label>
+            <button type='submit' dojoType='dijit.form.Button'>
+                <?= \Controls\icon("file_download") ?>
+                <?= __('Export OPML') ?>
+            </button>
         </form>
 
         <?php
@@ -1149,16 +1151,16 @@ class Pref_Feeds extends Handler_Protected {
             $inactive_feed['last_article'] = TimeHelper::make_local_datetime($inactive_feed['last_article']);
         }
 
-        $this->respond($inactive_feeds);
+        Response::json($inactive_feeds)->send();
     }
 
     function feedsWithErrors(): void {
-        $this->respond(ORM::for_table('ttrss_feeds')
+        Response::json(ORM::for_table('ttrss_feeds')
             ->select_many('id', 'title', 'feed_url', 'last_error', 'site_url')
             ->where_not_equal('last_error', '')
             ->where('owner_uid', $_SESSION['uid'])
             ->where_gte('update_interval', 0)
-            ->find_array());
+            ->find_array())->send();
     }
 
     static function remove_feed(int $id, int $owner_uid): void {
@@ -1204,10 +1206,10 @@ class Pref_Feeds extends Handler_Protected {
     }
 
     function batchSubscribe(): void {
-        $this->respond([
+        Response::json([
             "enable_cats" => (int)Prefs::get(Prefs::ENABLE_FEED_CATS, $_SESSION['uid'], $_SESSION['profile'] ?? null),
             "cat_select" => \Controls\select_feeds_cats("cat")
-        ]);
+        ])->send();
     }
 
     function batchAddFeeds(): void {
@@ -1258,7 +1260,7 @@ class Pref_Feeds extends Handler_Protected {
 
         $new_key = Feeds::_update_access_key($feed_id, $is_cat, $_SESSION["uid"]);
 
-        $this->respond(["link" => $new_key]);
+        Response::json(["link" => $new_key])->send();
     }
 
     function getSharedURL(): void {
@@ -1274,10 +1276,10 @@ class Pref_Feeds extends Handler_Protected {
             'key' => Feeds::_get_access_key($feed_id, $is_cat, $_SESSION["uid"])
         ]);
 
-        $this->respond([
+        Response::json([
             "title" => Feeds::_get_title($feed_id, $_SESSION['uid'], $is_cat),
             "link" => $link
-        ]);
+        ])->send();
     }
 
     /**

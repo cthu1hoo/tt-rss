@@ -14,9 +14,6 @@ class PluginHost {
     /** @var array<string, Plugin> */
     private array $plugins = [];
 
-    /** @var array<string, array<string, Plugin>> handler type -> method type -> Plugin */
-    private array $handlers = [];
-
     /** @var array<string, array{'description': string, 'suffix': string, 'arghelp': string, 'class': Plugin}> command type -> details array */
     private array $commands = [];
 
@@ -542,40 +539,6 @@ class PluginHost {
         return ($about[3] ?? false) === true;
     }
 
-    // only system plugins are allowed to modify routing
-    function add_handler(string $handler, string $method, Plugin $sender): void {
-        $handler = str_replace("-", "_", strtolower($handler));
-        $method = strtolower($method);
-
-        if ($this->is_system($sender)) {
-            $this->handlers[$handler] ??= [];
-            $this->handlers[$handler][$method] = $sender;
-        }
-    }
-
-    function del_handler(string $handler, string $method, Plugin $sender): void {
-        $handler = str_replace("-", "_", strtolower($handler));
-        $method = strtolower($method);
-
-        if ($this->is_system($sender)) {
-            unset($this->handlers[$handler][$method]);
-        }
-    }
-
-    /**
-     * @return false|Plugin false if the handler couldn't be found, otherwise the Plugin/handler
-     */
-    function lookup_handler(string $handler, string $method): false|Plugin {
-        $handler = str_replace("-", "_", strtolower($handler));
-        $method = strtolower($method);
-
-        if (isset($this->handlers[$handler])) {
-            return $this->handlers[$handler]["*"] ?? $this->handlers[$handler][$method];
-        }
-
-        return false;
-    }
-
     function add_command(string $command, string $description, Plugin $sender, string $suffix = "", string $arghelp = ""): void {
         $command = str_replace("-", "_", strtolower($command));
 
@@ -897,7 +860,14 @@ class PluginHost {
      * @param array<int|string, mixed> $params
      */
     function get_public_method_url(Plugin $sender, string $method, array $params = []): ?string  {
-        if ($sender->is_public_method($method)) {
+        try {
+            $reflector = new ReflectionMethod($sender, $method);
+            $is_public = (bool) $reflector->getAttributes(PublicMethod::class);
+        } catch (ReflectionException) {
+            $is_public = false;
+        }
+
+        if ($is_public) {
             return Config::get_self_url() . "/public.php?" .
                 http_build_query([
                     'op' => strtolower(get_class($sender) . self::PUBLIC_METHOD_DELIMITER . $method),

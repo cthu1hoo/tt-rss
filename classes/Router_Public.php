@@ -14,50 +14,45 @@ class Router_Public extends Router {
         // shortcut syntax for public (exposed) methods (?op=plugin--pmethod&...params)
         $plugin = null;
         $pmethod = null;
+        $args = $_REQUEST;
+
         if (str_contains($method, PluginHost::PUBLIC_METHOD_DELIMITER)) {
             list ($plugin, $pmethod) = explode(PluginHost::PUBLIC_METHOD_DELIMITER, $method, 2);
             $method = "pluginhandler";
+
+            $args["plugin"] = $plugin;
+            $args["pmethod"] = $pmethod;
         }
 
-        $override = PluginHost::getInstance()->lookup_handler("public", $method);
+        $registry = new RouterRegistry_Public();
 
-        if ($override) {
-            $handler = $override;
-        } else {
-            $args = $_REQUEST;
-            if ($plugin !== null) {
-                $args["plugin"] = $plugin;
-                $args["pmethod"] = $pmethod;
-            }
-            $handler = new Handler_Public($args);
-        }
-
-        if (str_starts_with($method, "_")) {
-            user_error("Refusing to invoke method $method which starts with underscore.", E_USER_WARNING);
-            header("Content-Type: application/json");
-            Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-
-            return;
-        }
-
-        if (implements_interface($handler, "IHandler") && $handler->before($method)) {
-
-            if ($method && method_exists($handler, $method)) {
-                $reflection = new ReflectionMethod($handler, $method);
-
-                if ($reflection->getNumberOfRequiredParameters() == 0) {
-                    $handler->$method();
-                } else {
-                    user_error("Refusing to invoke method $method which has required parameters.", E_USER_WARNING);
-                    header("Content-Type: application/json");
-                    Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-                }
-
-                $handler->after();
+        if ($registry->hasRoute($method)) {
+            try {
+                $registry->invoke($method, $args, "");
+            } catch (RouteNotFoundException $e) {
+                user_error("Route not found: {$method}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
+                return;
+            } catch (UnauthorizedException $e) {
+                user_error("Unauthorized: {$e->getMessage()}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), 0, Errors::http_status(Errors::E_UNAUTHORIZED))->send();
+                return;
+            } catch (ForbiddenException $e) {
+                user_error("Forbidden: {$e->getMessage()}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
+                return;
+            } catch (\Throwable $e) {
+                // Unexpected handler error — log for debugging
+                error_log("Router error ({$method}): " . $e->getMessage() .
+                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
+                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
                 return;
             }
+            return;
+        } else {
+            user_error("Route not found: {$method}", E_USER_WARNING);
+            Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
+            return;
         }
-
-        Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD))->send();
     }
 }

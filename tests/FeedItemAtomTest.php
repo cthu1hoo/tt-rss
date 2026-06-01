@@ -637,9 +637,9 @@ final class FeedItemAtomTest extends TestCase {
     }
 
     public function test_get_link_xml_base(): void {
-        // xml:base on feed root is not picked up due to XPath namespace
-        // limitations (ancestor-or-self::* only matches no-namespace elements).
-        // The link is returned as-is without base rewriting.
+        // xml:base on feed root is inherited by entries and used to resolve
+        // relative link hrefs. PHP's DOMXPath * wildcard matches elements in
+        // any namespace, so ancestor-or-self::*[@xml:base] works for Atom feeds.
         $parser = new FeedParser(self::ATOM1_ITEM_XML_BASE);
         $this->assertTrue($parser->init());
         $items = $parser->get_items();

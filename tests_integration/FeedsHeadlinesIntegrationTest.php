@@ -1,6 +1,13 @@
 <?php
 /** @group integration */
 final class FeedsHeadlinesIntegrationTest extends DbTestCase {
+    protected function setUp(): void {
+        parent::setUp();
+
+        // Ensure ALL articles are considered "fresh" regardless of when tests run.
+        // Default FRESH_ARTICLE_MAX_AGE is 24 hours; seed data articles may be old.
+        Prefs::set(Prefs::FRESH_ARTICLE_MAX_AGE, 999999, 1, null);
+    }
 
     /**
      * _get_headlines returns a 9-element array:
@@ -132,7 +139,6 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
 
     public function test_get_headlines_feed_fresh(): void {
         // Fresh articles: unread, score >= 0, entered within FRESH_ARTICLE_MAX_AGE hours
-        // Default max_age is 24 hours. All seeded articles are within 24h of "now".
         // Unread articles in seed: 1,2,4,5,6,7,9,10 = 8 articles
         $params = [
             "feed" => Feeds::FEED_FRESH,

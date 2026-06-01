@@ -67,6 +67,7 @@ class Router_Prefs extends Router {
             "dojo/_base/declare",
             "dojo/ready",
             "dojo/parser",
+            "require",
             "dojo/_base/loader",
             "dojo/_base/html",
             "dijit/ColorPalette",
@@ -109,11 +110,11 @@ class Router_Prefs extends Router {
             "fox/form/ValidationTextArea",
             "fox/form/Select",
             "fox/form/ComboButton",
-            "fox/form/DropDownButton"], function (dojo, declare, ready, parser) {
+            "fox/form/DropDownButton"], function (dojo, declare, ready, parser, require) {
 
             ready(function () {
                 try {
-                    App.init(parser, true);
+                    App.init(parser, true, require);
                 } catch (e) {
                     if (typeof App != "undefined" && App.Error)
                         App.Error.report(e);

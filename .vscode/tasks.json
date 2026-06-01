@@ -20,13 +20,7 @@
                     "endsPattern": "All done"
                 }
             },
-            "command": "chmod +x ${workspaceRoot}/utils/phpstan-watcher.sh && ${workspaceRoot}/utils/phpstan-watcher.sh"
-        },
-        {
-            "type": "shell",
-            "label": "phpunit",
-            "command": "chmod +x ${workspaceRoot}/utils/phpunit.sh && ${workspaceRoot}/utils/phpunit.sh",
-            "problemMatcher": []
+            "command": "chmod +x ${workspaceRoot}/scripts/phpstan-watcher.sh && ${workspaceRoot}/scripts/phpstan-watcher.sh"
         },
         {
             "type": "npm",

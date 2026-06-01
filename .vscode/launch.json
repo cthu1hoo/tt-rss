@@ -10,15 +10,5 @@
          },
          "port": 9000
      },
-      {
-         "name": "Launch Chrome",
-         "request": "launch",
-         "type": "chrome",
-         "pathMapping": {
-            "/tt-rss/": "${workspaceFolder}"
-         },
-         "urlFilter": "*/tt-rss/*",
-         "runtimeExecutable": "chrome.exe",
-      }
-      ]
+   ]
 }

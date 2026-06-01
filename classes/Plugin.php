@@ -28,22 +28,6 @@ abstract class Plugin {
         return array();
     }
 
-    /**
-     * @param string $method
-     *
-     * @return bool */
-    function is_public_method($method) {
-        return false;
-    }
-
-    /**
-     * @param string $method
-     *
-     * @return bool */
-    function csrf_ignore($method) {
-        return false;
-    }
-
     /** @return string */
     function get_js() {
         return "";

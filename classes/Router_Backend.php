@@ -19,9 +19,7 @@ class Router_Backend extends Router {
 
         if (!empty($_SESSION["uid"])) {
             if (!Sessions::validate_session()) {
-                header("Content-Type: application/json");
                 Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-
                 return;
             }
             UserHelper::load_user_plugins($_SESSION["uid"]);
@@ -43,108 +41,41 @@ class Router_Backend extends Router {
         else
             $method = strtolower($method);
 
-        /* Public calls compatibility shim */
-
-        $public_calls = array("rss", "getUnread", "getProfiles", "share");
-
-        if (array_search($op, $public_calls) !== false) {
-            header("Location: public.php?" . $_SERVER['QUERY_STRING']);
-            return;
-        }
-
-        $csrf_token = $_POST['csrf_token'] ?? "";
-
         $op = (string)clean($op);
         $method = (string)clean($method);
 
-        $override = PluginHost::getInstance()->lookup_handler($op, $method);
+        $registry = new RouterRegistry_Backend();
 
-        if (class_exists($op) || $override) {
+        // we only accept it from POST for security
+        $csrf_token = $_POST['csrf_token'] ?? "";
 
-            if (str_starts_with($method, "_")) {
-                user_error("Refusing to invoke method $method of handler $op which starts with underscore.", E_USER_WARNING);
-                header("Content-Type: application/json");
-                Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-
+        if ($registry->hasRoute("{$op}/{$method}")) {
+            try {
+                $registry->invoke("{$op}/{$method}", $request, $csrf_token);
+            } catch (RouteNotFoundException $e) {
+                user_error("Route not found: {$op}/{$method}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
+                return;
+            } catch (UnauthorizedException $e) {
+                user_error("Unauthorized: {$e->getMessage()}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), 0, Errors::http_status(Errors::E_UNAUTHORIZED))->send();
+                return;
+            } catch (ForbiddenException $e) {
+                user_error("Forbidden: {$e->getMessage()}", E_USER_WARNING);
+                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
+                return;
+            } catch (\Throwable $e) {
+                // Unexpected handler error — log for debugging
+                error_log("Router error ({$op}/{$method}): " . $e->getMessage() . 
+                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
+                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
                 return;
             }
-
-            if ($override) {
-                $handler = $override;
-            } else {
-                $reflection = new ReflectionClass($op);
-                $handler = $reflection->newInstanceWithoutConstructor();
-            }
-
-            if (implements_interface($handler, 'IHandler')) {
-
-                /** @var Handler $handler */
-                $handler->__construct($request);
-
-                // Check CSRF exemption: class attribute > method attribute > legacy csrf_ignore()
-                $csrf_exempt = false;
-                $handlerClass = new ReflectionClass($handler);
-                if ($handlerClass->getAttributes(CsrfIgnored::class)) {
-                    $csrf_exempt = true;
-                } else {
-                    try {
-                        $methodReflection = new ReflectionMethod($handler, $method);
-                        $csrf_exempt = (bool) $methodReflection->getAttributes(CsrfIgnored::class);
-                    } catch (ReflectionException) {
-                        // Method not found on handler — will be caught later
-                    }
-                }
-                if (!$csrf_exempt) {
-                    $csrf_exempt = $handler->csrf_ignore($method);
-                }
-
-                if (validate_csrf($csrf_token) || $csrf_exempt) {
-
-                    $before = $handler->before($method);
-
-                    if ($before) {
-                        if ($method && method_exists($handler, $method)) {
-                            $reflection = new ReflectionMethod($handler, $method);
-
-                            if ($reflection->getNumberOfRequiredParameters() == 0) {
-                                $handler->$method();
-                            } else {
-                                user_error("Refusing to invoke method $method of handler $op which has required parameters.", E_USER_WARNING);
-                                header("Content-Type: application/json");
-
-                                Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-                            }
-                        } else {
-                            if (method_exists($handler, "catchall")) {
-                                $handler->catchall($method);
-                            } else {
-                                header("Content-Type: application/json");
-
-                                Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD, ["info" => get_class($handler) . "->$method"]))->send();
-                            }
-                        }
-
-                        $handler->after();
-                        return;
-                    } else {
-                        header("Content-Type: application/json");
-                        Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-
-                        return;
-                    }
-                } else {
-                    user_error("Refusing to invoke method $method of handler $op with invalid CSRF token.", E_USER_WARNING);
-                    header("Content-Type: application/json");
-                    Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-
-                    return;
-                }
-            }
+            return;
+        } else {
+            user_error("Route not found: {$op}/{$method}", E_USER_WARNING);
+            Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
+            return;
         }
-
-        header("Content-Type: application/json");
-        Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD, ["info" => (isset($handler) ? get_class($handler) : "UNKNOWN:".$op) . "->$method"]))->send();
-
-        return;
     }
 }

@@ -1,4 +1,5 @@
 <?php
+#[\CsrfIgnored]
 class Handler_Public extends Handler {
 
     /**
@@ -10,7 +11,7 @@ class Handler_Public extends Handler {
 
         // fail early if the requested format isn't recognized
         if (!in_array($format, ['atom', 'json'])) {
-            $this->respond("Unknown format: $format.", 400);
+            Response::text("Unknown format: $format.", 400)->send();
             return;
         }
 
@@ -178,13 +179,7 @@ class Handler_Public extends Handler {
             $tpl->addBlock('feed');
             $tpl->generateOutputToString($tmp);
 
-            if (!$this->request->getBool('noxml')) {
-                header("Content-Type: text/xml; charset=utf-8");
-            } else {
-                header("Content-Type: text/plain; charset=utf-8");
-            }
-
-            $this->respond($tmp);
+            Response::xml($tmp)->send();
         } else { // $format == 'json'
 
             $feed = [
@@ -274,7 +269,7 @@ class Handler_Public extends Handler {
             }
         }
 
-        $this->respond($rv);
+        Response::json($rv)->send();
     }
 
     function logout(): void {
@@ -300,7 +295,7 @@ class Handler_Public extends Handler {
             header("Location: " . $redirect_url);
         } else {
             header("Content-Type: application/json");
-            $this->respond(Errors::to_array(Errors::E_UNAUTHORIZED), 401);
+            Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), httpStatus: 401)->send();
         }
     }
 
@@ -336,7 +331,7 @@ class Handler_Public extends Handler {
             }
         }
 
-        $this->respond("Forbidden.", 403);
+        Response::text("Forbidden.", 403)->send();
     }
 
     function login(): void {
@@ -393,7 +388,7 @@ class Handler_Public extends Handler {
 
     function forgotpass(): void {
         if (Config::get(Config::DISABLE_LOGIN_FORM) || !str_contains(Config::get(Config::PLUGINS), "auth_internal")) {
-            $this->respond("Forbidden.", 403);
+            Response::text("Forbidden.", 403)->send();
 
             return;
         }
@@ -404,7 +399,6 @@ class Handler_Public extends Handler {
 
         $hash = $this->request->getString('hash');
 
-        header('Content-Type: text/html; charset=utf-8');
         ?>
         <!DOCTYPE html>
         <html>
@@ -596,7 +590,7 @@ class Handler_Public extends Handler {
         print "</body>";
         print "</html>";
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     function dbupdate(): void {
@@ -742,7 +736,7 @@ class Handler_Public extends Handler {
             </html>
         <?php
 
-        $this->respond(ob_get_clean());
+        Response::html(ob_get_clean())->send();
     }
 
     private function cache_is_public(string $cache_dir) : bool {
@@ -753,7 +747,7 @@ class Handler_Public extends Handler {
         $cache_dir = $this->request->getString('d');
 
         if (!$this->cache_is_public($cache_dir)) {
-            $this->respond("Access denied.", 401);
+            Response::text("Access denied.", 401)->send();
 
             return;
         }
@@ -786,13 +780,13 @@ class Handler_Public extends Handler {
         list ($cache_dir, $filename) = explode("/", $_GET["file"], 2);
 
         if (!$this->cache_is_public($cache_dir)) {
-            $this->respond("File not found.", 404);
+            Response::text("File not found.", 404)->send();
 
             return;
         }
 
         // we do not allow files with extensions at the moment
-        $filename = str_replace(".", "", $filename);
+        $filename = basename(str_replace(".", "", $filename));
 
         $cache = DiskCache::instance($cache_dir);
 
@@ -810,7 +804,7 @@ class Handler_Public extends Handler {
                 $cache->send($filename);
             }
         } else {
-            $this->respond("File not found.", 404);
+            Response::text("File not found.", 404)->send();
         }
     }
 
@@ -846,6 +840,7 @@ class Handler_Public extends Handler {
     // this should be used very carefully because this endpoint is exposed to unauthenticated users
     // plugin data is not loaded because there's no user context and owner_uid/session may or may not be available
     // in general, don't do anything user-related in here and do not modify $_SESSION
+    //
     public function pluginhandler(): void {
         $host = new PluginHost();
 
@@ -859,7 +854,10 @@ class Handler_Public extends Handler {
 
         if ($plugin) {
             if (method_exists($plugin, $method)) {
-                if ($plugin->is_public_method($method)) {
+                $reflector = new ReflectionMethod($plugin, $method);
+                $is_public = (bool) $reflector->getAttributes(PublicMethod::class);
+
+                if ($is_public) {
                     $plugin->$method();
                 } else {
                     user_error("PluginHandler[PUBLIC]: Requested private method '$method' of plugin '$plugin_name'.", E_USER_WARNING);
@@ -887,7 +885,7 @@ class Handler_Public extends Handler {
 
     // implicit Config::sanity_check() does the actual checking */
     public function healthcheck() : void {
-        $this->respond("OK");
+        Response::text("OK")->send();
     }
 
 }

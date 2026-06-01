@@ -77,11 +77,13 @@ abstract class HandlerTestCase extends DbTestCase {
     /**
      * Invoke a handler method through Router_Backend and capture the response.
      *
-     * This simulates the request flow: backend.php → Router_Backend::handle_request()
-     * → handler instantiation → method call → response output.
+     * This simulates the full request flow: backend.php → Router_Backend::handle_request()
+     * → RouterRegistry → handler instantiation → before() → method() → after() →
+     * response output. All handler tests automatically exercise routing, CSRF
+     * validation, session checks, and the IHandler lifecycle.
      *
-     * @param string $handlerClass Handler class name (e.g., 'Feeds', 'RPC')
-     * @param string $method       Method name to call (e.g., 'getUnread', 'markArticleRead')
+     * @param string $handlerClass Handler class name (e.g., 'Article', 'RPC')
+     * @param string $method       Method name to call (e.g., 'setScore', 'mark')
      * @param array<int|string, mixed> $params Request parameters (corresponds to $_REQUEST)
      * @return array{response: array<int|string, mixed>|null, body: string}
      *         - response: decoded JSON body, or null if not JSON
@@ -100,13 +102,17 @@ abstract class HandlerTestCase extends DbTestCase {
             'csrf_token' => $this->csrfToken,
         ], $params);
 
+        // Set up superglobals that Router_Backend expects
+        $_REQUEST = $request;
+        $_POST = $request;
+
         // Capture output from the handler's Response::send() calls.
         // The router calls Response::json()->send() which echoes JSON.
         ob_start();
 
-        // Invoke the Handler
-        $router = new $handlerClass($request);
-        $router->$method();
+        // Invoke through Router_Backend (same path as backend.php)
+        $router = new Router_Backend();
+        $router->handle_request($request);
 
         $rawBody = ob_get_clean();
 

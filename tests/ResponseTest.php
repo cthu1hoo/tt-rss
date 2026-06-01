@@ -36,28 +36,20 @@ final class ResponseTest extends TestCase {
 
     // --- API responses (wrapping) ---
 
-    public function test_api_with_seq(): void {
+    public function test_api_seq_should_be_ignored(): void {
         $response = Response::api(['items' => []], Response::STATUS_OK, 42);
 
         $decoded = json_decode($response->getContent(), true);
-        $this->assertEquals(42, $decoded['seq']);
         $this->assertEquals(0, $decoded['status']);
         $this->assertEquals(['items' => []], $decoded['content']);
     }
 
-    public function test_api_with_error_status_and_seq(): void {
+    public function test_api_with_error_status_and_seq_still_should_be_ignored(): void {
         $response = Response::api(['error' => 'not found'], Response::STATUS_ERR, 1);
 
         $decoded = json_decode($response->getContent(), true);
         $this->assertEquals(1, $decoded['status']);
         $this->assertEquals(['error' => 'not found'], $decoded['content']);
-    }
-
-    public function test_api_without_seq_returns_flat(): void {
-        $response = Response::api(['error' => 'not found'], Response::STATUS_ERR);
-
-        $decoded = json_decode($response->getContent(), true);
-        $this->assertEquals(['error' => 'not found'], $decoded);
     }
 
     // --- Error responses ---
@@ -158,7 +150,6 @@ final class ResponseTest extends TestCase {
         $response = Response::api(['items' => []], Response::STATUS_OK, 1);
 
         $decoded = json_decode($response->getContent(), true);
-        $this->assertEquals(1, $decoded['seq']);
         $this->assertEquals(0, $decoded['status']);
         $this->assertEquals(['items' => []], $decoded['content']);
     }

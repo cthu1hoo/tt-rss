@@ -489,9 +489,6 @@ const   Helpers = {
                 return false;
             }
         },
-        export: function() {
-            console.log("export");
-            window.open("backend.php?op=OPML&method=export&" + dojo.formToQuery("opmlExportForm"));
-        },
+
     }
 };
