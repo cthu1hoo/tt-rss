@@ -8,12 +8,21 @@ use PHPUnit\Framework\TestCase;
  * Used to verify the IHandler lifecycle (before → method → after)
  * without depending on real handler dependencies (PDO, Request, etc.).
  */
+/**
+ * @property-read string $calledMethod
+ * @property-read bool $beforeResult
+ */
 class RouterRegistryTestHandler implements IHandler {
+    /** @var list<string> */
     public static array $log = [];
     public string $calledMethod = '';
+    /** @var array<string|int, mixed> */
     public array $receivedArgs = [];
     public bool $beforeResult = true;
 
+    /**
+     * @param array<string|int, mixed> $args
+     */
     public function __construct(array $args) {
         self::$log[] = 'construct';
         $this->receivedArgs = $args;
@@ -30,6 +39,9 @@ class RouterRegistryTestHandler implements IHandler {
         return true;
     }
 
+    /**
+     * @param array<string|int, mixed> $args
+     */
     public function testMethod(array $args): mixed {
         self::$log[] = "testMethod(" . json_encode($args) . ")";
         return ['result' => 'ok', 'args' => $args];
@@ -49,7 +61,10 @@ class RouterRegistryTestHandler implements IHandler {
  * Mock handler that denies the before() check.
  */
 class RouterRegistryTestDeniedHandler implements IHandler {
-    public function __construct(array $args) {}
+    /**
+     * @param array<string|int, mixed> $_args
+     */
+    public function __construct(array $_args) {}
 
     public function before(string $method): bool {
         return false;
@@ -59,6 +74,9 @@ class RouterRegistryTestDeniedHandler implements IHandler {
         return true;
     }
 
+    /**
+     * @param array<string|int, mixed> $args
+     */
     public function testMethod(array $args): mixed {
         return ['result' => 'should-not-reach-here'];
     }
@@ -69,7 +87,10 @@ class RouterRegistryTestDeniedHandler implements IHandler {
  */
 #[\CsrfIgnored]
 class RouterRegistryTestCsrfExemptHandler implements IHandler {
-    public function __construct(array $args) {}
+    /**
+     * @param array<string|int, mixed> $_args
+     */
+    public function __construct(array $_args) {}
 
     public function before(string $method): bool {
         return true;
@@ -79,6 +100,9 @@ class RouterRegistryTestCsrfExemptHandler implements IHandler {
         return true;
     }
 
+    /**
+     * @param array<string|int, mixed> $args
+     */
     public function testMethod(array $args): mixed {
         return ['result' => 'csrf-exempt'];
     }
@@ -88,7 +112,10 @@ class RouterRegistryTestCsrfExemptHandler implements IHandler {
  * Mock handler with CsrfIgnored attribute at method level.
  */
 class RouterRegistryTestCsrfExemptMethodHandler implements IHandler {
-    public function __construct(array $args) {}
+    /**
+     * @param array<string|int, mixed> $_args
+     */
+    public function __construct(array $_args) {}
 
     public function before(string $method): bool {
         return true;
@@ -98,10 +125,16 @@ class RouterRegistryTestCsrfExemptMethodHandler implements IHandler {
         return true;
     }
 
+    /**
+     * @param array<string|int, mixed> $args
+     */
     public function testMethod(array $args): mixed {
         return ['result' => 'csrf-exempt-method'];
     }
 
+    /**
+     * @param array<string|int, mixed> $args
+     */
     #[\CsrfIgnored]
     public function exemptMethod(array $args): mixed {
         return ['result' => 'csrf-exempt-method'];
@@ -113,6 +146,7 @@ class RouterRegistryTestCsrfExemptMethodHandler implements IHandler {
  * instantiates via ReflectionClass::newInstanceWithoutConstructor).
  */
 class RouterRegistryTestNoArgHandler implements IHandler {
+    /** @var list<string> */
     public static array $log = [];
 
     public function before(string $method): bool {
@@ -125,6 +159,9 @@ class RouterRegistryTestNoArgHandler implements IHandler {
         return true;
     }
 
+    /**
+     * @param array<string|int, mixed> $args
+     */
     public function testMethod(array $args): mixed {
         self::$log[] = "testMethod";
         return ['ok' => true];
@@ -141,7 +178,10 @@ class RouterRegistryTestNoArgHandler implements IHandler {
 class RouterRegistryTestWildcardHandler implements IHandler {
     public static string $wildcardArg = '';
 
-    public function __construct(array $args) {}
+    /**
+     * @param array<string|int, mixed> $_args
+     */
+    public function __construct(array $_args) {}
 
     public function before(string $method): bool {
         return true;

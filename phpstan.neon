@@ -17,6 +17,11 @@ parameters:
       # allow passing a 'strlen' string, etc. as the array_filter callback
       - "/Parameter #2 \\$callback of function array_filter expects .+ '.+' given/"
 
+      # test mock handlers: constructor params required by RouterRegistry reflection but unused in mocks
+      - message: '#Constructor of class RouterRegistryTest.*Handler has an unused parameter#'
+        paths:
+          - tests/RouterRegistryTest.php
+
       - message: '##'
         paths:
           - lib/*
