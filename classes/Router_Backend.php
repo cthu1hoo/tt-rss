@@ -53,7 +53,7 @@ class Router_Backend extends Router {
             try {
                 $registry->invoke("{$op}/{$method}", $request, $csrf_token);
             } catch (RouteNotFoundException $e) {
-                user_error("Route not found: {$op}/{$method}", E_USER_WARNING);
+                user_error("Route not found: {$op}/{$method} ({$e->getMessage()})", E_USER_WARNING);
                 Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
                 return;
             } catch (UnauthorizedException $e) {

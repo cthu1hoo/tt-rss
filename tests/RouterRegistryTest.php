@@ -461,21 +461,9 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestDeniedHandler::class, 'testMethod');
 
-        // Suppress user_error emitted by RouterRegistry before throwing
-        $errorHandled = false;
-        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
-            $errorHandled = true;
-            return true;
-        }, E_USER_WARNING);
-
-        try {
-            $this->expectException(ForbiddenException::class);
-            $this->expectExceptionMessage("Handler method 'testMethod' denied by before() check.");
-            $registry->invoke('test/handler', [], '');
-        } finally {
-            restore_error_handler();
-            $this->assertTrue($errorHandled, 'Expected user_error to have been emitted');
-        }
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage("Handler method 'testMethod' denied by before() check.");
+        $registry->invoke('test/handler', [], '');
     }
 
     // =========================================================================
@@ -509,22 +497,9 @@ final class RouterRegistryTest extends TestCase {
         // Set a valid CSRF token in session, then send a wrong one
         $_SESSION['csrf_token'] = 'valid_token_123';
 
-        // RouterRegistry emits user_error before throwing; convert to exception
-        $errorHandled = false;
-        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
-            $errorHandled = true;
-            return true; // suppress the error
-        }, E_USER_WARNING);
-
-        try {
-            $this->expectException(UnauthorizedException::class);
-            $this->expectExceptionMessage('Unauthorized (CSRF)');
-            $registry->invoke('test/handler', [], 'wrong_token');
-        } finally {
-            restore_error_handler();
-            $this->assertTrue($errorHandled, 'Expected user_error to have been emitted');
-            unset($_SESSION['csrf_token']); // clean up to avoid leaking to other tests
-        }
+        $this->expectException(UnauthorizedException::class);
+        $this->expectExceptionMessage('Unauthorized (CSRF)');
+        $registry->invoke('test/handler', [], 'wrong_token');
     }
 
     public function test_invoke_accepts_valid_csrf_token_on_non_exempt_handler(): void {
@@ -622,21 +597,9 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestNoArgHandler::class, 'testMethod');
 
-        // Suppress user_error emitted by RouterRegistry before throwing
-        $errorHandled = false;
-        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
-            $errorHandled = true;
-            return true;
-        }, E_USER_WARNING);
-
-        try {
-            $this->expectException(RouteNotFoundException::class);
-            $this->expectExceptionMessage("Route 'unknown/route' is not registered.");
-            $registry->invoke('unknown/route', [], '');
-        } finally {
-            restore_error_handler();
-            $this->assertTrue($errorHandled, 'Expected user_error to have been emitted');
-        }
+        $this->expectException(RouteNotFoundException::class);
+        $this->expectExceptionMessage("Route 'unknown/route' is not registered.");
+        $registry->invoke('unknown/route', [], '');
     }
 
     // =========================================================================
@@ -906,20 +869,9 @@ final class RouterRegistryTest extends TestCase {
         // Simulate no session
         $_SESSION = [];
 
-        $errorHandled = false;
-        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
-            $errorHandled = true;
-            return true;
-        }, E_USER_WARNING);
-
-        try {
-            $this->expectException(ForbiddenException::class);
-            $this->expectExceptionMessage("requires authentication");
-            $registry->invoke('test/auth', [], '');
-        } finally {
-            restore_error_handler();
-            $this->assertTrue($errorHandled);
-        }
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage("requires authentication");
+        $registry->invoke('test/auth', [], '');
     }
 
     public function test_auth_required_allows_authenticated(): void {
@@ -938,20 +890,9 @@ final class RouterRegistryTest extends TestCase {
 
         $_SESSION = ['uid' => 1, 'access_level' => 0];
 
-        $errorHandled = false;
-        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
-            $errorHandled = true;
-            return true;
-        }, E_USER_WARNING);
-
-        try {
-            $this->expectException(ForbiddenException::class);
-            $this->expectExceptionMessage("requires admin access");
-            $registry->invoke('test/admin', [], '');
-        } finally {
-            restore_error_handler();
-            $this->assertTrue($errorHandled);
-        }
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage("requires admin access");
+        $registry->invoke('test/admin', [], '');
     }
 
     public function test_admin_required_denies_unauthenticated(): void {
@@ -960,20 +901,9 @@ final class RouterRegistryTest extends TestCase {
 
         $_SESSION = [];
 
-        $errorHandled = false;
-        set_error_handler(function ($errno, $errstr) use (&$errorHandled) {
-            $errorHandled = true;
-            return true;
-        }, E_USER_WARNING);
-
-        try {
-            $this->expectException(ForbiddenException::class);
-            $this->expectExceptionMessage("requires admin access");
-            $registry->invoke('test/admin', [], '');
-        } finally {
-            restore_error_handler();
-            $this->assertTrue($errorHandled);
-        }
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage("requires admin access");
+        $registry->invoke('test/admin', [], '');
     }
 
     public function test_admin_required_allows_admin(): void {

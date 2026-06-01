@@ -113,7 +113,6 @@ class RouterRegistry {
             }
 
             if ($handlerClass === '') {
-                user_error("Route not found: {$route}.", E_USER_WARNING);
                 throw new RouteNotFoundException("Route '{$route}' is not registered.");
             }
         }
@@ -136,7 +135,6 @@ class RouterRegistry {
 
         // CSRF validation (skip if handler has CsrfIgnored attribute)
         if (!validate_csrf($csrf_token) && !$csrf_exempt) {
-            user_error("Rejected route {$handlerClass}/{$method}: invalid CSRF token.", E_USER_WARNING);
             throw new UnauthorizedException("Unauthorized (CSRF)");
         }
 
@@ -149,12 +147,10 @@ class RouterRegistry {
             $name = $attr->getName();
             if ($name === AuthRequired::class) {
                 if (empty($_SESSION['uid'])) {
-                    user_error("Rejected route {$handlerClass}/{$method}: requires authentication.", E_USER_WARNING);
                     throw new ForbiddenException("Handler method '{$method}' requires authentication.");
                 }
             } elseif ($name === AdminRequired::class) {
                 if (empty($_SESSION['uid']) || ($_SESSION['access_level'] ?? 0) < UserHelper::ACCESS_LEVEL_ADMIN) {
-                    user_error("Rejected route {$handlerClass}/{$method}: requires admin access.", E_USER_WARNING);
                     throw new ForbiddenException("Handler method '{$method}' requires admin access.");
                 }
             }
@@ -162,7 +158,6 @@ class RouterRegistry {
 
         // Legacy before() hook — kept for API compatibility
         if ($handler->before($method) === false) {
-            user_error("Rejected route {$handlerClass}/{$method}: denied by before() check.", E_USER_WARNING);
             throw new ForbiddenException("Handler method '{$method}' denied by before() check.");
         }
 

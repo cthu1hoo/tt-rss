@@ -54,7 +54,7 @@ class Router_API extends Router {
             try {
                 $registry->invoke($method, $args, "");
             } catch (RouteNotFoundException $e) {
-                user_error("API route not found: {$method}", E_USER_WARNING);
+                user_error("API route not found: {$method} ({$e->getMessage()})", E_USER_WARNING);
                 Response::api(array("error" => API::E_UNKNOWN_METHOD), API::STATUS_ERR)
                     ->send();
                 http_response_code(404);
