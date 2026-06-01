@@ -601,7 +601,7 @@ class Feeds extends Handler {
 
         $feed_id = $this->request->getInt("feed_id");
         $do_update = $this->request->getString("action") == "do_update";
-        $csrf_token = $_POST["csrf_token"];
+        $csrf_token = $this->request->fromPost()->getString('csrf_token');
 
         $sth = $this->pdo->prepare("SELECT id FROM ttrss_feeds WHERE id = ? AND owner_uid = ?");
         $sth->execute([$feed_id, $_SESSION['uid']]);

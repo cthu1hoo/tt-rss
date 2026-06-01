@@ -47,7 +47,7 @@ class Router_Backend extends Router {
         $registry = new RouterRegistry_Backend();
 
         // we only accept it from POST for security
-        $csrf_token = $_POST['csrf_token'] ?? "";
+        $csrf_token = (new Request())->fromPost()->getString('csrf_token');
 
         if ($registry->hasRoute("{$op}/{$method}")) {
             try {
