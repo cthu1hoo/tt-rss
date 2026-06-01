@@ -21,8 +21,11 @@
         return;
     }
 
+    // we need to deal with stuff like ;charset=utf-8
+    $contentType = strtolower(explode(";", $_SERVER['CONTENT_TYPE'])[0] ?? '');
+
     // Block requests with invalid content-type
-    if (!in_array($_SERVER['CONTENT_TYPE'] ?? '', ['text/json', 'application/json'])) {
+    if (!in_array($contentType, ['text/json', 'application/json'])) {
         Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1)
             ->send();
         http_response_code(415);
@@ -56,9 +59,6 @@
 
     $method = strtolower($args["op"] ?? "");
 
-    // Extract seq for error responses (same as API::before() does)
-    $seq = is_array($args) ? (int)($args["seq"] ?? 0) : 0;
-
     $registry = new RouterRegistry_API();
 
     if ($registry->hasRoute($method)) {
@@ -66,19 +66,19 @@
             $registry->invoke($method, $args, "");
         } catch (RouteNotFoundException $e) {
             user_error("API route not found: {$method}", E_USER_WARNING);
-            Response::api(array("error" => API::E_UNKNOWN_METHOD), API::STATUS_ERR, $seq)
+            Response::api(array("error" => API::E_UNKNOWN_METHOD), API::STATUS_ERR)
                 ->send();
             http_response_code(404);
             return;
         } catch (UnauthorizedException $e) {
             user_error("API unauthorized: {$e->getMessage()}", E_USER_WARNING);
-            Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR, $seq)
+            Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR)
                 ->send();
             http_response_code(401);
             return;
         } catch (ForbiddenException $e) {
             user_error("API forbidden: {$e->getMessage()}", E_USER_WARNING);
-            Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR, $seq)
+            Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR)
                 ->send();
             http_response_code(403);
             return;
@@ -86,7 +86,7 @@
             // Unexpected handler error — log for debugging
             error_log("API error ({$method}): " . $e->getMessage() .
                 " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
-            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, $seq)
+            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR)
                 ->send();
             http_response_code(500);
             return;
@@ -94,7 +94,7 @@
         return;
     } else {
         user_error("API route not found: {$method}", E_USER_WARNING);
-        Response::api(array("error" => API::E_UNKNOWN_METHOD), API::STATUS_ERR, $seq)
+        Response::api(array("error" => API::E_UNKNOWN_METHOD), API::STATUS_ERR)
             ->send();
         http_response_code(404);
         return;

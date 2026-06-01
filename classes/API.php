@@ -35,11 +35,8 @@ class API extends Handler {
     /** Error code: access denied */
     const E_ACCESS_DENIED = "E_ACCESS_DENIED";
 
-    /** Request sequence number for request-response correlation */
-    private ?int $seq = null;
-
     /**
-     * IHandler lifecycle hook: validate access and extract seq.
+     * IHandler lifecycle hook: validate access.
      *
      * @param string $method The API method name being called
      * @return bool True if processing should continue, false if response already sent
@@ -48,15 +45,13 @@ class API extends Handler {
         if (parent::before($method)) {
             header("Content-Type: application/json");
 
-            $this->seq = $this->request->getInt('seq', 0);
-
             if (empty($_SESSION["uid"]) && $method != "login" && $method != "isLoggedIn") {
-                Response::api(array("error" => self::E_NOT_LOGGED_IN), self::STATUS_ERR, $this->seq)->send();
+                Response::api(array("error" => self::E_NOT_LOGGED_IN), self::STATUS_ERR)->send();
                 return false;
             }
 
             if (!empty($_SESSION["uid"]) && $method != "logout" && !Prefs::get(Prefs::ENABLE_API_ACCESS, $_SESSION["uid"])) {
-                Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR, $this->seq)->send();
+                Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR)->send();
                 return false;
             }
 
@@ -72,7 +67,7 @@ class API extends Handler {
      */
     function getVersion(): void {
         $rv = array("version" => Config::get_version());
-        Response::api($rv, self::STATUS_OK, $this->seq)->send();
+        Response::api($rv, self::STATUS_OK)->send();
     }
 
     /**
@@ -82,7 +77,7 @@ class API extends Handler {
      */
     function getApiLevel(): void {
         $rv = array("level" => self::API_LEVEL);
-        Response::api($rv, self::STATUS_OK, $this->seq)->send();
+        Response::api($rv, self::STATUS_OK)->send();
     }
 
     /**
@@ -123,18 +118,18 @@ class API extends Handler {
 
                     Response::api(array("session_id" => session_id(),
                         "config" => $this->_get_config(),
-                        "api_level" => self::API_LEVEL), self::STATUS_OK, $this->seq)->send();
+                        "api_level" => self::API_LEVEL), self::STATUS_OK)->send();
                     return;
                 } else {
-                    Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, $this->seq)->send();
+                    Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR)->send();
                     return;
                 }
             } else {
-                Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR, $this->seq)->send();
+                Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR)->send();
                 return;
             }
         }
-        Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, $this->seq)->send();
+        Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR)->send();
     }
 
     /**
@@ -144,7 +139,7 @@ class API extends Handler {
      */
     function logout(): void {
         UserHelper::logout();
-        Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
+        Response::api(array("status" => "OK"), self::STATUS_OK)->send();
     }
 
     /**
@@ -156,7 +151,7 @@ class API extends Handler {
      * @return void
      */
     function isLoggedIn(): void {
-        Response::api(array("status" => (bool)($_SESSION["uid"] ?? '')), self::STATUS_OK, $this->seq)->send();
+        Response::api(array("status" => ($_SESSION["uid"] ?? '') ? Api::STATUS_OK : API::STATUS_ERR), self::STATUS_OK)->send();
     }
 
     /**
@@ -176,9 +171,9 @@ class API extends Handler {
         $is_cat = $this->request->getBool('is_cat');
 
         if ($feed_id) {
-            Response::api(array("unread" => Feeds::_get_counters($feed_id, $is_cat, true)), self::STATUS_OK, $this->seq)->send();
+            Response::api(array("unread" => Feeds::_get_counters($feed_id, $is_cat, true)), self::STATUS_OK)->send();
         } else {
-            Response::api(array("unread" => Feeds::_get_global_unread()), self::STATUS_OK, $this->seq)->send();
+            Response::api(array("unread" => Feeds::_get_global_unread()), self::STATUS_OK)->send();
         }
     }
 
@@ -188,7 +183,7 @@ class API extends Handler {
      * @return void
      */
     function getCounters(): void {
-        Response::api(Counters::get_all(), self::STATUS_OK, $this->seq)->send();
+        Response::api(Counters::get_all(), self::STATUS_OK)->send();
     }
 
     /**
@@ -215,7 +210,7 @@ class API extends Handler {
 
         $feeds = $this->_api_get_feeds($cat_id, $unread_only, $limit, $offset, $this->request, $include_nested);
 
-        Response::api($feeds, self::STATUS_OK, $this->seq)->send();
+        Response::api($feeds, self::STATUS_OK)->send();
     }
 
     /**
@@ -284,7 +279,7 @@ class API extends Handler {
             }
         }
 
-        Response::api($cats, self::STATUS_OK, $this->seq)->send();
+        Response::api($cats, self::STATUS_OK)->send();
     }
 
     /**
@@ -355,12 +350,12 @@ class API extends Handler {
                 $include_nested, $sanitize_content, $force_update, $excerpt_length, $check_first_id, $skip_first_id_check);
 
             if ($include_header) {
-                Response::api(array($headlines_header, $headlines), self::STATUS_OK, $this->seq)->send();
+                Response::api(array($headlines_header, $headlines), self::STATUS_OK)->send();
             } else {
-                Response::api($headlines, self::STATUS_OK, $this->seq)->send();
+                Response::api($headlines, self::STATUS_OK)->send();
             }
         } else {
-            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, $this->seq)->send();
+            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR)->send();
         }
     }
 
@@ -439,10 +434,10 @@ class API extends Handler {
             $num_updated = $sth->rowCount();
 
             Response::api(array("status" => "OK",
-                "updated" => $num_updated), self::STATUS_OK, $this->seq)->send();
+                "updated" => $num_updated), self::STATUS_OK)->send();
 
         } else {
-            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, $this->seq)->send();
+            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR)->send();
         }
     }
 
@@ -523,9 +518,9 @@ class API extends Handler {
                 array_push($articles, $article);
             }
 
-            Response::api($articles, self::STATUS_OK, $this->seq)->send();
+            Response::api($articles, self::STATUS_OK)->send();
         } else {
-            Response::api(['error' => self::E_INCORRECT_USAGE], self::STATUS_ERR, $this->seq)->send();
+            Response::api(['error' => self::E_INCORRECT_USAGE], self::STATUS_ERR)->send();
         }
     }
 
@@ -548,7 +543,7 @@ class API extends Handler {
     function getConfig(): void {
         $config = $this->_get_config();
 
-        Response::api($config, self::STATUS_OK, $this->seq)->send();
+        Response::api($config, self::STATUS_OK)->send();
     }
 
     /**
@@ -569,7 +564,7 @@ class API extends Handler {
             RSSUtils::update_rss_feed($feed_id);
         }
 
-        Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
+        Response::api(array("status" => "OK"), self::STATUS_OK)->send();
     }
 
     /**
@@ -599,7 +594,7 @@ class API extends Handler {
 
         Feeds::_catchup($feed_id, $is_cat, $this->request, $_SESSION["uid"], $mode, [$search_query, $search_lang]);
 
-        Response::api(array("status" => "OK"), self::STATUS_OK, $this->seq)->send();
+        Response::api(array("status" => "OK"), self::STATUS_OK)->send();
     }
 
     /**
@@ -616,7 +611,7 @@ class API extends Handler {
     function getPref(): void {
         $pref_name = $this->request->getString('pref_name');
 
-        Response::api(array("value" => Prefs::get($pref_name, $_SESSION["uid"], $_SESSION["profile"] ?? null)), self::STATUS_OK, $this->seq)->send();
+        Response::api(array("value" => Prefs::get($pref_name, $_SESSION["uid"], $_SESSION["profile"] ?? null)), self::STATUS_OK)->send();
     }
 
     /**
@@ -663,7 +658,7 @@ class API extends Handler {
             ]);
         }
 
-        Response::api($rv, self::STATUS_OK, $this->seq)->send();
+        Response::api($rv, self::STATUS_OK)->send();
     }
 
     /**
@@ -705,7 +700,7 @@ class API extends Handler {
         }
 
         Response::api(array("status" => "OK",
-            "updated" => $num_updated), self::STATUS_OK, $this->seq)->send();
+            "updated" => $num_updated), self::STATUS_OK)->send();
 
     }
 
@@ -715,10 +710,10 @@ class API extends Handler {
         if ($plugin && method_exists($plugin, $method)) {
             $reply = $plugin->$method();
 
-            Response::api($reply[1], $reply[0], $this->seq)->send();
+            Response::api($reply[1], $reply[0])->send();
 
         } else {
-            Response::api(array("error" => self::E_UNKNOWN_METHOD, "method" => $method), self::STATUS_ERR, $this->seq)->send();
+            Response::api(array("error" => self::E_UNKNOWN_METHOD, "method" => $method), self::STATUS_ERR)->send();
         }
     }
 
@@ -1072,9 +1067,9 @@ class API extends Handler {
 
         if ($feed_exists) {
             Pref_Feeds::remove_feed($feed_id, $_SESSION['uid']);
-            Response::api(['status' => 'OK'], self::STATUS_OK, $this->seq)->send();
+            Response::api(['status' => 'OK'], self::STATUS_OK)->send();
         } else {
-            Response::api(['error' => self::E_OPERATION_FAILED], self::STATUS_ERR, $this->seq)->send();
+            Response::api(['error' => self::E_OPERATION_FAILED], self::STATUS_ERR)->send();
         }
     }
 
@@ -1101,9 +1096,9 @@ class API extends Handler {
         if ($feed_url) {
             $rc = Feeds::_subscribe($feed_url, $category_id, $login, $password);
 
-            Response::api(array("status" => $rc), self::STATUS_OK, $this->seq)->send();
+            Response::api(array("status" => $rc), self::STATUS_OK)->send();
         } else {
-            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, $this->seq)->send();
+            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR)->send();
         }
     }
 
@@ -1123,7 +1118,7 @@ class API extends Handler {
 
         $pf = new Pref_Feeds([...$this->request->all(), 'mode' => 2, 'force_show_empty' => $include_empty]);
 
-        Response::api(array("categories" => $pf->_makefeedtree()), self::STATUS_OK, $this->seq)->send();
+        Response::api(array("categories" => $pf->_makefeedtree()), self::STATUS_OK)->send();
     }
 
     /**
@@ -1142,7 +1137,7 @@ class API extends Handler {
             $cache->send((string)$id);
             return;
         } else {
-            Response::api(array("error" => self::E_NOT_FOUND), self::STATUS_ERR, $this->seq)->send();
+            Response::api(array("error" => self::E_NOT_FOUND), self::STATUS_ERR)->send();
         }
     }
 

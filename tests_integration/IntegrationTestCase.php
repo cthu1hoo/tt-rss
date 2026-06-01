@@ -54,6 +54,7 @@ abstract class IntegrationTestCase extends TestCase {
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_POST, true);
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["op" => "isLoggedIn"]));
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json"]);
             curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500);
             $resp = curl_exec($ch);
             $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -134,7 +135,7 @@ abstract class IntegrationTestCase extends TestCase {
             return null;
         }
 
-        if ($resp_json['status'] != 0) {
+        if ($resp_json['status'] != API::STATUS_OK) {
             print_r($resp_json);
 
             return null;
