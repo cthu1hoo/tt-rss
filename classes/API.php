@@ -97,6 +97,8 @@ class API extends Handler {
      *   - config (array): Server configuration
      *   - api_level (int): API level constant
      *
+     * We don't need to call session_regenerate_id() here - handled by UserHelper::authenticate()
+     *
      * @return void
      */
     function login(): void {

@@ -19,9 +19,7 @@ class Router_Backend extends Router {
 
         if (!empty($_SESSION["uid"])) {
             if (!Sessions::validate_session()) {
-                header("Content-Type: application/json");
                 Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
-
                 return;
             }
             UserHelper::load_user_plugins($_SESSION["uid"]);
@@ -61,7 +59,7 @@ class Router_Backend extends Router {
             return;
         } else {
             header("Content-Type: application/json");
-            Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD, ["info" => (isset($handler) ? get_class($handler) : "UNKNOWN:".$op) . "->$method"]))->send();
+            Response::json(Errors::to_array(Errors::E_INVALID_REQUEST))->send();
         }
     }
 }

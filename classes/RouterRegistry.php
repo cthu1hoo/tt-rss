@@ -86,6 +86,7 @@ class RouterRegistry {
             }
 
             if ($handlerClass === '') {
+                user_error("Route not found: {$handlerClass}/{$method}.", E_USER_WARNING);
                 throw new \InvalidArgumentException("Route '$route' is not registered.");
             }
         }
@@ -112,6 +113,7 @@ class RouterRegistry {
 
             // IHandler lifecycle: before() check
             if ($handler->before($method) === false) {
+                user_error("Rejected route {$handlerClass}/{$method}: denied by before() check.", E_USER_WARNING);
                 throw new \RuntimeException("Handler method '$method' denied by before() check.");
             }
 
@@ -127,6 +129,7 @@ class RouterRegistry {
 
             return $result;
         } else {
+            user_error("Rejected route {$handlerClass}/{$method}: invalid CSRF token.", E_USER_WARNING);
             throw new \InvalidArgumentException("Unauthorized (CSRF)");
         }
     }

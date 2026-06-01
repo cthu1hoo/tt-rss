@@ -779,6 +779,7 @@ class Pref_Feeds extends Handler_Protected {
         } else {
             $feed_data = array();
 
+            // TODO: switch to $request->fromPost() instead of directly accessing $_POST and maybe rework how this works entirely
             foreach (array_keys($_POST) as $k) {
                 if ($k != "op" && $k != "method" && $k != "ids") {
                     $feed_data[$k] = clean($_POST[$k]);
