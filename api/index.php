@@ -21,7 +21,7 @@
 
     // Block requests with invalid content-type
     // TODO should return meaningful status (415 Unsupported Media Type)
-    if (in_array($_SERVER['CONTENT_TYPE'] ?? '', ['text/json', 'application/json'])) {
+    if (!in_array($_SERVER['CONTENT_TYPE'] ?? '', ['text/json', 'application/json'])) {
         return Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1)->send();
     }
 
