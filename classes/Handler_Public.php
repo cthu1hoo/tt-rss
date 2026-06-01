@@ -786,7 +786,7 @@ class Handler_Public extends Handler {
         }
 
         // we do not allow files with extensions at the moment
-        $filename = str_replace(".", "", $filename);
+        $filename = basename(str_replace(".", "", $filename));
 
         $cache = DiskCache::instance($cache_dir);
 
