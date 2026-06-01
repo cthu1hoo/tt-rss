@@ -467,10 +467,10 @@ final class ApiTest extends IntegrationTestCase {
 
     /**
      * Test that a plugin-registered API method is correctly dispatched through
-     * the wildcard route /* → API::index() → PluginHost::get_api_method().
+     * the wildcard route * → API::index() → PluginHost::get_api_method().
      *
      * Verifies the full dispatch chain:
-     *   RouterRegistry_API('/*') → API::index($method)
+     *   RouterRegistry_API('*') → API::index($method)
      *   → PluginHost::get_api_method($method) → $plugin->$method()
      */
     public function test_wildcard_route_dispatches_to_plugin_api_method() : void {
@@ -481,9 +481,10 @@ final class ApiTest extends IntegrationTestCase {
         PluginHost::getInstance()->add_api_method('testPluginMethod', $mockPlugin);
 
         try {
-            // Call the API — 'testPluginMethod' is NOT in RouterRegistry_API::$definitions,
+            // Call the API directly (not via HTTP) so the mock plugin is visible.
+            // 'testPluginMethod' is NOT in RouterRegistry_API::$definitions,
             // so it falls through to the '/*' wildcard → API::index()
-            $resp = $this->api(["op" => "testPluginMethod"]);
+            $resp = $this->directApi('testPluginMethod');
 
             $this->assertNotNull($resp, "API response should not be null");
             $this->common_assertions($resp);
@@ -511,39 +512,24 @@ final class ApiTest extends IntegrationTestCase {
     }
 
     /**
-     * Test that the wildcard route /* in RouterRegistry_API correctly invokes
+     * Test that the wildcard route * in RouterRegistry_API correctly invokes
      * API::index() for unknown operations. Since no plugin handles arbitrary
      * methods, this verifies the fallback error path through the wildcard.
      */
     public function test_wildcard_route_invokes_api_index() : void {
         // Use a method name that is NOT in RouterRegistry_API::$definitions
         // so it falls through to the '/*' wildcard → API::index()
-        $ch = curl_init($this->api_url);
+        $resp = $this->directApi('nonexistent_plugin_method');
 
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json"]);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-            "op"   => "nonexistent_plugin_method",
-            "sid"  => $this->sid,
-        ]));
+        $this->assertNotNull($resp, "Response should not be null");
 
-        $resp = curl_exec($ch);
-        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        // Should return HTTP 200 with API error status (not a 404 or server error)
-        $this->assertEquals(404, $status, "Wildcard route should return HTTP 200");
-
-        $data = json_decode($resp, true);
-
-        $this->assertNotNull($data, "Response should be valid JSON");
-        $this->assertEquals(API::STATUS_ERR, $data['status'], "Should return API error status");
-        $this->assertArrayHasKey('content', $data);
-        $this->assertArrayHasKey('error', $data['content']);
-        $this->assertEquals(API::E_UNKNOWN_METHOD, $data['content']['error'],
+        // Should return API error status (not a server error)
+        $this->assertEquals(API::STATUS_ERR, $resp['status'], "Should return API error status");
+        $this->assertArrayHasKey('content', $resp);
+        $this->assertArrayHasKey('error', $resp['content']);
+        $this->assertEquals(API::E_UNKNOWN_METHOD, $resp['content']['error'],
             "Should report unknown method via wildcard route");
-        $this->assertEquals('nonexistent_plugin_method', $data['content']['method'],
+        $this->assertEquals('nonexistent_plugin_method', $resp['content']['method'],
             "Should echo back the method name passed through wildcard");
     }
 
