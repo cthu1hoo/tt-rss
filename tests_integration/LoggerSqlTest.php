@@ -151,7 +151,7 @@ final class LoggerSqlTest extends DbTestCase {
             E_USER_ERROR,
             E_USER_WARNING,
             E_USER_NOTICE,
-            E_STRICT,
+            /* E_STRICT, */
             E_DEPRECATED,
             E_USER_DEPRECATED,
         ];
