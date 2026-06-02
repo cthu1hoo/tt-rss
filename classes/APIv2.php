@@ -86,6 +86,12 @@ class APIv2 extends Handler {
         $login = $body['user'] ?? '';
         $password = $body['password'] ?? '';
 
+        if (session_status() == PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
+
+        session_start();
+
         if ($uid = UserHelper::find_user_by_login($login)) {
             if (Prefs::get(Prefs::ENABLE_API_ACCESS, $uid)) {
                 if (UserHelper::authenticate($login, $password, false, Auth_Base::AUTH_SERVICE_API)) {
