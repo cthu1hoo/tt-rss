@@ -177,6 +177,10 @@ class Pref_Filters extends Handler {
                     $can_highlight_content = false;
                     $can_highlight_title = false;
 
+                    if (empty($rule['regexp_matches'])) {
+                        continue;
+                    }
+
                     $rule_regexp_match = mb_substr(strip_tags($rule['regexp_matches'][0]), 0, 200);
 
                     $matches[] = $rule_regexp_match;
