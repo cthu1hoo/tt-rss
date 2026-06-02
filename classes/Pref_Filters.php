@@ -641,7 +641,7 @@ class Pref_Filters extends Handler {
 
                     $action_id = (int)$action["action_id"];
                     $action_param = $action["action_param"];
-                    $action_param_label = $action["action_param_label"];
+                    $action_param_label = $action["action_param_label"] ?? '';
 
                     if ($action_id == self::ACTION_LABEL) {
                         $action_param = $action_param_label;

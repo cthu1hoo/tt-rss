@@ -121,6 +121,96 @@ final class PrefFiltersTest extends HandlerTestCase {
         $this->removeFilter($filter['id']);
     }
 
+    // ── edit() ────────────────────────────────────────────────────────────────
+
+    public function test_edit_returns_filter_with_rules_and_actions(): void {
+        // Seed filter id=1 has 1 rule and 1 action
+        $resp = $this->invokeHandler('Pref_Filters', 'edit', [
+            'id' => '1',
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $data = $resp['response'] ?? [];
+
+        $this->assertEquals(1, $data['id']);
+        $this->assertEquals('Rust-related articles', $data['title']);
+        $this->assertTrue($data['enabled']);
+        $this->assertFalse($data['match_any_rule']);
+        $this->assertFalse($data['inverse']);
+
+        // Rules
+        $this->assertCount(1, $data['rules']);
+        $this->assertEquals('Rust', $data['rules'][0]['reg_exp']);
+        $this->assertEquals('1', $data['rules'][0]['filter_type']);
+        $this->assertEquals(['1'], $data['rules'][0]['feed_id']);
+
+        // Actions
+        $this->assertCount(1, $data['actions']);
+        $this->assertEquals('4', $data['actions'][0]['action_id']);
+        $this->assertEquals('rust-interest', $data['actions'][0]['action_param_label']);
+
+        // Lookup tables
+        $this->assertArrayHasKey('1', $data['filter_types']);
+        $this->assertArrayHasKey('1', $data['action_types']);
+        $this->assertArrayHasKey('labels', $data);
+    }
+
+    public function test_edit_returns_multiple_rules(): void {
+        // Seed filter id=2 has 2 rules
+        $resp = $this->invokeHandler('Pref_Filters', 'edit', [
+            'id' => '2',
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertCount(2, ($resp['response']['rules'] ?? []));
+    }
+
+    public function test_edit_returns_match_any_rule_flag(): void {
+        // Seed filter id=2 has match_any_rule=true
+        $resp = $this->invokeHandler('Pref_Filters', 'edit', [
+            'id' => '2',
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertTrue($resp['response']['match_any_rule']);
+    }
+
+    public function test_edit_nonexistent_filter_returns_defaults(): void {
+        // When id=0, edit() returns defaults (the code path: empty($filter_id) is true)
+        $resp = $this->invokeHandler('Pref_Filters', 'edit', [
+            'id' => '0',
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $data = $resp['response'] ?? [];
+        $this->assertEquals(0, $data['id']);
+        $this->assertEquals('', $data['title']);
+        $this->assertIsArray($data['rules']);
+        $this->assertIsArray($data['actions']);
+    }
+
+    public function test_edit_filter_with_no_rules(): void {
+        // Create a filter with no rules
+        $resp = $this->invokeHandler('Pref_Filters', 'add', [
+            'title' => 'Empty filter',
+            'enabled' => '1',
+        ]);
+        $this->assertResponseOk($resp['response'] ?? []);
+        $filter = $this->getLastFilter();
+        $id = $filter['id'];
+
+        $editResp = $this->invokeHandler('Pref_Filters', 'edit', [
+            'id' => (string) $id,
+        ]);
+
+        $this->assertResponseOk($editResp['response'] ?? []);
+        $this->assertIsArray($editResp['response']['rules']);
+        $this->assertIsArray($editResp['response']['actions']);
+
+        // Clean up
+        $this->removeFilter($id);
+    }
+
     // ── editSave() ────────────────────────────────────────────────────────────
 
     public function test_editsave_updates_filter(): void {
@@ -178,6 +268,178 @@ final class PrefFiltersTest extends HandlerTestCase {
 
         $this->assertResponseOk($resp['response'] ?? []);
         $this->assertEquals(0, $this->countRules(1));
+    }
+
+    public function test_editsave_adds_new_rules(): void {
+        // Create a filter with no rules, then add one via editsave
+        $resp = $this->invokeHandler('Pref_Filters', 'add', [
+            'title' => 'Rules test filter',
+            'enabled' => '1',
+        ]);
+        $this->assertResponseOk($resp['response'] ?? []);
+        $filter = $this->getLastFilter();
+        $id = $filter['id'];
+        $this->assertEquals(0, $this->countRules($id));
+
+        // Add a rule via editsave
+        $newRule = json_encode([
+            'reg_exp' => 'test-pattern',
+            'filter_type' => '1',
+            'feed_id' => ['0'],
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => (string) $id,
+            'title' => $filter['title'],
+            'enabled' => '1',
+            'match_any_rule' => '0',
+            'inverse' => '0',
+            'rule' => [$newRule],
+            'action' => '[]',
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals(1, $this->countRules($id));
+
+        // Verify rule content
+        $pdo = Db::pdo();
+        $row = $pdo->query("SELECT reg_exp, filter_type, match_on FROM ttrss_filters2_rules WHERE filter_id = $id")->fetch(PDO::FETCH_ASSOC);
+        $this->assertEquals('test-pattern', $row['reg_exp']);
+        $this->assertEquals('1', $row['filter_type']);
+        $this->assertEquals('["0"]', $row['match_on']);
+
+        // Clean up
+        $this->removeFilter($id);
+    }
+
+    public function test_editsave_adds_new_actions(): void {
+        // Create a filter with no actions, then add one via editsave
+        $resp = $this->invokeHandler('Pref_Filters', 'add', [
+            'title' => 'Actions test filter',
+            'enabled' => '1',
+        ]);
+        $this->assertResponseOk($resp['response'] ?? []);
+        $filter = $this->getLastFilter();
+        $id = $filter['id'];
+        $this->assertEquals(0, $this->countActions($id));
+
+        // Add an action via editsave (action_id 4 = tag)
+        $newAction = json_encode([
+            'action_id' => '4',
+            'action_param' => 'my-test-tag',
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => (string) $id,
+            'title' => $filter['title'],
+            'enabled' => '1',
+            'match_any_rule' => '0',
+            'inverse' => '0',
+            'rule' => '[]',
+            'action' => [$newAction],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals(1, $this->countActions($id));
+
+        // Verify action content
+        $pdo = Db::pdo();
+        $row = $pdo->query("SELECT action_id, action_param FROM ttrss_filters2_actions WHERE filter_id = $id")->fetch(PDO::FETCH_ASSOC);
+        $this->assertEquals('4', $row['action_id']);
+        $this->assertEquals('my-test-tag', $row['action_param']);
+
+        // Clean up
+        $this->removeFilter($id);
+    }
+
+    public function test_editsave_replaces_rules_and_actions(): void {
+        // Seed filter id=1 has 1 rule and 1 action
+        $this->assertEquals(1, $this->countRules(1));
+        $this->assertEquals(1, $this->countActions(1));
+
+        // Replace with 2 rules and 2 actions
+        $rule1 = json_encode([
+            'reg_exp' => 'pattern-one',
+            'filter_type' => '1',
+            'feed_id' => ['0'],
+        ]);
+        $rule2 = json_encode([
+            'reg_exp' => 'pattern-two',
+            'filter_type' => '2',
+            'feed_id' => ['0'],
+        ]);
+        $action1 = json_encode([
+            'action_id' => '4',
+            'action_param' => 'tag-one',
+        ]);
+        $action2 = json_encode([
+            'action_id' => '4',
+            'action_param' => 'tag-two',
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => '1',
+            'title' => 'Replaced rules filter',
+            'enabled' => '1',
+            'match_any_rule' => '1',
+            'inverse' => '0',
+            'rule' => [$rule1, $rule2],
+            'action' => [$action1, $action2],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals(2, $this->countRules(1), 'Should have 2 rules after replacement');
+        $this->assertEquals(2, $this->countActions(1), 'Should have 2 actions after replacement');
+
+        // Verify old content is gone
+        $pdo = Db::pdo();
+        $rules = $pdo->query("SELECT reg_exp FROM ttrss_filters2_rules WHERE filter_id = 1 ORDER BY reg_exp")->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertEquals(['pattern-one', 'pattern-two'], $rules);
+
+        // Clean up — restore original state
+        $resp = $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => '1',
+            'title' => 'Rust-related articles',
+            'enabled' => '1',
+            'match_any_rule' => '0',
+            'inverse' => '0',
+            'rule' => [json_encode(['reg_exp' => 'Rust', 'filter_type' => '1', 'feed_id' => ['1']])],
+            'action' => [json_encode(['action_id' => '4', 'action_param' => 'rust-interest'])],
+        ]);
+    }
+
+    public function test_editsave_partial_update_keeps_other_fields(): void {
+        // Create a filter, then update only the title
+        $resp = $this->invokeHandler('Pref_Filters', 'add', [
+            'title' => 'Original title',
+            'enabled' => '1',
+            'match_any_rule' => '1',
+            'inverse' => '1',
+        ]);
+        $this->assertResponseOk($resp['response'] ?? []);
+        $filter = $this->getLastFilter();
+        $id = $filter['id'];
+
+        // Update only title — enabled, match_any_rule, inverse should stay
+        $resp = $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => (string) $id,
+            'title' => 'New title only',
+            'enabled' => '1',
+            'match_any_rule' => '1',
+            'inverse' => '1',
+            'rule' => '[]',
+            'action' => '[]',
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $updated = $this->getFilter($id);
+        $this->assertEquals('New title only', $updated['title']);
+        $this->assertTrue(sql_bool_to_bool($updated['enabled']));
+        $this->assertTrue(sql_bool_to_bool($updated['match_any_rule']));
+        $this->assertTrue(sql_bool_to_bool($updated['inverse']));
+
+        // Clean up
+        $this->removeFilter($id);
     }
 
     // ── remove() ──────────────────────────────────────────────────────────────
