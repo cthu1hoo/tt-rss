@@ -870,6 +870,96 @@ final class PrefFiltersTest extends HandlerTestCase {
         $this->assertStringContainsString('Set starred', $text);
     }
 
+    // ── getfiltertree() ───────────────────────────────────────────────────────
+
+    public function test_getfiltertree_returns_tree_structure(): void {
+        $resp = $this->invokeHandler('Pref_Filters', 'getfiltertree', []);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $data = $resp['response'] ?? [];
+
+        $this->assertArrayHasKey('identifier', $data);
+        $this->assertArrayHasKey('label', $data);
+        $this->assertArrayHasKey('items', $data);
+        $this->assertCount(1, $data['items']);
+
+        $root = $data['items'][0];
+        $this->assertEquals('root', $root['id']);
+        $this->assertEquals('Filters', $root['name']);
+        $this->assertTrue($root['enabled']);
+        $this->assertArrayHasKey('items', $root);
+    }
+
+    public function test_getfiltertree_includes_seed_filters(): void {
+        $resp = $this->invokeHandler('Pref_Filters', 'getfiltertree', []);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $root = $resp['response']['items'][0];
+        $filters = $root['items'];
+
+        // Seed has 3 filters
+        $this->assertCount(3, $filters);
+
+        // Find each seed filter
+        $by_id = [];
+        foreach ($filters as $f) {
+            $by_id[$f['bare_id']] = $f;
+        }
+
+        $this->assertArrayHasKey(1, $by_id);
+        $this->assertArrayHasKey(2, $by_id);
+        $this->assertArrayHasKey(3, $by_id);
+
+        // Filter 1 has 1 rule, 1 action
+        $this->assertStringContainsString('(1 rule)', $by_id[1]['name']);
+        $this->assertStringContainsString('Rust-related articles', $by_id[1]['bare_name']);
+
+        // Filter 2 has 2 rules
+        $this->assertStringContainsString('(2 rules)', $by_id[2]['name']);
+
+        // Filter 3 is disabled
+        $this->assertFalse($by_id[3]['enabled']);
+    }
+
+    public function test_getfiltertree_includes_rules_html(): void {
+        $resp = $this->invokeHandler('Pref_Filters', 'getfiltertree', []);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $root = $resp['response']['items'][0];
+        $filters = $root['items'];
+
+        $by_id = [];
+        foreach ($filters as $f) {
+            $by_id[$f['bare_id']] = $f;
+        }
+
+        // Filter 1 should have rules HTML
+        $rules_html = $by_id[1]['rules'];
+        $this->assertStringContainsString('<li', $rules_html);
+        $this->assertStringContainsString('Rust', $rules_html);
+        $this->assertStringContainsString('Title', $rules_html);
+        $this->assertStringContainsString('Hacker News', $rules_html);
+    }
+
+    public function test_getfiltertree_empty_when_no_filters(): void {
+        // Remove all seed filters
+        $this->invokeHandler('Pref_Filters', 'remove', [
+            'ids' => [1, 2, 3],
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'getfiltertree', []);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $root = $resp['response']['items'][0];
+        $this->assertIsArray($root['items']);
+        $this->assertCount(0, $root['items']);
+
+        // Restore seed filters
+        $this->invokeHandler('Pref_Filters', 'add', ['title' => 'Rust-related articles', 'enabled' => '1']);
+        $this->invokeHandler('Pref_Filters', 'add', ['title' => 'AI news from all feeds', 'enabled' => '1']);
+        $this->invokeHandler('Pref_Filters', 'add', ['title' => 'Disabled filter (for testing)', 'enabled' => '0']);
+    }
+
     // ── remove() ──────────────────────────────────────────────────────────────
 
     public function test_remove_single_filter(): void {
