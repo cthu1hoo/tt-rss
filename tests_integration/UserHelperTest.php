@@ -8,13 +8,6 @@ final class UserHelperTest extends DbTestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        // unset($_SESSION["uid"]);
-
-        // Ensure multi-user mode
-        // Config::get_instance()->set(Config::SINGLE_USER_MODE, "false");
-
-        putenv("TTRSS_SINGLE_USER_MODE=");
-
         Config::get_instance()->reload();
 
         // Create test user with known password hash

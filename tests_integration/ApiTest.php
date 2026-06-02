@@ -122,7 +122,7 @@ final class ApiTest extends IntegrationTestCase {
      * Authenticate with the API and store the session ID.
      */
     protected function login() : void {
-        $resp = $this->api(["op" => "login", "user" => "test", "password" => "test"]);
+        $resp = $this->api(["op" => "login", "user" => "admin", "password" => "password"]);
 
         $this->common_assertions($resp);
 

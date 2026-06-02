@@ -31,22 +31,41 @@ class APIv2 extends Handler {
             return;
         }
 
-        // we need to deal with stuff like ;charset=utf-8
-        $contentType = strtolower(explode(";", $_SERVER['CONTENT_TYPE'] ?? '')[0]);
-
-        // Block requests with invalid content-type
-        if (!in_array($contentType, ['text/json', 'application/json'])) {
-            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1, 0, 415)
-                ->send();
-            return;
-        }
-
-        ini_set('session.use_cookies', "0");
-        ini_set("session.gc_maxlifetime", "86400");
-
         // HTTP method: $_SERVER for proxied requests, $_GET['_method'] for dev fallback
         $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
 
+        // Content-type check — only for methods that send a body
+        if (in_array($method, ['POST', 'PATCH'])) {
+            // we need to deal with stuff like ;charset=utf-8
+            $contentType = strtolower(explode(";", $_SERVER['CONTENT_TYPE'] ?? '')[0]);
+
+            if (!in_array($contentType, ['text/json', 'application/json'])) {
+                Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1, 0, 415)
+                    ->send();
+                return;
+            }
+        }
+
+        // Resolve the target handler method name and check for #[PublicAPI]
+        $handlerMethod = $this->resolveHandlerMethod($resource, $method, $id, $sub, $subId);
+        $isPublic = $this->isPublicEndpoint($handlerMethod);
+
+        // Auth check — skip for public endpoints
+        if (!$isPublic) {
+            ini_set('session.use_cookies', "0");
+            ini_set("session.gc_maxlifetime", "86400");
+
+            if (session_status() !== PHP_SESSION_ACTIVE) {
+                session_start();
+            }
+
+            if (empty($_SESSION['uid'])) {
+                $this->error(API::E_NOT_LOGGED_IN, 401);
+                return;
+            }
+        }
+
+        // Dispatch to the appropriate handler
         match ($resource) {
             'auth' => $this->handleAuth($method, $id, $sub),
             'feeds' => $this->handleFeeds($method, $id, $sub),
@@ -61,6 +80,125 @@ class APIv2 extends Handler {
             'preferences' => $this->handlePreferences($method, $id, $sub),
             default => $this->error(API::E_UNKNOWN_METHOD, 404),
         };
+    }
+
+    /**
+     * Resolve the target handler method name from the REST path components.
+     *
+     * Used to check #[PublicAPI] attribute before dispatch.
+     *
+     * @return string Method name or empty string for unknown routes
+     */
+    private function resolveHandlerMethod(string $resource, string $method, ?string $id, ?string $sub, ?string $subId): string {
+        if ($resource === 'auth') {
+            return match ($method) {
+                'POST' => match ($id) {
+                    'login' => 'authLogin',
+                    'logout' => 'authLogout',
+                    default => '',
+                },
+                'GET' => match ($id) {
+                    'session' => 'authSession',
+                    default => '',
+                },
+                default => '',
+            };
+        }
+
+        if ($resource === 'feeds') {
+            if ($id) {
+                return match ($method) {
+                    'GET' => 'feedGet',
+                    'POST' => 'feedRefresh',
+                    'PATCH' => match ($sub) {
+                        'catchup' => 'feedCatchup',
+                        default => 'feedUpdateProperties',
+                    },
+                    'DELETE' => 'feedDelete',
+                    default => '',
+                };
+            }
+            return match ($method) {
+                'GET' => 'feedsList',
+                'POST' => 'feedsCreate',
+                default => '',
+            };
+        }
+
+        if ($resource === 'categories') {
+            if ($id) {
+                return match ($method) {
+                    'GET' => 'categoryGet',
+                    'PATCH' => 'categoryUpdate',
+                    'DELETE' => 'categoryDelete',
+                    default => '',
+                };
+            }
+            return match ($method) {
+                'GET' => 'categoriesList',
+                'POST' => 'categoryCreate',
+                default => '',
+            };
+        }
+
+        if ($resource === 'articles') {
+            if ($id && $sub) {
+                return match ($sub) {
+                    'unread', 'marked', 'published' => 'articleFlag',
+                    'note' => 'articleNote',
+                    'score' => 'articleScore',
+                    default => '',
+                };
+            }
+            if ($id) {
+                return match ($method) {
+                    'GET' => 'articleGet',
+                    default => '',
+                };
+            }
+            return match ($method) {
+                'GET' => 'articlesList',
+                'PATCH' => 'articlesUpdate',
+                default => '',
+            };
+        }
+
+        if ($resource === 'labels') {
+            if ($id && $sub === 'articles') {
+                return match ($method) {
+                    'POST' => 'labelAssign',
+                    'DELETE' => 'labelRemove',
+                    default => '',
+                };
+            }
+            if ($method === 'GET') {
+                return 'labelsList';
+            }
+            return '';
+        }
+
+        // Direct handlers (no sub-dispatch)
+        return match ($resource) {
+            'unread' => 'handleUnread',
+            'counters' => 'handleCounters',
+            'feed-tree' => 'handleFeedTree',
+            'version' => 'handleVersion',
+            'config' => 'handleConfig',
+            'preferences' => 'handlePreferences',
+            default => '',
+        };
+    }
+
+    /**
+     * Check if a handler method has the #[PublicAPI] attribute.
+     */
+    private function isPublicEndpoint(string $method): bool {
+        if ($method === '') {
+            return false;
+        }
+
+        $reflector = new ReflectionMethod($this, $method);
+        return (bool) $reflector->getAttributes(PublicAPI::class);
     }
 
     // ─── Auth ──────────────────────────────────────────────────────────
@@ -80,6 +218,7 @@ class APIv2 extends Handler {
         };
     }
 
+    #[\PublicAPI]
     private function authLogin(): void {
         if (session_status() == PHP_SESSION_ACTIVE) {
             session_destroy();
@@ -109,11 +248,13 @@ class APIv2 extends Handler {
         Response::api(array("error" => API::E_LOGIN_ERROR), API::STATUS_ERR, null, 0, 401)->send();
     }
 
+    #[\PublicAPI]
     private function authLogout(): void {
         UserHelper::logout();
         Response::api(array("status" => "OK"), API::STATUS_OK)->send();
     }
 
+    #[\PublicAPI]
     private function authSession(): void {
         Response::api(
             array("status" => ($_SESSION["uid"] ?? '') ? API::STATUS_OK : API::STATUS_ERR),
@@ -884,6 +1025,7 @@ class APIv2 extends Handler {
 
     // ─── Version / Config ──────────────────────────────────────────────
 
+    #[\PublicAPI]
     private function handleVersion(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
@@ -893,6 +1035,7 @@ class APIv2 extends Handler {
         Response::api(array("version" => Config::get_version()), API::STATUS_OK)->send();
     }
 
+    #[\PublicAPI]
     private function handleConfig(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
