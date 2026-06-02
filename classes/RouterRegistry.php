@@ -56,20 +56,6 @@ class RouterRegistry {
     }
 
     /**
-     * Register a handler class and method for a route.
-     * Alias for addRoute(); kept for API compatibility.
-     *
-     * The handler class is instantiated lazily when the route is invoked.
-     *
-     * @param string $route        The route identifier (case-insensitive)
-     * @param class-string $handlerClass  The handler class name
-     * @param string $method       The method name to invoke
-     */
-    public function addRouteMethod(string $route, string $handlerClass, string $method): void {
-        $this->addRoute($route, $handlerClass, $method);
-    }
-
-    /**
      * Invoke a handler by route key (case-insensitive).
      *
      * Instantiates the handler class lazily (no constructor) and executes

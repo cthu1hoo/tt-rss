@@ -272,14 +272,6 @@ final class RouterRegistryTest extends TestCase {
         $this->assertContains('test/handler', $routes);
     }
 
-    public function test_addRouteMethod_is_alias_for_addRoute(): void {
-        $registry = new RouterRegistry();
-        $registry->addRouteMethod('api/test', RouterRegistryTestNoArgHandler::class, 'testMethod');
-
-        $routes = $registry->getRoutes();
-        $this->assertContains('api/test', $routes);
-    }
-
     // =========================================================================
     // getRoutes
     // =========================================================================
