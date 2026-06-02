@@ -208,7 +208,7 @@ class Response {
             };
 
             if ($statusCodeText) {
-                header($_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.1' . " $this->statusCode $statusCodeText", true, $this->statusCode);
+                header(($_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.1') . " $this->statusCode $statusCodeText", true, $this->statusCode);
             } else {
                 header("HTTP/1.1 $this->statusCode", true, $this->statusCode);
             }
