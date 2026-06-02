@@ -163,12 +163,12 @@ class Pref_Feeds extends Handler {
                     $item['unread'] = -1;
                     $item['type'] = 'feed';
 
-                    array_push($cat['items'], $item);
+                    $cat['items'][] = $item;
                 }
             }
 
             if ($enable_cats) {
-                array_push($root['items'], $cat);
+                $root['items'][] = $cat;
             } else {
                 array_push($root['items'], ...$cat['items']);
             }
@@ -194,13 +194,13 @@ class Pref_Feeds extends Handler {
                     $feed = $this->feedlist_init_feed($label_id, null, false);
                     $feed['fg_color'] = $label->fg_color;
                     $feed['bg_color'] = $label->bg_color;
-                    array_push($cat['items'], $feed);
+                    $cat['items'][] = $feed;
                 }
 
                 if ($enable_cats) {
-                    array_push($root['items'], $cat);
+                    $root['items'][] = $cat;
                 } else {
-                    array_push($root['items'], ...$cat['items']);
+                    $root['items'] = [...$root['items'], ...$cat['items']];
                 }
             }
         }

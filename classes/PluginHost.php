@@ -293,7 +293,7 @@ class PluginHost {
         $names = [];
 
         foreach ($this->plugins as $p) {
-            array_push($names, get_class($p));
+            $names[] = get_class($p);
         }
 
         return $names;
@@ -419,7 +419,7 @@ class PluginHost {
             $this->hooks[$type][$priority] = [];
         }
 
-        array_push($this->hooks[$type][$priority], $sender);
+        $this->hooks[$type][$priority][] = $sender;
         ksort($this->hooks[$type]);
     }
 
@@ -447,7 +447,7 @@ class PluginHost {
             $tmp = [];
 
             foreach (array_keys($this->hooks[$type]) as $prio) {
-                array_push($tmp, ...$this->hooks[$type][$prio]);
+                $tmp = [...$tmp, ...$this->hooks[$type][$prio]];
             }
 
             return $tmp;

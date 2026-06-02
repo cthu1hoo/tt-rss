@@ -1946,7 +1946,7 @@ class RSSUtils {
                     $action["type"] = $action_line["type_name"];
                     $action["param"] = $action_line["action_param"];
 
-                    array_push($actions, $action);
+                    $actions[] = $action;
                 }
             }
 

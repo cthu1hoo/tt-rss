@@ -101,16 +101,16 @@ class Pref_Filters extends Handler {
                     if (str_starts_with("$feed_id", "CAT:")) {
                         $cat_id = (int) substr("$feed_id", 4);
                         if ($cat_id > 0)
-                            array_push($scope_inner_qparts, "cat_id = " . $cat_id);
+                            $scope_inner_qparts[] = "cat_id = " . $cat_id;
                         else
-                            array_push($scope_inner_qparts, "cat_id IS NULL");
+                            $scope_inner_qparts[] = "cat_id IS NULL";
                     } else if (is_numeric($feed_id) && $feed_id > 0) {
-                        array_push($scope_inner_qparts, "feed_id = " . (int)$feed_id);
+                        $scope_inner_qparts[] = "feed_id = " . (int)$feed_id;
                     }
                 }
 
                 if (count($scope_inner_qparts) > 0)
-                    array_push($scope_qparts, '(' . implode(' OR ', $scope_inner_qparts) . ')');
+                    $scope_qparts[] = '(' . implode(' OR ', $scope_inner_qparts) . ')';
             }
         }
 
@@ -931,7 +931,7 @@ class Pref_Filters extends Handler {
             $key = json_encode($line, JSON_THROW_ON_ERROR);
 
             if (isset($seen[$key])) {
-                array_push($dupe_ids, $row_id);
+                $dupe_ids[] = $row_id;
             } else {
                 $seen[$key] = true;
             }
@@ -957,7 +957,7 @@ class Pref_Filters extends Handler {
             $key = json_encode($line, JSON_THROW_ON_ERROR);
 
             if (isset($seen[$key])) {
-                array_push($dupe_ids, $row_id);
+                $dupe_ids[] = $row_id;
             } else {
                 $seen[$key] = true;
             }
