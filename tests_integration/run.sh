@@ -215,7 +215,7 @@ done
 log "Step 5/5: Running PHPUnit integration tests ..."
 
 # Export env vars for tests
-export API_URL="http://localhost:$PHP_PORT1/api/index.php"
+export API_URL="http://localhost:$PHP_PORT1"
 export APP_URL="http://localhost:$PHP_PORT2"
 
 # Run PHPUnit with the integration testsuite

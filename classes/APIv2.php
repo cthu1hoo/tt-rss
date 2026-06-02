@@ -86,10 +86,6 @@ class APIv2 extends Handler {
         $login = $body['user'] ?? '';
         $password = $body['password'] ?? '';
 
-        if (Config::get(Config::SINGLE_USER_MODE)) {
-            $login = "admin";
-        }
-
         if ($uid = UserHelper::find_user_by_login($login)) {
             if (Prefs::get(Prefs::ENABLE_API_ACCESS, $uid)) {
                 if (UserHelper::authenticate($login, $password, false, Auth_Base::AUTH_SERVICE_API)) {
@@ -333,15 +329,16 @@ class APIv2 extends Handler {
             return;
         }
 
-        $new_id = Feeds::_add_cat($title, $_SESSION['uid']);
-
-        // _add_cat returns bool, but we need the ID. Query it back.
-        $cat = ORM::for_table('ttrss_feed_categories')
-            ->where(['owner_uid' => $_SESSION['uid'], 'title' => $title])
-            ->order_by_desc('id')
-            ->find_one();
-
-        Response::api(array('id' => (int) $cat->id), API::STATUS_OK)->send();
+        if (Feeds::_add_cat($title, $_SESSION['uid'])) {
+            // _add_cat returns bool, but we need the ID. Query it back.
+            $cat = ORM::for_table('ttrss_feed_categories')
+                ->where(['owner_uid' => $_SESSION['uid'], 'title' => $title])
+                ->order_by_desc('id')
+                ->find_one();
+            Response::api(array('id' => (int) $cat->id), API::STATUS_OK)->send();
+        } else {
+            $this->error(API::E_INCORRECT_USAGE, 400);
+        }
     }
 
     private function categoryUpdate(string $cat_id): void {
