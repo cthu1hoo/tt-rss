@@ -331,15 +331,13 @@ final class APIv2Test extends IntegrationTestCase {
     /**
      * Test that PATCH to unknown sub-resource falls through to feedUpdateProperties.
      */
-    public function test_unknownSubResource_fallsThroughToFeedUpdate() : void {
+    public function test_unknownSubResource_doesNotFallThrough() : void {
         $sid = $this->login();
 
         $resp = $this->api('feeds/999999/unknown', 'PATCH', ['sid' => $sid]);
 
         // Unknown sub-resources fall through to feedUpdateProperties (200 OK)
-        $body = $this->assertSuccessful($resp, 'feeds/999999/unknown');
-        $this->assertArrayHasKey('status', $body);
-        $this->assertEquals('OK', $body['status']);
+        $this->assertEquals(404, $resp['status']);
     }
 
     /**
