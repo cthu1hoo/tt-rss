@@ -478,9 +478,16 @@
     }
 
     /**
+     * Build a comma-separated list of question-mark placeholders for use in
+     * SQL IN () clauses.
+     *
      * @param array<int, mixed> $arr
+     * @return string e.g. "?, ?, ?" for a 3-element array, "" for empty
      */
     function arr_qmarks(array $arr): string {
+        if (empty($arr)) {
+            return '';
+        }
         return str_repeat('?,', count($arr) - 1) . '?';
     }
 

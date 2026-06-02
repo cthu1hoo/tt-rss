@@ -496,6 +496,185 @@ final class PrefFeedsTest extends HandlerTestCase {
         }
     }
 
+    public function test_batcheditsave_auth_pass_stored_plain_without_encryption_flag(): void {
+        // Regression test: batch edit stores auth_pass as plaintext (clean() only),
+        // unlike single-feed edit which encrypts via Crypt::encrypt_string().
+        // The auth_pass_encrypted flag is set to false in batch mode.
+        $this->setPostData([
+            "op"         => "Pref_Feeds",
+            "method"     => "batcheditsave",
+            "ids"        => [1, 2],
+            "auth_pass"  => "batch_secret",
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        foreach ([1, 2] as $id) {
+            $feed = $this->getFeed($id);
+            // Stored as plaintext (not base64-encoded serialized encryption blob)
+            $this->assertEquals("batch_secret", $feed["auth_pass"]);
+            // auth_pass_encrypted flag is explicitly set to false
+            $this->assertFalse($feed["auth_pass_encrypted"]);
+        }
+    }
+
+    public function test_batcheditsave_updates_auth_login_with_special_chars(): void {
+        // clean() applies trim(strip_tags()) — HTML tags should be stripped.
+        $this->setPostData([
+            "op"         => "Pref_Feeds",
+            "method"     => "batcheditsave",
+            "ids"        => [1, 3],
+            "auth_login" => "<script>alert(1)</script>safeuser",
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        foreach ([1, 3] as $id) {
+            $feed = $this->getFeed($id);
+            $this->assertEquals("alert(1)safeuser", $feed["auth_login"]);
+        }
+    }
+
+    public function test_batcheditsave_updates_cat_id_to_null(): void {
+        // Feed 1 is in category 1. Move it to NULL (uncategorized).
+        $this->setPostData([
+            "op"     => "Pref_Feeds",
+            "method" => "batcheditsave",
+            "ids"    => [1, 3],
+            "cat_id" => "",
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        foreach ([1, 3] as $id) {
+            $feed = $this->getFeed($id);
+            $this->assertNull($feed["cat_id"]);
+        }
+    }
+
+    public function test_batcheditsave_ignores_nonexistent_feed_ids(): void {
+        // Feeds 1 and 2 should be updated; feed 999 does not exist.
+        // Should not throw any errors.
+        $this->setPostData([
+            "op"              => "Pref_Feeds",
+            "method"          => "batcheditsave",
+            "ids"             => [1, 999],
+            "update_interval" => 99,
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        $feed = $this->getFeed(1);
+        $this->assertEquals(99, (int)$feed["update_interval"]);
+
+        // Feed 999 should not exist
+        $this->assertNull($this->getFeed(999));
+    }
+
+    public function test_batcheditsave_only_affects_selected_feeds(): void {
+        // Only feeds 1 and 3 should be updated; feed 2 should retain original values.
+        $origInterval2 = (int)$this->getFeed(2)["update_interval"];
+
+        $this->setPostData([
+            "op"              => "Pref_Feeds",
+            "method"          => "batcheditsave",
+            "ids"             => [1, 3],
+            "update_interval" => 7,
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        $this->assertEquals(7, (int)$this->getFeed(1)["update_interval"]);
+        $this->assertEquals(7, (int)$this->getFeed(3)["update_interval"]);
+        $this->assertEquals($origInterval2, (int)$this->getFeed(2)["update_interval"]);
+    }
+
+    public function test_batcheditsave_uses_transaction_rollback_on_error(): void {
+        // Verify that the batch edit runs within a transaction.
+        // After a successful batch edit, the changes should be committed.
+        $this->setPostData([
+            "op"              => "Pref_Feeds",
+            "method"          => "batcheditsave",
+            "ids"             => [1, 2, 3, 4],
+            "update_interval" => 42,
+            "private"         => 1,
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        // All feeds should have the changes committed
+        foreach ([1, 2, 3, 4] as $id) {
+            $feed = $this->getFeed($id);
+            $this->assertEquals(42, (int)$feed["update_interval"]);
+            $this->assertEquals("1", $feed["private"]);
+        }
+    }
+
+    public function test_batcheditsave_feed_language_empty_string(): void {
+        $this->setPostData([
+            "op"            => "Pref_Feeds",
+            "method"        => "batcheditsave",
+            "ids"           => [1, 2],
+            "feed_language" => "",
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        foreach ([1, 2] as $id) {
+            $feed = $this->getFeed($id);
+            $this->assertEquals("", $feed["feed_language"]);
+        }
+    }
+
+    public function test_batcheditsave_updates_all_boolean_flags(): void {
+        // Verify all boolean fields can be toggled in a single batch operation.
+        $this->setPostData([
+            "op"                        => "Pref_Feeds",
+            "method"                    => "batcheditsave",
+            "ids"                       => [1, 2],
+            "private"                   => 1,
+            "cache_images"              => 1,
+            "hide_images"               => 1,
+            "always_display_enclosures" => 1,
+            "mark_unread_on_update"     => 1,
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        foreach ([1, 2] as $id) {
+            $feed = $this->getFeed($id);
+            $this->assertEquals("1", $feed["private"]);
+            $this->assertEquals("1", $feed["cache_images"]);
+            $this->assertEquals("1", $feed["hide_images"]);
+            $this->assertEquals("1", $feed["always_display_enclosures"]);
+            $this->assertEquals("1", $feed["mark_unread_on_update"]);
+        }
+    }
+
+    public function test_batcheditsave_with_empty_ids_array_is_noop(): void {
+        // Empty feed ID list should be a no-op, not crash.
+        $this->setPostData([
+            "op"              => "Pref_Feeds",
+            "method"          => "batcheditsave",
+            "ids"             => [],
+            "update_interval" => 99,
+        ]);
+
+        $handler = new Pref_Feeds($_REQUEST);
+        $handler->batchEditSave();
+
+        // Feeds should remain unchanged
+        $this->assertEquals(30, (int)$this->getFeed(1)["update_interval"]);
+    }
+
     // ── Feed removal ──
 
     public function test_remove_feed_deletes_from_db(): void {

@@ -778,6 +778,10 @@ class Pref_Feeds extends Handler {
             }
 
         } else {
+            if (empty($feed_ids)) {
+                return; // no feeds selected, nothing to do
+            }
+
             $feed_data = array();
 
             // TODO: switch to $request->fromPost() instead of directly accessing $_POST and maybe rework how this works entirely
