@@ -663,21 +663,23 @@ class Pref_Filters extends Handler {
     }
 
     /**
-     * @param null|array{'src_filter_id': int, 'title': string, 'enabled': 0|1, 'match_any_rule': 0|1, 'inverse': 0|1} $props
+     * @param null|array{'src_filter_id': int|null, 'title': string, 'enabled': 0|1, 'match_any_rule': 0|1, 'inverse': 0|1} $props
      */
     function add(?array $props = null): void {
-        if ($props === null) {
-            $src_filter_id = null;
-            $title = $this->request->getString('title');
-            $enabled = $this->request->getBool('enabled', false);
-            $match_any_rule = $this->request->getBool('match_any_rule', false);
-            $inverse = $this->request->getBool('inverse', false);
-        } else {
+        if (isset($props['src_filter_id'])) {
+            // Direct call from clone() — $props is a full props array
             $src_filter_id = $props['src_filter_id'];
             $title = clean($props['title']);
             $enabled = $props['enabled'];
             $match_any_rule = $props['match_any_rule'];
             $inverse = $props['inverse'];
+        } else {
+            // HTTP call — read from request
+            $src_filter_id = null;
+            $title = $this->request->getString('title');
+            $enabled = $this->request->getBool('enabled', false);
+            $match_any_rule = $this->request->getBool('match_any_rule', false);
+            $inverse = $this->request->getBool('inverse', false);
         }
 
         $this->pdo->beginTransaction();

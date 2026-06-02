@@ -63,6 +63,7 @@ class RouterRegistry_Backend extends RouterRegistry {
         'pref_filters/editsave' => [Pref_Filters::class, 'editSave'],
         'pref_filters/remove' => [Pref_Filters::class, 'remove'],
         'pref_filters/clone' => [Pref_Filters::class, 'clone'],
+        'pref_filters/add' => [Pref_Filters::class, 'add'],
         'pref_filters/index' => [Pref_Filters::class, 'index'],
         'pref_filters/editrule' => [Pref_Filters::class, 'editrule'],
         'pref_filters/join' => [Pref_Filters::class, 'join'],
