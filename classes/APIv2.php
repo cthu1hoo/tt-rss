@@ -127,9 +127,13 @@ class APIv2 extends Handler {
         if ($id) {
             match ($method) {
                 'GET' => $this->feedGet($id),
+                'POST' => match ($sub) {
+                    'update' => $this->feedRefresh($id),
+                    default  => $this->methodNotAllowed(),
+                },
                 'PATCH' => match ($sub) {
                     'catchup' => $this->feedCatchup($id),
-                    default => $this->feedUpdate($id),
+                    default   => $this->feedUpdateProperties($id),
                 },
                 'DELETE' => $this->feedDelete($id),
                 default => $this->methodNotAllowed(),
@@ -202,9 +206,65 @@ class APIv2 extends Handler {
         Response::api(array("status" => $rc), API::STATUS_OK)->send();
     }
 
-    private function feedUpdate(string $feed_id): void {
-        // TODO: implement feed property updates (category_id, update_interval, etc.)
-        // For now, just acknowledge
+    private function feedUpdateProperties(string $feed_id): void {
+        $body = $this->getJsonBody();
+
+        $feed = ORM::for_table('ttrss_feeds')
+            ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
+            ->find_one();
+
+        if (!$feed) {
+            $this->error(API::E_NOT_FOUND, 404);
+            return;
+        }
+
+        $updated = false;
+
+        if (array_key_exists('category_id', $body)) {
+            $feed->cat_id = (int) $body['category_id'];
+            $updated = true;
+        }
+        if (array_key_exists('update_interval', $body)) {
+            $feed->update_interval = (int) $body['update_interval'];
+            $updated = true;
+        }
+        if (array_key_exists('title', $body)) {
+            $feed->title = (string) $body['title'];
+            $updated = true;
+        }
+        if (array_key_exists('feed_url', $body)) {
+            $feed->feed_url = (string) $body['feed_url'];
+            $updated = true;
+        }
+        if (array_key_exists('login', $body)) {
+            $feed->login = (string) $body['login'];
+            $updated = true;
+        }
+        if (array_key_exists('password', $body)) {
+            $feed->password = (string) $body['password'];
+            $updated = true;
+        }
+
+        if ($updated) {
+            $feed->save();
+        }
+
+        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+    }
+
+    private function feedRefresh(string $feed_id): void {
+        // Check feed exists and belongs to user
+        $feed = ORM::for_table('ttrss_feeds')
+            ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
+            ->find_one();
+
+        if (!$feed) {
+            $this->error(API::E_NOT_FOUND, 404);
+            return;
+        }
+
+        RSSUtils::update_rss_feed((int) $feed_id);
+
         Response::api(array("status" => "OK"), API::STATUS_OK)->send();
     }
 
