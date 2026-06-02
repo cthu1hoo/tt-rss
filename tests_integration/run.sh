@@ -160,6 +160,9 @@ export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 # we have to set it here so it's also available to code running in PHP development server
 export IS_INTEGRATION_TESTING=true
 export XDEBUG_MODE=coverage
+# disable auth rate limit for integration tests so multiple login attempts wouldn't fail
+# taking 5+ sec for each would be too slow
+export TTRSS_AUTH_MIN_INTERVAL=0
 
 $PHP_BIN ./update.php --update-schema=force-yes
 $PHP_BIN ./update.php --user-enable-api admin:true

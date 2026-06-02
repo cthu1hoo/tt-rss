@@ -16,14 +16,50 @@ final class APIv2Test extends IntegrationTestCase {
 
     protected string $api_url = "";
     protected string $app_url = "";
-    protected string $sid = "";
 
     public function __construct(?string $name = null) {
         parent::__construct($name);
 
         $this->api_url = getenv('API_URL') . "/backend.php"; # compat v2 entrypoint
         $this->app_url = getenv('APP_URL');
+    }
 
+    protected function setUp(): void {
+        $this->waitForApiReady();
+
+        parent::setUp();
+    }
+
+    /**
+     * Poll the API until it responds successfully, ensuring the PHP dev server
+     * is ready before we start database operations.
+     *
+     * This prevents deadlocks where the test process holds DB locks while the
+     * PHP dev server is still processing a request from a previous test.
+     */
+    protected function waitForApiReady() : void {
+        if (empty($this->api_url)) {
+            return;
+        }
+
+        $maxAttempts = 30;
+        for ($i = 0; $i < $maxAttempts; $i++) {
+            $ch = curl_init($this->api_url . '/?op=api_v2/auth/session');
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json"]);
+            curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500);
+            $resp = curl_exec($ch);
+            $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($status === 200) {
+                return;
+            }
+
+            usleep(100000); // 100ms
+        }
+
+        $this->fail("PHP dev server did not become ready within " . ($maxAttempts * 100) . "ms");
     }
 
     /**
@@ -35,7 +71,7 @@ final class APIv2Test extends IntegrationTestCase {
      * @param string|null $contentType Content-Type header (null = default)
      * @return array{status: int, body: array<string, mixed>|null}|null Decoded response with HTTP status, or null on curl failure
      */
-    protected function api(string $path, string $method = 'GET', ?array $body = null, ?string $contentType = null) : ?array {
+    protected function api(string $path, string $method = 'GET', ?array $body = null) : ?array {
 
         # i.e. backend.php?op=api_v2/auth/login - fallback URL
         $url = $this->api_url . "?op=api_v2/" . $path;
@@ -46,27 +82,17 @@ final class APIv2Test extends IntegrationTestCase {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
-
-        $headers = [];
-        if ($contentType !== null) {
-            $headers[] = "Content-type: $contentType";
-        } elseif ($method === 'POST' || $method === 'PATCH') {
-            $headers[] = "Content-type: application/json";
-        }
-
-        if (!empty($headers)) {
-            curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        }
-
-        if ($method === 'POST' || $method === 'PATCH') {
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body ?? []));
-        }
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json"]);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body ?? []));
 
         $resp = curl_exec($ch);
+
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
         if ($resp === false) {
+            print "\n\n--- R: [$method] ($path) => " . json_encode($body) . " => " . $resp . " ($status) = ". curl_error($ch) ." ---\n\n";
+
             return null;
         }
 
@@ -125,9 +151,9 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Authenticate with APIv2 login endpoint and store the session ID.
+     * Authenticate with APIv2 login endpoint and return session ID.
      */
-    public function login() : void {
+    public function login() : string {
         $resp = $this->api('auth/login', 'POST', [
             'user'     => 'admin',
             'password' => 'password',
@@ -137,7 +163,7 @@ final class APIv2Test extends IntegrationTestCase {
         $this->assertArrayNotHasKey('error', $resp, $resp['content']['error'] ?? 'unexpected error');
         $this->assertArrayHasKey('session_id', $resp['content']);
 
-        $this->sid = $resp['content']['session_id'];
+        return $resp['content']['session_id'];
     }
 
     // ─── Tests ─────────────────────────────────────────────────────────────
@@ -171,8 +197,8 @@ final class APIv2Test extends IntegrationTestCase {
             'password' => 'wrongpassword',
         ]);
 
-        var_dump($resp);
         $this->assertErrorResult($resp, 401, 'LOGIN_ERROR', 'auth/login');
+
     }
 
     /**
@@ -237,8 +263,8 @@ final class APIv2Test extends IntegrationTestCase {
 
         $decoded = json_decode($resp, true);
         $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('error', $decoded);
-        $this->assertEquals('NOT_LOGGED_IN', $decoded['error']);
+        $this->assertArrayHasKey('error', $decoded['content']);
+        $this->assertEquals('NOT_LOGGED_IN', $decoded['content']['error']);
     }
 
     /**
@@ -302,7 +328,9 @@ final class APIv2Test extends IntegrationTestCase {
      * Test that PATCH to unknown sub-resource returns 404.
      */
     public function test_unknownSubResource_returns404() : void {
-        $resp = $this->api('feeds/999999/unknown', 'PATCH');
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/999999/unknown', 'PATCH', ['sid' => $sid]);
 
         $this->assertErrorResult($resp, 404, 'UNKNOWN_METHOD', 'feeds/999999/unknown');
     }
@@ -354,7 +382,7 @@ final class APIv2Test extends IntegrationTestCase {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
         curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: text/plain"]);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, "user=admin&password=password");
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["user" => "admin", "password" => "password"]));
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
 
         $resp = curl_exec($ch);
@@ -364,9 +392,10 @@ final class APIv2Test extends IntegrationTestCase {
         $this->assertEquals(415, $status, "Should reject non-JSON content type");
 
         $decoded = json_decode($resp, true);
+
         $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('error', $decoded);
-        $this->assertEquals('INCORRECT_USAGE', $decoded['error']);
+        $this->assertArrayHasKey('error', $decoded['content']);
+        $this->assertEquals('INCORRECT_USAGE', $decoded['content']['error']);
     }
 
     /**
@@ -379,6 +408,7 @@ final class APIv2Test extends IntegrationTestCase {
         ]);
 
         $body = $this->assertSuccessful($resp, 'auth/login');
+
         $this->assertEquals(API::API_LEVEL, $body['api_level']);
     }
 }

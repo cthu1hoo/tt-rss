@@ -18,6 +18,7 @@ class APIv2 extends Handler {
      * @param string $path The path after "api_v2/" (e.g. "feeds/123/articles")
      */
     function catchall(string $path): void {
+
         $parts = explode('/', $path);
         $resource = $parts[0];
         $id       = $parts[1] ?? null;
@@ -34,7 +35,6 @@ class APIv2 extends Handler {
         // HTTP method: $_SERVER for proxied requests, $_GET['_method'] for dev fallback
         $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
 
-        // Content-type check — only for methods that send a body
         if (in_array($method, ['POST', 'PATCH'])) {
             // we need to deal with stuff like ;charset=utf-8
             $contentType = strtolower(explode(";", $_SERVER['CONTENT_TYPE'] ?? '')[0]);
@@ -248,7 +248,6 @@ class APIv2 extends Handler {
         Response::api(array("error" => API::E_LOGIN_ERROR), API::STATUS_ERR, null, 0, 401)->send();
     }
 
-    #[\PublicAPI]
     private function authLogout(): void {
         UserHelper::logout();
         Response::api(array("status" => "OK"), API::STATUS_OK)->send();
@@ -1025,7 +1024,6 @@ class APIv2 extends Handler {
 
     // ─── Version / Config ──────────────────────────────────────────────
 
-    #[\PublicAPI]
     private function handleVersion(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
@@ -1035,7 +1033,6 @@ class APIv2 extends Handler {
         Response::api(array("version" => Config::get_version()), API::STATUS_OK)->send();
     }
 
-    #[\PublicAPI]
     private function handleConfig(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
