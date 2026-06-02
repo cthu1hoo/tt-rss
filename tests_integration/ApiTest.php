@@ -122,6 +122,9 @@ final class ApiTest extends IntegrationTestCase {
      * Authenticate with the API and store the session ID.
      */
     protected function login() : void {
+
+        // Note: login operation on dev server updates SHA1 hash of admin password in the database
+        // so all subsequent tests which use generic SHA1 hash would fail
         $resp = $this->api(["op" => "login", "user" => "admin", "password" => "password"]);
 
         $this->common_assertions($resp);

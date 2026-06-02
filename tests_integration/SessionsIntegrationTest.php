@@ -19,18 +19,6 @@ final class SessionsIntegrationTest extends DbTestCase {
         Config::set(Config::ENCRYPTION_KEY, '');
         // Session lifetime of 1 hour so sessions don't expire during tests
         Config::set(Config::SESSION_COOKIE_LIFETIME, '3600');
-
-        // Ensure multi-user mode for validate_session tests
-        Config::set(Config::SINGLE_USER_MODE, 'false');
-    }
-
-    /**
-     * Set up a valid admin session (uid=1 with correct pwd_hash).
-     * The admin user is created by the schema with pwd_hash = SHA1('password').
-     */
-    private function setValidAdminSession(): void {
-        $_SESSION['uid'] = 1;
-        $_SESSION['pwd_hash'] = 'SHA1:5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8';
     }
 
     /**
@@ -501,7 +489,7 @@ final class SessionsIntegrationTest extends DbTestCase {
     }
 
     public function test_validate_session_returns_true_for_valid_admin(): void {
-        $this->setValidAdminSession();
+        $this->setAdminSession();
 
         $this->assertTrue(
             Sessions::validate_session(),
@@ -510,7 +498,7 @@ final class SessionsIntegrationTest extends DbTestCase {
     }
 
     public function test_validate_session_fails_when_password_changed(): void {
-        $this->setValidAdminSession();
+        $this->setAdminSession();
 
         // Corrupt the pwd_hash in the session
         $_SESSION['pwd_hash'] = 'SHA1:wronghashvalue000000000000000000000000000000';
@@ -571,7 +559,7 @@ final class SessionsIntegrationTest extends DbTestCase {
     }
 
     public function test_validate_session_with_empty_pwd_hash_in_session(): void {
-        $this->setValidAdminSession();
+        $this->setAdminSession();
 
         // Set pwd_hash to empty string (but uid is valid)
         $_SESSION['pwd_hash'] = '';

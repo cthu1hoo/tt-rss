@@ -46,6 +46,32 @@ abstract class DbTestCase extends TestCase {
 		}
     }
 
+    protected function getPwdHash(string $user) {
+        $pdo = Db::pdo();
+
+        $sth = $pdo->prepare("SELECT pwd_hash FROM ttrss_users WHERE login = ?");
+
+        $sth->execute([$user]);
+
+        if ($row = $sth->fetch()) {
+            return $row['pwd_hash'];
+        } else {
+            return null;
+        }
+    }
+
+    /**
+     * Set up the session as the admin user (uid=1).
+     *
+     * The admin user's pwd_hash is SHA1('password') = 5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8.
+     */
+    protected function setAdminSession(): void {
+        $_SESSION['uid'] = 1;
+        $_SESSION['pwd_hash'] = $this->getPwdHash('admin');
+        $_SESSION['name'] = 'admin';
+        $_SESSION['access_level'] = UserHelper::ACCESS_LEVEL_ADMIN;
+    }
+
     /**
      * Execute seed.sql to re-populate the database with synthetic test data.
      *
