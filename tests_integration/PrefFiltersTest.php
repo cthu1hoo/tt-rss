@@ -50,6 +50,17 @@ final class PrefFiltersTest extends HandlerTestCase {
         return (int) $sth->fetchColumn();
     }
 
+    /**
+     * Count actions for a given filter.
+     */
+    private function countActions(int $filterId): int {
+        $pdo = Db::pdo();
+        $sth = $pdo->prepare(
+            'SELECT COUNT(*) FROM ttrss_filters2_actions WHERE filter_id = ?');
+        $sth->execute([$filterId]);
+        return (int) $sth->fetchColumn();
+    }
+
     // ── add() ─────────────────────────────────────────────────────────────────
 
     public function test_add_creates_filter(): void {
@@ -255,6 +266,157 @@ final class PrefFiltersTest extends HandlerTestCase {
         ]);
         $this->assertResponseOk($removeResp['response'] ?? []);
         $this->assertNull($this->getFilter($id));
+    }
+
+    // ── clone() ───────────────────────────────────────────────────────────────
+
+    public function test_clone_single_filter(): void {
+        // Seed filter id=1 has 1 rule and 1 action
+        $beforeCount = $this->countFilters();
+        $this->assertEquals(1, $this->countRules(1));
+        $this->assertEquals(1, $this->countActions(1));
+
+        $resp = $this->invokeHandler('Pref_Filters', 'clone', [
+            'ids' => [1],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals($beforeCount + 1, $this->countFilters());
+
+        // Find the cloned filter (newest, since seed filters are IDs 1-3)
+        $cloned = $this->getLastFilter();
+        $this->assertNotNull($cloned);
+        $this->assertNotEquals(1, $cloned['id'], 'Cloned filter should have a new ID');
+        $this->assertStringContainsString('Clone of', $cloned['title']);
+        $this->assertFalse(sql_bool_to_bool($cloned['enabled']), 'Cloned filter should be disabled');
+        $this->assertEquals(sql_bool_to_bool($cloned['match_any_rule']), sql_bool_to_bool($this->getFilter(1)['match_any_rule']));
+        $this->assertEquals(sql_bool_to_bool($cloned['inverse']), sql_bool_to_bool($this->getFilter(1)['inverse']));
+
+        // Clone should have copied rules and actions
+        $this->assertEquals(1, $this->countRules($cloned['id']));
+        $this->assertEquals(1, $this->countActions($cloned['id']));
+
+        // Clean up
+        $this->removeFilter($cloned['id']);
+    }
+
+    public function test_clone_single_filter_with_custom_title(): void {
+        $beforeCount = $this->countFilters();
+
+        $resp = $this->invokeHandler('Pref_Filters', 'clone', [
+            'ids' => [1],
+            'new_filter_title' => 'My custom clone',
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals($beforeCount + 1, $this->countFilters());
+
+        $cloned = $this->getLastFilter();
+        $this->assertNotNull($cloned);
+        $this->assertEquals('My custom clone', $cloned['title']);
+
+        // Clean up
+        $this->removeFilter($cloned['id']);
+    }
+
+    public function test_clone_preserves_match_any_rule(): void {
+        // Seed filter id=2 has match_any_rule=true
+        $seed = $this->getFilter(2);
+        $this->assertTrue(sql_bool_to_bool($seed['match_any_rule']));
+
+        $resp = $this->invokeHandler('Pref_Filters', 'clone', [
+            'ids' => [2],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $cloned = $this->getLastFilter();
+        $this->assertNotNull($cloned);
+        $this->assertTrue(sql_bool_to_bool($cloned['match_any_rule']),
+            'Cloned filter should preserve match_any_rule');
+
+        // Clean up
+        $this->removeFilter($cloned['id']);
+    }
+
+    public function test_clone_preserves_inverse_flag(): void {
+        // Seed filter id=3 has inverse=false
+        $seed = $this->getFilter(3);
+        $this->assertFalse(sql_bool_to_bool($seed['inverse']));
+
+        $resp = $this->invokeHandler('Pref_Filters', 'clone', [
+            'ids' => [3],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $cloned = $this->getLastFilter();
+        $this->assertNotNull($cloned);
+        $this->assertFalse(sql_bool_to_bool($cloned['inverse']),
+            'Cloned filter should preserve inverse flag');
+
+        // Clean up
+        $this->removeFilter($cloned['id']);
+    }
+
+    public function test_clone_multiple_filters(): void {
+        $beforeCount = $this->countFilters();
+
+        $resp = $this->invokeHandler('Pref_Filters', 'clone', [
+            'ids' => [1, 2],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals($beforeCount + 2, $this->countFilters());
+
+        // When cloning multiple, titles are auto-generated ("Clone of X")
+        // Get the two newest filters
+        $pdo = Db::pdo();
+        $rows = $pdo->query(
+            "SELECT id, title FROM ttrss_filters2 WHERE owner_uid = " . $_SESSION['uid'] .
+            " ORDER BY id DESC LIMIT 2")->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->assertCount(2, $rows);
+        foreach ($rows as $row) {
+            $this->assertStringContainsString('Clone of', $row['title']);
+        }
+
+        // Clean up
+        foreach ($rows as $row) {
+            $this->removeFilter((int) $row['id']);
+        }
+    }
+
+    public function test_clone_skips_nonexistent_filter(): void {
+        $beforeCount = $this->countFilters();
+
+        // Filter ID 99999 doesn't exist
+        $resp = $this->invokeHandler('Pref_Filters', 'clone', [
+            'ids' => [99999],
+        ]);
+
+        // Should not error — just creates nothing
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals($beforeCount, $this->countFilters(),
+            'Cloning non-existent filter should not create anything');
+    }
+
+    public function test_clone_mixed_valid_invalid_ids(): void {
+        $beforeCount = $this->countFilters();
+
+        // Mix of valid (id=1) and invalid (id=99999)
+        $resp = $this->invokeHandler('Pref_Filters', 'clone', [
+            'ids' => [1, 99999],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals($beforeCount + 1, $this->countFilters(),
+            'Should clone only the valid filter');
+
+        $cloned = $this->getLastFilter();
+        $this->assertNotNull($cloned);
+        $this->assertStringContainsString('Clone of', $cloned['title']);
+
+        // Clean up
+        $this->removeFilter($cloned['id']);
     }
 
     // ── Cleanup helper ────────────────────────────────────────────────────────

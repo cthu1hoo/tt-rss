@@ -707,7 +707,7 @@ class Pref_Filters extends Handler {
     function clone(): void {
         /** @var array<int, int> */
         $src_filter_ids = array_map('intval', array_filter($this->request->getArray('ids')));
-        $new_filter_title = count($src_filter_ids) === 1 ? $this->request->getString('new_filter_title') : null;
+        $custom_title = count($src_filter_ids) === 1 ? $this->request->getString('new_filter_title') : '';
 
         $src_filters = ORM::for_table('ttrss_filters2')
             ->where('owner_uid', $_SESSION['uid'])
@@ -717,7 +717,7 @@ class Pref_Filters extends Handler {
         foreach ($src_filters as $src_filter) {
             $this->add([
                 'src_filter_id' => $src_filter->id,
-                'title' => $new_filter_title ?? sprintf(__('Clone of %s'), $src_filter->title),
+                'title' => $custom_title !== '' ? $custom_title : sprintf(__('Clone of %s'), $src_filter->title),
                 'enabled' => 0,
                 'match_any_rule' => $src_filter->match_any_rule ? 1 : 0,
                 'inverse' => $src_filter->inverse ? 1 : 0,
