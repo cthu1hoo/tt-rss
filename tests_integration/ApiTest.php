@@ -36,6 +36,14 @@ class ApiTestMockPlugin extends Plugin {
     }
 }
 
+/**
+ * Tests for the API v1 entrypoint (api/index.php) and the wildcard route
+ * dispatcher in RouterRegistry_API.
+ *
+ * Covers: getUnread, getVersion, getFeedTree, getHeadlines, getArticle,
+ * updateArticle, subscribeToFeed, unsubscribeFeed, catchupFeed, and the
+ * wildcard (*) route that dispatches to PluginHost API methods.
+ */
 final class ApiTest extends IntegrationTestCase {
     protected string $api_url = "";
     protected string $app_url = "";

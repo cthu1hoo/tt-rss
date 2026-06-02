@@ -2,10 +2,11 @@
 use PHPUnit\Framework\TestCase;
 
 /**
- * Base class for API-based integration tests.
+ * Base class for integration tests that require database seeding.
  *
- * Provides shared infrastructure: API URL configuration, HTTP request helper,
- * login/authentication, and common response assertions.
+ * Provides shared infrastructure: re-seeding the database with synthetic test
+ * data before each test (via seed.sql), and setting FRESH_ARTICLE_MAX_AGE to
+ * ensure all articles are considered "fresh" regardless of when tests run.
  */
 abstract class IntegrationTestCase extends TestCase {
     protected ?string $seedSqlPath = null;

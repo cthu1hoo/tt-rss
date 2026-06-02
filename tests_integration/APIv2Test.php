@@ -56,7 +56,7 @@ final class APIv2Test extends IntegrationTestCase {
         curl_close($ch);
 
         if ($status < 200 || $status >= 400) {
-            print("apiV2 error: HTTP $status for $method $path\n");
+            print("api error: HTTP $status for $method $path\n");
             print("  Response: $resp\n");
 
             return null;
