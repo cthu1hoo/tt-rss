@@ -14,17 +14,16 @@
  */
 final class APIv2Test extends IntegrationTestCase {
 
-    /** @var string Base URL for APIv2 backend requests */
-    protected string $api_v2_url = "";
+    protected string $api_url = "";
+    protected string $app_url = "";
+    protected string $sid = "";
 
     public function __construct(?string $name = null) {
         parent::__construct($name);
 
-        // APIv2 uses backend.php instead of api/index.php
-        $api_url_raw = getenv('API_URL');
-        $this->api_v2_url = preg_replace('#/api/index\.php$#', '/backend.php', $api_url_raw);
-        // Use 127.0.0.1 to avoid IPv6 resolution issues
-        $this->api_v2_url = preg_replace('#://localhost#', '://127.0.0.1', $this->api_v2_url);
+        $this->api_url = getenv('API_URL') . "/backend.php"; # compat v2 entrypoint
+        $this->app_url = getenv('APP_URL');
+
     }
 
     /**
@@ -36,7 +35,7 @@ final class APIv2Test extends IntegrationTestCase {
      * @return array<string, mixed>|null Decoded JSON response, or null on failure
      */
     protected function apiV2(string $path, string $method = 'GET', ?array $body = null) : ?array {
-        $url = $this->api_v2_url . "?op=api_v2/" . $path;
+        $url = $this->api_url . "?op=api_v2/" . $path;
 
         $ch = curl_init($url);
 
