@@ -13,39 +13,6 @@
 class APIv2 extends Handler {
 
     /**
-     * Auth check — mirrors API::before() logic.
-     */
-    function before(string $method): bool {
-        if (parent::before($method)) {
-            header("Content-Type: application/json");
-
-            if (empty($_SESSION["uid"]) && $method != "login") {
-                Response::api(
-                    array("error" => API::E_NOT_LOGGED_IN),
-                    API::STATUS_ERR,
-                    null, 0, 401
-                )->send();
-                return false;
-            }
-
-            if (!empty($_SESSION["uid"])
-                && $method != "logout"
-                && !Prefs::get(Prefs::ENABLE_API_ACCESS, $_SESSION["uid"])
-            ) {
-                Response::api(
-                    array("error" => API::E_API_DISABLED),
-                    API::STATUS_ERR,
-                    null, 0, 403
-                )->send();
-                return false;
-            }
-
-            return true;
-        }
-        return false;
-    }
-
-    /**
      * Parse REST path and dispatch to resource handlers.
      *
      * @param string $path The path after "api_v2/" (e.g. "feeds/123/articles")
@@ -56,6 +23,26 @@ class APIv2 extends Handler {
         $id       = $parts[1] ?? null;
         $sub      = $parts[2] ?? null;
         $subId    = $parts[3] ?? null;
+
+        // Block requests explicitly initiated by a web browser environment
+        if (isset($_SERVER['HTTP_SEC_FETCH_MODE'])) {
+            Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR, -1, 0, 401)
+                ->send();
+            return;
+        }
+
+        // we need to deal with stuff like ;charset=utf-8
+        $contentType = strtolower(explode(";", $_SERVER['CONTENT_TYPE'] ?? '')[0]);
+
+        // Block requests with invalid content-type
+        if (!in_array($contentType, ['text/json', 'application/json'])) {
+            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1, 0, 415)
+                ->send();
+            return;
+        }
+
+        ini_set('session.use_cookies', "0");
+        ini_set("session.gc_maxlifetime", "86400");
 
         // HTTP method: $_SERVER for proxied requests, $_GET['_method'] for dev fallback
         $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
@@ -80,12 +67,12 @@ class APIv2 extends Handler {
 
     private function handleAuth(string $method, ?string $id, ?string $sub): void {
         match ($method) {
-            'POST' => match ($sub) {
+            'POST' => match ($id) {
                 'login' => $this->authLogin(),
                 'logout' => $this->authLogout(),
                 default => $this->error(API::E_UNKNOWN_METHOD, 404),
             },
-            'GET' => match ($sub) {
+            'GET' => match ($id) {
                 'session' => $this->authSession(),
                 default => $this->error(API::E_UNKNOWN_METHOD, 404),
             },
@@ -94,8 +81,10 @@ class APIv2 extends Handler {
     }
 
     private function authLogin(): void {
-        $login = $this->request->getString('user');
-        $password = $this->request->getString('password');
+        $body = $this->getJsonBody();
+
+        $login = $body['user'] ?? '';
+        $password = $body['password'] ?? '';
 
         if (Config::get(Config::SINGLE_USER_MODE)) {
             $login = "admin";
@@ -890,6 +879,11 @@ class APIv2 extends Handler {
             return [];
         }
         $data = json_decode($raw, true);
+
+        if ($data === null) {
+            user_error("APIv2: unable to decode request body to JSON: " . json_last_error_msg(), E_USER_WARNING);
+        }
+
         return is_array($data) ? $data : [];
     }
 
