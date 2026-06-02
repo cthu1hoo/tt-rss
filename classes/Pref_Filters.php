@@ -46,7 +46,7 @@ class Pref_Filters extends Handler {
 
         $index = 0;
 
-        if (is_array($data) && is_array($data['items'])) {
+        if (is_array($data['items'])) {
 
             $sth = $this->pdo->prepare("UPDATE ttrss_filters2 SET
                         order_id = ? WHERE id = ? AND

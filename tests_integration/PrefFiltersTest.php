@@ -811,7 +811,7 @@ final class PrefFiltersTest extends HandlerTestCase {
         ]);
 
         // These return plain text, not JSON — check raw body
-        $text = $resp['body'] ?? '';
+        $text = $resp['body'];
         $this->assertNotEmpty($text, 'printRuleName should return text body');
         $this->assertStringContainsString('Rust', $text);
         $this->assertStringContainsString('Title', $text);
@@ -831,7 +831,7 @@ final class PrefFiltersTest extends HandlerTestCase {
             'rule' => $rule,
         ]);
 
-        $text = $resp['body'] ?? '';
+        $text = $resp['body'];
         $this->assertNotEmpty($text, 'printRuleName should return text body');
         $this->assertStringContainsString('test', $text);
         $this->assertStringContainsString('Content', $text);
@@ -849,7 +849,7 @@ final class PrefFiltersTest extends HandlerTestCase {
             'action' => $action,
         ]);
 
-        $text = $resp['body'] ?? '';
+        $text = $resp['body'];
         $this->assertNotEmpty($text, 'printActionName should return text body');
         $this->assertStringContainsString('Assign tags', $text);
         $this->assertStringContainsString('my-tag', $text);
@@ -865,7 +865,7 @@ final class PrefFiltersTest extends HandlerTestCase {
             'action' => $action,
         ]);
 
-        $text = $resp['body'] ?? '';
+        $text = $resp['body'];
         $this->assertNotEmpty($text, 'printActionName should return text body');
         $this->assertStringContainsString('Set starred', $text);
     }
