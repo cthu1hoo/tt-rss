@@ -442,6 +442,214 @@ final class PrefFiltersTest extends HandlerTestCase {
         $this->removeFilter($id);
     }
 
+    // ── join() ────────────────────────────────────────────────────────────────
+
+    public function test_join_merges_rules_into_base_filter(): void {
+        // Filter 1 has 1 rule, Filter 3 has 0 rules
+        // After join(1,3): Filter 1 should still have 1 rule (nothing to merge)
+        $this->assertEquals(1, $this->countRules(1));
+        $this->assertEquals(0, $this->countRules(3));
+
+        $resp = $this->invokeHandler('Pref_Filters', 'join', [
+            'ids' => [1, 3],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals(1, $this->countRules(1));
+        $this->assertNull($this->getFilter(3), 'Source filter should be deleted');
+    }
+
+    public function test_join_merges_actions_into_base_filter(): void {
+        // Filter 1 has 1 action, Filter 3 has 0 actions
+        $this->assertEquals(1, $this->countActions(1));
+        $this->assertEquals(0, $this->countActions(3));
+
+        $resp = $this->invokeHandler('Pref_Filters', 'join', [
+            'ids' => [1, 3],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals(1, $this->countActions(1));
+        $this->assertNull($this->getFilter(3), 'Source filter should be deleted');
+    }
+
+    public function test_join_with_nonzero_source_rules(): void {
+        // Create two filters with rules
+        $resp1 = $this->invokeHandler('Pref_Filters', 'add', [
+            'title' => 'Base filter',
+            'enabled' => '1',
+        ]);
+        $resp2 = $this->invokeHandler('Pref_Filters', 'add', [
+            'title' => 'Source filter',
+            'enabled' => '1',
+        ]);
+        $this->assertResponseOk($resp1['response'] ?? []);
+        $this->assertResponseOk($resp2['response'] ?? []);
+
+        $base = $this->getFilter(1);
+        $source = $this->getLastFilter();
+        $baseId = $base['id'];
+        $sourceId = $source['id'];
+
+        // Add a rule to the source filter
+        $rule = json_encode([
+            'reg_exp' => 'join-test-pattern',
+            'filter_type' => '1',
+            'feed_id' => ['0'],
+        ]);
+        $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => (string) $sourceId,
+            'title' => $source['title'],
+            'enabled' => '1',
+            'match_any_rule' => '0',
+            'inverse' => '0',
+            'rule' => [$rule],
+            'action' => '[]',
+        ]);
+
+        $this->assertEquals(1, $this->countRules($baseId));
+        $this->assertEquals(1, $this->countRules($sourceId));
+
+        // Join: base filter should get the source's rule
+        $resp = $this->invokeHandler('Pref_Filters', 'join', [
+            'ids' => [$baseId, $sourceId],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals(2, $this->countRules($baseId),
+            'Base filter should have both its own rule and the merged rule');
+        $this->assertNull($this->getFilter($sourceId), 'Source filter should be deleted');
+
+        // Verify the merged rule exists
+        $pdo = Db::pdo();
+        $rules = $pdo->query(
+            "SELECT reg_exp FROM ttrss_filters2_rules WHERE filter_id = $baseId ORDER BY reg_exp")
+            ->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertContains('join-test-pattern', $rules);
+
+        // Clean up
+        $this->removeFilter($baseId);
+    }
+
+    public function test_join_sets_match_any_rule_on_base(): void {
+        // Seed filter 3 has match_any_rule=false
+        $this->assertFalse(sql_bool_to_bool($this->getFilter(3)['match_any_rule']));
+
+        $resp = $this->invokeHandler('Pref_Filters', 'join', [
+            'ids' => [3, 1],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        // Filter 3 is the base, should have match_any_rule=true after join
+        $base = $this->getFilter(3);
+        $this->assertNotNull($base);
+        $this->assertTrue(sql_bool_to_bool($base['match_any_rule']),
+            'Base filter should have match_any_rule=true after join');
+
+        // Clean up — restore seed state
+        $resp = $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => '3',
+            'title' => 'Disabled filter (for testing)',
+            'enabled' => '0',
+            'match_any_rule' => '0',
+            'inverse' => '0',
+            'rule' => '[]',
+            'action' => '[]',
+        ]);
+    }
+
+    public function test_join_single_filter_is_noop(): void {
+        $beforeCount = $this->countFilters();
+        $beforeRules = $this->countRules(1);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'join', [
+            'ids' => [1],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals($beforeCount, $this->countFilters(),
+            'Joining a single filter should not change filter count');
+        $this->assertEquals($beforeRules, $this->countRules(1),
+            'Joining a single filter should not change rule count');
+    }
+
+    public function test_join_nonexistent_ids_is_noop(): void {
+        $beforeCount = $this->countFilters();
+
+        $resp = $this->invokeHandler('Pref_Filters', 'join', [
+            'ids' => [99999, 99998],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals($beforeCount, $this->countFilters(),
+            'Joining nonexistent filters should not change anything');
+    }
+
+    public function test_join_optimizes_duplicate_actions(): void {
+        // Create two filters with the same action
+        $resp1 = $this->invokeHandler('Pref_Filters', 'add', [
+            'title' => 'Base dup filter',
+            'enabled' => '1',
+        ]);
+        $resp2 = $this->invokeHandler('Pref_Filters', 'add', [
+            'title' => 'Source dup filter',
+            'enabled' => '1',
+        ]);
+        $this->assertResponseOk($resp1['response'] ?? []);
+        $this->assertResponseOk($resp2['response'] ?? []);
+
+        $base = $this->getFilter(1);
+        $source = $this->getLastFilter();
+        $baseId = $base['id'];
+        $sourceId = $source['id'];
+
+        // Add the same action to both filters
+        $action = json_encode([
+            'action_id' => '4',
+            'action_param' => 'dup-tag',
+        ]);
+        $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => (string) $baseId,
+            'title' => $base['title'],
+            'enabled' => '1',
+            'match_any_rule' => '0',
+            'inverse' => '0',
+            'rule' => '[]',
+            'action' => [$action],
+        ]);
+        $this->invokeHandler('Pref_Filters', 'editsave', [
+            'id' => (string) $sourceId,
+            'title' => $source['title'],
+            'enabled' => '1',
+            'match_any_rule' => '0',
+            'inverse' => '0',
+            'rule' => '[]',
+            'action' => [$action],
+        ]);
+
+        $this->assertEquals(1, $this->countActions($baseId));
+        $this->assertEquals(1, $this->countActions($sourceId));
+
+        // Join — actions from source move to base, _optimize deduplicates
+        $resp = $this->invokeHandler('Pref_Filters', 'join', [
+            'ids' => [$baseId, $sourceId],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        // After join: source deleted, base has merged actions (deduplicated by _optimize)
+        $this->assertNull($this->getFilter($sourceId));
+        // The base should have 1 action (the original + merged one, deduplicated)
+        $pdo = Db::pdo();
+        $actions = $pdo->query(
+            "SELECT id, action_id, action_param FROM ttrss_filters2_actions WHERE filter_id = $baseId")
+            ->fetchAll(PDO::FETCH_ASSOC);
+        $this->assertCount(1, $actions,
+            'Duplicate actions should be optimized away');
+
+        // Clean up
+        $this->removeFilter($baseId);
+    }
+
     // ── remove() ──────────────────────────────────────────────────────────────
 
     public function test_remove_single_filter(): void {

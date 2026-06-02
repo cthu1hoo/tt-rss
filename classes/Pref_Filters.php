@@ -914,17 +914,19 @@ class Pref_Filters extends Handler {
             WHERE filter_id = ?");
         $sth->execute([$id]);
 
-        $tmp = array();
+        $seen = array();
         $dupe_ids = array();
 
-        while ($line = $sth->fetch()) {
-            $id = $line["id"];
+        while ($line = $sth->fetch(PDO::FETCH_ASSOC)) {
+            $row_id = $line["id"];
             unset($line["id"]);
 
-            if (array_search($line, $tmp) === false) {
-                array_push($tmp, $line);
+            $key = json_encode($line, JSON_THROW_ON_ERROR);
+
+            if (isset($seen[$key])) {
+                array_push($dupe_ids, $row_id);
             } else {
-                array_push($dupe_ids, $id);
+                $seen[$key] = true;
             }
         }
 
@@ -938,17 +940,19 @@ class Pref_Filters extends Handler {
             WHERE filter_id = ?");
         $sth->execute([$id]);
 
-        $tmp = array();
+        $seen = array();
         $dupe_ids = array();
 
-        while ($line = $sth->fetch()) {
-            $id = $line["id"];
+        while ($line = $sth->fetch(PDO::FETCH_ASSOC)) {
+            $row_id = $line["id"];
             unset($line["id"]);
 
-            if (array_search($line, $tmp) === false) {
-                array_push($tmp, $line);
+            $key = json_encode($line, JSON_THROW_ON_ERROR);
+
+            if (isset($seen[$key])) {
+                array_push($dupe_ids, $row_id);
             } else {
-                array_push($dupe_ids, $id);
+                $seen[$key] = true;
             }
         }
 
