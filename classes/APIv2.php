@@ -8,9 +8,22 @@
  *
  * Response format: {"status": 0|1, "content": ...} (same as v1).
  * Auth: session_id via ?sid= (same as v1).
+ *
+ * Parameter resolution: all handler methods accept parameters from both
+ * the JSON-encoded request body (for POST/PATCH) and query string parameters.
+ * Body values take precedence over query parameters when both are present.
+ * For GET requests, parameters come from the query string only.
+ * POST/PATCH requests require Content-Type: application/json.
  */
 #[\CsrfIgnored]
 class APIv2 extends Handler {
+
+    public function __construct() {
+        // we accept session ID from JSON post body only
+        unset($_REQUEST['sid']);
+        unset($_GET['sid']);
+        unset($_POST['sid']);
+    }
 
     /**
      * Parse REST path and dispatch to resource handlers.
@@ -24,6 +37,8 @@ class APIv2 extends Handler {
         $id       = $parts[1] ?? null;
         $sub      = $parts[2] ?? null;
         $subId    = $parts[3] ?? null;
+
+        $body     = $this->getJsonBody();
 
         // Block requests explicitly initiated by a web browser environment
         if (isset($_SERVER['HTTP_SEC_FETCH_MODE'])) {
@@ -54,6 +69,10 @@ class APIv2 extends Handler {
         if (!$isPublic) {
             ini_set('session.use_cookies', "0");
             ini_set("session.gc_maxlifetime", "86400");
+
+            if ($body['sid'] ?? null) {
+                session_id($body['sid']);
+            }
 
             if (session_status() !== PHP_SESSION_ACTIVE) {
                 session_start();
@@ -287,6 +306,16 @@ class APIv2 extends Handler {
         }
     }
 
+    /**
+     * GET /api/v2/feeds — list feeds.
+     *
+     * Parameters (query string):
+     * @param int   $cat_id         Filter by category ID
+     * @param bool  $unread_only    Only include feeds with unread articles
+     * @param int   $limit          Max feeds to return (default 0 = no limit)
+     * @param int   $offset         Offset for pagination (default 0)
+     * @param bool  $include_nested Include nested subcategories
+     */
     private function feedsList(): void {
         $cat_id = $this->request->getInt('cat_id');
         $unread_only = $this->request->getBool('unread_only');
@@ -329,6 +358,15 @@ class APIv2 extends Handler {
         ), API::STATUS_OK)->send();
     }
 
+    /**
+     * POST /api/v2/feeds — subscribe to a feed.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param string $feed_url       Feed URL (required)
+     * @param int    $category_id    Target category ID
+     * @param string $login          Feed username (if auth required)
+     * @param string $password       Feed password (if auth required)
+     */
     private function feedsCreate(): void {
         $body = $this->getJsonBody();
         $feed_url = $body['feed_url'] ?? $this->request->getString('feed_url');
@@ -346,6 +384,17 @@ class APIv2 extends Handler {
         Response::api(array("status" => $rc), API::STATUS_OK)->send();
     }
 
+    /**
+     * PATCH /api/v2/feeds/{id} — update feed properties.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param string $category_id     New category ID
+     * @param int    $update_interval New update interval in seconds
+     * @param string $title           New feed title
+     * @param string $feed_url        New feed URL
+     * @param string $login           New username
+     * @param string $password        New password
+     */
     private function feedUpdateProperties(string $feed_id): void {
         $body = $this->getJsonBody();
 
@@ -421,6 +470,14 @@ class APIv2 extends Handler {
         }
     }
 
+    /**
+     * PATCH /api/v2/feeds/{id}/catchup — mark articles as read.
+     *
+     * Parameters (query string):
+     * @param string $mode          Catchup mode: "all", "1day", "1week", "2week" (default "all")
+     * @param string $search_query  Filter articles by search query before catching up
+     * @param string $search_lang   Language for search query
+     */
     private function feedCatchup(string $feed_id): void {
         $mode = $this->request->getString('mode', 'all');
         $search_query = $this->request->getString('search_query');
@@ -526,6 +583,12 @@ class APIv2 extends Handler {
         ), API::STATUS_OK)->send();
     }
 
+    /**
+     * POST /api/v2/categories — create a category.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param string $title Category title (required)
+     */
     private function categoryCreate(): void {
         $body = $this->getJsonBody();
         $title = $body['title'] ?? $this->request->getString('title');
@@ -547,6 +610,12 @@ class APIv2 extends Handler {
         }
     }
 
+    /**
+     * PATCH /api/v2/categories/{id} — update a category.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param string $title New category title
+     */
     private function categoryUpdate(string $cat_id): void {
         $body = $this->getJsonBody();
         $title = $body['title'] ?? null;
@@ -615,6 +684,23 @@ class APIv2 extends Handler {
         }
     }
 
+    /**
+     * GET /api/v2/articles — list articles (optionally filtered by feed).
+     *
+     * Parameters (query string):
+     * @param int    $limit               Max articles (default 200)
+     * @param int    $offset              Skip N articles (default 0)
+     * @param string $filter              Article filter pattern
+     * @param string $view_mode           "unread", "marked", "updated"
+     * @param int    $since_id            Articles newer than ID (default 0)
+     * @param string $search              Full-text search
+     * @param bool   $include_attachments Include article attachments
+     * @param bool   $include_nested      Include nested feed data
+     * @param bool   $sanitize            Sanitize content (default true)
+     * @param bool   $show_excerpt        Show article excerpt
+     * @param bool   $show_content        Show full article content
+     * @param string $order               Sort order
+     */
     private function articlesList(?string $feed_id): void {
         // Handle alias feeds: unread, starred, published
         $is_cat = false;
@@ -738,6 +824,17 @@ class APIv2 extends Handler {
         Response::api($articles, API::STATUS_OK)->send();
     }
 
+    /**
+     * PATCH /api/v2/articles — batch update article flags.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param int[]  $ids       Article IDs to update (required)
+     * @param bool   $marked    Set marked flag
+     * @param bool   $unread    Set unread flag
+     * @param bool   $published Set published flag
+     * @param string $note      Set article note
+     * @param int    $score     Set article score
+     */
     private function articlesUpdate(): void {
         $body = $this->getJsonBody();
         $ids = $body['ids'] ?? $this->request->getArray('ids', []);
@@ -868,6 +965,12 @@ class APIv2 extends Handler {
         }
     }
 
+    /**
+     * PUT /api/v2/articles/{id}/note — set article note.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param string $value Note text
+     */
     private function articleNote(string $article_id): void {
         $body = $this->getJsonBody();
         $note = $body['value'] ?? $this->request->getString('value');
@@ -876,6 +979,12 @@ class APIv2 extends Handler {
         Response::api(array("updated" => 1), API::STATUS_OK)->send();
     }
 
+    /**
+     * PUT /api/v2/articles/{id}/score — set article score.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param int $value Score value
+     */
     private function articleScore(string $article_id): void {
         $body = $this->getJsonBody();
         $score = (int) ($body['value'] ?? $this->request->getInt('value', 0));
@@ -937,6 +1046,12 @@ class APIv2 extends Handler {
         Response::api($rv, API::STATUS_OK)->send();
     }
 
+    /**
+     * POST /api/v2/labels/{id}/articles — assign a label to articles.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param int[] $article_ids Article IDs to label
+     */
     private function labelAssign(string $label_id): void {
         $body = $this->getJsonBody();
         $article_ids = $body['article_ids'] ?? $this->request->getArray('article_ids', []);
@@ -955,6 +1070,12 @@ class APIv2 extends Handler {
         Response::api(array("updated" => $num_updated), API::STATUS_OK)->send();
     }
 
+    /**
+     * DELETE /api/v2/labels/{id}/articles — remove a label from articles.
+     *
+     * Parameters (JSON body, query string fallback):
+     * @param int[] $article_ids Article IDs to unlabel
+     */
     private function labelRemove(string $label_id): void {
         $body = $this->getJsonBody();
         $article_ids = $body['article_ids'] ?? $this->request->getArray('article_ids', []);

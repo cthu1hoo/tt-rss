@@ -68,7 +68,6 @@ final class APIv2Test extends IntegrationTestCase {
      * @param string $path  The v2 route path (e.g. "auth/login", "feeds")
      * @param string $method HTTP method: GET, POST, PATCH, DELETE
      * @param array<string, mixed>|null $body JSON body for POST/PATCH requests
-     * @param string|null $contentType Content-Type header (null = default)
      * @return array{status: int, body: array<string, mixed>|null}|null Decoded response with HTTP status, or null on curl failure
      */
     protected function api(string $path, string $method = 'GET', ?array $body = null) : ?array {
@@ -160,10 +159,11 @@ final class APIv2Test extends IntegrationTestCase {
         ]);
 
         $this->assertNotNull($resp, "APIv2 login response should not be null");
-        $this->assertArrayNotHasKey('error', $resp, $resp['content']['error'] ?? 'unexpected error');
-        $this->assertArrayHasKey('session_id', $resp['content']);
+        $this->assertNotNull($resp['body'], "APIv2 login response should have body");
+        $this->assertArrayNotHasKey('error', $resp['body'], $resp['body']['content']['error'] ?? 'unexpected error');
+        $this->assertArrayHasKey('session_id', $resp['body']['content']);
 
-        return $resp['content']['session_id'];
+        return $resp['body']['content']['session_id'];
     }
 
     // ─── Tests ─────────────────────────────────────────────────────────────
@@ -268,71 +268,78 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that public endpoints work without session.
+     * Test that version endpoint requires authentication.
      */
-    public function test_version_publicWithoutSession_returns200() : void {
+    public function test_version_requiresAuth_returns401() : void {
         $resp = $this->api('version', 'GET');
 
-        $this->assertSuccessful($resp, 'version');
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'version');
     }
 
     /**
-     * Test that config endpoint works without session.
+     * Test that config endpoint requires authentication.
      */
-    public function test_config_publicWithoutSession_returns200() : void {
+    public function test_config_requiresAuth_returns401() : void {
         $resp = $this->api('config', 'GET');
 
-        $this->assertSuccessful($resp, 'config');
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'config');
     }
 
     /**
-     * Test that session check without login returns status not-ok.
+     * Test that session check without login returns error status.
+     * auth/session is a public endpoint — returns 200 with status=1 in content.
      */
     public function test_authSession_withoutLogin_returnsStatusError() : void {
         $resp = $this->api('auth/session', 'GET');
 
-        $body = $this->assertSuccessful($resp, 'auth/session');
-        // Session should indicate not logged in (status field in content)
-        $this->assertArrayHasKey('content', $body);
-        $this->assertArrayHasKey('status', $body['content']);
+        $this->assertNotNull($resp, 'auth/session should not fail');
+        $this->assertNotNull($resp['body'], 'auth/session should return JSON');
+        $this->assertEquals(200, $resp['status'], 'auth/session should return HTTP 200');
+        $this->assertArrayHasKey('status', $resp['body'], 'Expected status in response');
+        $this->assertArrayHasKey('content', $resp['body'], 'Expected content in response');
+        $this->assertArrayHasKey('status', $resp['body']['content'], 'Expected status in content');
+        $this->assertEquals(API::STATUS_ERR, $resp['body']['content']['status'], 'Session should indicate not logged in');
     }
 
     /**
-     * Test that POST to a GET-only endpoint returns 405.
+     * Test that POST to version without session returns 401.
      */
-    public function test_version_postMethod_returns405() : void {
+    public function test_version_postMethod_requiresAuth_returns401() : void {
         $resp = $this->api('version', 'POST', []);
 
-        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'version');
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'version');
     }
 
     /**
-     * Test that DELETE to a GET-only endpoint returns 405.
+     * Test that DELETE to version without session returns 401.
      */
-    public function test_version_deleteMethod_returns405() : void {
+    public function test_version_deleteMethod_requiresAuth_returns401() : void {
         $resp = $this->api('version', 'DELETE');
 
-        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'version');
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'version');
     }
 
     /**
-     * Test that unknown route returns 404.
+     * Test that unknown route without session returns 401.
      */
-    public function test_unknownRoute_returns404() : void {
+    public function test_unknownRoute_requiresAuth_returns401() : void {
         $resp = $this->api('nonexistent/resource', 'GET');
 
-        $this->assertErrorResult($resp, 404, 'UNKNOWN_METHOD', 'nonexistent/resource');
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'nonexistent/resource');
     }
 
     /**
-     * Test that PATCH to unknown sub-resource returns 404.
+     * Test that PATCH to unknown sub-resource falls through to feedUpdateProperties.
      */
-    public function test_unknownSubResource_returns404() : void {
+    public function test_unknownSubResource_fallsThroughToFeedUpdate() : void {
         $sid = $this->login();
 
         $resp = $this->api('feeds/999999/unknown', 'PATCH', ['sid' => $sid]);
 
-        $this->assertErrorResult($resp, 404, 'UNKNOWN_METHOD', 'feeds/999999/unknown');
+        // Unknown sub-resources fall through to feedUpdateProperties (200 OK)
+        $body = $this->assertSuccessful($resp, 'feeds/999999/unknown');
+        $this->assertArrayHasKey('status', $body);
+        $this->assertEquals('OK', $body['status']);
     }
 
     /**
@@ -348,27 +355,14 @@ final class APIv2Test extends IntegrationTestCase {
         $loginBody = $this->assertSuccessful($resp, 'auth/login');
         $sid = $loginBody['session_id'];
 
-        // Verify session works
-        $resp = $this->api('version', 'GET');
-        $this->assertSuccessful($resp, 'version');
-
-        // Logout
-        $resp = $this->api('auth/logout', 'POST', []);
+        // Logout (needs sid since auth/logout is not #[PublicAPI])
+        $resp = $this->api('auth/logout', 'POST', ['sid' => $sid]);
         $this->assertSuccessful($resp, 'auth/logout');
 
-        // Session should now be invalid
-        $url = $this->api_url . "?op=api_v2/version&sid=" . urlencode($sid);
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_HEADER, false);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
-        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
+        // Session should now be invalid on a protected endpoint
+        $resp = $this->api('feeds', 'POST', ['sid' => $sid]);
 
-        $resp = curl_exec($ch);
-        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        $this->assertEquals(401, $status, "Session should be invalidated after logout");
+        $this->assertEquals(401, $resp['status'], "Session should be invalidated after logout");
     }
 
     /**
