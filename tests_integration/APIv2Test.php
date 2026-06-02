@@ -34,7 +34,9 @@ final class APIv2Test extends IntegrationTestCase {
      * @param array<string, mixed>|null $body JSON body for POST/PATCH requests
      * @return array<string, mixed>|null Decoded JSON response, or null on failure
      */
-    protected function apiV2(string $path, string $method = 'GET', ?array $body = null) : ?array {
+    protected function api(string $path, string $method = 'GET', ?array $body = null) : ?array {
+
+        # i.e. backend.php?op=api_v2/auth/login - fallback URL
         $url = $this->api_url . "?op=api_v2/" . $path;
 
         $ch = curl_init($url);
@@ -70,8 +72,8 @@ final class APIv2Test extends IntegrationTestCase {
     /**
      * Authenticate with APIv2 login endpoint and store the session ID.
      */
-    public function loginV2() : void {
-        $resp = $this->apiV2('auth/login', 'POST', [
+    public function login() : void {
+        $resp = $this->api('auth/login', 'POST', [
             'user'     => 'admin',
             'password' => 'password',
         ]);
@@ -89,7 +91,7 @@ final class APIv2Test extends IntegrationTestCase {
      * Test that APIv2 login succeeds and returns a session_id.
      */
     public function test_authLogin_returnsSessionId() : void {
-        $resp = $this->apiV2('auth/login', 'POST', [
+        $resp = $this->api('auth/login', 'POST', [
             'user'     => 'admin',
             'password' => 'password',
         ]);
