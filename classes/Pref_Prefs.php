@@ -170,6 +170,8 @@ class Pref_Prefs extends Handler {
 
         // TODO: switch to $request->fromPost()->all() instead of directly iterating $_POST
         // (requires tests for saveconfig before migration)
+        $known_keys = ['op', 'method', 'subop', 'csrf_token', 'boolean_prefs'];
+
         foreach (array_keys($_POST) as $pref_name) {
 
             $value = $_POST[$pref_name];
@@ -188,6 +190,8 @@ class Pref_Prefs extends Handler {
 
             if (Prefs::is_valid($pref_name)) {
                 Prefs::set($pref_name, $value, $_SESSION['uid'], $profile);
+            } elseif (!in_array($pref_name, $known_keys, true)) {
+                user_error("saveconfig: unknown pref '$pref_name' ignored", E_USER_WARNING);
             }
         }
 

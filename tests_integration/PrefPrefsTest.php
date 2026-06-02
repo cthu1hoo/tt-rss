@@ -100,8 +100,8 @@ final class PrefPrefsTest extends HandlerTestCase {
 
     // ── saveconfig() — invalid pref filtering ──
 
-    public function test_saveconfig_ignores_invalid_pref_names(): void {
-        // 'NONEXISTENT_PREF' is not in _DEFAULTS; should be silently ignored.
+    public function test_saveconfig_warns_on_invalid_pref_names(): void {
+        // 'NONEXISTENT_PREF' is not in _DEFAULTS; should trigger a user_error warning.
         $this->setPostData([
             "op"               => "Pref_Prefs",
             "method"           => "saveconfig",
@@ -109,7 +109,22 @@ final class PrefPrefsTest extends HandlerTestCase {
         ]);
 
         $handler = new Pref_Prefs($_REQUEST);
+
+        // Capture the user_error warning
+        $warningReceived = false;
+        set_error_handler(
+            function ($errno, $errstr) use (&$warningReceived): bool {
+                $warningReceived = true;
+                $this->assertStringContainsString("unknown pref 'NONEXISTENT_PREF'", $errstr);
+                return true; // suppress the warning
+            },
+            E_USER_WARNING
+        );
+
         $handler->saveconfig();
+        restore_error_handler();
+
+        $this->assertTrue($warningReceived, "user_error should be triggered for unknown pref");
 
         // No DB row should be created for the invalid pref.
         $this->assertNull($this->getRawPref('NONEXISTENT_PREF'));
