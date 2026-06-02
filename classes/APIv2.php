@@ -81,16 +81,16 @@ class APIv2 extends Handler {
     }
 
     private function authLogin(): void {
-        $body = $this->getJsonBody();
-
-        $login = $body['user'] ?? '';
-        $password = $body['password'] ?? '';
-
         if (session_status() == PHP_SESSION_ACTIVE) {
             session_destroy();
         }
 
         session_start();
+
+        $body = $this->getJsonBody();
+
+        $login = $body['user'] ?? '';
+        $password = $body['password'] ?? '';
 
         if ($uid = UserHelper::find_user_by_login($login)) {
             if (Prefs::get(Prefs::ENABLE_API_ACCESS, $uid)) {
