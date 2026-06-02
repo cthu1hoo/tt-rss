@@ -88,7 +88,7 @@ class Article extends Handler {
                     $usth->execute([$int_id, $_SESSION['uid'], $tag]);
                 }
 
-                array_push($tags_to_cache, $tag);
+                $tags_to_cache[] = $tag;
             }
 
             /* update tag cache */
@@ -120,7 +120,7 @@ class Article extends Handler {
         $results = [];
 
         while ($line = $sth->fetch()) {
-            array_push($results, $line["tag_name"]);
+            $results[] = $line["tag_name"];
         }
 
         Response::json($results)->send();
@@ -151,8 +151,8 @@ class Article extends Handler {
                 else
                     Labels::remove_article($id, $label, $_SESSION["uid"]);
 
-                array_push($reply["labels-for"],
-                    ["id" => (int)$id, "labels" => $this->_get_labels($id)]);
+                $reply["labels-for"][] =
+                    ["id" => (int)$id, "labels" => $this->_get_labels($id)];
             }
         }
 
@@ -225,7 +225,7 @@ class Article extends Handler {
             if ($rendered_enc) {
                 $rv['formatted'] .= $rendered_enc;
             } else {
-                array_push($rv['entries'], $enc);
+                $rv['entries'][] = $enc;
             }
         }
 
@@ -270,7 +270,7 @@ class Article extends Handler {
             $sth->execute([$a_id, $owner_uid]);
 
             while ($tmp_line = $sth->fetch()) {
-                array_push($tags, $tmp_line["tag_name"]);
+                $tags[] = $tmp_line["tag_name"];
             }
 
             /* update the cache */
@@ -327,7 +327,7 @@ class Article extends Handler {
 
             $enc['content_url'] = $cache->get_redirect_url($enc['content_url']);
 
-            array_push($rv, $enc);
+            $rv[] = $enc;
         }
 
         return $rv;
@@ -414,7 +414,7 @@ class Article extends Handler {
             $rk = array(Labels::label_to_feed_id($line["label_id"]),
                 $line["caption"], $line["fg_color"],
                 $line["bg_color"]);
-            array_push($rv, $rk);
+            $rv[] = $rk;
         }
 
         if (count($rv) > 0)
@@ -541,7 +541,7 @@ class Article extends Handler {
             if (isset($labels) && is_array($labels)) {
                 foreach ($labels as $label) {
                     if (empty($label["no-labels"]))
-                        array_push($rv, Labels::feed_to_label_id($label[0]));
+                        $rv[] = Labels::feed_to_label_id($label[0]);
                 }
             }
         }
@@ -568,7 +568,7 @@ class Article extends Handler {
         $rv = [];
 
         foreach ($entries as $entry) {
-            array_push($rv, $entry->feed_id);
+            $rv[] = $entry->feed_id;
         }
 
         return array_unique($rv);

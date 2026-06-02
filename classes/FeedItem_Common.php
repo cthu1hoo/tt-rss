@@ -153,7 +153,7 @@ abstract class FeedItem_Common extends FeedItem {
             $enc->height = clean($enclosure->getAttribute('height'));
             $enc->width = clean($enclosure->getAttribute('width'));
 
-            array_push($encs, $enc);
+            $encs[] = $enc;
         }
 
         return $encs;

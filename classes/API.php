@@ -255,12 +255,12 @@ class API extends Handler {
                     $unread += Feeds::_get_cat_children_unread($category->id);
 
                 if ($unread || !$unread_only) {
-                    array_push($cats, [
+                    $cats[] = [
                         'id' => (int) $category->id,
                         'title' => $category->title,
                         'unread' => (int) $unread,
                         'order_id' => (int) $category->order_id,
-                    ]);
+                    ];
                 }
             }
         }
@@ -270,11 +270,11 @@ class API extends Handler {
                 $unread = Feeds::_get_counters($cat_id, true, true);
 
                 if ($unread || !$unread_only) {
-                    array_push($cats, [
+                    $cats[] = [
                         'id' => $cat_id,
                         'title' => Feeds::_get_cat_title($cat_id, $_SESSION['uid']),
                         'unread' => (int) $unread,
-                    ]);
+                    ];
                 }
             }
         }
@@ -515,7 +515,7 @@ class API extends Handler {
 
                 $article['content'] = DiskCache::rewrite_urls($article['content']);
 
-                array_push($articles, $article);
+                $articles[] = $article;
             }
 
             Response::api($articles, self::STATUS_OK)->send();
@@ -647,13 +647,13 @@ class API extends Handler {
                 }
             }
 
-            array_push($rv, [
+            $rv[] = [
                 'id' => (int) Labels::label_to_feed_id($label->id),
                 'caption' => $label->caption,
                 'fg_color' => $label->fg_color,
                 'bg_color' => $label->bg_color,
                 'checked' => $checked,
-            ]);
+            ];
         }
 
         Response::api($rv, self::STATUS_OK)->send();
@@ -737,7 +737,7 @@ class API extends Handler {
                             'cat_id' => Feeds::CATEGORY_LABELS,
                         ];
 
-                        array_push($feeds, $row);
+                        $feeds[] = $row;
                     }
                 }
             }
@@ -759,7 +759,7 @@ class API extends Handler {
                         'cat_id' => Feeds::CATEGORY_SPECIAL,
                     ];
 
-                    array_push($feeds, $row);
+                    $feeds[] = $row;
                 }
             }
 
@@ -778,7 +778,7 @@ class API extends Handler {
                             'cat_id' => Feeds::CATEGORY_SPECIAL,
                         ];
 
-                        array_push($feeds, $row);
+                        $feeds[] = $row;
                     }
                 }
             }
@@ -804,7 +804,7 @@ class API extends Handler {
                             'is_cat' => true,
                             'order_id' => (int) $category->order_id,
                         ];
-                        array_push($feeds, $row);
+                        $feeds[] = $row;
                     }
                 }
             }
@@ -844,7 +844,7 @@ class API extends Handler {
                         'update_interval' => (int) $feed->update_interval,
                     ];
 
-                    array_push($feeds, $row);
+                    $feeds[] = $row;
                 }
             }
 
@@ -1046,7 +1046,7 @@ class API extends Handler {
                         $headline_row["content"] = DiskCache::rewrite_urls($headline_row['content']);
                     }
 
-                    array_push($headlines, $headline_row);
+                    $headlines[] = $headline_row;
                 }
             } else if ($result == -1) {
                 $headlines_header['first_id_changed'] = true;

@@ -21,19 +21,19 @@ class Sanitizer {
                 foreach ($entry->attributes as $attr) {
 
                     if (str_starts_with($attr->nodeName, 'on')) {
-                        array_push($attrs_to_remove, $attr);
+                        $attrs_to_remove[] = $attr;
                     }
 
                     if (str_starts_with($attr->nodeName, 'data-')) {
-                        array_push($attrs_to_remove, $attr);
+                        $attrs_to_remove[] = $attr;
                     }
 
                     if ($attr->nodeName == 'href' && stripos($attr->value, 'javascript:') === 0) {
-                        array_push($attrs_to_remove, $attr);
+                        $attrs_to_remove[] = $attr;
                     }
 
                     if (in_array($attr->nodeName, $disallowed_attributes)) {
-                        array_push($attrs_to_remove, $attr);
+                        $attrs_to_remove[] = $attr;
                     }
                 }
 

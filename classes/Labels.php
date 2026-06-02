@@ -64,7 +64,7 @@ class Labels
         $sth->execute([$owner_uid]);
 
         while ($line = $sth->fetch(PDO::FETCH_ASSOC)) {
-            array_push($rv, $line);
+            $rv[] = $line;
         }
 
         return $rv;

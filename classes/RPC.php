@@ -597,7 +597,7 @@ class RPC extends Handler {
             $pair = explode(" ", (string)$hotkey, 2);
 
             if (count($pair) > 1 && !in_array($pair[0], $prefixes)) {
-                array_push($prefixes, $pair[0]);
+                $prefixes[] = $pair[0];
             }
         }
 

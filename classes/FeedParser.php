@@ -101,7 +101,7 @@ class FeedParser {
                     $articles = $xpath->query("//atom03:entry");
 
                 foreach ($articles as $article) {
-                    array_push($this->items, new FeedItem_Atom($article, $this->doc, $this->xpath));
+                    $this->items[] = new FeedItem_Atom($article, $this->doc, $this->xpath);
                 }
 
                 break;
@@ -125,7 +125,7 @@ class FeedParser {
                 $articles = $xpath->query("//channel/item");
 
                 foreach ($articles as $article) {
-                    array_push($this->items, new FeedItem_RSS($article, $this->doc, $this->xpath));
+                    $this->items[] = new FeedItem_RSS($article, $this->doc, $this->xpath);
                 }
 
                 break;
@@ -147,7 +147,7 @@ class FeedParser {
                 $articles = $xpath->query("//rssfake:item");
 
                 foreach ($articles as $article) {
-                    array_push($this->items, new FeedItem_RSS($article, $this->doc, $this->xpath));
+                    $this->items[] = new FeedItem_RSS($article, $this->doc, $this->xpath);
                 }
 
                 break;
@@ -228,7 +228,7 @@ class FeedParser {
             /** @var DOMElement $link */
             foreach ($links as $link) {
                 if (!$rel || $link->hasAttribute('rel') && $link->getAttribute('rel') == $rel) {
-                    array_push($rv, clean(trim($link->getAttribute('href'))));
+                    $rv[] = clean(trim($link->getAttribute('href')));
                 }
             }
             break;
@@ -238,7 +238,7 @@ class FeedParser {
             /** @var DOMElement $link */
             foreach ($links as $link) {
                 if (!$rel || $link->hasAttribute('rel') && $link->getAttribute('rel') == $rel) {
-                    array_push($rv, clean(trim($link->getAttribute('href'))));
+                    $rv[] = clean(trim($link->getAttribute('href')));
                 }
             }
             break;

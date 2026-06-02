@@ -121,13 +121,13 @@ class FeedItem_RSS extends FeedItem_Common {
         $cats = [];
 
         foreach ($categories as $cat) {
-            array_push($cats, $cat->nodeValue);
+            $cats[] = $cat->nodeValue;
         }
 
         $categories = $this->xpath->query("dc:subject", $this->elem);
 
         foreach ($categories as $cat) {
-            array_push($cats, $cat->nodeValue);
+            $cats[] = $cat->nodeValue;
         }
 
         return $this->normalize_categories($cats);
@@ -149,10 +149,10 @@ class FeedItem_RSS extends FeedItem_Common {
             $enc->height = clean($enclosure->getAttribute('height'));
             $enc->width = clean($enclosure->getAttribute('width'));
 
-            array_push($encs, $enc);
+            $encs[] = $enc;
         }
 
-        array_push($encs, ...parent::get_enclosures());
+        $encs = [...$encs, ...parent::get_enclosures()];
 
         return $encs;
     }

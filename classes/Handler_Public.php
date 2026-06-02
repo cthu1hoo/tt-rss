@@ -241,7 +241,7 @@ class Handler_Public extends Handler {
                     }
                 }
 
-                array_push($feed['articles'], $article);
+                $feed['articles'][] = $article;
             }
 
             Response::json($feed)->send();
@@ -265,7 +265,7 @@ class Handler_Public extends Handler {
             $rv = [ [ "value" => 0, "label" => __("Default profile") ] ];
 
             foreach ($profiles as $profile) {
-                array_push($rv, [ "label" => $profile->title, "value" => $profile->id ]);
+                $rv[] = [ "label" => $profile->title, "value" => $profile->id ];
             }
         }
 

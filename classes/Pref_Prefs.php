@@ -648,7 +648,7 @@ class Pref_Prefs extends Handler {
 
                     } else if ($type_hint == Config::T_BOOL) {
 
-                        array_push($listed_boolean_prefs, $pref_name);
+                        $listed_boolean_prefs[] = $pref_name;
 
                         if ($pref_name == Prefs::PURGE_UNREAD_ARTICLES && Config::get(Config::FORCE_ARTICLE_PURGE) != 0) {
                             $is_disabled = true;
@@ -768,7 +768,7 @@ class Pref_Prefs extends Handler {
             $is_local = $tmppluginhost->is_local($plugin);
             $version = htmlspecialchars($this->_get_plugin_version($plugin));
 
-            array_push($rv, [
+            $rv[] = [
                 "name" => $name,
                 "is_local" => $is_local,
                 "system_enabled" => in_array($name, $system_enabled),
@@ -779,7 +779,7 @@ class Pref_Prefs extends Handler {
                 "author" => $about[2] ?? "",
                 "description" => $about[1] ?? "",
                 "more_info" => $about[4] ?? "",
-            ]);
+            ];
         }
 
         usort($rv, function($a, $b) { return strcmp($a["name"], $b["name"]); });
@@ -1078,11 +1078,11 @@ class Pref_Prefs extends Handler {
                             ->order_by_expr('title')
                             ->find_many();
 
-        array_push($rv, ["title" => __("Default profile"),
+        $rv[] = ["title" => __("Default profile"),
                 "id" => 0,
                 "initialized" => true,
                 "active" => empty($_SESSION["profile"])
-            ]);
+            ];
 
         foreach ($profiles as $profile) {
             $profile['active'] = ($_SESSION["profile"] ?? 0) == $profile->id;
@@ -1093,7 +1093,7 @@ class Pref_Prefs extends Handler {
 
             $profile['initialized'] = $num_settings > 0;
 
-            array_push($rv, $profile->as_array());
+            $rv[] = $profile->as_array();
         };
 
         Response::json($rv)->send();
