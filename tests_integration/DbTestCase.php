@@ -29,6 +29,13 @@ abstract class DbTestCase extends TestCase {
         // reset any possible local config changes
         Config::get_instance()->reload();
 
+        // clear user prefs written by tests (e.g. Pref_Prefs::saveconfig)
+        // to prevent state leaking into subsequent tests for uid=1
+        if (isset($_SESSION['uid'])) {
+            Prefs::reset($_SESSION['uid'], null);
+            Prefs::clear_cache();
+        }
+
 		// cancel any possible active transactions
 		$pdo = Db::pdo();
 
