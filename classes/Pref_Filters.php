@@ -38,6 +38,9 @@ class Pref_Filters extends Handler {
         #file_put_contents("/tmp/saveorder.json", clean($_POST['payload']));
         #$data = json_decode(file_get_contents("/tmp/saveorder.json"), true);
 
+        if (!is_array($data) || !array_key_exists('items', $data))
+            return;
+
         if (!is_array($data['items']))
             $data['items'] = json_decode($data['items'], true);
 

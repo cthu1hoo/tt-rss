@@ -650,6 +650,226 @@ final class PrefFiltersTest extends HandlerTestCase {
         $this->removeFilter($baseId);
     }
 
+    // ── savefilterorder() / filtersortreset() ─────────────────────────────────
+
+    public function test_savefilterorder_updates_order_ids(): void {
+        // Seed filters have order_id 1, 2, 3
+        $f1 = $this->getFilter(1);
+        $f2 = $this->getFilter(2);
+        $f3 = $this->getFilter(3);
+        $this->assertEquals(1, $f1['order_id']);
+        $this->assertEquals(2, $f2['order_id']);
+        $this->assertEquals(3, $f3['order_id']);
+
+        // Reorder: 3, 1, 2
+        $payload = json_encode([
+            'items' => [
+                [
+                    'items' => [
+                        ['_reference' => 'FILTER:3'],
+                        ['_reference' => 'FILTER:1'],
+                        ['_reference' => 'FILTER:2'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'savefilterorder', [
+            'payload' => $payload,
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+
+        $this->assertEquals(0, $this->getFilter(3)['order_id']);
+        $this->assertEquals(1, $this->getFilter(1)['order_id']);
+        $this->assertEquals(2, $this->getFilter(2)['order_id']);
+    }
+
+    public function test_savefilterorder_skips_invalid_ids(): void {
+        $f1 = $this->getFilter(1);
+        $before = $f1['order_id'];
+
+        // Payload with invalid filter ID mixed with valid one
+        $payload = json_encode([
+            'items' => [
+                [
+                    'items' => [
+                        ['_reference' => 'FILTER:99999'],
+                        ['_reference' => 'FILTER:1'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'savefilterorder', [
+            'payload' => $payload,
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        // Filter 1 should get order_id 1 (skipping the invalid 99999)
+        $this->assertEquals(1, $this->getFilter(1)['order_id']);
+
+        // Restore original order
+        $this->invokeHandler('Pref_Filters', 'savefilterorder', [
+            'payload' => json_encode([
+                'items' => [['items' => [
+                    ['_reference' => 'FILTER:1'],
+                    ['_reference' => 'FILTER:2'],
+                    ['_reference' => 'FILTER:3'],
+                ]]],
+            ]),
+        ]);
+    }
+
+    public function test_savefilterorder_empty_payload(): void {
+        // Verify order_ids are unchanged after empty payload
+        $before = $this->getFilter(1)['order_id'];
+
+        $resp = $this->invokeHandler('Pref_Filters', 'savefilterorder', [
+            'payload' => '',
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $this->assertEquals($before, $this->getFilter(1)['order_id'],
+            'Empty payload should not change order_ids');
+    }
+
+    public function test_filtersortreset_clears_all_order_ids(): void {
+        // Set some custom order_ids
+        $this->invokeHandler('Pref_Filters', 'savefilterorder', [
+            'payload' => json_encode([
+                'items' => [['items' => [
+                    ['_reference' => 'FILTER:1'],
+                    ['_reference' => 'FILTER:2'],
+                    ['_reference' => 'FILTER:3'],
+                ]]],
+            ]),
+        ]);
+        $this->assertEquals(0, $this->getFilter(1)['order_id']);
+        $this->assertEquals(1, $this->getFilter(2)['order_id']);
+        $this->assertEquals(2, $this->getFilter(3)['order_id']);
+
+        // Reset
+        $resp = $this->invokeHandler('Pref_Filters', 'filtersortreset', []);
+        $this->assertResponseOk($resp['response'] ?? []);
+
+        // All order_ids should be 0
+        $this->assertEquals(0, $this->getFilter(1)['order_id']);
+        $this->assertEquals(0, $this->getFilter(2)['order_id']);
+        $this->assertEquals(0, $this->getFilter(3)['order_id']);
+    }
+
+    // ── editrule() ────────────────────────────────────────────────────────────
+
+    public function test_editrule_returns_multiselect_html(): void {
+        // Seed data has 4 feeds in 2 categories
+        $resp = $this->invokeHandler('Pref_Filters', 'editrule', [
+            'ids' => [],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $data = $resp['response'] ?? [];
+        $this->assertArrayHasKey('multiselect', $data);
+
+        $html = $data['multiselect'];
+        $this->assertStringContainsString('<select', $html);
+        $this->assertStringContainsString('id="feed_id"', $html);
+        $this->assertStringContainsString('value="0"', $html);
+        $this->assertStringContainsString('All feeds', $html);
+        // Should contain seed feed names
+        $this->assertStringContainsString('Hacker News', $html);
+        $this->assertStringContainsString('The Register', $html);
+        $this->assertStringContainsString('Ars Technica', $html);
+        $this->assertStringContainsString('MIT Tech Review', $html);
+    }
+
+    public function test_editrule_with_selected_ids(): void {
+        // Request with feed_id=1 pre-selected
+        $resp = $this->invokeHandler('Pref_Filters', 'editrule', [
+            'ids' => ['1'],
+        ]);
+
+        $this->assertResponseOk($resp['response'] ?? []);
+        $html = $resp['response']['multiselect'];
+        // Feed 1 (Hacker News) should be selected
+        // HTML uses single quotes: value='1' selected="1"
+        $this->assertStringContainsString("value='1'", $html);
+        $this->assertStringContainsString('selected="1"', $html);
+    }
+
+    // ── printRuleName() / printActionName() ───────────────────────────────────
+
+    public function test_printrulename_returns_formatted_rule(): void {
+        $rule = json_encode([
+            'reg_exp' => 'Rust',
+            'filter_type' => '1',
+            'feed_id' => ['1'],
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'printRuleName', [
+            'rule' => $rule,
+        ]);
+
+        // These return plain text, not JSON — check raw body
+        $text = $resp['body'] ?? '';
+        $this->assertNotEmpty($text, 'printRuleName should return text body');
+        $this->assertStringContainsString('Rust', $text);
+        $this->assertStringContainsString('Title', $text);
+        $this->assertStringContainsString('Hacker News', $text);
+        $this->assertStringContainsString('<span', $text);
+    }
+
+    public function test_printrulename_with_inverse(): void {
+        $rule = json_encode([
+            'reg_exp' => 'test',
+            'filter_type' => '2',
+            'feed_id' => ['0'],
+            'inverse' => true,
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'printRuleName', [
+            'rule' => $rule,
+        ]);
+
+        $text = $resp['body'] ?? '';
+        $this->assertNotEmpty($text, 'printRuleName should return text body');
+        $this->assertStringContainsString('test', $text);
+        $this->assertStringContainsString('Content', $text);
+        $this->assertStringContainsString('All feeds', $text);
+        $this->assertStringContainsString('inverse', $text);
+    }
+
+    public function test_printactionname_returns_formatted_action(): void {
+        $action = json_encode([
+            'action_id' => '4',
+            'action_param' => 'my-tag',
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'printActionName', [
+            'action' => $action,
+        ]);
+
+        $text = $resp['body'] ?? '';
+        $this->assertNotEmpty($text, 'printActionName should return text body');
+        $this->assertStringContainsString('Assign tags', $text);
+        $this->assertStringContainsString('my-tag', $text);
+    }
+
+    public function test_printactionname_mark_as_read(): void {
+        $action = json_encode([
+            'action_id' => '3',
+            'action_param' => '',
+        ]);
+
+        $resp = $this->invokeHandler('Pref_Filters', 'printActionName', [
+            'action' => $action,
+        ]);
+
+        $text = $resp['body'] ?? '';
+        $this->assertNotEmpty($text, 'printActionName should return text body');
+        $this->assertStringContainsString('Set starred', $text);
+    }
+
     // ── remove() ──────────────────────────────────────────────────────────────
 
     public function test_remove_single_filter(): void {
