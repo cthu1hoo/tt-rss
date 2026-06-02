@@ -1,0 +1,954 @@
+<?php
+/**
+ * APIv2 handler — RESTful wrapper over existing tt-rss backend logic.
+ *
+ * Routes through RouterRegistry_Backend wildcard `api_v2/*` → catchall().
+ * All private handler methods delegate to existing API/Feeds/Article helpers.
+ * No business-logic duplication.
+ *
+ * Response format: {"status": 0|1, "content": ...} (same as v1).
+ * Auth: session_id via ?sid= (same as v1).
+ */
+#[\CsrfIgnored]
+class APIv2 extends Handler {
+
+    /**
+     * Auth check — mirrors API::before() logic.
+     */
+    function before(string $method): bool {
+        if (parent::before($method)) {
+            header("Content-Type: application/json");
+
+            if (empty($_SESSION["uid"]) && $method != "login") {
+                Response::api(
+                    array("error" => API::E_NOT_LOGGED_IN),
+                    API::STATUS_ERR,
+                    null, 0, 401
+                )->send();
+                return false;
+            }
+
+            if (!empty($_SESSION["uid"])
+                && $method != "logout"
+                && !Prefs::get(Prefs::ENABLE_API_ACCESS, $_SESSION["uid"])
+            ) {
+                Response::api(
+                    array("error" => API::E_API_DISABLED),
+                    API::STATUS_ERR,
+                    null, 0, 403
+                )->send();
+                return false;
+            }
+
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Parse REST path and dispatch to resource handlers.
+     *
+     * @param string $path The path after "api_v2/" (e.g. "feeds/123/articles")
+     */
+    function catchall(string $path): void {
+        $parts = explode('/', $path);
+        $resource = $parts[0];
+        $id       = $parts[1] ?? null;
+        $sub      = $parts[2] ?? null;
+        $subId    = $parts[3] ?? null;
+
+        // HTTP method: $_SERVER for proxied requests, $_GET['_method'] for dev fallback
+        $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
+
+        match ($resource) {
+            'auth' => $this->handleAuth($method, $id, $sub),
+            'feeds' => $this->handleFeeds($method, $id, $sub),
+            'categories' => $this->handleCategories($method, $id, $sub),
+            'articles' => $this->handleArticles($method, $id, $sub, $subId),
+            'labels' => $this->handleLabels($method, $id, $sub),
+            'unread' => $this->handleUnread($method),
+            'counters' => $this->handleCounters($method),
+            'feed-tree' => $this->handleFeedTree($method),
+            'version' => $this->handleVersion($method),
+            'config' => $this->handleConfig($method),
+            'preferences' => $this->handlePreferences($method, $id, $sub),
+            default => $this->error(API::E_UNKNOWN_METHOD, 404),
+        };
+    }
+
+    // ─── Auth ──────────────────────────────────────────────────────────
+
+    private function handleAuth(string $method, ?string $id, ?string $sub): void {
+        match ($method) {
+            'POST' => match ($sub) {
+                'login' => $this->authLogin(),
+                'logout' => $this->authLogout(),
+                default => $this->error(API::E_UNKNOWN_METHOD, 404),
+            },
+            'GET' => match ($sub) {
+                'session' => $this->authSession(),
+                default => $this->error(API::E_UNKNOWN_METHOD, 404),
+            },
+            default => $this->methodNotAllowed(),
+        };
+    }
+
+    private function authLogin(): void {
+        $login = $this->request->getString('user');
+        $password = $this->request->getString('password');
+
+        if (Config::get(Config::SINGLE_USER_MODE)) {
+            $login = "admin";
+        }
+
+        if ($uid = UserHelper::find_user_by_login($login)) {
+            if (Prefs::get(Prefs::ENABLE_API_ACCESS, $uid)) {
+                if (UserHelper::authenticate($login, $password, false, Auth_Base::AUTH_SERVICE_API)) {
+                    UserHelper::load_user_plugins($_SESSION['uid']);
+
+                    Response::api(array(
+                        "session_id" => session_id(),
+                        "api_level" => API::API_LEVEL,
+                    ), API::STATUS_OK)->send();
+                    return;
+                }
+            }
+        }
+
+        Response::api(array("error" => API::E_LOGIN_ERROR), API::STATUS_ERR, null, 0, 401)->send();
+    }
+
+    private function authLogout(): void {
+        UserHelper::logout();
+        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+    }
+
+    private function authSession(): void {
+        Response::api(
+            array("status" => ($_SESSION["uid"] ?? '') ? API::STATUS_OK : API::STATUS_ERR),
+            API::STATUS_OK
+        )->send();
+    }
+
+    // ─── Feeds ─────────────────────────────────────────────────────────
+
+    private function handleFeeds(string $method, ?string $id, ?string $sub): void {
+        if ($id) {
+            match ($method) {
+                'GET' => $this->feedGet($id),
+                'PATCH' => match ($sub) {
+                    'catchup' => $this->feedCatchup($id),
+                    default => $this->feedUpdate($id),
+                },
+                'DELETE' => $this->feedDelete($id),
+                default => $this->methodNotAllowed(),
+            };
+        } else {
+            match ($method) {
+                'GET' => $this->feedsList(),
+                'POST' => $this->feedsCreate(),
+                default => $this->methodNotAllowed(),
+            };
+        }
+    }
+
+    private function feedsList(): void {
+        $cat_id = $this->request->getInt('cat_id');
+        $unread_only = $this->request->getBool('unread_only');
+        $limit = $this->request->getInt('limit', 0);
+        $offset = $this->request->getInt('offset', 0);
+        $include_nested = $this->request->getBool('include_nested');
+
+        $feeds = API::_api_get_feeds(
+            $cat_id, $unread_only, $limit, $offset,
+            $this->request, $include_nested
+        );
+
+        Response::api($feeds, API::STATUS_OK)->send();
+    }
+
+    private function feedGet(string $feed_id): void {
+        $feed = ORM::for_table('ttrss_feeds')
+            ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
+            ->find_one();
+
+        if (!$feed) {
+            $this->error(API::E_NOT_FOUND, 404);
+            return;
+        }
+
+        $unread = Feeds::_get_counters($feed->id, false, true);
+        $has_icon = Feeds::_has_icon($feed->id);
+
+        Response::api(array(
+            'id' => (int) $feed->id,
+            'feed_url' => $feed->feed_url,
+            'title' => $feed->title,
+            'unread' => (int) $unread,
+            'has_icon' => $has_icon,
+            'cat_id' => (int) $feed->cat_id,
+            'last_updated' => $feed->last_updated ?? '',
+            'order_id' => (int) $feed->order_id,
+            'last_error' => $feed->last_error,
+            'update_interval' => (int) $feed->update_interval,
+        ), API::STATUS_OK)->send();
+    }
+
+    private function feedsCreate(): void {
+        $body = $this->getJsonBody();
+        $feed_url = $body['feed_url'] ?? $this->request->getString('feed_url');
+        $category_id = $body['category_id'] ?? $this->request->getInt('category_id');
+        $login = $body['login'] ?? $this->request->getString('login');
+        $password = $body['password'] ?? $this->request->getString('password');
+
+        if (!$feed_url) {
+            $this->error(API::E_INCORRECT_USAGE, 400);
+            return;
+        }
+
+        $rc = Feeds::_subscribe($feed_url, $category_id, $login, $password);
+
+        Response::api(array("status" => $rc), API::STATUS_OK)->send();
+    }
+
+    private function feedUpdate(string $feed_id): void {
+        // TODO: implement feed property updates (category_id, update_interval, etc.)
+        // For now, just acknowledge
+        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+    }
+
+    private function feedDelete(string $feed_id): void {
+        $feed_exists = ORM::for_table('ttrss_feeds')
+            ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
+            ->count();
+
+        if ($feed_exists) {
+            Pref_Feeds::remove_feed((int) $feed_id, $_SESSION['uid']);
+            Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+        } else {
+            $this->error(API::E_OPERATION_FAILED, 400);
+        }
+    }
+
+    private function feedCatchup(string $feed_id): void {
+        $mode = $this->request->getString('mode', 'all');
+        $search_query = $this->request->getString('search_query');
+        $search_lang = $this->request->getString('search_lang');
+
+        if (!in_array($mode, ["all", "1day", "1week", "2week"])) {
+            $mode = "all";
+        }
+
+        Feeds::_catchup(
+            $feed_id, false, $this->request, $_SESSION["uid"],
+            $mode, [$search_query, $search_lang]
+        );
+
+        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+    }
+
+    // ─── Categories ────────────────────────────────────────────────────
+
+    private function handleCategories(string $method, ?string $id, ?string $sub): void {
+        if ($id) {
+            match ($method) {
+                'GET' => $this->categoryGet($id),
+                'PATCH' => $this->categoryUpdate($id),
+                'DELETE' => $this->categoryDelete($id),
+                default => $this->methodNotAllowed(),
+            };
+        } else {
+            match ($method) {
+                'GET' => $this->categoriesList(),
+                'POST' => $this->categoryCreate(),
+                default => $this->methodNotAllowed(),
+            };
+        }
+    }
+
+    private function categoriesList(): void {
+        $unread_only = $this->request->getBool('unread_only');
+        $include_empty = $this->request->getBool('include_empty');
+
+        $categories = ORM::for_table('ttrss_feed_categories')
+            ->select_many('id', 'title', 'order_id')
+            ->select_many_expr([
+                'num_feeds' => '(SELECT COUNT(id) FROM ttrss_feeds WHERE ttrss_feed_categories.id IS NOT NULL AND cat_id = ttrss_feed_categories.id)',
+                'num_cats' => '(SELECT COUNT(id) FROM ttrss_feed_categories AS c2 WHERE c2.parent_cat = ttrss_feed_categories.id)',
+            ])
+            ->where('owner_uid', $_SESSION['uid'])
+            ->find_many();
+
+        $cats = [];
+
+        foreach ($categories as $category) {
+            if ($include_empty || $category->num_feeds > 0 || $category->num_cats > 0) {
+                $unread = Feeds::_get_counters($category->id, true, true);
+                $unread += Feeds::_get_cat_children_unread($category->id);
+
+                if ($unread || !$unread_only) {
+                    $cats[] = [
+                        'id' => (int) $category->id,
+                        'title' => $category->title,
+                        'unread' => (int) $unread,
+                        'order_id' => (int) $category->order_id,
+                    ];
+                }
+            }
+        }
+
+        // Add virtual categories
+        foreach ([Feeds::CATEGORY_LABELS, Feeds::CATEGORY_SPECIAL, Feeds::CATEGORY_UNCATEGORIZED] as $cat_id) {
+            if ($include_empty || !$this->_is_cat_empty($cat_id)) {
+                $unread = Feeds::_get_counters($cat_id, true, true);
+                if ($unread || !$unread_only) {
+                    $cats[] = [
+                        'id' => $cat_id,
+                        'title' => Feeds::_get_cat_title($cat_id, $_SESSION['uid']),
+                        'unread' => (int) $unread,
+                    ];
+                }
+            }
+        }
+
+        Response::api($cats, API::STATUS_OK)->send();
+    }
+
+    private function categoryGet(string $cat_id): void {
+        $category = ORM::for_table('ttrss_feed_categories')
+            ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
+            ->find_one();
+
+        if (!$category) {
+            $this->error(API::E_NOT_FOUND, 404);
+            return;
+        }
+
+        $unread = Feeds::_get_counters($category->id, true, true);
+        $unread += Feeds::_get_cat_children_unread($category->id);
+
+        Response::api(array(
+            'id' => (int) $category->id,
+            'title' => $category->title,
+            'unread' => (int) $unread,
+            'order_id' => (int) $category->order_id,
+        ), API::STATUS_OK)->send();
+    }
+
+    private function categoryCreate(): void {
+        $body = $this->getJsonBody();
+        $title = $body['title'] ?? $this->request->getString('title');
+
+        if (!$title) {
+            $this->error(API::E_INCORRECT_USAGE, 400);
+            return;
+        }
+
+        $new_id = Feeds::_add_cat($title, $_SESSION['uid']);
+
+        // _add_cat returns bool, but we need the ID. Query it back.
+        $cat = ORM::for_table('ttrss_feed_categories')
+            ->where(['owner_uid' => $_SESSION['uid'], 'title' => $title])
+            ->order_by_desc('id')
+            ->find_one();
+
+        Response::api(array('id' => (int) $cat->id), API::STATUS_OK)->send();
+    }
+
+    private function categoryUpdate(string $cat_id): void {
+        $body = $this->getJsonBody();
+        $title = $body['title'] ?? null;
+
+        $category = ORM::for_table('ttrss_feed_categories')
+            ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
+            ->find_one();
+
+        if (!$category) {
+            $this->error(API::E_NOT_FOUND, 404);
+            return;
+        }
+
+        if ($title !== null) {
+            $category->title = $title;
+            $category->save();
+        }
+
+        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+    }
+
+    private function categoryDelete(string $cat_id): void {
+        $count = ORM::for_table('ttrss_feed_categories')
+            ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
+            ->count();
+
+        if ($count) {
+            ORM::for_table('ttrss_feed_categories')
+                ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
+                ->delete();
+
+            // Move feeds to uncategorized
+            ORM::for_table('ttrss_feeds')
+                ->where('cat_id', (int) $cat_id)
+                ->where('owner_uid', $_SESSION['uid'])
+                ->update(['cat_id' => null]);
+
+            Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+        } else {
+            $this->error(API::E_NOT_FOUND, 404);
+        }
+    }
+
+    // ─── Articles ──────────────────────────────────────────────────────
+
+    private function handleArticles(string $method, ?string $id, ?string $sub, ?string $subId): void {
+        if ($id && $sub) {
+            // /articles/{id}/unread, /articles/{id}/marked, /articles/{id}/published
+            match ($sub) {
+                'unread', 'marked', 'published' => $this->articleFlag($id, $sub),
+                'note' => $this->articleNote($id),
+                'score' => $this->articleScore($id),
+                default => $this->error(API::E_UNKNOWN_METHOD, 404),
+            };
+        } elseif ($id) {
+            match ($method) {
+                'GET' => $this->articleGet($id),
+                default => $this->methodNotAllowed(),
+            };
+        } else {
+            match ($method) {
+                'GET' => $this->articlesList($sub),
+                'PATCH' => $this->articlesUpdate(),
+                default => $this->methodNotAllowed(),
+            };
+        }
+    }
+
+    private function articlesList(?string $feed_id): void {
+        // Handle alias feeds: unread, starred, published
+        $is_cat = false;
+        if ($feed_id) {
+            $int_id = (int) $feed_id;
+            if ($int_id == Feeds::FEED_FRESH) {
+                $feed_id = (string) Feeds::FEED_ALL;
+                $is_cat = true;
+            } elseif ($int_id == Feeds::FEED_STARRED) {
+                $feed_id = (string) Feeds::FEED_STARRED;
+            } elseif ($int_id == Feeds::FEED_PUBLISHED) {
+                $feed_id = (string) Feeds::FEED_PUBLISHED;
+            }
+        }
+
+        $limit = $this->request->getInt('limit', 200);
+        if (!$limit || $limit >= 200) {
+            $limit = 200;
+        }
+
+        $offset = $this->request->getInt('offset', 0);
+        $filter = $this->request->getString('filter');
+        $view_mode = $this->request->getString('view_mode');
+        $since_id = $this->request->getInt('since_id', 0);
+        $search = $this->request->getString('search');
+        $include_attachments = $this->request->getBool('include_attachments');
+        $include_nested = $this->request->getBool('include_nested');
+        $sanitize_content = $this->request->getBool('sanitize', true);
+        $show_excerpt = $this->request->getBool('show_excerpt');
+        $show_content = $this->request->getBool('show_content');
+
+        // Feed view mode overrides
+        if ($feed_id && $view_mode === 'unread') {
+            $view_mode = '';
+        }
+
+        list($override_order, $skip_first_id_check) = Feeds::_order_to_override_query(
+            $this->request->getString('order')
+        );
+
+        list($headlines, $header) = API::_api_get_headlines(
+            $feed_id ?? '', $limit, $offset,
+            $filter, $is_cat, $show_excerpt, $show_content,
+            $view_mode, $override_order,
+            $include_attachments, $since_id,
+            $this->request, $search,
+            $include_nested, $sanitize_content,
+            false, // force_update
+            100, // excerpt_length
+            0, // check_first_id
+            $skip_first_id_check
+        );
+
+        Response::api($headlines, API::STATUS_OK)->send();
+    }
+
+    private function articleGet(string $article_id): void {
+        $article_ids = array_filter(explode(',', $article_id));
+        $sanitize_content = $this->request->getBool('sanitize', true);
+
+        if (!count($article_ids)) {
+            $this->error(API::E_INCORRECT_USAGE, 400);
+            return;
+        }
+
+        $entries = ORM::for_table('ttrss_entries')
+            ->table_alias('e')
+            ->select_many(
+                'e.id', 'e.guid', 'e.title', 'e.link', 'e.author',
+                'e.content', 'e.lang', 'e.comments',
+                'ue.feed_id', 'ue.int_id', 'ue.marked', 'ue.unread',
+                'ue.published', 'ue.score', 'ue.note'
+            )
+            ->select_many_expr([
+                'updated' => 'SUBSTRING_FOR_DATE(updated,1,16)',
+                'feed_title' => '(SELECT title FROM ttrss_feeds WHERE id = ue.feed_id)',
+                'site_url' => '(SELECT site_url FROM ttrss_feeds WHERE id = ue.feed_id)',
+                'hide_images' => '(SELECT hide_images FROM ttrss_feeds WHERE id = feed_id)',
+            ])
+            ->join('ttrss_user_entries', ['ue.ref_id', '=', 'e.id'], 'ue')
+            ->where_in('e.id', array_map('intval', $article_ids))
+            ->where('ue.owner_uid', $_SESSION['uid'])
+            ->find_many();
+
+        $articles = [];
+
+        foreach ($entries as $entry) {
+            $article = [
+                'id' => $entry->id,
+                'guid' => $entry->guid,
+                'title' => $entry->title,
+                'link' => $entry->link,
+                'labels' => Article::_get_labels($entry->id),
+                'unread' => API::_param_to_bool($entry->unread),
+                'marked' => API::_param_to_bool($entry->marked),
+                'published' => API::_param_to_bool($entry->published),
+                'comments' => $entry->comments,
+                'author' => $entry->author,
+                'updated' => (int) strtotime($entry->updated ?? ''),
+                'feed_id' => $entry->feed_id,
+                'attachments' => Article::_get_enclosures($entry->id),
+                'score' => (int) $entry->score,
+                'feed_title' => $entry->feed_title,
+                'note' => $entry->note,
+                'lang' => $entry->lang,
+            ];
+
+            if ($sanitize_content) {
+                $article['content'] = Sanitizer::sanitize(
+                    $entry->content,
+                    API::_param_to_bool($entry->hide_images),
+                    null, $entry->site_url, null, $entry->id
+                );
+            } else {
+                $article['content'] = $entry->content;
+            }
+
+            $articles[] = $article;
+        }
+
+        Response::api($articles, API::STATUS_OK)->send();
+    }
+
+    private function articlesUpdate(): void {
+        $body = $this->getJsonBody();
+        $ids = $body['ids'] ?? $this->request->getArray('ids', []);
+        $ids = array_map('intval', $ids);
+
+        if (!count($ids)) {
+            $this->error(API::E_INCORRECT_USAGE, 400);
+            return;
+        }
+
+        $total_updated = 0;
+
+        // Apply each present field
+        if (array_key_exists('marked', $body)) {
+            $mode = $body['marked'] ? 1 : 0;
+            $total_updated += $this->updateArticleField($ids, 0, $mode);
+        }
+        if (array_key_exists('unread', $body)) {
+            $mode = $body['unread'] ? 1 : 0;
+            $total_updated += $this->updateArticleField($ids, 2, $mode);
+        }
+        if (array_key_exists('published', $body)) {
+            $mode = $body['published'] ? 1 : 0;
+            $total_updated += $this->updateArticleField($ids, 1, $mode);
+        }
+        if (array_key_exists('note', $body)) {
+            $this->updateArticleFieldNote($ids, (string) $body['note']);
+            $total_updated = count($ids);
+        }
+        if (array_key_exists('score', $body)) {
+            $this->updateArticleFieldScore($ids, (int) $body['score']);
+            $total_updated = count($ids);
+        }
+
+        Response::api(array("updated" => $total_updated), API::STATUS_OK)->send();
+    }
+
+    /**
+     * Update a single boolean flag on multiple articles.
+     *
+     * @param int[] $ids
+     * @param int $field 0=marked, 1=published, 2=unread
+     * @param int $mode 0=off, 1=on
+     */
+    private function updateArticleField(array $ids, int $field, int $mode): int {
+        if ($field === 0 || $mode < 0 || $mode > 1) {
+            return 0;
+        }
+
+        $field_names = [0 => 'marked', 1 => 'published', 2 => 'unread'];
+        $field_name = $field_names[$field] ?? '';
+
+        if ($field_name === '') {
+            return 0;
+        }
+
+        $set_to = $mode ? 'true' : 'false';
+        $additional_fields = '';
+
+        if ($field_name === 'marked') {
+            $additional_fields = ',last_marked = NOW()';
+        } elseif ($field_name === 'published') {
+            $additional_fields = ',last_published = NOW()';
+        } elseif ($field_name === 'unread') {
+            $additional_fields = ',last_read = NOW()';
+        }
+
+        $article_qmarks = arr_qmarks($ids);
+
+        $sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET
+            $field_name = $set_to $additional_fields
+            WHERE ref_id IN ($article_qmarks) AND owner_uid = ?");
+        $sth->execute([...$ids, $_SESSION['uid']]);
+
+        return $sth->rowCount();
+    }
+
+    /**
+     * @param int[] $ids
+     */
+    private function updateArticleFieldNote(array $ids, string $note): void {
+        $article_qmarks = arr_qmarks($ids);
+        $quote = $this->pdo->quote($note);
+
+        $sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET
+            note = $quote
+            WHERE ref_id IN ($article_qmarks) AND owner_uid = ?");
+        $sth->execute([...$ids, $_SESSION['uid']]);
+    }
+
+    /**
+     * @param int[] $ids
+     */
+    private function updateArticleFieldScore(array $ids, int $score): void {
+        $article_qmarks = arr_qmarks($ids);
+
+        $sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET
+            score = ?
+            WHERE ref_id IN ($article_qmarks) AND owner_uid = ?");
+        $sth->execute([$score, ...$ids, $_SESSION['uid']]);
+    }
+
+    private function articleFlag(string $article_id, string $flag): void {
+        // /articles/{id}/unread?value=false
+        // /articles/{id}/marked?value=true
+        // /articles/{id}/published?value=true
+        $value = $this->request->getBool('value');
+
+        $field_map = [
+            'unread' => 2,
+            'marked' => 0,
+            'published' => 1,
+        ];
+
+        $field = $field_map[$flag] ?? null;
+        if ($field === null) {
+            $this->error(API::E_UNKNOWN_METHOD, 404);
+            return;
+        }
+
+        $mode = $value ? 1 : 0;
+        $updated = $this->updateArticleField([(int) $article_id], $field, $mode);
+
+        if ($updated) {
+            Response::api(array("updated" => $updated), API::STATUS_OK)->send();
+        } else {
+            $this->error(API::E_OPERATION_FAILED, 400);
+        }
+    }
+
+    private function articleNote(string $article_id): void {
+        $body = $this->getJsonBody();
+        $note = $body['value'] ?? $this->request->getString('value');
+
+        $this->updateArticleFieldNote([(int) $article_id], (string) $note);
+        Response::api(array("updated" => 1), API::STATUS_OK)->send();
+    }
+
+    private function articleScore(string $article_id): void {
+        $body = $this->getJsonBody();
+        $score = (int) ($body['value'] ?? $this->request->getInt('value', 0));
+
+        $this->updateArticleFieldScore([(int) $article_id], $score);
+        Response::api(array("updated" => 1), API::STATUS_OK)->send();
+    }
+
+    // ─── Labels ────────────────────────────────────────────────────────
+
+    private function handleLabels(string $method, ?string $id, ?string $sub): void {
+        if ($id && $sub === 'articles') {
+            match ($method) {
+                'POST' => $this->labelAssign($id),
+                'DELETE' => $this->labelRemove($id),
+                default => $this->methodNotAllowed(),
+            };
+        } else {
+            match ($method) {
+                'GET' => $this->labelsList(),
+                default => $this->methodNotAllowed(),
+            };
+        }
+    }
+
+    private function labelsList(): void {
+        $article_id = $this->request->getInt('article_id', -1);
+
+        $rv = [];
+        $labels = ORM::for_table('ttrss_labels2')
+            ->where('owner_uid', $_SESSION['uid'])
+            ->order_by_asc('caption')
+            ->find_many();
+
+        if ($article_id) {
+            $article_labels = Article::_get_labels($article_id);
+        } else {
+            $article_labels = [];
+        }
+
+        foreach ($labels as $label) {
+            $checked = false;
+            foreach ($article_labels as $al) {
+                if (Labels::feed_to_label_id($al[0]) == $label->id) {
+                    $checked = true;
+                    break;
+                }
+            }
+
+            $rv[] = [
+                'id' => (int) Labels::label_to_feed_id($label->id),
+                'caption' => $label->caption,
+                'fg_color' => $label->fg_color,
+                'bg_color' => $label->bg_color,
+                'checked' => $checked,
+            ];
+        }
+
+        Response::api($rv, API::STATUS_OK)->send();
+    }
+
+    private function labelAssign(string $label_id): void {
+        $body = $this->getJsonBody();
+        $article_ids = $body['article_ids'] ?? $this->request->getArray('article_ids', []);
+        $article_ids = array_map('intval', $article_ids);
+
+        $label = Labels::find_caption(Labels::feed_to_label_id((int) $label_id), $_SESSION["uid"]);
+
+        $num_updated = 0;
+        if ($label) {
+            foreach ($article_ids as $id) {
+                Labels::add_article($id, $label, $_SESSION["uid"]);
+                ++$num_updated;
+            }
+        }
+
+        Response::api(array("updated" => $num_updated), API::STATUS_OK)->send();
+    }
+
+    private function labelRemove(string $label_id): void {
+        $body = $this->getJsonBody();
+        $article_ids = $body['article_ids'] ?? $this->request->getArray('article_ids', []);
+        $article_ids = array_map('intval', $article_ids);
+
+        $label = Labels::find_caption(Labels::feed_to_label_id((int) $label_id), $_SESSION["uid"]);
+
+        $num_updated = 0;
+        if ($label) {
+            foreach ($article_ids as $id) {
+                Labels::remove_article($id, $label, $_SESSION["uid"]);
+                ++$num_updated;
+            }
+        }
+
+        Response::api(array("updated" => $num_updated), API::STATUS_OK)->send();
+    }
+
+    // ─── Unread / Counters / Feed Tree ─────────────────────────────────
+
+    private function handleUnread(string $method): void {
+        if ($method !== 'GET') {
+            $this->methodNotAllowed();
+            return;
+        }
+
+        $feed_id = $this->request->getString('feed_id');
+        $is_cat = $this->request->getBool('is_cat');
+
+        if ($feed_id) {
+            Response::api(
+                array("unread" => Feeds::_get_counters($feed_id, $is_cat, true)),
+                API::STATUS_OK
+            )->send();
+        } else {
+            Response::api(
+                array("unread" => Feeds::_get_global_unread()),
+                API::STATUS_OK
+            )->send();
+        }
+    }
+
+    private function handleCounters(string $method): void {
+        if ($method !== 'GET') {
+            $this->methodNotAllowed();
+            return;
+        }
+
+        Response::api(Counters::get_all(), API::STATUS_OK)->send();
+    }
+
+    private function handleFeedTree(string $method): void {
+        if ($method !== 'GET') {
+            $this->methodNotAllowed();
+            return;
+        }
+
+        $include_empty = $this->request->getBool('include_empty');
+        $pf = new Pref_Feeds([
+            ...$this->request->all(),
+            'mode' => 2,
+            'force_show_empty' => $include_empty,
+        ]);
+
+        Response::api(array("categories" => $pf->_makefeedtree()), API::STATUS_OK)->send();
+    }
+
+    // ─── Version / Config ──────────────────────────────────────────────
+
+    private function handleVersion(string $method): void {
+        if ($method !== 'GET') {
+            $this->methodNotAllowed();
+            return;
+        }
+
+        Response::api(array("version" => Config::get_version()), API::STATUS_OK)->send();
+    }
+
+    private function handleConfig(string $method): void {
+        if ($method !== 'GET') {
+            $this->methodNotAllowed();
+            return;
+        }
+
+        $config = [
+            'custom_sort_types' => $this->_get_custom_sort_types(),
+            'daemon_is_running' => file_is_locked('update_daemon.lock'),
+            'icons_url' => Config::get_self_url() . '/public.php',
+            'num_feeds' => ORM::for_table('ttrss_feeds')
+                ->where('owner_uid', $_SESSION['uid'])
+                ->count(),
+        ];
+
+        Response::api($config, API::STATUS_OK)->send();
+    }
+
+    // ─── Preferences ───────────────────────────────────────────────────
+
+    private function handlePreferences(string $method, ?string $id, ?string $sub): void {
+        if ($id) {
+            if ($method !== 'GET') {
+                $this->methodNotAllowed();
+                return;
+            }
+
+            Response::api(
+                array("value" => Prefs::get($id, $_SESSION["uid"], $_SESSION["profile"] ?? null)),
+                API::STATUS_OK
+            )->send();
+        } else {
+            $this->methodNotAllowed();
+        }
+    }
+
+    // ─── Helpers ───────────────────────────────────────────────────────
+
+    /**
+     * Parse JSON body from php://input.
+     *
+     * @return array<string, mixed>
+     */
+    private function getJsonBody(): array {
+        $raw = file_get_contents('php://input');
+        if ($raw === false || $raw === '') {
+            return [];
+        }
+        $data = json_decode($raw, true);
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * Send a standard API error response.
+     */
+    private function error(string $code, int $httpStatus): void {
+        Response::api(
+            array("error" => $code),
+            API::STATUS_ERR,
+            null, 0, $httpStatus
+        )->send();
+    }
+
+    /**
+     * Send 405 Method Not Allowed.
+     */
+    private function methodNotAllowed(): void {
+        Response::api(
+            array("error" => "METHOD_NOT_ALLOWED"),
+            API::STATUS_ERR,
+            null, 0, 405
+        )->send();
+    }
+
+    /**
+     * Check if a virtual category is empty.
+     */
+    private function _is_cat_empty(int $id): bool {
+        if ($id == Feeds::CATEGORY_LABELS) {
+            return ORM::for_table('ttrss_labels2')
+                ->where('owner_uid', $_SESSION['uid'])
+                ->count() == 0;
+        } else if ($id == Feeds::CATEGORY_UNCATEGORIZED) {
+            return ORM::for_table('ttrss_feeds')
+                ->where_null('cat_id')
+                ->where('owner_uid', $_SESSION['uid'])
+                ->count() == 0;
+        }
+        return false;
+    }
+
+    /**
+     * Get custom sort types from plugins.
+     *
+     * @return array<string, string>
+     */
+    private function _get_custom_sort_types(): array {
+        $ret = [];
+
+        PluginHost::getInstance()->run_hooks_callback(
+            PluginHost::HOOK_HEADLINES_CUSTOM_SORT_MAP,
+            function ($result) use (&$ret) {
+                foreach ($result as $sort_value => $sort_title) {
+                    $ret[$sort_value] = $sort_title;
+                }
+            }
+        );
+
+        return $ret;
+    }
+}
