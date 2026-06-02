@@ -201,7 +201,7 @@ class OPML extends Handler {
                     unset($tmp_line["feed_id"]);
                     unset($tmp_line["cat_id"]);
 
-                    array_push($line["rules"], $tmp_line);
+                    $line["rules"][] = $tmp_line;
                 }
 
                 $tmph = $this->pdo->prepare("SELECT * FROM ttrss_filters2_actions

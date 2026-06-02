@@ -235,7 +235,6 @@ class PluginHost {
     }
 
     private function register_plugin(string $name, Plugin $plugin): void {
-        //array_push($this->plugins, $plugin);
         $this->plugins[$name] = $plugin;
 
         // Auto-discover API methods via #[ApiMethod] attributes

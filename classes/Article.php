@@ -169,17 +169,6 @@ class Article extends Handler {
         $enclosures = self::_get_enclosures($id);
         $enclosures_formatted = "";
 
-        /*foreach ($enclosures as &$enc) {
-            array_push($enclosures, [
-                "type" => $enc["content_type"],
-                "filename" => basename($enc["content_url"]),
-                "url" => $enc["content_url"],
-                "title" => $enc["title"],
-                "width" => (int) $enc["width"],
-                "height" => (int) $enc["height"]
-            ]);
-        }*/
-
         PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_FORMAT_ENCLOSURES,
             function ($result) use (&$enclosures_formatted, &$enclosures) {
                 if (is_array($result)) {
