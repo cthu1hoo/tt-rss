@@ -18,7 +18,7 @@ class Errors {
     static function http_status(string $code): int {
         return match ($code) {
             self::E_UNAUTHORIZED    => 401,
-            self::E_UNAUTHORIZED    => 403,
+            self::E_FORBIDDEN       => 403,
             self::E_UNKNOWN_METHOD  => 404,
             self::E_SCHEMA_MISMATCH => 503,
             self::E_INVALID_REQUEST => 400,
