@@ -960,16 +960,13 @@ class APIv2 extends Handler {
      * @param int $mode 0=off, 1=on
      */
     private function updateArticleField(array $ids, int $field, int $mode): int {
-        if ($field === 0 || $mode < 0 || $mode > 1) {
-            return 0;
-        }
-
         $field_names = [0 => 'marked', 1 => 'published', 2 => 'unread'];
-        $field_name = $field_names[$field] ?? '';
 
-        if ($field_name === '') {
+        if (!array_key_exists($field, $field_names) || $mode < 0 || $mode > 1) {
             return 0;
         }
+
+        $field_name = $field_names[$field];
 
         $set_to = $mode ? 'true' : 'false';
         $additional_fields = '';
