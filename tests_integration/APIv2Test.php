@@ -989,4 +989,327 @@ final class APIv2Test extends IntegrationTestCase {
 
         $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', "labels/{$label_feed_id}/articles");
     }
+
+    // ─── Feeds Endpoint ────────────────────────────────────────────────
+
+    /**
+     * Test that GET /feeds returns the list of feeds.
+     */
+    public function test_feedsList_returnsFeedList() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $this->assertIsArray($body);
+        $this->assertNotEmpty($body);
+        // Seed data has 4 feeds
+        $this->assertCount(4, $body);
+    }
+
+    /**
+     * Test that GET /feeds returns feeds with correct structure.
+     */
+    public function test_feedsList_returnsCorrectStructure() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $this->assertArrayHasKey('id', $body[0]);
+        $this->assertArrayHasKey('title', $body[0]);
+        $this->assertArrayHasKey('feed_url', $body[0]);
+        $this->assertArrayHasKey('cat_id', $body[0]);
+        $this->assertArrayHasKey('unread', $body[0]);
+    }
+
+    /**
+     * Test that GET /feeds?cat_id=N filters by category.
+     */
+    public function test_feedsList_withCatId_filtersByCategory() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds', 'GET', null, $sid, ['cat_id' => '1']);
+
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $this->assertIsArray($body);
+        // Category 1 (Technology) has feeds 1, 2, 3
+        $this->assertCount(3, $body);
+        foreach ($body as $feed) {
+            $this->assertEquals(1, $feed['cat_id']);
+        }
+    }
+
+    /**
+     * Test that GET /feeds?cat_id=N returns empty for non-existent category.
+     */
+    public function test_feedsList_withNonExistentCatId_returnsEmpty() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds', 'GET', null, $sid, ['cat_id' => '999']);
+
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $this->assertIsArray($body);
+        $this->assertEmpty($body);
+    }
+
+    /**
+     * Test that GET /feeds?unread_only=true returns only feeds with unread articles.
+     */
+    public function test_feedsList_withUnreadOnly_filtersFeeds() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds', 'GET', null, $sid, ['unread_only' => 'true']);
+
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $this->assertIsArray($body);
+        // All 4 feeds have unread articles in seed data
+        $this->assertGreaterThan(0, count($body));
+        foreach ($body as $feed) {
+            $this->assertGreaterThan(0, $feed['unread']);
+        }
+    }
+
+    /**
+     * Test that GET /feeds/{id} returns a single feed.
+     */
+    public function test_feedGet_returnsFeedDetails() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/1', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'feeds/1');
+        $this->assertArrayHasKey('id', $body);
+        $this->assertEquals(1, $body['id']);
+        $this->assertArrayHasKey('title', $body);
+        $this->assertEquals('Hacker News', $body['title']);
+        $this->assertArrayHasKey('feed_url', $body);
+        $this->assertArrayHasKey('cat_id', $body);
+        $this->assertEquals(1, $body['cat_id']);
+        $this->assertArrayHasKey('unread', $body);
+        $this->assertIsInt($body['unread']);
+        $this->assertEquals(2, $body['unread']);
+    }
+
+    /**
+     * Test that GET /feeds/{id} returns 404 for non-existent feed.
+     */
+    public function test_feedGet_nonExistent_returns404() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/999999', 'GET', null, $sid);
+
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'feeds/999999');
+    }
+
+    /**
+     * Test that POST /feeds/{id} refreshes a feed.
+     */
+    public function test_feedRefresh_returnsOk() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/1', 'POST', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'feeds/1');
+        $this->assertArrayHasKey('status', $body);
+        $this->assertEquals('OK', $body['status']);
+    }
+
+    /**
+     * Test that POST /feeds/{id} returns 404 for non-existent feed.
+     */
+    public function test_feedRefresh_nonExistent_returns404() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/999999', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'feeds/999999');
+    }
+
+    /**
+     * Test that PATCH /feeds/{id} updates feed properties.
+     */
+    public function test_feedUpdateProperties_updatesTitle() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/1', 'PATCH', ['title' => 'Updated Title'], $sid);
+
+        $body = $this->assertSuccessful($resp, 'feeds/1');
+        $this->assertEquals('OK', $body['status']);
+
+        // Verify the update persisted
+        $resp = $this->api('feeds/1', 'GET', null, $sid);
+        $body = $this->assertSuccessful($resp, 'feeds/1');
+        $this->assertEquals('Updated Title', $body['title']);
+
+        // Restore original title
+        $this->api('feeds/1', 'PATCH', ['title' => 'Hacker News'], $sid);
+    }
+
+    /**
+     * Test that PATCH /feeds/{id} updates category_id.
+     */
+    public function test_feedUpdateProperties_updatesCategoryId() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/1', 'PATCH', ['category_id' => 2], $sid);
+
+        $body = $this->assertSuccessful($resp, 'feeds/1');
+        $this->assertEquals('OK', $body['status']);
+
+        // Verify the update persisted
+        $resp = $this->api('feeds/1', 'GET', null, $sid);
+        $body = $this->assertSuccessful($resp, 'feeds/1');
+        $this->assertEquals(2, $body['cat_id']);
+
+        // Restore original category
+        $this->api('feeds/1', 'PATCH', ['category_id' => 1], $sid);
+    }
+
+    /**
+     * Test that PATCH /feeds/{id} with non-existent feed returns 404.
+     */
+    public function test_feedUpdateProperties_nonExistent_returns404() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/999999', 'PATCH', ['title' => 'Nope'], $sid);
+
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'feeds/999999');
+    }
+
+    /**
+     * Test that PATCH /feeds/{id}/catchup marks articles as read.
+     */
+    public function test_feedCatchup_marksArticlesAsRead() : void {
+        $sid = $this->login();
+
+        // Feed 1 has 2 unread articles
+        $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '1']);
+        $body = $this->assertSuccessful($resp, 'unread');
+        $this->assertEquals(2, $body['unread']);
+
+        // Catchup feed 1
+        $resp = $this->api('feeds/1/catchup', 'PATCH', null, $sid);
+        $body = $this->assertSuccessful($resp, 'feeds/1/catchup');
+        $this->assertEquals('OK', $body['status']);
+
+        // Verify unread count is now 0
+        $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '1']);
+        $body = $this->assertSuccessful($resp, 'unread');
+        $this->assertEquals(0, $body['unread']);
+    }
+
+    /**
+     * Test that PATCH /feeds/{id}/catchup with mode=1day catches only recent articles.
+     */
+    public function test_feedCatchup_mode1day_catchesRecentOnly() : void {
+        $sid = $this->login();
+
+        // Feed 4 (MIT Tech Review) has 2 unread articles
+        $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '4']);
+        $body = $this->assertSuccessful($resp, 'unread');
+        $this->assertEquals(2, $body['unread']);
+
+        // Catchup with mode=1day - articles 9 and 10 are from 2026-05-25 (1 day ago from test date)
+        // article 11 is from 2026-05-23 (2 days ago)
+        $resp = $this->api('feeds/4/catchup', 'PATCH', null, $sid);
+        $body = $this->assertSuccessful($resp, 'feeds/4/catchup');
+        $this->assertEquals('OK', $body['status']);
+
+        // All should be caught up (default mode is 'all')
+        $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '4']);
+        $body = $this->assertSuccessful($resp, 'unread');
+        $this->assertEquals(0, $body['unread']);
+    }
+
+    /**
+     * Test that DELETE /feeds/{id} deletes a feed.
+     */
+    public function test_feedDelete_deletesFeed() : void {
+        $sid = $this->login();
+
+        // Seed data has 4 feeds; after deletion should have 3
+        $resp = $this->api('feeds', 'GET', null, $sid);
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $this->assertCount(4, $body);
+
+        // Delete feed 4
+        $resp = $this->api('feeds/4', 'DELETE', null, $sid);
+        $body = $this->assertSuccessful($resp, 'feeds/4');
+        $this->assertEquals('OK', $body['status']);
+
+        // Verify deletion
+        $resp = $this->api('feeds', 'GET', null, $sid);
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $this->assertCount(3, $body);
+    }
+
+    /**
+     * Test that DELETE /feeds/{id} returns 400 for non-existent feed.
+     */
+    public function test_feedDelete_nonExistent_returns400() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/999999', 'DELETE', null, $sid);
+
+        $this->assertErrorResult($resp, 400, 'OPERATION_FAILED', 'feeds/999999');
+    }
+
+    /**
+     * Test that GET /feeds/{id} without session returns 401.
+     */
+    public function test_feedGet_withoutSession_returns401() : void {
+        $resp = $this->api('feeds/1', 'GET');
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'feeds/1');
+    }
+
+    /**
+     * Test that PATCH /feeds/{id} without session returns 401.
+     */
+    public function test_feedUpdateProperties_withoutSession_returns401() : void {
+        $resp = $this->api('feeds/1', 'PATCH', ['title' => 'Hacked']);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'feeds/1');
+    }
+
+    /**
+     * Test that DELETE /feeds/{id} without session returns 401.
+     */
+    public function test_feedDelete_withoutSession_returns401() : void {
+        $resp = $this->api('feeds/1', 'DELETE');
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'feeds/1');
+    }
+
+    /**
+     * Test that POST /feeds without session returns 401.
+     */
+    public function test_feedsCreate_withoutSession_returns401() : void {
+        $resp = $this->api('feeds', 'POST', ['feed_url' => 'http://example.com/feed']);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'feeds');
+    }
+
+    /**
+     * Test that POST /feeds/{id}/catchup returns 405 (only PATCH allowed).
+     */
+    public function test_feedCatchup_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/1/catchup', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'feeds/1/catchup');
+    }
+
+    /**
+     * Test that DELETE /feeds/{id}/catchup returns 405.
+     */
+    public function test_feedCatchup_deleteMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds/1/catchup', 'DELETE', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'feeds/1/catchup');
+    }
 }

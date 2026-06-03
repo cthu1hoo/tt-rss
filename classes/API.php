@@ -29,11 +29,11 @@ class API extends Handler {
     /** Error code: requested method does not exist */
     const E_UNKNOWN_METHOD = "UNKNOWN_METHOD";
     /** Error code: the requested operation failed */
-    const E_OPERATION_FAILED = "E_OPERATION_FAILED";
+    const E_OPERATION_FAILED = "OPERATION_FAILED";
     /** Error code: the requested resource was not found */
-    const E_NOT_FOUND = "E_NOT_FOUND";
+    const E_NOT_FOUND = "NOT_FOUND";
     /** Error code: access denied */
-    const E_ACCESS_DENIED = "E_ACCESS_DENIED";
+    const E_ACCESS_DENIED = "ACCESS_DENIED";
     /** Error code: method not yet implemented */
     const E_NOT_IMPLEMENTED = "NOT_IMPLEMENTED";
 
