@@ -500,17 +500,16 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/feeds/{id}/catchup — mark articles as read.
      *
-     * Parameters (query string only — not body):
+     * Parameters (JSON body, query string fallback):
      * string $mode          Catchup mode: "all", "1day", "1week", "2week" (default "all")
      * string $search_query  Filter articles by search query before catching up
      * string $search_lang   Language for search query
-     * @todo feedCatchup is a PATCH endpoint but only reads query string params.
-     *       Inconsistent with the general POST/PATCH pattern (body + query fallback).
      */
     private function feedCatchup(string $feed_id): void {
-        $mode = $this->request->getString('mode', 'all');
-        $search_query = $this->request->getString('search_query');
-        $search_lang = $this->request->getString('search_lang');
+        $body = $this->getJsonBody();
+        $mode = $body['mode'] ?? $this->request->getString('mode', 'all');
+        $search_query = $body['search_query'] ?? $this->request->getString('search_query');
+        $search_lang = $body['search_lang'] ?? $this->request->getString('search_lang');
 
         if (!in_array($mode, ["all", "1day", "1week", "2week"])) {
             $mode = "all";
@@ -888,7 +887,7 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/articles — batch update article flags.
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (JSON body only — no query string fallback):
      * int[]  $ids       Article IDs to update (required)
      * bool   $marked    Set marked flag
      * bool   $unread    Set unread flag
@@ -897,6 +896,9 @@ class APIv2 extends Handler {
      * int    $score     Set article score
      * @todo articlesUpdate passes $this->request to API::_api_get_headlines() which may
      *       read additional parameters not documented here.
+     * @todo articlesUpdate previously claimed "JSON body, query string fallback" in its
+     *       docblock, but only $ids had a fallback; all other fields use body-only via
+     *       array_key_exists(). Fixed to "JSON body only".
      */
     private function articlesUpdate(): void {
         $body = $this->getJsonBody();
@@ -1007,13 +1009,12 @@ class APIv2 extends Handler {
      * @param string $article_id Article ID (required)
      * @param string $flag       Flag type: "unread", "marked", or "published"
      *
-     * Query parameters:
+     * Parameters (JSON body, query string fallback):
      * bool $value Flag value (true/false)
-     * @todo articleFlag is a PATCH endpoint but only reads query string params.
-     *       Inconsistent with the general POST/PATCH pattern (body + query fallback).
      */
     private function articleFlag(string $article_id, string $flag): void {
-        $value = $this->request->getBool('value');
+        $body = $this->getJsonBody();
+        $value = $body['value'] ?? $this->request->getBool('value');
 
         $field_map = [
             'unread' => 2,
