@@ -100,12 +100,14 @@ final class APIv2Test extends IntegrationTestCase {
         curl_close($ch);
 
         if ($resp === false) {
-            print "\n\n--- R: [$method] ($path) => " . json_encode($body) . " => " . $resp . " ($status) = ". curl_error($ch) ." ---\n\n";
-
             return null;
         }
 
         $decoded = json_decode($resp, true);
+
+        if (!$decoded) {
+            print_r($resp);
+        }
 
         return [
             'status' => $status,
@@ -1103,12 +1105,12 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that POST /feeds/{id} refreshes a feed.
+     * Test that POST /feeds/{id}/update refreshes a feed.
      */
     public function test_feedRefresh_returnsOk() : void {
         $sid = $this->login();
 
-        $resp = $this->api('feeds/1', 'POST', null, $sid);
+        $resp = $this->api('feeds/1/update', 'POST', null, $sid);
 
         $body = $this->assertSuccessful($resp, 'feeds/1');
         $this->assertArrayHasKey('status', $body);
@@ -1159,6 +1161,7 @@ final class APIv2Test extends IntegrationTestCase {
 
         // Verify the update persisted
         $resp = $this->api('feeds/1', 'GET', null, $sid);
+
         $body = $this->assertSuccessful($resp, 'feeds/1');
         $this->assertEquals(2, $body['cat_id']);
 
@@ -1230,6 +1233,7 @@ final class APIv2Test extends IntegrationTestCase {
 
         // Seed data has 4 feeds; after deletion should have 3
         $resp = $this->api('feeds', 'GET', null, $sid);
+
         $body = $this->assertSuccessful($resp, 'feeds');
         $this->assertCount(4, $body);
 

@@ -28,6 +28,10 @@ class APIv2 extends Handler {
     function catchall(string $path): void {
 
         $parts = explode('/', $path);
+
+        // Convert all empty string elements to null
+        $parts = array_map(fn($value) => $value === '' ? null : $value, $parts);
+
         $resource = $parts[0];
         $id       = $parts[1] ?? null;
         $sub      = $parts[2] ?? null;
@@ -288,31 +292,42 @@ class APIv2 extends Handler {
     // ─── Feeds ─────────────────────────────────────────────────────────
 
     private function handleFeeds(string $method, ?string $id, ?string $sub): void {
-        if ($id) {
+        if (!$id) {
             match ($method) {
-                'GET' => $this->feedGet($id),
-                'POST' => match ($sub) {
-                    'update' => $this->feedRefresh($id),
-                    default  => $this->methodNotAllowed(),
-                },
-                'PATCH' => match ($sub) {
-                    'catchup' => $this->feedCatchup($id),
-                    default   => $this->feedUpdateProperties($id),
-                },
-                'DELETE' => $this->feedDelete($id),
+                'GET'   => $this->feedsList(),
+                'POST'  => $this->feedsCreate(),
                 default => $this->methodNotAllowed(),
             };
-        } else {
-            match ($method) {
-                'GET' => $this->feedsList(),
-                'POST' => $this->feedsCreate(),
-                default => $this->methodNotAllowed(),
-            };
+            return;
         }
+
+        match ([$method, $sub]) {
+            ['GET',    null]      => $this->feedGet($id),
+            ['PATCH',  null]      => $this->feedUpdateProperties($id),
+            ['DELETE', null]      => $this->feedDelete($id),
+
+            ['POST',   'update']  => $this->feedRefresh($id),
+            ['PATCH',  'catchup'] => $this->feedCatchup($id),
+
+            // This catches invalid methods on valid paths, and entirely invalid paths
+            default               => $this->handleFeedError($sub),
+        };
     }
 
+    private function handleFeedError(?string $sub): void {
+        // If they typed a sub-resource that exists on other methods, return 405
+        if (in_array($sub, ['update', 'catchup'], true)) {
+            $this->methodNotAllowed();
+            return;
+        }
+        // If they typed /feeds/123/something-completely-wrong, return 404
+        $this->notFound();
+    }
+
+
     /**
-     * GET /api/v2/feeds — list feeds.
+     * GET /api/v2/feeds — list feeds. Unless cat_id is specified, returns flat list of all feeds except
+     * for virtual feeds (Feeds::CATEGORY_ALL_EXCEPT_VIRTUAL).
      *
      * Parameters (query string):
      * int   $cat_id         Filter by category ID
@@ -324,7 +339,7 @@ class APIv2 extends Handler {
      *       read additional parameters not documented here.
      */
     private function feedsList(): void {
-        $cat_id = $this->request->getInt('cat_id');
+        $cat_id = $this->request->getInt('cat_id') ?: Feeds::CATEGORY_ALL_EXCEPT_VIRTUAL;
         $unread_only = $this->request->getBool('unread_only');
         $limit = $this->request->getInt('limit', 0);
         $offset = $this->request->getInt('offset', 0);
@@ -1355,6 +1370,17 @@ class APIv2 extends Handler {
             array("error" => "METHOD_NOT_ALLOWED"),
             API::STATUS_ERR,
             null, 0, 405
+        )->send();
+    }
+
+    /**
+     * Send 404 Not Found
+     */
+    private function notFound(): void {
+        Response::api(
+            array("error" => API::E_NOT_FOUND),
+            API::STATUS_ERR,
+            null, 0, 404
         )->send();
     }
 

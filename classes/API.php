@@ -718,8 +718,10 @@ class API extends Handler {
 
     /**
      * @return array<int, array{'id': int, 'title': string, 'unread': int, 'cat_id': int}>
+     *
+     * @todo when APIv1 is removed, migrate to APIv2
      */
-    protected static function _api_get_feeds(int $cat_id, bool $unread_only, int $limit, int $offset, Request $request, bool $include_nested = false): array {
+    public static function _api_get_feeds(int $cat_id, bool $unread_only, int $limit, int $offset, Request $request, bool $include_nested = false): array {
             $feeds = [];
 
             /* Labels */
@@ -855,8 +857,10 @@ class API extends Handler {
 
     /**
      * @return array{0: array<int, array<string, mixed>>, 1: array<string, mixed>} $headlines, $headlines_header
+     *
+     * @todo when APIv1 is removed, migrate to APIv2
      */
-    protected static function _api_get_headlines(int|string $feed_id, int $limit, int $offset,
+    public static function _api_get_headlines(int|string $feed_id, int $limit, int $offset,
                 string $filter, bool $is_cat, bool $show_excerpt, bool $show_content, ?string $view_mode, string $order,
                 bool $include_attachments, int $since_id, Request $request, string $search = "", bool $include_nested = false,
                 bool $sanitize_content = true, bool $force_update = false, int $excerpt_length = 100, ?int $check_first_id = null,

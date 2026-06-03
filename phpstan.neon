@@ -24,13 +24,6 @@ parameters:
           - plugins/*/vendor/*
           - plugins.local/*/vendor/*
 
-      # APIv2 calls protected static helpers from sibling API class
-      - message: '#Call to protected static method _api_get_.* of class API#'
-        path: classes/APIv2.php
-
-      # phpstan false positive on field_name comparison
-      - message: '#Strict comparison using === between.*and.*marked.*will always evaluate to false#'
-        path: classes/APIv2.php
    excludePaths:
       - tests/*
       - tests_integration/*
