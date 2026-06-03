@@ -1231,8 +1231,8 @@ final class APIv2Test extends IntegrationTestCase {
 
         // Feed 1 has no password (null)
         $resp = $this->api('feeds/1', 'PATCH', ['password' => 'testpass'], $sid);
-
         $body = $this->assertSuccessful($resp, 'feeds/1');
+
         $this->assertEquals('OK', $body['status']);
 
         // Verify the update persisted (PATCH returns OK)
@@ -1298,55 +1298,53 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that PATCH /feeds/{id}/catchup with mode=1day catches only recent articles.
+     * Test that PATCH /feeds/{id}/catchup with mode=1day catches only articles older than 1 day.
      *
-     * This test is date-independent: it inserts an article with an artificially old
-     * date (100 days ago) and verifies that mode=1day does NOT catch it, proving
-     * the mode parameter is actually exercised.
+     * This test is date-independent: it inserts a fresh article (just now) that should
+     * NOT be caught up by mode=1day, proving the mode threshold is actually exercised.
      */
     public function test_feedCatchup_mode1day_catchesRecentOnly() : void {
         $sid = $this->login();
 
         $pdo = Db::pdo();
 
-        // Insert an article with a very old date_entered (100 days ago)
-        $oldDate = $pdo->quote(date('Y-m-d H:i:s', strtotime('-100 days')));
-        $oldGuid = $pdo->quote('tag:test.local,2026:old-article');
-        $oldLink = $pdo->quote('https://example.com/old');
-        $oldContent = $pdo->quote('<p>Old article content</p>');
-        $oldHash = $pdo->quote('SHA1:oldhash0000000000000000000000');
-        $oldEntered = $oldDate;
-        $oldUpdated = $oldDate;
+        // Insert a fresh article with date_entered = NOW (should NOT be caught by mode=1day)
+        $now = $pdo->quote(date('Y-m-d H:i:s'));
+        $nowGuid = $pdo->quote('tag:test.local,2026:fresh-article');
+        $nowLink = $pdo->quote('https://example.com/fresh');
+        $nowContent = $pdo->quote('<p>Fresh article content</p>');
+        $nowHash = $pdo->quote('SHA1:freshhash000000000000000000000000');
 
         $pdo->exec(
             "INSERT INTO ttrss_entries " .
             "(id, title, guid, link, updated, content, content_hash, date_entered, date_updated) " .
-            "VALUES (100, 'Old article', {$oldGuid}, {$oldLink}, {$oldDate}, {$oldContent}, {$oldHash}, {$oldEntered}, {$oldUpdated})"
+            "VALUES (100, 'Fresh article', {$nowGuid}, {$nowLink}, {$now}, {$nowContent}, {$nowHash}, {$now}, {$now})"
         );
 
         // Insert user_entries making it unread
-        $oldUuid = $pdo->quote('uuid-old-001');
+        $nowUuid = $pdo->quote('uuid-fresh-001');
         $pdo->exec(
             "INSERT INTO ttrss_user_entries " .
             "(ref_id, uuid, feed_id, owner_uid, unread, marked, published, tag_cache, label_cache) " .
-            "VALUES (100, {$oldUuid}, 4, 1, true, false, false, '', '')"
+            "VALUES (100, {$nowUuid}, 4, 1, true, false, false, '', '')"
         );
 
-        // Verify the old article is unread
-        $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '4']);
-        $body = $this->assertSuccessful($resp, 'unread');
-        $this->assertGreaterThan(0, $body['unread']);
+        // Verify the fresh article is unread
+        $resp = $this->api('articles/100', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/100');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertTrue($article['unread'], 'Fresh article should be unread before catchup');
 
-        // Catchup with mode=1day — should NOT catch the 100-day-old article
+        // Catchup with mode=1day — should catch old articles but NOT the fresh one
         $resp = $this->api('feeds/4/catchup', 'PATCH', ['mode' => '1day'], $sid);
         $body = $this->assertSuccessful($resp, 'feeds/4/catchup');
         $this->assertEquals('OK', $body['status']);
 
-        // The old article should still be unread
+        // The fresh article should still be unread (it's within the 1-day threshold)
         $resp = $this->api('articles/100', 'GET', null, $sid);
         $articleBody = $this->assertSuccessful($resp, 'articles/100');
         $article = $articleBody[0] ?? $articleBody;
-        $this->assertTrue($article['unread'], 'mode=1day should NOT catch 100-day-old article');
+        $this->assertTrue($article['unread'], 'mode=1day should NOT catch fresh articles');
 
         // Clean up: remove the test article
         $pdo->exec("DELETE FROM ttrss_user_entries WHERE ref_id = 100");

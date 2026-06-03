@@ -460,11 +460,11 @@ class APIv2 extends Handler {
             $feed->feed_url = (string) $body['feed_url'];
             $updated = true;
         }
-        if (array_key_exists('login', $body)) {
+        if (array_key_exists('auth_login', $body)) {
             $feed->login = (string) $body['login'];
             $updated = true;
         }
-        if (array_key_exists('password', $body)) {
+        if (array_key_exists('auth_pass', $body)) {
             $feed->password = (string) $body['password'];
             $updated = true;
         }
@@ -529,7 +529,7 @@ class APIv2 extends Handler {
         $body = $this->getJsonBody();
         $mode = $body['mode'] ?? $this->request->getString('mode', 'all');
         $search_query = $body['search_query'] ?? $this->request->getString('search_query');
-        $search_lang = $body['search_lang'] ?? $this->request->getString('search_lang');
+        $search_lang = $body['search_lang'] ?? $this->request->getString('search_lang', 'simple');
 
         if (!in_array($mode, ["all", "1day", "1week", "2week"])) {
             $mode = "all";

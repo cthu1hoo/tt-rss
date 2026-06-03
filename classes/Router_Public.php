@@ -44,7 +44,18 @@ class Router_Public extends Router {
             } catch (\Throwable $e) {
                 user_error("Router error ({$method}): " . $e->getMessage() .
                     " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
-                Response::json(Errors::to_array(Errors::E_REQUEST_FAILED), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();
+
+                if (getenv('IS_INTEGRATION_TESTING')) {
+                    $params = [
+                        "location" => $e->getFile() . ":" . $e->getLine(),
+                        "exception" => $e->getMessage(),
+                        "context" => format_backtrace(debug_backtrace())
+                    ];
+                } else {
+                    $params = null;
+                }
+
+                Response::json(Errors::to_array(Errors::E_REQUEST_FAILED, $params), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();
                 return;
             }
             return;
