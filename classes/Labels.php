@@ -103,11 +103,11 @@ class Labels
 
     }
 
-    static function remove_article(int $id, string $label, int $owner_uid): void {
+    static function remove_article(int $id, string $label, int $owner_uid): bool {
 
         $label_id = self::find_id($label, $owner_uid);
 
-        if (!$label_id) return;
+        if (!$label_id) return false;
 
         $pdo = Db::pdo();
 
@@ -118,14 +118,22 @@ class Labels
 
         $sth->execute([$label_id, $id]);
 
-        self::clear_cache($id);
+        $affected_rows = $sth->rowCount();
+
+        if ($affected_rows > 0) {
+            self::clear_cache($id);
+
+            return true;
+        } else {
+            return false;
+        }
     }
 
-    static function add_article(int $id, string $label, int $owner_uid): void {
+    static function add_article(int $id, string $label, int $owner_uid): bool {
 
         $label_id = self::find_id($label, $owner_uid);
 
-        if (!$label_id) return;
+        if (!$label_id) return false;
 
         $pdo = Db::pdo();
 
@@ -144,10 +152,13 @@ class Labels
                 (label_id, article_id) VALUES (?, ?)");
 
             $sth->execute([$label_id, $id]);
+
+            self::clear_cache($id);
+
+            return true;
+        } else {
+            return false;
         }
-
-        self::clear_cache($id);
-
     }
 
     static function remove(int $id, int $owner_uid): void {

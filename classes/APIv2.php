@@ -990,6 +990,12 @@ class APIv2 extends Handler {
 
     // ─── Labels ────────────────────────────────────────────────────────
 
+    /** Label IDs are accepted AND returned in feed format i.e. negative integers;
+     * Positive IDs are internal indexing for the database
+     *
+     * @see Labels::label_to_feed_id()
+     * @see Labels::feed_to_label_id()
+    */
     private function handleLabels(string $method, ?string $id, ?string $sub): void {
         if ($id && $sub === 'articles') {
             match ($method) {
@@ -1057,8 +1063,8 @@ class APIv2 extends Handler {
         $num_updated = 0;
         if ($label) {
             foreach ($article_ids as $id) {
-                Labels::add_article($id, $label, $_SESSION["uid"]);
-                ++$num_updated;
+                if (Labels::add_article($id, $label, $_SESSION["uid"]))
+                    ++$num_updated;
             }
         }
 
@@ -1081,8 +1087,8 @@ class APIv2 extends Handler {
         $num_updated = 0;
         if ($label) {
             foreach ($article_ids as $id) {
-                Labels::remove_article($id, $label, $_SESSION["uid"]);
-                ++$num_updated;
+                if (Labels::remove_article($id, $label, $_SESSION["uid"]))
+                    ++$num_updated;
             }
         }
 
@@ -1170,7 +1176,7 @@ class APIv2 extends Handler {
     // ─── Preferences ───────────────────────────────────────────────────
 
     private function handlePreferences(string $method, ?string $id, ?string $sub): void {
-        if ($id && $id !== 'index') {
+        if ($id) {
             if ($method !== 'GET') {
                 $this->methodNotAllowed();
                 return;

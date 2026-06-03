@@ -65,15 +65,21 @@ final class APIv2Test extends IntegrationTestCase {
     /**
      * Send an HTTP request to the APIv2 endpoint and return the decoded response.
      *
-     * @param string $path  The v2 route path (e.g. "auth/login", "feeds")
-     * @param string $method HTTP method: GET, POST, PATCH, DELETE
+     * @param string $path           The v2 route path (e.g. "auth/login", "feeds")
+     * @param string $method         HTTP method: GET, POST, PATCH, DELETE
      * @param array<string, mixed>|null $body JSON body for POST/PATCH requests
+     * @param string|null $sessionId Session ID header
+     * @param array<string, string> $queryParams Additional query parameters
      * @return array{status: int, body: array<string, mixed>|null}|null Decoded response with HTTP status, or null on curl failure
      */
-    protected function api(string $path, string $method = 'GET', ?array $body = null, ?string $sessionId = null) : ?array {
+    protected function api(string $path, string $method = 'GET', ?array $body = null, ?string $sessionId = null, array $queryParams = []) : ?array {
 
         # i.e. backend.php?op=api_v2/auth/login - fallback URL
         $url = $this->api_url . "?op=api_v2/" . $path;
+
+        if (!empty($queryParams)) {
+            $url .= '&' . http_build_query($queryParams);
+        }
 
         $ch = curl_init($url);
 
@@ -708,5 +714,278 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('preferences', 'GET', null, $sid);
 
         $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'preferences');
+    }
+
+    // ─── Labels Endpoint ─────────────────────────────────────────────────
+
+    /**
+     * Test that GET /labels returns all labels for the user.
+     */
+    public function test_labels_returnsAllLabels() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('labels', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'labels');
+        $this->assertIsArray($body);
+        $this->assertNotEmpty($body);
+        // Seed data: test-label-1, test-label-2
+        $this->assertCount(2, $body);
+    }
+
+    /**
+     * Test that GET /labels returns labels with correct structure.
+     */
+    public function test_labels_returnsCorrectStructure() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('labels', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'labels');
+        $this->assertArrayHasKey('id', $body[0]);
+        $this->assertArrayHasKey('caption', $body[0]);
+        $this->assertArrayHasKey('fg_color', $body[0]);
+        $this->assertArrayHasKey('bg_color', $body[0]);
+        $this->assertArrayHasKey('checked', $body[0]);
+    }
+
+    /**
+     * Test that GET /labels without article_id has all checked=false.
+     */
+    public function test_labels_withoutArticleId_allUnchecked() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('labels', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'labels');
+        foreach ($body as $label) {
+            $this->assertFalse($label['checked'], "Label {$label['caption']} should be unchecked without article_id");
+        }
+    }
+
+    /**
+     * Test that GET /labels?article_id=N shows checked=true for assigned labels.
+     */
+    public function test_labels_withArticleId_showsCheckedLabels() : void {
+        $sid = $this->login();
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        // First assign test-label-1 to article 1 via the API
+        $assignResp = $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1]], $sid);
+        $assignBody = $this->assertSuccessful($assignResp, "labels/{$label_feed_id}/articles");
+
+        $this->assertEquals(1, $assignBody['updated']);
+
+        // Now check labels with article_id=1
+        $resp = $this->api('labels', 'GET', null, $sid, ['article_id' => '1']);
+
+        $body = $this->assertSuccessful($resp, 'labels');
+
+        $label1Checked = false;
+        $label2Checked = false;
+        foreach ($body as $label) {
+            if ((int) $label['id'] === -1026) {
+                $this->assertTrue($label['checked'], 'test-label-1 should be checked for article 1');
+                $label1Checked = true;
+            }
+            if ((int) $label['id'] === -1027) {
+                $this->assertFalse($label['checked'], 'test-label-2 should be unchecked for article 1');
+                $label2Checked = true;
+            }
+        }
+        $this->assertTrue($label1Checked, 'Should find test-label-1');
+        $this->assertTrue($label2Checked, 'Should find test-label-2');
+
+        // Clean up: remove the label from article 1
+        $this->api("labels/{$label_feed_id}/articles", 'DELETE', ['article_ids' => [1]], $sid);
+    }
+
+    /**
+     * Test that GET /labels?article_id=N with nonexistent article returns all unchecked.
+     */
+    public function test_labels_withNonexistentArticleId_allUnchecked() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('labels', 'GET', null, $sid, ['article_id' => '999999']);
+
+        $body = $this->assertSuccessful($resp, 'labels');
+        foreach ($body as $label) {
+            $this->assertFalse($label['checked'], "Label {$label['caption']} should be unchecked for nonexistent article");
+        }
+    }
+
+    /**
+     * Test that POST /labels/{id}/articles assigns a label to an article.
+     */
+    public function test_labelAssign_assignsLabelToArticle() : void {
+        $sid = $this->login();
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        $resp = $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1]], $sid);
+
+        $body = $this->assertSuccessful($resp, "labels/{$label_feed_id}/articles");
+        $this->assertArrayHasKey('updated', $body);
+        $this->assertEquals(1, $body['updated']);
+    }
+
+    /**
+     * Test that POST /labels/{id}/articles assigns a label to multiple articles.
+     */
+    public function test_labelAssign_assignsToMultipleArticles() : void {
+        $sid = $this->login();
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        $resp = $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1, 2, 3]], $sid);
+
+        $body = $this->assertSuccessful($resp, "labels/{$label_feed_id}/articles");
+        $this->assertEquals(3, $body['updated']);
+
+        // Clean up
+        $this->api('labels/1/articles', 'DELETE', ['article_ids' => [1, 2, 3]], $sid);
+    }
+
+    /**
+     * Test that POST /labels/{id}/articles with nonexistent label returns 0 updated.
+     */
+    public function test_labelAssign_nonexistentLabel_returns0Updated() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('labels/999999/articles', 'POST', ['article_ids' => [1]], $sid);
+
+        $body = $this->assertSuccessful($resp, 'labels/999999/articles');
+        $this->assertEquals(0, $body['updated']);
+    }
+
+    /**
+     * Test that POST /labels/{id}/articles is idempotent.
+     */
+    public function test_labelAssign_isDoneOnce() : void {
+        $sid = $this->login();
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        // Assign twice
+        $resp1 = $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1]], $sid);
+        $body1 = $this->assertSuccessful($resp1, "labels/{$label_feed_id}/articles");
+        $this->assertEquals(1, $body1['updated']);
+
+        $resp2 = $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1]], $sid);
+        $body2 = $this->assertSuccessful($resp2, "labels/{$label_feed_id}/articles");
+        // Second call reports 0 updated (the label was already assigned)
+        $this->assertEquals(0, $body2['updated']);
+
+        // Clean up
+        $this->api("labels/{$label_feed_id}/articles", 'DELETE', ['article_ids' => [1]], $sid);
+    }
+
+    /**
+     * Test that DELETE /labels/{id}/articles removes a label from articles.
+     */
+    public function test_labelRemove_removesLabelFromArticle() : void {
+        $sid = $this->login();
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        // First assign the label
+        $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1]], $sid);
+
+        // Now remove it
+        $resp = $this->api("labels/{$label_feed_id}/articles", 'DELETE', ['article_ids' => [1]], $sid);
+
+        $body = $this->assertSuccessful($resp, "labels/{$label_feed_id}/articles");
+        $this->assertEquals(1, $body['updated']);
+    }
+
+    /**
+     * Test that DELETE /labels/{id}/articles removes a label from multiple articles.
+     */
+    public function test_labelRemove_removesFromMultipleArticles() : void {
+        $sid = $this->login();
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        // Assign to multiple articles
+        $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1, 2, 3]], $sid);
+
+        // Remove from all
+        $resp = $this->api("labels/{$label_feed_id}/articles", 'DELETE', ['article_ids' => [1, 2, 3]], $sid);
+
+        $body = $this->assertSuccessful($resp, "labels/{$label_feed_id}/articles");
+        $this->assertEquals(3, $body['updated']);
+    }
+
+    /**
+     * Test that DELETE /labels/{id}/articles with nonexistent label returns 0 updated.
+     */
+    public function test_labelRemove_nonexistentLabel_returns0Updated() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('labels/999999/articles', 'DELETE', ['article_ids' => [1]], $sid);
+
+        $body = $this->assertSuccessful($resp, 'labels/999999/articles');
+        $this->assertEquals(0, $body['updated']);
+    }
+
+    /**
+     * Test that DELETE /labels/{id}/articles on already-unlabeled article returns 0 updated.
+     */
+    public function test_labelRemove_alreadyUnlabeled_returns0Updated() : void {
+        $sid = $this->login();
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        // Article 1 has no labels; removing should report 0
+        $resp = $this->api("labels/{$label_feed_id}/articles", 'DELETE', ['article_ids' => [1]], $sid);
+
+        $body = $this->assertSuccessful($resp, "labels/{$label_feed_id}/articles");
+        $this->assertEquals(0, $body['updated']);
+    }
+
+    /**
+     * Test that POST /labels returns 405 Method Not Allowed.
+     */
+    public function test_labels_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('labels', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'labels');
+    }
+
+    /**
+     * Test that PATCH /labels returns 405 Method Not Allowed.
+     */
+    public function test_labels_patchMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('labels', 'PATCH', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'labels');
+    }
+
+    /**
+     * Test that POST /labels/{id}/articles without session returns 401.
+     */
+    public function test_labelAssign_withoutSession_returns401() : void {
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        $resp = $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1]]);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'labels/1/articles');
+    }
+
+    /**
+     * Test that DELETE /labels/{id}/articles without session returns 401.
+     */
+    public function test_labelRemove_withoutSession_returns401() : void {
+         $label_feed_id = Labels::label_to_feed_id(1);
+
+        $resp = $this->api("labels/{$label_feed_id}/articles", 'DELETE', ['article_ids' => [1]]);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', "labels/{$label_feed_id}/articles");
     }
 }
