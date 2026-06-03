@@ -866,7 +866,7 @@ class API extends Handler {
                 bool $sanitize_content = true, bool $force_update = false, int $excerpt_length = 100, ?int $check_first_id = null,
                 bool $skip_first_id_check = false): array {
 
-            if ($force_update && is_numeric($feed_id) && $feed_id > 0) {
+            if ($force_update && is_numeric($feed_id) && $feed_id > 0 && !$is_cat) {
                 // Update the feed if required with some basic flood control
 
                 $feed = ORM::for_table('ttrss_feeds')
@@ -940,6 +940,7 @@ class API extends Handler {
 
             $headlines_header = array(
                 'id' => $feed_id,
+                'title' => $feed_title,
                 'first_id' => $first_id,
                 'is_cat' => $is_cat);
 
