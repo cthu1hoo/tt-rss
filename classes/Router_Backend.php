@@ -36,11 +36,6 @@ class Router_Backend extends Router {
             $request['subop'] :
             $request["method"] ?? false;
 
-        if (!$method)
-            $method = 'index';
-        else
-            $method = strtolower($method);
-
         $op = (string)clean($op);
         $method = (string)clean($method);
 
