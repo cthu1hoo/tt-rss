@@ -316,7 +316,7 @@ class API extends Handler {
     function getHeadlines(): void {
         $feed_id = $this->request->getString('feed_id');
 
-        if (!empty($feed_id) || is_numeric($feed_id)) { // is_numeric for feed_id "0"
+        if (!empty($feed_id) || is_numeric($feed_id)) {
             $limit = $this->request->getInt('limit', 0);
 
             if (!$limit || $limit >= 200) $limit = 200;

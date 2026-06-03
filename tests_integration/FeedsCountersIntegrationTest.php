@@ -35,8 +35,8 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
     }
 
     public function test_get_counters_feed_published(): void {
-        // No articles are published in seed data
-        $this->assertEquals(0, Feeds::_get_counters(Feeds::FEED_PUBLISHED));
+        // 1 article is published in seed data (article 3)
+        $this->assertEquals(1, Feeds::_get_counters(Feeds::FEED_PUBLISHED));
     }
 
     public function test_get_counters_feed_fresh(): void {
@@ -246,11 +246,11 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
         // Build lookup by id
         $by_id = array_column($feed_entries, null, "id");
 
-        // Feed 1 (Hacker News): 2 unread, 1 marked
+        // Feed 1 (Hacker News): 2 unread, 1 marked, 1 published
         $this->assertEquals(1, $by_id[1]["id"]);
         $this->assertEquals(2, $by_id[1]["counter"], "Feed 1 should have 2 unread");
         $this->assertEquals(1, $by_id[1]["markedcounter"], "Feed 1 should have 1 starred");
-        $this->assertEquals(0, $by_id[1]["publishedcounter"]);
+        $this->assertEquals(1, $by_id[1]["publishedcounter"], "Feed 1 should have 1 published");
         $this->assertArrayHasKey("error", $by_id[1]);
         $this->assertArrayHasKey("updated", $by_id[1]);
 

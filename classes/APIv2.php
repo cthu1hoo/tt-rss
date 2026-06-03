@@ -741,7 +741,7 @@ class APIv2 extends Handler {
             };
         } else {
             match ($method) {
-                'GET' => $this->articlesList($sub),
+                'GET' => $this->articlesList($id),
                 'PATCH' => $this->articlesUpdate(),
                 default => $this->methodNotAllowed(),
             };
@@ -749,9 +749,12 @@ class APIv2 extends Handler {
     }
 
     /**
-     * GET /api/v2/articles — list articles.
+     * GET /api/v2/articles — list articles from feed.
      *
      * Parameters (query string):
+     * string $feed_id             Either ID of a feed/virtual feed/category (integer)
+     *                             or tag (string) - defaults to all articles if not given
+     * bool   $is_cat              If feed_id refers to the category
      * int    $limit               Max articles (default 200, capped)
      * int    $offset              Skip N articles (default 0)
      * string $filter              Article filter pattern
@@ -768,9 +771,60 @@ class APIv2 extends Handler {
      *       read additional parameters not documented here.
      */
     private function articlesList(?string $feed_id): void {
+
+        $feed_id = $this->request->getString('feed_id') ?: Feeds::FEED_ALL;
+
+        if (!empty($feed_id) || is_numeric($feed_id)) {
+            $limit = min(200, $this->request->getInt('limit', 200));
+            $offset = $this->request->getInt('offset', 0);
+            $filter = $this->request->getString('filter');
+            $is_cat = $this->request->getBool('is_cat');
+            $show_excerpt = $this->request->getBool('show_excerpt');
+            $show_content = $this->request->getBool('show_content');
+            /* all_articles, unread, adaptive, marked, updated */
+            $view_mode = $this->request->getString('view_mode');
+            $include_attachments = $this->request->getBool('include_attachments');
+            $since_id = $this->request->getInt('since_id', 0);
+            $include_nested = $this->request->getBool('include_nested');
+            $sanitize_content = $this->request->getBool('sanitize', true);
+            $force_update = $this->request->getBool('force_update');
+            $has_sandbox = $this->request->getBool('has_sandbox');
+            $excerpt_length = $this->request->getInt('excerpt_length', 0);
+            $check_first_id = $this->request->getInt('check_first_id', 0);
+            $include_header = $this->request->getBool('include_header');
+            $search = $this->request->getString('search');
+
+            $_SESSION['hasSandbox'] = $has_sandbox;
+
+            list($override_order, $skip_first_id_check) = Feeds::_order_to_override_query($this->request->getString('order_by'));
+
+            list($headlines, $headlines_header) = API::_api_get_headlines($feed_id, $limit, $offset,
+                $filter, $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
+                $include_attachments, $since_id, $this->request, $search,
+                $include_nested, $sanitize_content, $force_update, $excerpt_length, $check_first_id, $skip_first_id_check);
+
+            if ($include_header) {
+                Response::api(array($headlines_header, $headlines), API::STATUS_OK)->send();
+            } else {
+                Response::api($headlines, API::STATUS_OK)->send();
+            }
+        } else {
+            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, null, 0, 400)->send();
+        }
+
+        /*
+        // Use path parameter if provided, otherwise read from query string
+        if ($feed_id === null) {
+            $feed_id = $this->request->getString('feed_id') ?: '';
+        }
+
         // Handle alias feeds: unread, starred, published
         $is_cat = false;
-        if ($feed_id) {
+        if ($feed_id === '') {
+            // No feed specified — show all articles (virtual feed)
+            $feed_id = (string) Feeds::FEED_ALL;
+            $is_cat = true;
+        } elseif ($feed_id) {
             $int_id = (int) $feed_id;
             if ($int_id == Feeds::FEED_FRESH) {
                 $feed_id = (string) Feeds::FEED_ALL;
@@ -798,8 +852,8 @@ class APIv2 extends Handler {
         $show_excerpt = $this->request->getBool('show_excerpt');
         $show_content = $this->request->getBool('show_content');
 
-        // Feed view mode overrides
-        if ($feed_id && $view_mode === 'unread') {
+        // Feed view mode overrides — only for real feeds, not virtual feeds
+        if ($feed_id && is_numeric($feed_id) && (int)$feed_id > 0 && $view_mode === 'unread') {
             $view_mode = '';
         }
 
@@ -808,7 +862,7 @@ class APIv2 extends Handler {
         );
 
         list($headlines, $header) = API::_api_get_headlines(
-            $feed_id ?? '', $limit, $offset,
+            $feed_id, $limit, $offset,
             $filter, $is_cat, $show_excerpt, $show_content,
             $view_mode, $override_order,
             $include_attachments, $since_id,
@@ -818,7 +872,7 @@ class APIv2 extends Handler {
             100, // excerpt_length
             0, // check_first_id
             $skip_first_id_check
-        );
+        ); */
 
         Response::api($headlines, API::STATUS_OK)->send();
     }

@@ -1316,4 +1316,526 @@ final class APIv2Test extends IntegrationTestCase {
 
         $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'feeds/1/catchup');
     }
+
+    // ─── Articles Endpoint ───────────────────────────────────────────────
+
+    /**
+     * Test that GET /articles returns a list of articles.
+     */
+    public function test_articlesList_returnsArticles() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid);
+
+        // Debug: print raw response
+        if ($resp === null || $resp['body'] === null || !isset($resp['body']['status'])) {
+            $this->fail('Raw response: ' . print_r($resp, true));
+        }
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertIsArray($body);
+        $this->assertNotEmpty($body);
+        // Seed data has 11 articles
+        $this->assertCount(11, $body);
+    }
+
+    /**
+     * Test that GET /articles returns articles with correct structure.
+     */
+    public function test_articlesList_returnsCorrectStructure() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertArrayHasKey('id', $body[0]);
+        $this->assertArrayHasKey('guid', $body[0]);
+        $this->assertArrayHasKey('title', $body[0]);
+        $this->assertArrayHasKey('link', $body[0]);
+        $this->assertArrayHasKey('feed_id', $body[0]);
+        $this->assertArrayHasKey('unread', $body[0]);
+        $this->assertArrayHasKey('marked', $body[0]);
+        $this->assertArrayHasKey('published', $body[0]);
+        $this->assertArrayHasKey('tags', $body[0]);
+        $this->assertArrayHasKey('labels', $body[0]);
+        $this->assertArrayHasKey('comments_count', $body[0]);
+        $this->assertArrayHasKey('comments_link', $body[0]);
+        $this->assertArrayHasKey('author', $body[0]);
+        $this->assertArrayHasKey('score', $body[0]);
+        $this->assertArrayHasKey('lang', $body[0]);
+        $this->assertArrayHasKey('site_url', $body[0]);
+        $this->assertArrayHasKey('feed_title', $body[0]);
+    }
+
+    /**
+     * Test that GET /articles returns correct unread/marked/published flags.
+     */
+    public function test_articlesList_returnsCorrectFlags() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+
+        // Order is by date_entered DESC: 1, 2, 4, 7, 9, 3, 8, 5, 10, 6, 11
+        // Article 1 (index 0): unread=true, marked=false, published=false
+        $this->assertTrue($body[0]['unread']);
+        $this->assertFalse($body[0]['marked']);
+        $this->assertFalse($body[0]['published']);
+        $this->assertEquals(1, $body[0]['id']);
+
+        // Article 3 (index 5): unread=false, marked=true, published=true
+        $this->assertEquals(3, $body[5]['id'], "Expected article 3 at index 5, got " . $body[5]['id']);
+        $this->assertFalse($body[5]['unread']);
+        $this->assertTrue($body[5]['marked']);
+        $this->assertTrue($body[5]['published']);
+    }
+
+    /**
+     * Test that GET /articles with feed_id filters by feed.
+     */
+    public function test_articlesList_withFeedId_filtersByFeed() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid, ['feed_id' => '1']);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertIsArray($body);
+        // Feed 1 (Hacker News) has articles 1, 2, 3
+        $this->assertCount(3, $body);
+        foreach ($body as $article) {
+            $this->assertEquals(1, $article['feed_id']);
+        }
+    }
+
+    /**
+     * Test that GET /articles with view_mode=unread returns only unread articles.
+     */
+    public function test_articlesList_withViewModeUnread_filtersUnread() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid, ['view_mode' => 'unread']);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertIsArray($body);
+        foreach ($body as $article) {
+            $this->assertTrue($article['unread'], "Article {$article['id']} should be unread");
+        }
+    }
+
+    /**
+     * Test that GET /articles with view_mode=marked returns only marked articles.
+     */
+    public function test_articlesList_withViewModeMarked_filtersMarked() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid, ['view_mode' => 'marked']);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertIsArray($body);
+        foreach ($body as $article) {
+            $this->assertTrue($article['marked'], "Article {$article['id']} should be marked");
+        }
+    }
+
+    /**
+     * Test that GET /articles with show_content includes full content.
+     */
+    public function test_articlesList_withShowContent_includesContent() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid, ['show_content' => 'true']);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertArrayHasKey('content', $body[0]);
+        $this->assertIsString($body[0]['content']);
+        $this->assertStringContainsString('<p>', $body[0]['content']);
+    }
+
+    /**
+     * Test that GET /articles without show_content does not include content.
+     */
+    public function test_articlesList_withoutShowContent_excludesContent() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertArrayNotHasKey('content', $body[0], 'Content should not be included by default');
+    }
+
+    /**
+     * Test that GET /articles with show_excerpt includes excerpt.
+     */
+    public function test_articlesList_withShowExcerpt_includesExcerpt() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid, ['show_excerpt' => 'true']);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertArrayHasKey('excerpt', $body[0]);
+        $this->assertIsString($body[0]['excerpt']);
+    }
+
+    /**
+     * Test that GET /articles with limit returns at most N articles.
+     */
+    public function test_articlesList_withLimit_respectsLimit() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'GET', null, $sid, ['limit' => '3']);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertCount(3, $body);
+    }
+
+    /**
+     * Test that GET /articles with offset skips articles.
+     */
+    public function test_articlesList_withOffset_skipsArticles() : void {
+        $sid = $this->login();
+
+        $resp1 = $this->api('articles', 'GET', null, $sid, ['limit' => '3', 'offset' => '0']);
+        $body1 = $this->assertSuccessful($resp1, 'articles');
+
+        $resp2 = $this->api('articles', 'GET', null, $sid, ['limit' => '3', 'offset' => '3']);
+        $body2 = $this->assertSuccessful($resp2, 'articles');
+
+        // First 3 IDs should differ from IDs 4-6
+        $ids1 = array_column($body1, 'id');
+        $ids2 = array_column($body2, 'id');
+        $this->assertNotEquals($ids1[0], $ids2[0]);
+    }
+
+    /**
+     * Test that GET /articles/{id} returns a single article.
+     */
+    public function test_articleGet_returnsArticle() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/1');
+        $this->assertIsArray($body);
+        // articleGet returns an array of articles
+        $this->assertArrayHasKey('id', $body[0]);
+        $this->assertEquals(1, (int) $body[0]['id']);
+    }
+
+    /**
+     * Test that GET /articles/{id} returns article content by default.
+     */
+    public function test_articleGet_returnsContent() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/1');
+        $article = $body[0] ?? $body;
+        $this->assertArrayHasKey('content', $article);
+        $this->assertStringContainsString('distributed task queue', $article['content']);
+    }
+
+    /**
+     * Test that GET /articles/{id} returns attachments for articles with enclosures.
+     */
+    public function test_articleGet_returnsAttachments() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/1');
+        $article = $body[0] ?? $body;
+        $this->assertArrayHasKey('attachments', $article);
+        $this->assertCount(2, $article['attachments']);
+    }
+
+    /**
+     * Test that GET /articles/{id} returns empty attachments for articles without enclosures.
+     */
+    public function test_articleGet_noAttachmentsForCleanArticle() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles/2', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/2');
+        $article = $body[0] ?? $body;
+        $this->assertArrayHasKey('attachments', $article);
+        $this->assertIsArray($article['attachments']);
+        $this->assertEmpty($article['attachments']);
+    }
+
+    /**
+     * Test that GET /articles/{id} with sanitize=false returns raw content.
+     */
+    public function test_articleGet_withSanitizeFalse_returnsRawContent() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles/1', 'GET', null, $sid, ['sanitize' => 'false']);
+
+        $body = $this->assertSuccessful($resp, 'articles/1');
+        $article = $body[0] ?? $body;
+        $this->assertArrayHasKey('content', $article);
+    }
+
+    /**
+     * Test that PATCH /articles batch-updates marked flag.
+     */
+    public function test_articlesUpdate_marksArticles() : void {
+        $sid = $this->login();
+
+        // Articles 1 and 2 are unread
+        $resp = $this->api('articles', 'PATCH', ['ids' => [1, 2], 'marked' => true], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertEquals(2, $body['updated']);
+
+        // Verify the update persisted
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/1');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertTrue($article['marked']);
+
+        // Clean up
+        $this->api('articles', 'PATCH', ['ids' => [1, 2], 'marked' => false], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles batch-updates unread flag.
+     */
+    public function test_articlesUpdate_marksUnread() : void {
+        $sid = $this->login();
+
+        // Article 3 is read
+        $resp = $this->api('articles', 'PATCH', ['ids' => [3], 'unread' => true], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertEquals(1, $body['updated']);
+
+        // Verify
+        $resp = $this->api('articles/3', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/3');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertTrue($article['unread']);
+
+        // Clean up
+        $this->api('articles', 'PATCH', ['ids' => [3], 'unread' => false], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles batch-updates published flag.
+     */
+    public function test_articlesUpdate_marksPublished() : void {
+        $sid = $this->login();
+
+        // Article 1 is not published
+        $resp = $this->api('articles', 'PATCH', ['ids' => [1], 'published' => true], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+        $this->assertEquals(1, $body['updated']);
+
+        // Verify
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/1');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertTrue($article['published']);
+
+        // Clean up
+        $this->api('articles', 'PATCH', ['ids' => [1], 'published' => false], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles without ids returns error.
+     */
+    public function test_articlesUpdate_withoutIds_returnsError() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'PATCH', ['marked' => true], $sid);
+
+        $this->assertErrorResult($resp, 400, 'INCORRECT_USAGE', 'articles');
+    }
+
+    /**
+     * Test that PATCH /articles/{id}/unread toggles unread flag.
+     */
+    public function test_articleFlag_unread_togglesUnread() : void {
+        $sid = $this->login();
+
+        // Article 1 is unread, mark it as read
+        $resp = $this->api('articles/1/unread', 'PATCH', ['value' => false], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/1/unread');
+        $this->assertEquals(1, $body['updated']);
+
+        // Verify
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/1');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertFalse($article['unread']);
+
+        // Clean up
+        $this->api('articles/1/unread', 'PATCH', ['value' => true], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles/{id}/marked toggles marked flag.
+     */
+    public function test_articleFlag_marked_togglesMarked() : void {
+        $sid = $this->login();
+
+        // Article 1 is not marked
+        $resp = $this->api('articles/1/marked', 'PATCH', ['value' => true], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/1/marked');
+        $this->assertEquals(1, $body['updated']);
+
+        // Verify
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/1');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertTrue($article['marked']);
+
+        // Clean up
+        $this->api('articles/1/marked', 'PATCH', ['value' => false], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles/{id}/published toggles published flag.
+     */
+    public function test_articleFlag_published_togglesPublished() : void {
+        $sid = $this->login();
+
+        // Article 1 is not published
+        $resp = $this->api('articles/1/published', 'PATCH', ['value' => true], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/1/published');
+        $this->assertEquals(1, $body['updated']);
+
+        // Verify
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/1');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertTrue($article['published']);
+
+        // Clean up
+        $this->api('articles/1/published', 'PATCH', ['value' => false], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles/{id}/note sets article note.
+     */
+    public function test_articleNote_setsNote() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles/1/note', 'PATCH', ['value' => 'Test note'], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/1/note');
+        $this->assertEquals(1, $body['updated']);
+
+        // Verify
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/1');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertEquals('Test note', $article['note']);
+
+        // Clean up
+        $this->api('articles/1/note', 'PATCH', ['value' => ''], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles/{id}/score sets article score.
+     */
+    public function test_articleScore_setsScore() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles/1/score', 'PATCH', ['value' => 42], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles/1/score');
+        $this->assertEquals(1, $body['updated']);
+
+        // Verify
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/1');
+        $article = $articleBody[0] ?? $articleBody;
+        $this->assertEquals(42, $article['score']);
+
+        // Clean up
+        $this->api('articles/1/score', 'PATCH', ['value' => 0], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles/{id}/note without session returns 401.
+     */
+    public function test_articleNote_withoutSession_returns401() : void {
+        $resp = $this->api('articles/1/note', 'PATCH', ['value' => 'Test']);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'articles/1/note');
+    }
+
+    /**
+     * Test that PATCH /articles/{id}/score without session returns 401.
+     */
+    public function test_articleScore_withoutSession_returns401() : void {
+        $resp = $this->api('articles/1/score', 'PATCH', ['value' => 10]);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'articles/1/score');
+    }
+
+    /**
+     * Test that GET /articles without session returns 401.
+     */
+    public function test_articlesList_withoutSession_returns401() : void {
+        $resp = $this->api('articles', 'GET');
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'articles');
+    }
+
+    /**
+     * Test that GET /articles/{id} without session returns 401.
+     */
+    public function test_articleGet_withoutSession_returns401() : void {
+        $resp = $this->api('articles/1', 'GET');
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'articles/1');
+    }
+
+    /**
+     * Test that PATCH /articles without session returns 401.
+     */
+    public function test_articlesUpdate_withoutSession_returns401() : void {
+        $resp = $this->api('articles', 'PATCH', ['ids' => [1], 'marked' => true]);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'articles');
+    }
+
+    /**
+     * Test that GET /articles with invalid method returns 405.
+     */
+    public function test_articles_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'articles');
+    }
+
+    /**
+     * Test that DELETE /articles returns 405.
+     */
+    public function test_articles_deleteMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'DELETE', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'articles');
+    }
+
+    /**
+     * Test that GET /articles/{id} without session returns 401.
+     */
+    public function test_articleFlag_withoutSession_returns401() : void {
+        $resp = $this->api('articles/1/unread', 'PATCH', ['value' => false]);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'articles/1/unread');
+    }
 }

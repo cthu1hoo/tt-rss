@@ -146,25 +146,25 @@ SELECT setval(pg_get_serial_sequence('ttrss_entries', 'id'), (SELECT MAX(id) FRO
 
 -- 5. User entries (ttrss_user_entries) — mix of read/unread
 -- Columns: ref_id, uuid, feed_id, owner_uid, unread, marked, tag_cache, label_cache
-INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, marked, tag_cache, label_cache) VALUES
--- HN: 2 unread, 1 read
-(1, 'uuid-hn-001', 1, 1, true, false, 'rust|open-source', ''),
-(2, 'uuid-hn-002', 1, 1, true, false, 'database|postgresql', ''),
-(3, 'uuid-hn-003', 1, 1, false, true, 'webassembly|cloud', ''),
+INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, marked, published, tag_cache, label_cache) VALUES
+-- HN: 2 unread, 1 published (article 3)
+(1, 'uuid-hn-001', 1, 1, true, false, false, 'rust|open-source', ''),
+(2, 'uuid-hn-002', 1, 1, true, false, false, 'database|postgresql', ''),
+(3, 'uuid-hn-003', 1, 1, false, true, true, 'webassembly|cloud', ''),
 
 -- The Register: 3 unread
-(4, 'uuid-reg-001', 2, 1, true, false, 'ai|startup', ''),
-(5, 'uuid-reg-002', 2, 1, true, false, 'cloud|outage', ''),
-(6, 'uuid-reg-003', 2, 1, true, false, 'eu|regulation|ai', ''),
+(4, 'uuid-reg-001', 2, 1, true, false, false, 'ai|startup', ''),
+(5, 'uuid-reg-002', 2, 1, true, false, false, 'cloud|outage', ''),
+(6, 'uuid-reg-003', 2, 1, true, false, false, 'eu|regulation|ai', ''),
 
--- Ars Technica: 1 unread, 1 read
-(7, 'uuid-ars-001', 3, 1, true, false, 'apple|hardware', ''),
-(8, 'uuid-ars-002', 3, 1, false, true, 'kubernetes|history', ''),
+-- Ars Technica: 1 unread, 1 marked
+(7, 'uuid-ars-001', 3, 1, true, false, false, 'apple|hardware', ''),
+(8, 'uuid-ars-002', 3, 1, false, true, false, 'kubernetes|history', ''),
 
--- MIT Tech Review: 2 unread, 1 read
-(9, 'uuid-mit-001', 4, 1, true, false, 'battery|ev', ''),
-(10, 'uuid-mit-002', 4, 1, true, false, 'crispr|healthcare', ''),
-(11, 'uuid-mit-003', 4, 1, false, true, 'quantum|computing', '');
+-- MIT Tech Review: 2 unread, 1 marked
+(9, 'uuid-mit-001', 4, 1, true, false, false, 'battery|ev', ''),
+(10, 'uuid-mit-002', 4, 1, true, false, false, 'crispr|healthcare', ''),
+(11, 'uuid-mit-003', 4, 1, false, true, false, 'quantum|computing', '');
 
 -- 5b. Enclosures for article id=1 (YouTube + image enclosure)
 INSERT INTO ttrss_enclosures (content_url, content_type, title, duration, width, height, post_id) VALUES

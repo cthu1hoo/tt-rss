@@ -307,9 +307,9 @@ final class ApiTest extends IntegrationTestCase {
         $resp = $this->api(["op" => "getHeadlines", "feed_id" => "-6"]);
         $this->assertIsArray($resp['content']);
 
-        // FEED_PUBLISHED ("-2") — 0 published articles in seed data
+        // FEED_PUBLISHED ("-2") — 1 published article in seed data (article 3)
         $resp = $this->api(["op" => "getHeadlines", "feed_id" => "-2"]);
-        $this->assertEquals(0, count($resp['content']));
+        $this->assertEquals(1, count($resp['content']));
 
         // ── Regular feed IDs ──
 
