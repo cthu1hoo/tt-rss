@@ -1957,6 +1957,7 @@ final class APIv2Test extends IntegrationTestCase {
         $this->assertArrayHasKey('title', $body);
         $this->assertArrayHasKey('unread', $body);
         $this->assertIsInt($body['unread']);
+        $this->assertGreaterThan(0, $body['unread']);
         $this->assertArrayHasKey('order_id', $body);
         $this->assertIsInt($body['order_id']);
     }
@@ -1970,6 +1971,33 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('categories/999999', 'GET', null, $sid);
 
         $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'categories/999999');
+    }
+
+    /**
+     * Test that GET /categories/0 returns 200 (in the DB it maps to feeds with cat_id NULL)
+     */
+    public function test_categoryGet_catId0_returnsDetails() : void {
+        $sid = $this->login();
+
+        // Move feed to Uncategorized
+        $resp = $this->api('feeds/1', 'PATCH', ['category_id' => 0], $sid);
+        $this->assertSuccessful($resp, 'feeds/1');
+
+        $resp = $this->api('categories/0', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'categories/1');
+        $this->assertArrayHasKey('id', $body);
+        $this->assertEquals(0, (int) $body['id']);
+        $this->assertArrayHasKey('title', $body);
+        $this->assertArrayHasKey('unread', $body);
+        $this->assertIsInt($body['unread']);
+        $this->assertGreaterThan(0, $body['unread']);
+        $this->assertArrayHasKey('order_id', $body);
+        $this->assertIsInt($body['order_id']);
+
+        // Restore original category
+        $resp = $this->api('feeds/1', 'PATCH', ['category_id' => 1], $sid);
+        $this->assertSuccessful($resp, 'feeds/1');
     }
 
     /**

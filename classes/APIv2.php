@@ -444,7 +444,8 @@ class APIv2 extends Handler {
         $updated = false;
 
         if (array_key_exists('category_id', $body)) {
-            $feed->cat_id = (int) $body['category_id'];
+            // falsy leads to Uncategorized is a special case (null)
+            $feed->cat_id = $body['category_id'] ? $body['category_id'] : null;
             $updated = true;
         }
         if (array_key_exists('update_interval', $body)) {
@@ -545,7 +546,8 @@ class APIv2 extends Handler {
     // ─── Categories ────────────────────────────────────────────────────
 
     private function handleCategories(string $method, ?string $id, ?string $sub): void {
-        if ($id) {
+        // truthy is not enough here because uncategorized is '0' which is falsy
+        if ($id || $id === '0') {
             match ($method) {
                 'GET' => $this->categoryGet($id),
                 'PATCH' => $this->categoryUpdate($id),
@@ -623,24 +625,35 @@ class APIv2 extends Handler {
      * string $cat_id Category ID (required); '0' for uncategorized
      */
     private function categoryGet(string $cat_id): void {
-        $category = ORM::for_table('ttrss_feed_categories')
-            ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
-            ->find_one();
+        if ($cat_id !== '0') {
+            $category = ORM::for_table('ttrss_feed_categories')
+                ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
+                ->find_one();
 
-        if (!$category) {
-            $this->error(API::E_NOT_FOUND, 404);
-            return;
+            if (!$category) {
+                $this->error(API::E_NOT_FOUND, 404);
+                return;
+            }
+
+            $unread = Feeds::_get_counters($category->id, true, true);
+            $unread += Feeds::_get_cat_children_unread($category->id);
+
+            Response::api(array(
+                'id' => (int) $category->id,
+                'title' => $category->title,
+                'unread' => (int) $unread,
+                'order_id' => (int) $category->order_id,
+            ), API::STATUS_OK)->send();
+        } else {
+            $unread = Feeds::_get_counters(0, true, true);
+
+            Response::api(array(
+                'id' => 0,
+                'title' => __("Uncategorized"),
+                'unread' => (int) $unread,
+                'order_id' => (int) 0,
+            ), API::STATUS_OK)->send();
         }
-
-        $unread = Feeds::_get_counters($category->id, true, true);
-        $unread += Feeds::_get_cat_children_unread($category->id);
-
-        Response::api(array(
-            'id' => (int) $category->id,
-            'title' => $category->title,
-            'unread' => (int) $unread,
-            'order_id' => (int) $category->order_id,
-        ), API::STATUS_OK)->send();
     }
 
     /**
