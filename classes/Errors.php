@@ -7,6 +7,7 @@ class Errors {
     const E_SCHEMA_MISMATCH = "E_SCHEMA_MISMATCH";
     const E_URL_SCHEME_MISMATCH = "E_URL_SCHEME_MISMATCH";
     const E_INVALID_REQUEST = "E_INVALID_REQUEST";
+    const E_FORBIDDEN = "E_FORBIDDEN";
 
     /**
      * Map an error code to its corresponding HTTP status code.
@@ -17,6 +18,7 @@ class Errors {
     static function http_status(string $code): int {
         return match ($code) {
             self::E_UNAUTHORIZED    => 401,
+            self::E_UNAUTHORIZED    => 403,
             self::E_UNKNOWN_METHOD  => 404,
             self::E_SCHEMA_MISMATCH => 503,
             self::E_INVALID_REQUEST => 400,

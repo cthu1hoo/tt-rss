@@ -39,7 +39,7 @@ class Router_Public extends Router {
                 return;
             } catch (ForbiddenException $e) {
                 user_error("Forbidden: {$e->getMessage()}", E_USER_WARNING);
-                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
+                Response::json(Errors::to_array(Errors::E_FORBIDDEN), 0, Errors::http_status(Errors::E_FORBIDDEN))->send();
                 return;
             } catch (\Throwable $e) {
                 // Unexpected handler error — log for debugging

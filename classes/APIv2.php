@@ -7,7 +7,7 @@
  * No business-logic duplication.
  *
  * Response format: {"status": 0|1, "content": ...} (same as v1).
- * Auth: session_id via ?sid= (same as v1).
+ * Auth: session_id via X-Session-ID header (required for non-public endpoints).
  *
  * Parameter resolution: all handler methods accept parameters from both
  * the JSON-encoded request body (for POST/PATCH) and query string parameters.
@@ -17,13 +17,6 @@
  */
 #[\CsrfIgnored]
 class APIv2 extends Handler {
-
-    public function __construct() {
-        // we accept session ID from JSON post body only
-        unset($_REQUEST['sid']);
-        unset($_GET['sid']);
-        unset($_POST['sid']);
-    }
 
     /**
      * Parse REST path and dispatch to resource handlers.
@@ -37,8 +30,6 @@ class APIv2 extends Handler {
         $id       = $parts[1] ?? null;
         $sub      = $parts[2] ?? null;
         $subId    = $parts[3] ?? null;
-
-        $body     = $this->getJsonBody();
 
         // Block requests explicitly initiated by a web browser environment
         if (isset($_SERVER['HTTP_SEC_FETCH_MODE'])) {
@@ -67,18 +58,20 @@ class APIv2 extends Handler {
 
         // Auth check — skip for public endpoints
         if (!$isPublic) {
-            ini_set('session.use_cookies', "0");
-            ini_set("session.gc_maxlifetime", "86400");
+            $sessionId = $_SERVER['HTTP_X_SESSION_ID'] ?? null;
 
-            if ($body['sid'] ?? null) {
-                session_id($body['sid']);
-            }
-
-            if (session_status() !== PHP_SESSION_ACTIVE) {
+            if ($sessionId) {
+                session_id($sessionId);
                 session_start();
             }
 
-            if (empty($_SESSION['uid'])) {
+            if (!$sessionId || empty($_SESSION['uid'])) {
+                // If a session was somehow started via cookie/auto-start, wipe it out
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    $_SESSION = [];
+                    session_destroy();
+                }
+
                 $this->error(API::E_NOT_LOGGED_IN, 401);
                 return;
             }
@@ -366,6 +359,8 @@ class APIv2 extends Handler {
      * @param int    $category_id    Target category ID
      * @param string $login          Feed username (if auth required)
      * @param string $password       Feed password (if auth required)
+     *
+     * Response: {"status": true/false}
      */
     private function feedsCreate(): void {
         $body = $this->getJsonBody();
@@ -388,7 +383,7 @@ class APIv2 extends Handler {
      * PATCH /api/v2/feeds/{id} — update feed properties.
      *
      * Parameters (JSON body, query string fallback):
-     * @param string $category_id     New category ID
+     * @param int    $category_id     New category ID
      * @param int    $update_interval New update interval in seconds
      * @param string $title           New feed title
      * @param string $feed_url        New feed URL
@@ -685,13 +680,13 @@ class APIv2 extends Handler {
     }
 
     /**
-     * GET /api/v2/articles — list articles (optionally filtered by feed).
+     * GET /api/v2/articles — list articles.
      *
      * Parameters (query string):
-     * @param int    $limit               Max articles (default 200)
+     * @param int    $limit               Max articles (default 200, capped)
      * @param int    $offset              Skip N articles (default 0)
      * @param string $filter              Article filter pattern
-     * @param string $view_mode           "unread", "marked", "updated"
+     * @param string $view_mode           "unread", "marked", "updated", or empty
      * @param int    $since_id            Articles newer than ID (default 0)
      * @param string $search              Full-text search
      * @param bool   $include_attachments Include article attachments
@@ -966,7 +961,7 @@ class APIv2 extends Handler {
     }
 
     /**
-     * PUT /api/v2/articles/{id}/note — set article note.
+     * PATCH /api/v2/articles/{id}/note — set article note.
      *
      * Parameters (JSON body, query string fallback):
      * @param string $value Note text
@@ -980,7 +975,7 @@ class APIv2 extends Handler {
     }
 
     /**
-     * PUT /api/v2/articles/{id}/score — set article score.
+     * PATCH /api/v2/articles/{id}/score — set article score.
      *
      * Parameters (JSON body, query string fallback):
      * @param int $value Score value
@@ -1175,14 +1170,18 @@ class APIv2 extends Handler {
     // ─── Preferences ───────────────────────────────────────────────────
 
     private function handlePreferences(string $method, ?string $id, ?string $sub): void {
-        if ($id) {
+        if ($id && $id !== 'index') {
             if ($method !== 'GET') {
                 $this->methodNotAllowed();
                 return;
             }
 
+            // this is transformed to lowercase by router but config keys are uppercase
+            // TODO we also need to check if preference name is valid instead of always sending STATUS_OK
+            $id = strtoupper($id);
+
             Response::api(
-                array("value" => Prefs::get($id, $_SESSION["uid"], $_SESSION["profile"] ?? null)),
+                array('id' => $id, "value" => Prefs::get($id, $_SESSION["uid"], $_SESSION["profile"] ?? null)),
                 API::STATUS_OK
             )->send();
         } else {

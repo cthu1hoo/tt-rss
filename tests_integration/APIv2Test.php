@@ -70,7 +70,7 @@ final class APIv2Test extends IntegrationTestCase {
      * @param array<string, mixed>|null $body JSON body for POST/PATCH requests
      * @return array{status: int, body: array<string, mixed>|null}|null Decoded response with HTTP status, or null on curl failure
      */
-    protected function api(string $path, string $method = 'GET', ?array $body = null) : ?array {
+    protected function api(string $path, string $method = 'GET', ?array $body = null, ?string $sessionId = null) : ?array {
 
         # i.e. backend.php?op=api_v2/auth/login - fallback URL
         $url = $this->api_url . "?op=api_v2/" . $path;
@@ -81,7 +81,11 @@ final class APIv2Test extends IntegrationTestCase {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json"]);
+        $headers = ["Content-type: application/json"];
+        if ($sessionId !== null) {
+            $headers[] = "X-Session-ID: $sessionId";
+        }
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body ?? []));
 
         $resp = curl_exec($ch);
@@ -247,13 +251,14 @@ final class APIv2Test extends IntegrationTestCase {
      * Test that protected endpoint with invalid session returns 401.
      */
     public function test_feedsList_withInvalidSession_returns401() : void {
-        $url = $this->api_url . "?op=api_v2/feeds&sid=fake_session_id_do_not_use";
+        $url = $this->api_url . "?op=api_v2/feeds";
 
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_HEADER, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["X-Session-ID: fake_session_id_do_not_use"]);
 
         $resp = curl_exec($ch);
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -334,7 +339,7 @@ final class APIv2Test extends IntegrationTestCase {
     public function test_unknownSubResource_doesNotFallThrough() : void {
         $sid = $this->login();
 
-        $resp = $this->api('feeds/999999/unknown', 'PATCH', ['sid' => $sid]);
+        $resp = $this->api('feeds/999999/unknown', 'PATCH', null, $sid);
 
         // Unknown sub-resources fall through to feedUpdateProperties (200 OK)
         $this->assertEquals(404, $resp['status']);
@@ -353,12 +358,12 @@ final class APIv2Test extends IntegrationTestCase {
         $loginBody = $this->assertSuccessful($resp, 'auth/login');
         $sid = $loginBody['session_id'];
 
-        // Logout (needs sid since auth/logout is not #[PublicAPI])
-        $resp = $this->api('auth/logout', 'POST', ['sid' => $sid]);
+        // Logout (needs Session-ID header since auth/logout is not #[PublicAPI])
+        $resp = $this->api('auth/logout', 'POST', null, $sid);
         $this->assertSuccessful($resp, 'auth/logout');
 
         // Session should now be invalid on a protected endpoint
-        $resp = $this->api('feeds', 'POST', ['sid' => $sid]);
+        $resp = $this->api('feeds', 'POST', null, $sid);
 
         $this->assertEquals(401, $resp['status'], "Session should be invalidated after logout");
     }
@@ -402,5 +407,306 @@ final class APIv2Test extends IntegrationTestCase {
         $body = $this->assertSuccessful($resp, 'auth/login');
 
         $this->assertEquals(API::API_LEVEL, $body['api_level']);
+    }
+
+    // ─── Version Endpoint ──────────────────────────────────────────────
+
+    /**
+     * Test that GET /version returns the tt-rss version string.
+     */
+    public function test_version_returnsVersionString() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('version', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'version');
+        $this->assertArrayHasKey('version', $body);
+        $this->assertIsString($body['version']);
+        $this->assertNotEmpty($body['version']);
+    }
+
+    /**
+     * Test that POST /version returns 405 Method Not Allowed.
+     */
+    public function test_version_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('version', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'version');
+    }
+
+    /**
+     * Test that DELETE /version returns 405 Method Not Allowed.
+     */
+    public function test_version_deleteMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('version', 'DELETE', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'version');
+    }
+
+    // ─── Config Endpoint ───────────────────────────────────────────────
+
+    /**
+     * Test that GET /config returns configuration data.
+     */
+    public function test_config_returnsConfigData() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('config', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'config');
+        $this->assertArrayHasKey('custom_sort_types', $body);
+        $this->assertArrayHasKey('daemon_is_running', $body);
+        $this->assertArrayHasKey('icons_url', $body);
+        $this->assertArrayHasKey('num_feeds', $body);
+        $this->assertIsInt($body['num_feeds']);
+        $this->assertGreaterThan(0, $body['num_feeds']);
+    }
+
+    /**
+     * Test that POST /config returns 405 Method Not Allowed.
+     */
+    public function test_config_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('config', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'config');
+    }
+
+    // ─── Unread Endpoint ───────────────────────────────────────────────
+
+    /**
+     * Test that GET /unread returns global unread count.
+     */
+    public function test_unread_returnsGlobalUnreadCount() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('unread', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'unread');
+        $this->assertArrayHasKey('unread', $body);
+        $this->assertIsInt($body['unread']);
+        $this->assertGreaterThan(0, $body['unread']);
+    }
+
+    /**
+     * Test that GET /unread&feed_id=N returns per-feed unread count.
+     */
+    public function test_unread_returnsPerFeedUnreadCount() : void {
+        $sid = $this->login();
+
+        // Feed 1 (Hacker News) has 2 unread articles (ids 1, 2)
+        $url = $this->api_url . "?op=api_v2/unread&feed_id=1";
+
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_HEADER, false);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
+        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json", "X-Session-ID: $sid"]);
+
+        $resp = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $this->assertEquals(200, $status);
+
+        $decoded = json_decode($resp, true);
+        $this->assertNotNull($decoded);
+        $this->assertArrayNotHasKey('error', $decoded['content']);
+        $this->assertArrayHasKey('unread', $decoded['content']);
+        $this->assertIsInt($decoded['content']['unread']);
+        $this->assertEquals(2, $decoded['content']['unread']);
+    }
+
+    /**
+     * Test that GET /unread with is_cat=true returns category-level unread count.
+     */
+    public function test_unread_withIsCat_returnsCategoryUnreadCount() : void {
+        $sid = $this->login();
+
+        // Category 1 (Technology) contains feeds 1,2,3 → unread = 2+3+1 = 6
+        $url = $this->api_url . "?op=api_v2/unread&feed_id=1&is_cat=true";
+
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_HEADER, false);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
+        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json", "X-Session-ID: $sid"]);
+
+        $resp = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $this->assertEquals(200, $status);
+
+        $decoded = json_decode($resp, true);
+        $this->assertNotNull($decoded);
+        $this->assertArrayNotHasKey('error', $decoded['content']);
+        $this->assertArrayHasKey('unread', $decoded['content']);
+        $this->assertIsInt($decoded['content']['unread']);
+        $this->assertEquals(6, $decoded['content']['unread']);
+    }
+
+    /**
+     * Test that POST /unread returns 405 Method Not Allowed.
+     */
+    public function test_unread_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('unread', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'unread');
+    }
+
+    // ─── Counters Endpoint ─────────────────────────────────────────────
+
+    /**
+     * Test that GET /counters returns counters data.
+     */
+    public function test_counters_returnsCountersData() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('counters', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'counters');
+        $this->assertIsArray($body);
+        // Counters::get_all() returns an array of objects with 'id', 'counter', etc.
+        $this->assertNotEmpty($body);
+        // Check for global unread entry
+        $foundGlobal = false;
+        $foundFeed = false;
+        foreach ($body as $item) {
+            if ($item['id'] === 'global-unread') {
+                $foundGlobal = true;
+            }
+            if ($item['id'] === 1) {
+                $foundFeed = true;
+            }
+        }
+        $this->assertTrue($foundGlobal, 'Counters should include global-unread');
+        $this->assertTrue($foundFeed, 'Counters should include feed 1');
+    }
+
+    /**
+     * Test that POST /counters returns 405 Method Not Allowed.
+     */
+    public function test_counters_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('counters', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'counters');
+    }
+
+    // ─── Feed Tree Endpoint ────────────────────────────────────────────
+
+    /**
+     * Test that GET /feed-tree returns the feed tree structure.
+     */
+    public function test_feedTree_returnsFeedTree() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feed-tree', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'feed-tree');
+        $this->assertArrayHasKey('categories', $body);
+        $this->assertIsArray($body['categories']);
+    }
+
+    /**
+     * Test that GET /feed-tree&include_empty=true includes empty categories.
+     */
+    public function test_feedTree_includeEmpty_returnsEmptyCategories() : void {
+        $sid = $this->login();
+
+        $url = $this->api_url . "?op=api_v2/feed-tree&include_empty=true";
+
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_HEADER, false);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
+        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json", "X-Session-ID: $sid"]);
+
+        $resp = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $this->assertEquals(200, $status);
+
+        $decoded = json_decode($resp, true);
+
+        $this->assertNotNull($decoded);
+        $this->assertArrayNotHasKey('error', $decoded);
+        $this->assertArrayHasKey('categories', $decoded['content']);
+        $this->assertIsArray($decoded['content']['categories']);
+    }
+
+    /**
+     * Test that POST /feed-tree returns 405 Method Not Allowed.
+     */
+    public function test_feedTree_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feed-tree', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'feed-tree');
+    }
+
+    // ─── Preferences Endpoint ──────────────────────────────────────────
+
+    /**
+     * Test that GET /preferences/{id} returns the preference value.
+     */
+    public function test_preferences_returnsPreferenceValue() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('preferences/FRESH_ARTICLE_MAX_AGE', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'preferences/FRESH_ARTICLE_MAX_AGE');
+        $this->assertArrayHasKey('value', $body);
+        $this->assertIsInt($body['value']);
+        $this->assertEquals(999999, $body['value']);
+    }
+
+    /**
+     * Test that GET /preferences/{id} returns null for non-existent preference.
+     */
+    public function test_preferences_nonExistent_returnsNullValue() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('preferences/NON_EXISTENT_PREF', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'preferences/NON_EXISTENT_PREF');
+        $this->assertArrayHasKey('value', $body);
+        $this->assertNull($body['value']);
+    }
+
+    /**
+     * Test that POST /preferences/{id} returns 405 Method Not Allowed.
+     */
+    public function test_preferences_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('preferences/FRESH_ARTICLE_MAX_AGE', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'preferences/FRESH_ARTICLE_MAX_AGE');
+    }
+
+    /**
+     * Test that GET /preferences without {id} returns 405 Method Not Allowed.
+     */
+    public function test_preferences_withoutId_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('preferences', 'GET', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'preferences');
     }
 }
