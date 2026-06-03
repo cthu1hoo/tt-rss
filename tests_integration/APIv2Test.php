@@ -340,14 +340,15 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that PATCH to unknown sub-resource falls through to feedUpdateProperties.
+     * Test that PATCH to unknown sub-resource resolves to feedUpdateProperties
+     * which returns 404 for non-existent feeds.
      */
     public function test_unknownSubResource_doesNotFallThrough() : void {
         $sid = $this->login();
 
         $resp = $this->api('feeds/999999/unknown', 'PATCH', null, $sid);
 
-        // Unknown sub-resources fall through to feedUpdateProperties (200 OK)
+        // Resolves to feedUpdateProperties, which returns 404 for non-existent feeds
         $this->assertEquals(404, $resp['status']);
     }
 
@@ -844,7 +845,7 @@ final class APIv2Test extends IntegrationTestCase {
         $this->assertEquals(3, $body['updated']);
 
         // Clean up
-        $this->api('labels/1/articles', 'DELETE', ['article_ids' => [1, 2, 3]], $sid);
+        $this->api("labels/{$label_feed_id}/articles", 'DELETE', ['article_ids' => [1, 2, 3]], $sid);
     }
 
     /**
@@ -860,7 +861,7 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that POST /labels/{id}/articles is idempotent.
+     * Test that POST /labels/{id}/articles returns 0 updated on duplicate assignment.
      */
     public function test_labelAssign_isDoneOnce() : void {
         $sid = $this->login();
@@ -975,7 +976,7 @@ final class APIv2Test extends IntegrationTestCase {
 
         $resp = $this->api("labels/{$label_feed_id}/articles", 'POST', ['article_ids' => [1]]);
 
-        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'labels/1/articles');
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', "labels/{$label_feed_id}/articles");
     }
 
     /**
