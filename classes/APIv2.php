@@ -9,10 +9,12 @@
  * Response format: {"status": 0|1, "content": ...} (same as v1).
  * Auth: session_id via X-Session-ID header (required for non-public endpoints).
  *
- * Parameter resolution: all handler methods accept parameters from both
- * the JSON-encoded request body (for POST/PATCH) and query string parameters.
- * Body values take precedence over query parameters when both are present.
- * For GET requests, parameters come from the query string only.
+ * Parameter resolution varies by handler:
+ * - GET handlers: parameters from query string only
+ * - POST/PATCH handlers: most use JSON body with query string fallback
+ * - feedUpdateProperties, categoryUpdate: JSON body only (no query fallback)
+ * - authLogin: JSON body only (no query fallback)
+ * - feedCatchup, articleFlag: query string only (despite being PATCH)
  * POST/PATCH requests require Content-Type: application/json.
  */
 #[\CsrfIgnored]
@@ -230,6 +232,13 @@ class APIv2 extends Handler {
         };
     }
 
+    /**
+     * POST /api/v2/auth/login — authenticate and start session.
+     *
+     * Parameters (JSON body only):
+     * @param string $user     Username (required)
+     * @param string $password Password (required)
+     */
     #[\PublicAPI]
     private function authLogin(): void {
         if (session_status() == PHP_SESSION_ACTIVE) {
@@ -260,6 +269,9 @@ class APIv2 extends Handler {
         Response::api(array("error" => API::E_LOGIN_ERROR), API::STATUS_ERR, null, 0, 401)->send();
     }
 
+    /**
+     * POST /api/v2/auth/logout — end session.
+     */
     private function authLogout(): void {
         UserHelper::logout();
         Response::api(array("status" => "OK"), API::STATUS_OK)->send();
@@ -308,6 +320,8 @@ class APIv2 extends Handler {
      * @param int   $limit          Max feeds to return (default 0 = no limit)
      * @param int   $offset         Offset for pagination (default 0)
      * @param bool  $include_nested Include nested subcategories
+     * @todo feedsList passes $this->request to API::_api_get_feeds() which may
+     *       read additional parameters not documented here.
      */
     private function feedsList(): void {
         $cat_id = $this->request->getInt('cat_id');
@@ -324,6 +338,12 @@ class APIv2 extends Handler {
         Response::api($feeds, API::STATUS_OK)->send();
     }
 
+    /**
+     * GET /api/v2/feeds/{id} — get feed details.
+     *
+     * Path parameters:
+     * @param string $feed_id Feed ID (required)
+     */
     private function feedGet(string $feed_id): void {
         $feed = ORM::for_table('ttrss_feeds')
             ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
@@ -382,7 +402,7 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/feeds/{id} — update feed properties.
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (JSON body only — no query string fallback):
      * @param int    $category_id     New category ID
      * @param int    $update_interval New update interval in seconds
      * @param string $title           New feed title
@@ -436,6 +456,12 @@ class APIv2 extends Handler {
         Response::api(array("status" => "OK"), API::STATUS_OK)->send();
     }
 
+    /**
+     * POST /api/v2/feeds/{id} — refresh a feed.
+     *
+     * Path parameters:
+     * @param string $feed_id Feed ID (required)
+     */
     private function feedRefresh(string $feed_id): void {
         // Check feed exists and belongs to user
         $feed = ORM::for_table('ttrss_feeds')
@@ -452,6 +478,12 @@ class APIv2 extends Handler {
         Response::api(array("status" => "OK"), API::STATUS_OK)->send();
     }
 
+    /**
+     * DELETE /api/v2/feeds/{id} — delete a feed.
+     *
+     * Path parameters:
+     * @param string $feed_id Feed ID (required)
+     */
     private function feedDelete(string $feed_id): void {
         $feed_exists = ORM::for_table('ttrss_feeds')
             ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
@@ -468,10 +500,12 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/feeds/{id}/catchup — mark articles as read.
      *
-     * Parameters (query string):
+     * Parameters (query string only — not body):
      * @param string $mode          Catchup mode: "all", "1day", "1week", "2week" (default "all")
      * @param string $search_query  Filter articles by search query before catching up
      * @param string $search_lang   Language for search query
+     * @todo feedCatchup is a PATCH endpoint but only reads query string params.
+     *       Inconsistent with the general POST/PATCH pattern (body + query fallback).
      */
     private function feedCatchup(string $feed_id): void {
         $mode = $this->request->getString('mode', 'all');
@@ -509,6 +543,13 @@ class APIv2 extends Handler {
         }
     }
 
+    /**
+     * GET /api/v2/categories — list categories.
+     *
+     * Parameters (query string):
+     * @param bool $unread_only   Only include categories with unread articles
+     * @param bool $include_empty Include empty categories
+     */
     private function categoriesList(): void {
         $unread_only = $this->request->getBool('unread_only');
         $include_empty = $this->request->getBool('include_empty');
@@ -557,6 +598,12 @@ class APIv2 extends Handler {
         Response::api($cats, API::STATUS_OK)->send();
     }
 
+    /**
+     * GET /api/v2/categories/{id} — get category details.
+     *
+     * Path parameters:
+     * @param string $cat_id Category ID (required)
+     */
     private function categoryGet(string $cat_id): void {
         $category = ORM::for_table('ttrss_feed_categories')
             ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
@@ -608,8 +655,10 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/categories/{id} — update a category.
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (JSON body only — no query string fallback):
      * @param string $title New category title
+     * @todo categoryUpdate docblock previously said "JSON body, query string fallback"
+     *       but implementation only reads from body. Fixed to "JSON body only".
      */
     private function categoryUpdate(string $cat_id): void {
         $body = $this->getJsonBody();
@@ -632,6 +681,12 @@ class APIv2 extends Handler {
         Response::api(array("status" => "OK"), API::STATUS_OK)->send();
     }
 
+    /**
+     * DELETE /api/v2/categories/{id} — delete a category.
+     *
+     * Path parameters:
+     * @param string $cat_id Category ID (required)
+     */
     private function categoryDelete(string $cat_id): void {
         $count = ORM::for_table('ttrss_feed_categories')
             ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
@@ -695,6 +750,8 @@ class APIv2 extends Handler {
      * @param bool   $show_excerpt        Show article excerpt
      * @param bool   $show_content        Show full article content
      * @param string $order               Sort order
+     * @todo articlesList passes $this->request to API::_api_get_headlines() which may
+     *       read additional parameters not documented here.
      */
     private function articlesList(?string $feed_id): void {
         // Handle alias feeds: unread, starred, published
@@ -752,6 +809,15 @@ class APIv2 extends Handler {
         Response::api($headlines, API::STATUS_OK)->send();
     }
 
+    /**
+     * GET /api/v2/articles/{id} — get article(s) by ID.
+     *
+     * Path parameters:
+     * @param string $article_id Article ID(s), comma-separated (required)
+     *
+     * Query parameters:
+     * @param bool $sanitize Sanitize content (default true)
+     */
     private function articleGet(string $article_id): void {
         $article_ids = array_filter(explode(',', $article_id));
         $sanitize_content = $this->request->getBool('sanitize', true);
@@ -829,6 +895,8 @@ class APIv2 extends Handler {
      * @param bool   $published Set published flag
      * @param string $note      Set article note
      * @param int    $score     Set article score
+     * @todo articlesUpdate passes $this->request to API::_api_get_headlines() which may
+     *       read additional parameters not documented here.
      */
     private function articlesUpdate(): void {
         $body = $this->getJsonBody();
@@ -932,10 +1000,19 @@ class APIv2 extends Handler {
         $sth->execute([$score, ...$ids, $_SESSION['uid']]);
     }
 
+    /**
+     * PATCH /api/v2/articles/{id}/{flag} — toggle a single article flag.
+     *
+     * Path parameters:
+     * @param string $article_id Article ID (required)
+     * @param string $flag       Flag type: "unread", "marked", or "published"
+     *
+     * Query parameters:
+     * @param bool $value Flag value (true/false)
+     * @todo articleFlag is a PATCH endpoint but only reads query string params.
+     *       Inconsistent with the general POST/PATCH pattern (body + query fallback).
+     */
     private function articleFlag(string $article_id, string $flag): void {
-        // /articles/{id}/unread?value=false
-        // /articles/{id}/marked?value=true
-        // /articles/{id}/published?value=true
         $value = $this->request->getBool('value');
 
         $field_map = [
@@ -1011,6 +1088,12 @@ class APIv2 extends Handler {
         }
     }
 
+    /**
+     * GET /api/v2/labels — list labels.
+     *
+     * Parameters (query string):
+     * @param int $article_id If set, include "checked" flag for labels on this article
+     */
     private function labelsList(): void {
         $article_id = $this->request->getInt('article_id', -1);
 
@@ -1050,6 +1133,9 @@ class APIv2 extends Handler {
     /**
      * POST /api/v2/labels/{id}/articles — assign a label to articles.
      *
+     * Path parameters:
+     * @param string $label_id Label ID in feed format (negative int, required)
+     *
      * Parameters (JSON body, query string fallback):
      * @param int[] $article_ids Article IDs to label
      */
@@ -1074,6 +1160,9 @@ class APIv2 extends Handler {
     /**
      * DELETE /api/v2/labels/{id}/articles — remove a label from articles.
      *
+     * Path parameters:
+     * @param string $label_id Label ID in feed format (negative int, required)
+     *
      * Parameters (JSON body, query string fallback):
      * @param int[] $article_ids Article IDs to unlabel
      */
@@ -1097,6 +1186,13 @@ class APIv2 extends Handler {
 
     // ─── Unread / Counters / Feed Tree ─────────────────────────────────
 
+    /**
+     * GET /api/v2/unread — get unread article count.
+     *
+     * Parameters (query string):
+     * @param string $feed_id Feed ID to get unread count for (omitted for global count)
+     * @param bool   $is_cat  Whether feed_id refers to a category
+     */
     private function handleUnread(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
@@ -1119,6 +1215,9 @@ class APIv2 extends Handler {
         }
     }
 
+    /**
+     * GET /api/v2/counters — get unread/published counters.
+     */
     private function handleCounters(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
@@ -1128,6 +1227,14 @@ class APIv2 extends Handler {
         Response::api(Counters::get_all(), API::STATUS_OK)->send();
     }
 
+    /**
+     * GET /api/v2/feed-tree — get the feed category tree.
+     *
+     * Parameters (query string):
+     * @param bool $include_empty Include empty categories
+     * @todo handleFeedTree passes $this->request->all() to Pref_Feeds constructor,
+     *       which may accept additional query parameters beyond $include_empty.
+     */
     private function handleFeedTree(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
@@ -1146,6 +1253,9 @@ class APIv2 extends Handler {
 
     // ─── Version / Config ──────────────────────────────────────────────
 
+    /**
+     * GET /api/v2/version — get API version.
+     */
     private function handleVersion(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
@@ -1155,6 +1265,9 @@ class APIv2 extends Handler {
         Response::api(array("version" => Config::get_version()), API::STATUS_OK)->send();
     }
 
+    /**
+     * GET /api/v2/config — get system configuration.
+     */
     private function handleConfig(string $method): void {
         if ($method !== 'GET') {
             $this->methodNotAllowed();
@@ -1175,6 +1288,12 @@ class APIv2 extends Handler {
 
     // ─── Preferences ───────────────────────────────────────────────────
 
+    /**
+     * GET /api/v2/preferences/{id} — get a single user preference.
+     *
+     * Path parameters:
+     * @param string $id Preference name (required, case-insensitive)
+     */
     private function handlePreferences(string $method, ?string $id, ?string $sub): void {
         if ($id) {
             if ($method !== 'GET') {
