@@ -68,6 +68,8 @@ class Response {
      * @param string $code Error code (e.g., 'E_UNAUTHORIZED')
      * @param array<string, mixed> $params Error parameters
      * @return self
+     *
+     * @deprecated do we need this? not many usages, bespoke format
      */
     public static function error(string $code, array $params = []): self {
         $response = new self();

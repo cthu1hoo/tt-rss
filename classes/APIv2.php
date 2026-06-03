@@ -9,13 +9,8 @@
  * Response format: {"status": 0|1, "content": ...} (same as v1).
  * Auth: session_id via X-Session-ID header (required for non-public endpoints).
  *
- * Parameter resolution varies by handler:
- * - GET handlers: parameters from query string only
- * - POST/PATCH handlers: most use JSON body with query string fallback
- * - feedUpdateProperties, categoryUpdate: JSON body only (no query fallback)
- * - authLogin: JSON body only (no query fallback)
- * - feedCatchup, articleFlag: query string only (despite being PATCH)
- * POST/PATCH requests require Content-Type: application/json.
+ * Parameter resolution: all handlers use ->request() (query string + form-encoded POST).
+ * POST/PATCH requests use standard form-encoded body (application/x-www-form-urlencoded).
  */
 #[\CsrfIgnored]
 class APIv2 extends Handler {
@@ -46,17 +41,6 @@ class APIv2 extends Handler {
 
         // HTTP method: $_SERVER for proxied requests, $_GET['_method'] for dev fallback
         $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
-
-        if (in_array($method, ['POST', 'PATCH'])) {
-            // we need to deal with stuff like ;charset=utf-8
-            $contentType = strtolower(explode(";", $_SERVER['CONTENT_TYPE'] ?? '')[0]);
-
-            if (!in_array($contentType, ['text/json', 'application/json'])) {
-                Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1, 0, 415)
-                    ->send();
-                return;
-            }
-        }
 
         // Resolve the target handler method name and check for #[PublicAPI]
         $handlerMethod = $this->resolveHandlerMethod($resource, $method, $id, $sub, $subId);
@@ -185,7 +169,7 @@ class APIv2 extends Handler {
             if ($id && $sub === 'articles') {
                 return match ($method) {
                     'POST' => 'labelAssign',
-                    'DELETE' => 'labelRemove',
+                    'DELETE' => 'labelDelete',
                     default => '',
                 };
             }
@@ -239,7 +223,7 @@ class APIv2 extends Handler {
     /**
      * POST /api/v2/auth/login — authenticate and start session.
      *
-     * Parameters (JSON body only):
+     * Parameters (form-encoded POST):
      * string $user     Username (required)
      * string $password Password (required)
      */
@@ -251,10 +235,8 @@ class APIv2 extends Handler {
 
         session_start();
 
-        $body = $this->getJsonBody();
-
-        $login = $body['user'] ?? '';
-        $password = $body['password'] ?? '';
+        $login = $this->request->getString('user');
+        $password = $this->request->getString('password');
 
         if ($uid = UserHelper::find_user_by_login($login)) {
             if (Prefs::get(Prefs::ENABLE_API_ACCESS, $uid)) {
@@ -270,7 +252,7 @@ class APIv2 extends Handler {
             }
         }
 
-        Response::api(array("error" => API::E_LOGIN_ERROR), API::STATUS_ERR, null, 0, 401)->send();
+        $this->error(API::E_LOGIN_ERROR, 401);
     }
 
     /**
@@ -278,7 +260,7 @@ class APIv2 extends Handler {
      */
     private function authLogout(): void {
         UserHelper::logout();
-        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+        Response::api([], API::STATUS_OK)->send();
     }
 
     #[\PublicAPI]
@@ -393,7 +375,7 @@ class APIv2 extends Handler {
     /**
      * POST /api/v2/feeds — subscribe to a feed.
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (form-encoded POST):
      * string $feed_url       Feed URL (required)
      * int    $category_id    Target category ID
      * string $login          Feed username (if auth required)
@@ -402,11 +384,10 @@ class APIv2 extends Handler {
      * Response: {"status": true/false}
      */
     private function feedsCreate(): void {
-        $body = $this->getJsonBody();
-        $feed_url = $body['feed_url'] ?? $this->request->getString('feed_url');
-        $category_id = $body['category_id'] ?? $this->request->getInt('category_id');
-        $login = $body['login'] ?? $this->request->getString('login');
-        $password = $body['password'] ?? $this->request->getString('password');
+        $feed_url = $this->request->getString('feed_url');
+        $category_id = $this->request->getInt('category_id');
+        $login = $this->request->getString('login');
+        $password = $this->request->getString('password');
 
         if (!$feed_url) {
             $this->error(API::E_INCORRECT_USAGE, 400);
@@ -421,7 +402,7 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/feeds/{id} — update feed properties.
      *
-     * Parameters (JSON body only — no query string fallback):
+     * Parameters (form-encoded POST — only fields present are updated):
      * int    $category_id     New category ID
      * int    $update_interval New update interval in seconds
      * string $title           New feed title
@@ -430,7 +411,7 @@ class APIv2 extends Handler {
      * string $password        New password
      */
     private function feedUpdateProperties(string $feed_id): void {
-        $body = $this->getJsonBody();
+        $body = $this->request->fromBody();
 
         $feed = ORM::for_table('ttrss_feeds')
             ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
@@ -443,29 +424,29 @@ class APIv2 extends Handler {
 
         $updated = false;
 
-        if (array_key_exists('category_id', $body)) {
+        if ($body->has('category_id')) {
             // falsy leads to Uncategorized is a special case (null)
-            $feed->cat_id = $body['category_id'] ? $body['category_id'] : null;
+            $feed->cat_id = $body->getInt('category_id') ? $body->getInt('category_id') : null;
             $updated = true;
         }
-        if (array_key_exists('update_interval', $body)) {
-            $feed->update_interval = (int) $body['update_interval'];
+        if ($body->has('update_interval')) {
+            $feed->update_interval = $body->getInt('update_interval');
             $updated = true;
         }
-        if (array_key_exists('title', $body)) {
-            $feed->title = (string) $body['title'];
+        if ($body->has('title')) {
+            $feed->title = $body->getString('title');
             $updated = true;
         }
-        if (array_key_exists('feed_url', $body)) {
-            $feed->feed_url = (string) $body['feed_url'];
+        if ($body->has('feed_url')) {
+            $feed->feed_url = $body->getString('feed_url');
             $updated = true;
         }
-        if (array_key_exists('auth_login', $body)) {
-            $feed->login = (string) $body['login'];
+        if ($body->has('login')) {
+            $feed->auth_login = $body->getString('login');
             $updated = true;
         }
-        if (array_key_exists('auth_pass', $body)) {
-            $feed->password = (string) $body['password'];
+        if ($body->has('password')) {
+            $feed->auth_pass = $body->getString('password');
             $updated = true;
         }
 
@@ -473,7 +454,7 @@ class APIv2 extends Handler {
             $feed->save();
         }
 
-        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+        Response::api(array("updated" => $updated), API::STATUS_OK)->send();
     }
 
     /**
@@ -495,7 +476,7 @@ class APIv2 extends Handler {
 
         RSSUtils::update_rss_feed((int) $feed_id);
 
-        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+        Response::api([], API::STATUS_OK)->send();
     }
 
     /**
@@ -511,7 +492,7 @@ class APIv2 extends Handler {
 
         if ($feed_exists) {
             Pref_Feeds::remove_feed((int) $feed_id, $_SESSION['uid']);
-            Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+            Response::api([], API::STATUS_OK)->send();
         } else {
             $this->error(API::E_OPERATION_FAILED, 400);
         }
@@ -520,27 +501,28 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/feeds/{id}/catchup — mark articles as read.
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (form-encoded POST):
      * string $mode          Catchup mode: "all", "1day", "1week", "2week" (default "all")
      * string $search_query  Filter articles by search query before catching up
      * string $search_lang   Language for search query
      */
     private function feedCatchup(string $feed_id): void {
-        $body = $this->getJsonBody();
-        $mode = $body['mode'] ?? $this->request->getString('mode', 'all');
-        $search_query = $body['search_query'] ?? $this->request->getString('search_query');
-        $search_lang = $body['search_lang'] ?? $this->request->getString('search_lang', 'simple');
+        $body = $this->request->fromBody();
+
+        $mode = $body->getString('mode', 'all');
+        $search_query = $body->getString('search_query');
+        $search_lang = $body->getString('search_lang', 'simple');
 
         if (!in_array($mode, ["all", "1day", "1week", "2week"])) {
             $mode = "all";
         }
 
         Feeds::_catchup(
-            $feed_id, false, $this->request, $_SESSION["uid"],
+            $feed_id, false, $_SESSION["uid"],
             $mode, [$search_query, $search_lang]
         );
 
-        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+        Response::api([], API::STATUS_OK)->send();
     }
 
     // ─── Categories ────────────────────────────────────────────────────
@@ -659,12 +641,11 @@ class APIv2 extends Handler {
     /**
      * POST /api/v2/categories — create a category.
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (form-encoded POST):
      * string $title Category title (required)
      */
     private function categoryCreate(): void {
-        $body = $this->getJsonBody();
-        $title = $body['title'] ?? $this->request->getString('title');
+        $title = $this->request->getString('title');
 
         if (!$title) {
             $this->error(API::E_INCORRECT_USAGE, 400);
@@ -686,14 +667,14 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/categories/{id} — update a category.
      *
-     * Parameters (JSON body only — no query string fallback):
+     * Parameters (form-encoded POST — only if present):
      * string $title New category title
-     * @todo categoryUpdate docblock previously said "JSON body, query string fallback"
-     *       but implementation only reads from body. Fixed to "JSON body only".
      */
     private function categoryUpdate(string $cat_id): void {
-        $body = $this->getJsonBody();
-        $title = $body['title'] ?? null;
+        $body = $this->request->fromBody();
+
+        // allow for setting empty title but not default to it
+        $title = $body->has('title') ? $body->getString('title') : null;
 
         $category = ORM::for_table('ttrss_feed_categories')
             ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
@@ -709,7 +690,7 @@ class APIv2 extends Handler {
             $category->save();
         }
 
-        Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+        Response::api([], API::STATUS_OK)->send();
     }
 
     /**
@@ -721,7 +702,7 @@ class APIv2 extends Handler {
     private function categoryDelete(string $cat_id): void {
 
         if (Feeds::_remove_cat((int) $cat_id, $_SESSION["uid"])) {
-            Response::api(array("status" => "OK"), API::STATUS_OK)->send();
+            Response::api([], API::STATUS_OK)->send();
         } else {
             $this->error(API::E_NOT_FOUND, 404);
         }
@@ -895,7 +876,7 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/articles — batch update article flags.
      *
-     * Parameters (JSON body only — no query string fallback):
+     * Parameters (form-encoded POST — only fields present are applied):
      * int[]  $ids       Article IDs to update (required)
      * bool   $marked    Set marked flag
      * bool   $unread    Set unread flag
@@ -904,13 +885,11 @@ class APIv2 extends Handler {
      * int    $score     Set article score
      * @todo articlesUpdate passes $this->request to API::_api_get_headlines() which may
      *       read additional parameters not documented here.
-     * @todo articlesUpdate previously claimed "JSON body, query string fallback" in its
-     *       docblock, but only $ids had a fallback; all other fields use body-only via
-     *       array_key_exists(). Fixed to "JSON body only".
      */
     private function articlesUpdate(): void {
-        $body = $this->getJsonBody();
-        $ids = $body['ids'] ?? $this->request->getArray('ids', []);
+        $body = $this->request->fromBody();
+
+        $ids = $body->getArray('ids', []);
         $ids = array_map('intval', $ids);
 
         if (!count($ids)) {
@@ -921,24 +900,24 @@ class APIv2 extends Handler {
         $total_updated = 0;
 
         // Apply each present field
-        if (array_key_exists('marked', $body)) {
-            $mode = $body['marked'] ? 1 : 0;
+        if ($body->has('marked')) {
+            $mode = $body->getBool('marked') ? 1 : 0;
             $total_updated += $this->updateArticleField($ids, 0, $mode);
         }
-        if (array_key_exists('unread', $body)) {
-            $mode = $body['unread'] ? 1 : 0;
+        if ($body->has('unread')) {
+            $mode = $body->getBool('unread') ? 1 : 0;
             $total_updated += $this->updateArticleField($ids, 2, $mode);
         }
-        if (array_key_exists('published', $body)) {
-            $mode = $body['published'] ? 1 : 0;
+        if ($body->has('published')) {
+            $mode = $body->getBool('published') ? 1 : 0;
             $total_updated += $this->updateArticleField($ids, 1, $mode);
         }
-        if (array_key_exists('note', $body)) {
-            $this->updateArticleFieldNote($ids, (string) $body['note']);
+        if ($body->has('note')) {
+            $this->updateArticleFieldNote($ids, $body->getString('note'));
             $total_updated = count($ids);
         }
-        if (array_key_exists('score', $body)) {
-            $this->updateArticleFieldScore($ids, (int) $body['score']);
+        if ($body->has('score')) {
+            $this->updateArticleFieldScore($ids, $body->getInt('score'));
             $total_updated = count($ids);
         }
 
@@ -985,26 +964,29 @@ class APIv2 extends Handler {
     /**
      * @param int[] $ids
      */
-    private function updateArticleFieldNote(array $ids, string $note): void {
+    private function updateArticleFieldNote(array $ids, string $note): int {
         $article_qmarks = arr_qmarks($ids);
-        $quote = $this->pdo->quote($note);
 
         $sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET
-            note = $quote
+            note = ?
             WHERE ref_id IN ($article_qmarks) AND owner_uid = ?");
-        $sth->execute([...$ids, $_SESSION['uid']]);
+        $sth->execute([$note, ...$ids, $_SESSION['uid']]);
+
+        return $sth->rowCount();
     }
 
     /**
      * @param int[] $ids
      */
-    private function updateArticleFieldScore(array $ids, int $score): void {
+    private function updateArticleFieldScore(array $ids, int $score): int {
         $article_qmarks = arr_qmarks($ids);
 
         $sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET
             score = ?
             WHERE ref_id IN ($article_qmarks) AND owner_uid = ?");
         $sth->execute([$score, ...$ids, $_SESSION['uid']]);
+
+        return $sth->rowCount();
     }
 
     /**
@@ -1014,12 +996,12 @@ class APIv2 extends Handler {
      * @param string $article_id Article ID (required)
      * @param string $flag       Flag type: "unread", "marked", or "published"
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (form-encoded POST):
      * bool $value Flag value (true/false)
      */
     private function articleFlag(string $article_id, string $flag): void {
-        $body = $this->getJsonBody();
-        $value = $body['value'] ?? $this->request->getBool('value');
+        $body = $this->request->fromBody();
+        $value = $body->getBool('value');
 
         $field_map = [
             'unread' => 2,
@@ -1029,46 +1011,50 @@ class APIv2 extends Handler {
 
         $field = $field_map[$flag] ?? null;
         if ($field === null) {
-            $this->error(API::E_UNKNOWN_METHOD, 404);
+            $this->error(API::E_INCORRECT_USAGE, 400);
             return;
         }
 
         $mode = $value ? 1 : 0;
         $updated = $this->updateArticleField([(int) $article_id], $field, $mode);
 
-        if ($updated) {
-            Response::api(array("updated" => $updated), API::STATUS_OK)->send();
-        } else {
-            $this->error(API::E_OPERATION_FAILED, 400);
-        }
+        Response::api(array("updated" => $updated), API::STATUS_OK)->send();
     }
 
     /**
      * PATCH /api/v2/articles/{id}/note — set article note.
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (form-encoded POST):
      * string $value Note text
      */
     private function articleNote(string $article_id): void {
-        $body = $this->getJsonBody();
-        $note = $body['value'] ?? $this->request->getString('value');
+        $body = $this->request->fromBody();
+        $note = $body->has('value') ? $body->getString('value') : null;
 
-        $this->updateArticleFieldNote([(int) $article_id], (string) $note);
-        Response::api(array("updated" => 1), API::STATUS_OK)->send();
+        if ($note !== null) {
+            $res = $this->updateArticleFieldNote([(int) $article_id], (string) $note);
+            Response::api(array("updated" => $res), API::STATUS_OK)->send();
+        } else {
+            $this->error(API::E_INCORRECT_USAGE, 400);
+        }
     }
 
     /**
      * PATCH /api/v2/articles/{id}/score — set article score.
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (form-encoded POST):
      * int $value Score value
      */
     private function articleScore(string $article_id): void {
-        $body = $this->getJsonBody();
-        $score = (int) ($body['value'] ?? $this->request->getInt('value', 0));
+        $body = $this->request->fromBody();
+        $score = $body->has('value') ? $body->getInt('value', 0) : null;
 
-        $this->updateArticleFieldScore([(int) $article_id], $score);
-        Response::api(array("updated" => 1), API::STATUS_OK)->send();
+        if ($score !== null) {
+            $res = $this->updateArticleFieldScore([(int) $article_id], $score);
+            Response::api(array("updated" => $res), API::STATUS_OK)->send();
+        } else {
+            $this->error(API::E_INCORRECT_USAGE, 400);
+        }
     }
 
     // ─── Labels ────────────────────────────────────────────────────────
@@ -1083,7 +1069,7 @@ class APIv2 extends Handler {
         if ($id && $sub === 'articles') {
             match ($method) {
                 'POST' => $this->labelAssign($id),
-                'DELETE' => $this->labelRemove($id),
+                'DELETE' => $this->labelDelete($id),
                 default => $this->methodNotAllowed(),
             };
         } else {
@@ -1142,12 +1128,11 @@ class APIv2 extends Handler {
      * Path parameters:
      * @param string $label_id Label ID in feed format (negative int, required)
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (form-encoded POST):
      * int[] $article_ids Article IDs to label
      */
     private function labelAssign(string $label_id): void {
-        $body = $this->getJsonBody();
-        $article_ids = $body['article_ids'] ?? $this->request->getArray('article_ids', []);
+        $article_ids = $this->request->getArray('article_ids', []);
         $article_ids = array_map('intval', $article_ids);
 
         $label = Labels::find_caption(Labels::feed_to_label_id((int) $label_id), $_SESSION["uid"]);
@@ -1169,12 +1154,13 @@ class APIv2 extends Handler {
      * Path parameters:
      * @param string $label_id Label ID in feed format (negative int, required)
      *
-     * Parameters (JSON body, query string fallback):
+     * Parameters (form-encoded POST):
      * int[] $article_ids Article IDs to unlabel
      */
-    private function labelRemove(string $label_id): void {
-        $body = $this->getJsonBody();
-        $article_ids = $body['article_ids'] ?? $this->request->getArray('article_ids', []);
+    private function labelDelete(string $label_id): void {
+        $body = $this->request->fromBody();
+
+        $article_ids = $body->getArray('article_ids', []);
         $article_ids = array_map('intval', $article_ids);
 
         $label = Labels::find_caption(Labels::feed_to_label_id((int) $label_id), $_SESSION["uid"]);
@@ -1321,25 +1307,6 @@ class APIv2 extends Handler {
     }
 
     // ─── Helpers ───────────────────────────────────────────────────────
-
-    /**
-     * Parse JSON body from php://input.
-     *
-     * @return array<string, mixed>
-     */
-    private function getJsonBody(): array {
-        $raw = file_get_contents('php://input');
-        if ($raw === false || $raw === '') {
-            return [];
-        }
-        $data = json_decode($raw, true);
-
-        if ($data === null) {
-            user_error("APIv2: unable to decode request body to JSON: " . json_last_error_msg(), E_USER_WARNING);
-        }
-
-        return is_array($data) ? $data : [];
-    }
 
     /**
      * Send a standard API error response.

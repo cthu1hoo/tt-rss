@@ -70,7 +70,7 @@ class Router_Backend extends Router {
                         "context" => format_backtrace(debug_backtrace())
                     ];
                 } else {
-                    $params = null;
+                    $params = [];
                 }
 
                 Response::json(Errors::to_array(Errors::E_REQUEST_FAILED, $params), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();

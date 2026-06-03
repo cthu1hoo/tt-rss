@@ -75,7 +75,7 @@ class Feeds extends Handler {
         }
 
         if ($method_split[0] == "MarkAllReadGR")  {
-            $this->_catchup($method_split[1], false, $request, $_SESSION['uid']);
+            $this->_catchup($method_split[1], false, $_SESSION['uid']);
         }
 
         // FIXME: might break tag display?
@@ -742,7 +742,7 @@ class Feeds extends Handler {
     /**
      * @param array<int, string> $search
      */
-    static function _catchup(string $feed_id_or_tag_name, bool $cat_view, Request $request, int $owner_uid, string $mode = 'all', ?array $search = null): void {
+    static function _catchup(string $feed_id_or_tag_name, bool $cat_view, int $owner_uid, string $mode = 'all', ?array $search = null): void {
 
         $profile = isset($_SESSION['uid']) && $owner_uid == $_SESSION['uid'] && isset($_SESSION['profile']) ? $_SESSION['profile'] : null;
 
@@ -762,7 +762,7 @@ class Feeds extends Handler {
 
             // fall back in case of no plugins
             if (empty($search_qpart)) {
-                list($search_qpart, $search_words) = self::_search_to_sql($search[0], $search[1], $owner_uid, $profile, $request);
+                list($search_qpart, $search_words) = self::_search_to_sql($search[0], $search[1], $owner_uid, $profile);
             }
         } else {
             $search_qpart = "true";
@@ -1446,7 +1446,7 @@ class Feeds extends Handler {
 
             // fall back in case of no plugins
             if (!$search_query_part) {
-                list($search_query_part, $search_words) = self::_search_to_sql($search, $search_language, $owner_uid, $profile, $request);
+                list($search_query_part, $search_words) = self::_search_to_sql($search, $search_language, $owner_uid, $profile);
             }
 
             $test_sth = $pdo->prepare("select $search_query_part
@@ -2133,7 +2133,7 @@ class Feeds extends Handler {
     /**
      * @return array{0: string, 1: array<int, string>} [$search_query_part, $search_words]
      */
-    static function _search_to_sql(string $search, string $search_language, int $owner_uid, ?int $profile, Request $request): array {
+    static function _search_to_sql(string $search, string $search_language, int $owner_uid, ?int $profile): array {
         // Modify the search string so that 'keyword:"foo bar"' becomes '"keyword:foo bar"'.
         // This is needed so potential command pairs are grouped correctly.
         $search_csv_str = preg_replace('/(-?\w+)\:"(\w+)/', '"$1:$2', trim($search));

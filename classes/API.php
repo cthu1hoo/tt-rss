@@ -592,7 +592,7 @@ class API extends Handler {
         if (!in_array($mode, ["all", "1day", "1week", "2week"]))
             $mode = "all";
 
-        Feeds::_catchup($feed_id, $is_cat, $this->request, $_SESSION["uid"], $mode, [$search_query, $search_lang]);
+        Feeds::_catchup($feed_id, $is_cat, $_SESSION["uid"], $mode, [$search_query, $search_lang]);
 
         Response::api(array("status" => "OK"), self::STATUS_OK)->send();
     }

@@ -21,9 +21,13 @@ class Request {
     public const SOURCE_REQUEST = 'request';
     public const SOURCE_GET     = 'get';
     public const SOURCE_POST    = 'post';
+    public const SOURCE_BODY    = 'body';
 
     /** @var array<int|string, mixed>|null */
     private ?array $data = null;
+
+    /** @var array<int|string, mixed>|null */
+    private ?array $body = null;
 
     /** @var self::SOURCE_* */
     private string $source = self::SOURCE_REQUEST;
@@ -68,6 +72,48 @@ class Request {
      */
     public function fromRequest(): self {
         return $this->from(self::SOURCE_REQUEST);
+    }
+
+    /**
+     * Extract from the raw request body (php://input).
+     *
+     * Inspects Content-Type to determine parsing strategy:
+     *   - application/json / text/json  → JSON decode
+     *   - application/x-www-form-urlencoded → parse_str (like $_POST)
+     *   - anything else / missing        → empty array
+     *
+     * If JSON decoding fails, an empty array is returned so downstream
+     * getters fall back to defaults.
+     *
+     * Useful for PATCH/PUT requests where $_POST is not populated.
+     *
+     * @return $this
+     */
+    public function fromBody(): self {
+        if ($this->body !== null) {
+            return $this;
+        }
+
+        $raw = file_get_contents('php://input');
+        if ($raw === '') {
+            $this->body = [];
+            return $this;
+        }
+
+        // Determine content type, stripping charset etc.
+        $contentType = strtolower(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]);
+
+        if (in_array($contentType, ['application/json', 'text/json'], true)) {
+            $decoded = json_decode($raw, true);
+            $this->body = is_array($decoded) ? $decoded : [];
+        } elseif ($contentType === 'application/x-www-form-urlencoded') {
+            parse_str($raw, $parsed);
+            $this->body = $parsed;
+        } else {
+            $this->body = [];
+        }
+
+        return $this->from(self::SOURCE_BODY);
     }
 
     /**
@@ -169,13 +215,12 @@ class Request {
      * @return mixed|null
      */
     public function getRaw(string $key): mixed {
-        $super = match ($this->source) {
-            self::SOURCE_POST => $_POST,
-            self::SOURCE_GET  => $_GET,
-            default           => $this->data !== null ? $this->data : $_REQUEST,
+        return match ($this->source) {
+            self::SOURCE_POST => $_POST[$key] ?? null,
+            self::SOURCE_GET  => $_GET[$key] ?? null,
+            self::SOURCE_BODY => $this->body[$key] ?? null,
+            default           => $this->data !== null ? ($this->data[$key] ?? null) : ($_REQUEST[$key] ?? null),
         };
-
-        return $super[$key] ?? null;
     }
 
     /**
@@ -185,13 +230,14 @@ class Request {
      * @return bool
      */
     public function has(string $key): bool {
-        $super = match ($this->source) {
-            self::SOURCE_POST => $_POST,
-            self::SOURCE_GET  => $_GET,
-            default           => $this->data !== null ? $this->data : $_REQUEST,
+        return match ($this->source) {
+            self::SOURCE_POST => array_key_exists($key, $_POST),
+            self::SOURCE_GET  => array_key_exists($key, $_GET),
+            self::SOURCE_BODY => array_key_exists($key, $this->body),
+            default           => $this->data !== null
+                ? array_key_exists($key, $this->data)
+                : array_key_exists($key, $_REQUEST),
         };
-
-        return array_key_exists($key, $super);
     }
 
     /**

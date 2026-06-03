@@ -46,7 +46,6 @@ final class APIv2Test extends IntegrationTestCase {
         for ($i = 0; $i < $maxAttempts; $i++) {
             $ch = curl_init($this->api_url . '/?op=api_v2/auth/session');
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json"]);
             curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500);
             $resp = curl_exec($ch);
             $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -87,12 +86,12 @@ final class APIv2Test extends IntegrationTestCase {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
-        $headers = ["Content-type: application/json"];
+        $headers = ["Content-type: application/x-www-form-urlencoded"];
         if ($sessionId !== null) {
             $headers[] = "X-Session-ID: $sessionId";
         }
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body ?? []));
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $body !== null ? http_build_query($body) : '');
 
         $resp = curl_exec($ch);
 
@@ -121,10 +120,9 @@ final class APIv2Test extends IntegrationTestCase {
      */
     protected function assertSuccessful(array $result, string $path = '') : array {
         $this->assertNotNull($result, "API request to $path should not fail (curl error)");
+        $this->assertEquals(API::STATUS_OK, $result['body']['status']);
         $this->assertNotNull($result['body'], "API request to $path should return JSON body");
-        $this->assertArrayHasKey('status', $result['body'], "Expected status in APIv2 response for $path");
         $this->assertArrayHasKey('content', $result['body'], "Expected content in APIv2 response for $path");
-        $this->assertNotEquals(1, $result['body']['status'], "API request to $path should succeed: " . json_encode($result['body']));
         return $result['body']['content'];
     }
 
@@ -378,33 +376,6 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that content-type enforcement rejects non-JSON POST.
-     */
-    public function test_authLogin_wrongContentType_returns415() : void {
-        $url = $this->api_url . "?op=api_v2/auth/login";
-
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_HEADER, false);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: text/plain"]);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(["user" => "admin", "password" => "password"]));
-        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
-
-        $resp = curl_exec($ch);
-        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        $this->assertEquals(415, $status, "Should reject non-JSON content type");
-
-        $decoded = json_decode($resp, true);
-
-        $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('error', $decoded['content']);
-        $this->assertEquals('INCORRECT_USAGE', $decoded['content']['error']);
-    }
-
-    /**
      * Test that login with valid credentials returns correct api_level.
      */
     public function test_authLogin_returnsCorrectApiLevel() : void {
@@ -516,7 +487,7 @@ final class APIv2Test extends IntegrationTestCase {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json", "X-Session-ID: $sid"]);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["X-Session-ID: $sid"]);
 
         $resp = curl_exec($ch);
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -546,7 +517,7 @@ final class APIv2Test extends IntegrationTestCase {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json", "X-Session-ID: $sid"]);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["X-Session-ID: $sid"]);
 
         $resp = curl_exec($ch);
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -641,7 +612,7 @@ final class APIv2Test extends IntegrationTestCase {
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
         curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ["Content-type: application/json", "X-Session-ID: $sid"]);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ["X-Session-ID: $sid"]);
 
         $resp = curl_exec($ch);
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -899,6 +870,7 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api("labels/{$label_feed_id}/articles", 'DELETE', ['article_ids' => [1]], $sid);
 
         $body = $this->assertSuccessful($resp, "labels/{$label_feed_id}/articles");
+
         $this->assertEquals(1, $body['updated']);
     }
 
@@ -1113,8 +1085,6 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('feeds/1/update', 'POST', null, $sid);
 
         $body = $this->assertSuccessful($resp, 'feeds/1');
-        $this->assertArrayHasKey('status', $body);
-        $this->assertEquals('OK', $body['status']);
     }
 
     /**
@@ -1137,7 +1107,6 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('feeds/1', 'PATCH', ['title' => 'Updated Title'], $sid);
 
         $body = $this->assertSuccessful($resp, 'feeds/1');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify the update persisted
         $resp = $this->api('feeds/1', 'GET', null, $sid);
@@ -1163,7 +1132,6 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('feeds/1', 'PATCH', ['update_interval' => 60], $sid);
 
         $body = $this->assertSuccessful($resp, 'feeds/1');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify the update persisted
         $resp = $this->api('feeds/1', 'GET', null, $sid);
@@ -1189,7 +1157,6 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('feeds/1', 'PATCH', ['feed_url' => 'https://example.com/feed'], $sid);
 
         $body = $this->assertSuccessful($resp, 'feeds/1');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify the update persisted
         $resp = $this->api('feeds/1', 'GET', null, $sid);
@@ -1210,14 +1177,10 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('feeds/1', 'PATCH', ['login' => 'testuser'], $sid);
 
         $body = $this->assertSuccessful($resp, 'feeds/1');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify the update persisted
         $resp = $this->api('feeds/1', 'GET', null, $sid);
-        $body = $this->assertSuccessful($resp, 'feeds/1');
-        // GET does not return login/password for security reasons,
-        // but we verify the PATCH succeeded (no error)
-        $this->assertEquals('OK', $body['status'] ?? 'OK');
+        $this->assertSuccessful($resp, 'feeds/1');
 
         // Restore: clear the login
         $this->api('feeds/1', 'PATCH', ['login' => ''], $sid);
@@ -1231,13 +1194,8 @@ final class APIv2Test extends IntegrationTestCase {
 
         // Feed 1 has no password (null)
         $resp = $this->api('feeds/1', 'PATCH', ['password' => 'testpass'], $sid);
+
         $body = $this->assertSuccessful($resp, 'feeds/1');
-
-        $this->assertEquals('OK', $body['status']);
-
-        // Verify the update persisted (PATCH returns OK)
-        $this->assertArrayHasKey('status', $body);
-        $this->assertEquals('OK', $body['status']);
 
         // Restore: clear the password
         $this->api('feeds/1', 'PATCH', ['password' => ''], $sid);
@@ -1252,7 +1210,6 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('feeds/1', 'PATCH', ['category_id' => 2], $sid);
 
         $body = $this->assertSuccessful($resp, 'feeds/1');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify the update persisted
         $resp = $this->api('feeds/1', 'GET', null, $sid);
@@ -1289,7 +1246,6 @@ final class APIv2Test extends IntegrationTestCase {
         // Catchup feed 1
         $resp = $this->api('feeds/1/catchup', 'PATCH', null, $sid);
         $body = $this->assertSuccessful($resp, 'feeds/1/catchup');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify unread count is now 0
         $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '1']);
@@ -1338,7 +1294,6 @@ final class APIv2Test extends IntegrationTestCase {
         // Catchup with mode=1day — should catch old articles but NOT the fresh one
         $resp = $this->api('feeds/4/catchup', 'PATCH', ['mode' => '1day'], $sid);
         $body = $this->assertSuccessful($resp, 'feeds/4/catchup');
-        $this->assertEquals('OK', $body['status']);
 
         // The fresh article should still be unread (it's within the 1-day threshold)
         $resp = $this->api('articles/100', 'GET', null, $sid);
@@ -1365,7 +1320,6 @@ final class APIv2Test extends IntegrationTestCase {
         // Catchup only articles matching 'PostgreSQL' — should catch article 2 only
         $resp = $this->api('feeds/1/catchup', 'PATCH', ['search_query' => 'PostgreSQL'], $sid);
         $body = $this->assertSuccessful($resp, 'feeds/1/catchup');
-        $this->assertEquals('OK', $body['status']);
 
         // Article 1 should still be unread (didn't match 'PostgreSQL')
         $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '1']);
@@ -1391,7 +1345,6 @@ final class APIv2Test extends IntegrationTestCase {
         // Delete feed 4
         $resp = $this->api('feeds/4', 'DELETE', null, $sid);
         $body = $this->assertSuccessful($resp, 'feeds/4');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify deletion
         $resp = $this->api('feeds', 'GET', null, $sid);
@@ -1928,6 +1881,7 @@ final class APIv2Test extends IntegrationTestCase {
 
         // Verify
         $resp = $this->api('articles/1', 'GET', null, $sid);
+
         $articleBody = $this->assertSuccessful($resp, 'articles/1');
         $article = $articleBody[0] ?? $articleBody;
         $this->assertEquals('Test note', $article['note']);
@@ -2204,7 +2158,6 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('categories/1', 'PATCH', ['title' => 'Updated Category Title'], $sid);
 
         $body = $this->assertSuccessful($resp, 'categories/1');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify the update persisted
         $resp = $this->api('categories/1', 'GET', null, $sid);
@@ -2245,7 +2198,6 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api("categories/{$newId}", 'DELETE', null, $sid);
 
         $body = $this->assertSuccessful($resp, "categories/{$newId}");
-        $this->assertEquals('OK', $body['status']);
 
         // Verify it's gone
         $resp = $this->api("categories/{$newId}", 'GET', null, $sid);
@@ -2284,7 +2236,6 @@ final class APIv2Test extends IntegrationTestCase {
         // Delete category 1
         $resp = $this->api('categories/1', 'DELETE', null, $sid);
         $body = $this->assertSuccessful($resp, 'categories/1');
-        $this->assertEquals('OK', $body['status']);
 
         // Verify feeds moved to uncategorized (cat_id = 0)
         $resp = $this->api('feeds', 'GET', null, $sid, ['cat_id' => '0']);

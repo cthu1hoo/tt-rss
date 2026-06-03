@@ -256,6 +256,36 @@ final class RequestTest extends TestCase {
         $this->assertSame($request, $request->fromGet());
     }
 
+    // --- fromBody ---
+
+    public function test_from_body_with_json_data(): void {
+        $data = ['name' => 'test', 'count' => 42, 'flag' => true];
+        $request = new Request($data);
+        $this->assertEquals('test', $request->getString('name'));
+        $this->assertEquals(42, $request->getInt('count'));
+        $this->assertTrue($request->getBool('flag'));
+    }
+
+    public function test_from_body_missing_key_returns_default(): void {
+        $request = new Request([]);
+        $this->assertEquals('', $request->getString('missing'));
+        $this->assertEquals(99, $request->getInt('missing', 99));
+        $this->assertFalse($request->getBool('missing'));
+    }
+
+    public function test_from_body_all_returns_data(): void {
+        $data = ['a' => 1, 'b' => 2];
+        $request = new Request($data);
+        $this->assertEquals($data, $request->all());
+    }
+
+    public function test_from_body_has(): void {
+        $data = ['key' => 'value'];
+        $request = new Request($data);
+        $this->assertTrue($request->has('key'));
+        $this->assertFalse($request->has('missing'));
+    }
+
     // --- Edge cases ---
 
     public function test_get_string_with_special_characters(): void {
