@@ -60,9 +60,8 @@ class Router_Backend extends Router {
                 Response::json(Errors::to_array(Errors::E_FORBIDDEN), 0, Errors::http_status(Errors::E_FORBIDDEN))->send();
                 return;
             } catch (\Throwable $e) {
-                // Unexpected handler error — log for debugging
-                error_log("Router error ({$op}/{$method}): " . $e->getMessage() .
-                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
+                user_error("Router error ({$op}/{$method}): " . $e->getMessage() .
+                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
                 Response::json(Errors::to_array(Errors::E_REQUEST_FAILED), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();
                 return;
             }

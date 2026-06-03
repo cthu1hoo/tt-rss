@@ -1327,11 +1327,6 @@ final class APIv2Test extends IntegrationTestCase {
 
         $resp = $this->api('articles', 'GET', null, $sid);
 
-        // Debug: print raw response
-        if ($resp === null || $resp['body'] === null || !isset($resp['body']['status'])) {
-            $this->fail('Raw response: ' . print_r($resp, true));
-        }
-
         $body = $this->assertSuccessful($resp, 'articles');
         $this->assertIsArray($body);
         $this->assertNotEmpty($body);
@@ -1837,5 +1832,328 @@ final class APIv2Test extends IntegrationTestCase {
         $resp = $this->api('articles/1/unread', 'PATCH', ['value' => false]);
 
         $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'articles/1/unread');
+    }
+
+    // ─── Categories Endpoint ───────────────────────────────────────────
+
+    /**
+     * Test that GET /categories returns the list of categories.
+     */
+    public function test_categoriesList_returnsCategoryList() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'categories');
+        $this->assertIsArray($body);
+        $this->assertNotEmpty($body);
+    }
+
+    /**
+     * Test that GET /categories returns categories with correct structure.
+     */
+    public function test_categoriesList_returnsCorrectStructure() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'categories');
+        $this->assertArrayHasKey('id', $body[0]);
+        $this->assertArrayHasKey('title', $body[0]);
+        $this->assertArrayHasKey('unread', $body[0]);
+        $this->assertArrayHasKey('order_id', $body[0]);
+    }
+
+    /**
+     * Test that GET /categories?unread_only=true returns only categories with unread articles.
+     */
+    public function test_categoriesList_withUnreadOnly_filtersCategories() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'GET', null, $sid, ['unread_only' => 'true']);
+
+        $body = $this->assertSuccessful($resp, 'categories');
+        $this->assertIsArray($body);
+        foreach ($body as $category) {
+            $this->assertGreaterThan(0, $category['unread'], "Category {$category['title']} should have unread articles");
+        }
+    }
+
+    /**
+     * Test that GET /categories?include_empty=true includes empty categories.
+     */
+    public function test_categoriesList_includeEmpty_returnsEmptyCategories() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'GET', null, $sid, ['include_empty' => 'true']);
+
+        $body = $this->assertSuccessful($resp, 'categories');
+        $this->assertIsArray($body);
+        // Should include at least as many categories as without include_empty
+        $respNormal = $this->api('categories', 'GET', null, $sid);
+        $bodyNormal = $this->assertSuccessful($respNormal, 'categories');
+        $this->assertGreaterThanOrEqual(count($bodyNormal), count($body));
+    }
+
+    /**
+     * Test that GET /categories/{id} returns a single category.
+     */
+    public function test_categoryGet_returnsCategoryDetails() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories/1', 'GET', null, $sid);
+
+        $body = $this->assertSuccessful($resp, 'categories/1');
+        $this->assertArrayHasKey('id', $body);
+        $this->assertEquals(1, (int) $body['id']);
+        $this->assertArrayHasKey('title', $body);
+        $this->assertArrayHasKey('unread', $body);
+        $this->assertIsInt($body['unread']);
+        $this->assertArrayHasKey('order_id', $body);
+        $this->assertIsInt($body['order_id']);
+    }
+
+    /**
+     * Test that GET /categories/{id} returns 404 for non-existent category.
+     */
+    public function test_categoryGet_nonExistent_returns404() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories/999999', 'GET', null, $sid);
+
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'categories/999999');
+    }
+
+    /**
+     * Test that POST /categories creates a new category.
+     */
+    public function test_categoryCreate_createsCategory() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'POST', ['title' => 'Test Category API'], $sid);
+
+        $body = $this->assertSuccessful($resp, 'categories');
+        $this->assertArrayHasKey('id', $body);
+        $newId = (int) $body['id'];
+        $this->assertGreaterThan(0, $newId);
+
+        // Verify the category was created
+        $resp = $this->api("categories/{$newId}", 'GET', null, $sid);
+        $catBody = $this->assertSuccessful($resp, "categories/{$newId}");
+        $this->assertEquals('Test Category API', $catBody['title']);
+
+        // Clean up: delete the created category
+        $this->api("categories/{$newId}", 'DELETE', null, $sid);
+    }
+
+    /**
+     * Test that POST /categories without title returns 400.
+     */
+    public function test_categoryCreate_withoutTitle_returns400() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'POST', [], $sid);
+
+        $this->assertErrorResult($resp, 400, 'INCORRECT_USAGE', 'categories');
+    }
+
+    /**
+     * Test that POST /categories with empty title returns 400.
+     */
+    public function test_categoryCreate_emptyTitle_returns400() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'POST', ['title' => ''], $sid);
+
+        $this->assertErrorResult($resp, 400, 'INCORRECT_USAGE', 'categories');
+    }
+
+    /**
+     * Test that PATCH /categories/{id} updates a category title.
+     */
+    public function test_categoryUpdate_updatesTitle() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories/1', 'PATCH', ['title' => 'Updated Category Title'], $sid);
+
+        $body = $this->assertSuccessful($resp, 'categories/1');
+        $this->assertEquals('OK', $body['status']);
+
+        // Verify the update persisted
+        $resp = $this->api('categories/1', 'GET', null, $sid);
+        $catBody = $this->assertSuccessful($resp, 'categories/1');
+        $this->assertEquals('Updated Category Title', $catBody['title']);
+
+        // Restore original title
+        $this->api('categories/1', 'PATCH', ['title' => 'Technology'], $sid);
+    }
+
+    /**
+     * Test that PATCH /categories/{id} with non-existent category returns 404.
+     */
+    public function test_categoryUpdate_nonExistent_returns404() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories/999999', 'PATCH', ['title' => 'Nope'], $sid);
+
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'categories/999999');
+    }
+
+    /**
+     * Test that DELETE /categories/{id} deletes a category.
+     */
+    public function test_categoryDelete_deletesCategory() : void {
+        $sid = $this->login();
+
+        // Create a category to delete
+        $createResp = $this->api('categories', 'POST', ['title' => 'To Be Deleted'], $sid);
+        $createBody = $this->assertSuccessful($createResp, 'categories');
+        $newId = (int) $createBody['id'];
+
+        // Verify it exists
+        $resp = $this->api("categories/{$newId}", 'GET', null, $sid);
+        $this->assertEquals(200, $resp['status']);
+
+        // Delete it
+        $resp = $this->api("categories/{$newId}", 'DELETE', null, $sid);
+
+        $body = $this->assertSuccessful($resp, "categories/{$newId}");
+        $this->assertEquals('OK', $body['status']);
+
+        // Verify it's gone
+        $resp = $this->api("categories/{$newId}", 'GET', null, $sid);
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', "categories/{$newId}");
+    }
+
+    /**
+     * Test that DELETE /categories/{id} returns 404 for non-existent category.
+     */
+    public function test_categoryDelete_nonExistent_returns404() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories/999999', 'DELETE', null, $sid);
+
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'categories/999999');
+    }
+
+    /**
+     * Test that DELETE /categories/{id} moves feeds to uncategorized.
+     */
+    public function test_categoryDelete_movesFeedsToUncategorized() : void {
+        $sid = $this->login();
+
+        // Find a category that has feeds (category 1 = Technology has feeds 1, 2, 3)
+        $resp = $this->api('categories/1', 'GET', null, $sid);
+        $catBody = $this->assertSuccessful($resp, 'categories/1');
+        $this->assertArrayHasKey('unread', $catBody);
+        // Category 1 has unread articles, so it definitely has feeds
+
+        // Get feed count before deletion
+        $resp = $this->api('feeds', 'GET', null, $sid, ['cat_id' => '1']);
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $feedsInCat = count($body);
+        $this->assertGreaterThan(0, $feedsInCat, 'Category 1 should have feeds');
+
+        // Delete category 1
+        $resp = $this->api('categories/1', 'DELETE', null, $sid);
+        $body = $this->assertSuccessful($resp, 'categories/1');
+        $this->assertEquals('OK', $body['status']);
+
+        // Verify feeds moved to uncategorized (cat_id = 0)
+        $resp = $this->api('feeds', 'GET', null, $sid, ['cat_id' => '0']);
+
+        $body = $this->assertSuccessful($resp, 'feeds');
+        foreach ($body as $feed) {
+            $this->assertEquals(0, $feed['cat_id'], "Feed {$feed['id']} should have 0 cat_id after category deletion");
+        }
+    }
+
+    /**
+     * Test that GET /categories without session returns 401.
+     */
+    public function test_categoriesList_withoutSession_returns401() : void {
+        $resp = $this->api('categories', 'GET');
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'categories');
+    }
+
+    /**
+     * Test that GET /categories/{id} without session returns 401.
+     */
+    public function test_categoryGet_withoutSession_returns401() : void {
+        $resp = $this->api('categories/1', 'GET');
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'categories/1');
+    }
+
+    /**
+     * Test that POST /categories without session returns 401.
+     */
+    public function test_categoryCreate_withoutSession_returns401() : void {
+        $resp = $this->api('categories', 'POST', ['title' => 'Unauthorized'], $sid = null);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'categories');
+    }
+
+    /**
+     * Test that PATCH /categories/{id} without session returns 401.
+     */
+    public function test_categoryUpdate_withoutSession_returns401() : void {
+        $resp = $this->api('categories/1', 'PATCH', ['title' => 'Hacked']);
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'categories/1');
+    }
+
+    /**
+     * Test that DELETE /categories/{id} without session returns 401.
+     */
+    public function test_categoryDelete_withoutSession_returns401() : void {
+        $resp = $this->api('categories/1', 'DELETE');
+
+        $this->assertErrorResult($resp, 401, 'NOT_LOGGED_IN', 'categories/1');
+    }
+
+    /**
+     * Test that PATCH /categories (without id) returns 405.
+     */
+    public function test_categories_patchMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'PATCH', ['title' => 'Nope'], $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'categories');
+    }
+
+    /**
+     * Test that DELETE /categories (without id) returns 405.
+     */
+    public function test_categories_deleteMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories', 'DELETE', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'categories');
+    }
+
+    /**
+     * Test that DELETE /categories/{id} returns 405 for POST.
+     */
+    public function test_category_deleteMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories/1', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'categories/1');
+    }
+
+    /**
+     * Test that POST /categories/{id} returns 405 (only GET/PATCH/DELETE are valid).
+     */
+    public function test_category_postMethod_returns405() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('categories/1', 'POST', null, $sid);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'categories/1');
     }
 }

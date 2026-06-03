@@ -72,9 +72,8 @@ class Router_API extends Router {
                 http_response_code(403);
                 return;
             } catch (\Throwable $e) {
-                // Unexpected handler error — log for debugging
-                error_log("API error ({$method}): " . $e->getMessage() .
-                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
+                user_error("API error ({$method}): " . $e->getMessage() .
+                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
                 Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR)
                     ->send();
                 http_response_code(500);

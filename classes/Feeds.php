@@ -1973,13 +1973,17 @@ class Feeds extends Handler {
         return preg_match("/<html|DOCTYPE html/i", substr($content, 0, 8192)) !== 0;
     }
 
-    static function _remove_cat(int $id, int $owner_uid): void {
+    static function _remove_cat(int $id, int $owner_uid): bool {
         $cat = ORM::for_table('ttrss_feed_categories')
             ->where('owner_uid', $owner_uid)
             ->find_one($id);
 
-        if ($cat)
+        if ($cat) {
             $cat->delete();
+            return true;
+        } else {
+            return false;
+        }
     }
 
     static function _add_cat(string $title, int $owner_uid, ?int $parent_cat = null, int $order_id = 0): bool {

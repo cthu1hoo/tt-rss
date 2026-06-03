@@ -339,7 +339,11 @@ class APIv2 extends Handler {
      *       read additional parameters not documented here.
      */
     private function feedsList(): void {
-        $cat_id = $this->request->getInt('cat_id') ?: Feeds::CATEGORY_ALL_EXCEPT_VIRTUAL;
+        $cat_id = $this->request->getString('cat_id');
+
+        if ($cat_id === '')
+            $cat_id = Feeds::CATEGORY_ALL_EXCEPT_VIRTUAL;
+
         $unread_only = $this->request->getBool('unread_only');
         $limit = $this->request->getInt('limit', 0);
         $offset = $this->request->getInt('offset', 0);
@@ -562,11 +566,11 @@ class APIv2 extends Handler {
      *
      * Parameters (query string):
      * bool $unread_only   Only include categories with unread articles
-     * bool $include_empty Include empty categories
+     * bool $include_empty Include empty categories (defaults to true)
      */
     private function categoriesList(): void {
         $unread_only = $this->request->getBool('unread_only');
-        $include_empty = $this->request->getBool('include_empty');
+        $include_empty = $this->request->getBool('include_empty', true);
 
         $categories = ORM::for_table('ttrss_feed_categories')
             ->select_many('id', 'title', 'order_id')
@@ -662,7 +666,7 @@ class APIv2 extends Handler {
                 ->find_one();
             Response::api(array('id' => (int) $cat->id), API::STATUS_OK)->send();
         } else {
-            $this->error(API::E_INCORRECT_USAGE, 400);
+            $this->error(API::E_OPERATION_FAILED, 400);
         }
     }
 
@@ -702,21 +706,8 @@ class APIv2 extends Handler {
      * @param string $cat_id Category ID (required)
      */
     private function categoryDelete(string $cat_id): void {
-        $count = ORM::for_table('ttrss_feed_categories')
-            ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
-            ->count();
 
-        if ($count) {
-            ORM::for_table('ttrss_feed_categories')
-                ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
-                ->delete();
-
-            // Move feeds to uncategorized
-            ORM::for_table('ttrss_feeds')
-                ->where('cat_id', (int) $cat_id)
-                ->where('owner_uid', $_SESSION['uid'])
-                ->update(['cat_id' => null]);
-
+        if (Feeds::_remove_cat((int) $cat_id, $_SESSION["uid"])) {
             Response::api(array("status" => "OK"), API::STATUS_OK)->send();
         } else {
             $this->error(API::E_NOT_FOUND, 404);
