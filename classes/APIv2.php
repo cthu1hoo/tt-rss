@@ -415,7 +415,7 @@ class APIv2 extends Handler {
 
         $rc = Feeds::_subscribe($feed_url, $category_id, $login, $password);
 
-        Response::api(array("status" => $rc), API::STATUS_OK)->send();
+        Response::api($rc, API::STATUS_OK)->send();
     }
 
     /**

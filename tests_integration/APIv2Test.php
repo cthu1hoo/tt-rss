@@ -1317,6 +1317,54 @@ final class APIv2Test extends IntegrationTestCase {
         $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'feeds/1/catchup');
     }
 
+    /**
+     * Test that POST /feeds subscribes to a feed and returns a feed_id.
+     */
+    public function test_feedsCreate_subscribesToFeed() : void {
+        $sid = $this->login();
+
+        $feed_url = $this->app_url . "/tests_integration/feed.xml";
+
+        $resp = $this->api('feeds', 'POST', ['feed_url' => $feed_url], $sid);
+
+        $this->assertNotNull($resp, 'feeds POST should not fail');
+        $this->assertNotNull($resp['body'], 'feeds POST should return JSON body');
+        $this->assertArrayNotHasKey('error', $resp['body'], 'feeds POST should not have error: ' . json_encode($resp['body']));
+
+        $body = $resp['body']['content'];
+        $this->assertArrayHasKey('feed_id', $body);
+        $this->assertIsInt($body['feed_id']);
+        $this->assertGreaterThan(0, $body['feed_id']);
+
+        // Verify the feed appears in the feed list
+        $resp = $this->api('feeds', 'GET', null, $sid);
+        $body = $this->assertSuccessful($resp, 'feeds');
+        $this->assertIsArray($body);
+        $this->assertGreaterThan(4, count($body), 'Should have more than 4 feeds after subscription');
+    }
+
+    /**
+     * Test that POST /feeds without feed_url returns 400.
+     */
+    public function test_feedsCreate_withoutFeedUrl_returns400() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds', 'POST', [], $sid);
+
+        $this->assertErrorResult($resp, 400, 'INCORRECT_USAGE', 'feeds');
+    }
+
+    /**
+     * Test that POST /feeds with empty feed_url returns 400.
+     */
+    public function test_feedsCreate_emptyFeedUrl_returns400() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('feeds', 'POST', ['feed_url' => ''], $sid);
+
+        $this->assertErrorResult($resp, 400, 'INCORRECT_USAGE', 'feeds');
+    }
+
     // ─── Articles Endpoint ───────────────────────────────────────────────
 
     /**
