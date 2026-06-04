@@ -176,7 +176,7 @@ log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2.
 
 # Start PHP server in background, redirect its output
 nohup "$PHP_BIN" -d zend_extension=xdebug.so -d xdebug.mode=debug -d xdebug.start_with_request=yes \
-        -d xdebug.client_port=9000 -d xdebug.client_host=127.0.0.1 \
+        -d xdebug.client_port=9005 -d xdebug.client_host=127.0.0.1 \
         -S "0.0.0.0:$PHP_PORT1" -t "$PROJECT_ROOT" \
     > "$PROJECT_ROOT/tests_integration/php_server1.log" 2>&1 &
 PHP_SERVER1_PID=$!

@@ -2,14 +2,22 @@
    "version": "0.2.0",
    "configurations": [
       {
-         "name": "Listen for XDebug",
+         "name": "Listen for XDebug (main)",
          "type": "php",
          "request": "launch",
          "pathMappings": {
-            "/home/fox/Projects/tt-rss": "${workspaceFolder}",
             "/var/www/html/tt-rss": "${workspaceFolder}"
          },
          "port": 9000
+     },
+     {
+         "name": "Listen for XDebug (tests)",
+         "type": "php",
+         "request": "launch",
+         "pathMappings": {
+            "/home/fox/Projects/tt-rss": "${workspaceFolder}"
+         },
+         "port": 9005
      },
    ]
 }
