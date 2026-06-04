@@ -10,7 +10,8 @@
  * Auth: session_id via X-Session-ID header (required for non-public endpoints).
  *
  * Parameter resolution: all handlers use ->request() (query string + form-encoded POST).
- * POST/PATCH requests use standard form-encoded body (application/x-www-form-urlencoded).
+ * POST/PATCH body readers (->fromBody()) accept JSON or form-encoded body,
+ * falling back: JSON -> urlencoded body.
  */
 #[\CsrfIgnored]
 class APIv2 extends Handler {
@@ -109,7 +110,7 @@ class APIv2 extends Handler {
     /**
      * POST /api/v2/auth/login — authenticate and start session.
      *
-     * Parameters (form-encoded POST):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * string $user     Username (required)
      * string $password Password (required)
      */
@@ -288,7 +289,8 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/feeds/{id} — update feed properties.
      *
-     * Parameters (form-encoded POST — only fields present are updated):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded —
+     * only fields present are updated):
      * int    $category_id     New category ID
      * int    $update_interval New update interval in seconds
      * string $title           New feed title
@@ -387,7 +389,7 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/feeds/{id}/catchup — mark articles as read.
      *
-     * Parameters (form-encoded POST):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * string $mode          Catchup mode: "all", "1day", "1week", "2week" (default "all")
      * string $search_query  Filter articles by search query before catching up
      * string $search_lang   Language for search query (must be given if search_query is set)
@@ -553,7 +555,8 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/categories/{id} — update a category.
      *
-     * Parameters (form-encoded POST — only if present):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded —
+     * only if present):
      * string $title New category title
      */
     private function categoryUpdate(string $cat_id): void {
@@ -762,7 +765,8 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/articles — batch update article flags.
      *
-     * Parameters (form-encoded POST — only fields present are applied):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded —
+     * only fields present are applied):
      * int[]  $ids       Article IDs to update (required)
      * bool   $marked    Set marked flag
      * bool   $unread    Set unread flag
@@ -882,7 +886,7 @@ class APIv2 extends Handler {
      * @param string $article_id Article ID (required)
      * @param string $flag       Flag type: "unread", "marked", or "published"
      *
-     * Parameters (form-encoded POST):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * bool $value Flag value (true/false)
      */
     private function articleFlag(string $article_id, string $flag): void {
@@ -910,7 +914,7 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/articles/{id}/note — set article note.
      *
-     * Parameters (form-encoded POST):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * string $value Note text
      */
     private function articleNote(string $article_id): void {
@@ -928,7 +932,7 @@ class APIv2 extends Handler {
     /**
      * PATCH /api/v2/articles/{id}/score — set article score.
      *
-     * Parameters (form-encoded POST):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * int $value Score value
      */
     private function articleScore(string $article_id): void {
@@ -1040,7 +1044,7 @@ class APIv2 extends Handler {
      * Path parameters:
      * @param string $label_id Label ID in feed format (negative int, required)
      *
-     * Parameters (form-encoded POST):
+     * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * int[] $article_ids Article IDs to unlabel
      */
     private function labelDelete(string $label_id): void {
