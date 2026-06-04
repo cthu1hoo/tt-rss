@@ -238,8 +238,9 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
         [$res] = Feeds::_get_headlines($params, new Request());
         $headlines = $res->fetchAll(PDO::FETCH_ASSOC);
 
-        // None of the seeded articles are published
-        $this->assertEmpty($headlines, "No published articles in seed data");
+        // Article 3 is published in seed data
+        $this->assertCount(1, $headlines, "Should return exactly 1 published article");
+        $this->assertEquals(3, $headlines[0]["id"], "Published article should be article 3");
     }
 
     // ── Pagination ──

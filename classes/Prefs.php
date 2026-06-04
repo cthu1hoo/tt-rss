@@ -288,11 +288,11 @@ class Prefs {
             if (isset($this::_DEFAULTS[$const])) {
                 list ($def_val, $type_hint) = $this::_DEFAULTS[$const];
 
-                array_push($rv, [
+                $rv[] = [
                     "pref_name" => $const,
                     "value" => $this->_get($const, $owner_uid, $profile_id),
                     "type_hint" => $type_hint,
-                ]);
+                ];
             }
         }
 
@@ -485,5 +485,15 @@ class Prefs {
                                 (profile = :profile OR (:profile IS NULL AND profile IS NULL))");
 
         $sth->execute(["uid" => $owner_uid, "mig_key" => self::_PREFS_MIGRATED, "profile" => $profile_id]);
+    }
+
+    /**
+     * Clear the in-memory cache of the Prefs singleton.
+     *
+     * Used by test tearDown to prevent cached preference values from leaking
+     * between tests. Does not affect the singleton instance itself.
+     */
+    static function clear_cache(): void {
+        self::get_instance()->cache = [];
     }
 }

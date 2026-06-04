@@ -65,7 +65,7 @@ class Pref_Feeds extends Handler {
             $cat['param'] = sprintf(_ngettext('(%d feed)', '(%d feeds)', (int) $num_children), $num_children);
 
             if ($num_children > 0 || $show_empty_cats)
-                array_push($items, $cat);
+                $items[] = $cat;
         }
 
         $feeds_obj = ORM::for_table('ttrss_feeds')
@@ -84,7 +84,7 @@ class Pref_Feeds extends Handler {
         }
 
         foreach ($feeds_obj->find_many() as $feed) {
-            array_push($items, [
+            $items[] = [
                 'id' => 'FEED:' . $feed->id,
                 'bare_id' => (int) $feed->id,
                 'auxcounter' => -1,
@@ -98,7 +98,7 @@ class Pref_Feeds extends Handler {
                     $feed->num_articles,
                     TimeHelper::make_local_datetime($feed->last_updated)),
                 'updates_disabled' => (int)($feed->update_interval < 0),
-            ]);
+            ];
         }
 
         return $items;
@@ -139,7 +139,7 @@ class Pref_Feeds extends Handler {
 
             foreach ([Feeds::FEED_ALL, Feeds::FEED_FRESH, Feeds::FEED_STARRED, Feeds::FEED_PUBLISHED,
                 Feeds::FEED_ARCHIVED, Feeds::FEED_RECENTLY_READ] as $feed_id) {
-                array_push($cat['items'], $this->feedlist_init_feed($feed_id));
+                $cat['items'][] = $this->feedlist_init_feed($feed_id);
             }
 
             /* Plugin feeds for -1 (Feeds::CATEGORY_SPECIAL) */
@@ -163,14 +163,14 @@ class Pref_Feeds extends Handler {
                     $item['unread'] = -1;
                     $item['type'] = 'feed';
 
-                    array_push($cat['items'], $item);
+                    $cat['items'][] = $item;
                 }
             }
 
             if ($enable_cats) {
-                array_push($root['items'], $cat);
+                $root['items'][] = $cat;
             } else {
-                array_push($root['items'], ...$cat['items']);
+                $root['items'] = [...$root['items'], ...$cat['items']];
             }
 
             $sth = $this->pdo->prepare("SELECT * FROM
@@ -194,13 +194,13 @@ class Pref_Feeds extends Handler {
                     $feed = $this->feedlist_init_feed($label_id, null, false);
                     $feed['fg_color'] = $label->fg_color;
                     $feed['bg_color'] = $label->bg_color;
-                    array_push($cat['items'], $feed);
+                    $cat['items'][] = $feed;
                 }
 
                 if ($enable_cats) {
-                    array_push($root['items'], $cat);
+                    $root['items'][] = $cat;
                 } else {
-                    array_push($root['items'], ...$cat['items']);
+                    $root['items'] = [...$root['items'], ...$cat['items']];
                 }
             }
         }
@@ -234,7 +234,7 @@ class Pref_Feeds extends Handler {
                 $cat['param'] = sprintf(_ngettext('(%d feed)', '(%d feeds)', (int) $num_children), $num_children);
 
                 if ($num_children > 0 || $show_empty_cats)
-                    array_push($root['items'], $cat);
+                    $root['items'][] = $cat;
 
                 //$root['param'] += count($cat['items']);
             }
@@ -273,7 +273,7 @@ class Pref_Feeds extends Handler {
             }
 
             foreach ($feeds_obj->find_many() as $feed) {
-                array_push($cat['items'], [
+                $cat['items'][] = [
                     'id' => 'FEED:' . $feed->id,
                     'bare_id' => (int) $feed->id,
                     'auxcounter' => -1,
@@ -288,13 +288,13 @@ class Pref_Feeds extends Handler {
                     'unread' => -1,
                     'type' => 'feed',
                     'updates_disabled' => (int)($feed->update_interval < 0),
-                ]);
+                ];
             }
 
             $cat['param'] = sprintf(_ngettext('(%d feed)', '(%d feeds)', count($cat['items'])), count($cat['items']));
 
             if (count($cat['items']) > 0 || $show_empty_cats)
-                array_push($root['items'], $cat);
+                $root['items'][] = $cat;
 
             $num_children = $this->calculate_children_count($root);
             $root['param'] = sprintf(_ngettext('(%d feed)', '(%d feeds)', (int) $num_children), $num_children);
@@ -316,7 +316,7 @@ class Pref_Feeds extends Handler {
             }
 
             foreach ($feeds_obj->find_many() as $feed) {
-                array_push($root['items'], [
+                $root['items'][] = [
                     'id' => 'FEED:' . $feed->id,
                     'bare_id' => (int) $feed->id,
                     'auxcounter' => -1,
@@ -331,7 +331,7 @@ class Pref_Feeds extends Handler {
                     'unread' => -1,
                     'type' => 'feed',
                     'updates_disabled' => (int)($feed->update_interval < 0),
-                ]);
+                ];
             }
 
             $root['param'] = sprintf(_ngettext('(%d feed)', '(%d feeds)', count($root['items'])), count($root['items']));
@@ -778,6 +778,10 @@ class Pref_Feeds extends Handler {
             }
 
         } else {
+            if (empty($feed_ids)) {
+                return; // no feeds selected, nothing to do
+            }
+
             $feed_data = array();
 
             // TODO: switch to $request->fromPost() instead of directly accessing $_POST and maybe rework how this works entirely

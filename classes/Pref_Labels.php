@@ -35,7 +35,7 @@ class Pref_Labels extends Handler {
             $label['type'] = 'label';
             $label['checkbox'] = false;
 
-            array_push($root['items'], $label);
+            $root['items'][] = $label;
         }
 
         $fl = array();

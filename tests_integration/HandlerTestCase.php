@@ -29,23 +29,9 @@ abstract class HandlerTestCase extends DbTestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        Config::set(Config::SINGLE_USER_MODE, 'false');
-
         // Set up a valid admin session (uid=1, pwd_hash = SHA1('password')).
         // This is the default admin user created by the schema.
         $this->setAdminSession();
-    }
-
-    /**
-     * Set up the session as the admin user (uid=1).
-     *
-     * The admin user's pwd_hash is SHA1('password') = 5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8.
-     */
-    protected function setAdminSession(): void {
-        $_SESSION['uid'] = 1;
-        $_SESSION['pwd_hash'] = 'SHA1:5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8';
-        $_SESSION['name'] = 'admin';
-        $_SESSION['access_level'] = UserHelper::ACCESS_LEVEL_ADMIN;
     }
 
     /**

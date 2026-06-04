@@ -201,7 +201,7 @@ class OPML extends Handler {
                     unset($tmp_line["feed_id"]);
                     unset($tmp_line["cat_id"]);
 
-                    array_push($line["rules"], $tmp_line);
+                    $line["rules"][] = $tmp_line;
                 }
 
                 $tmph = $this->pdo->prepare("SELECT * FROM ttrss_filters2_actions
@@ -212,7 +212,7 @@ class OPML extends Handler {
                     unset($tmp_line["id"]);
                     unset($tmp_line["filter_id"]);
 
-                    array_push($line["actions"], $tmp_line);
+                    $line["actions"][] = $tmp_line;
                 }
 
                 unset($line["id"]);
@@ -381,16 +381,16 @@ class OPML extends Handler {
                                 list ($name, $is_cat, $is_id) = $match;
 
                                 if ($is_id) {
-                                    array_push($match_on, ($is_cat ? "CAT:" : "") . $name);
+                                    $match_on[] = ($is_cat ? "CAT:" : "") . $name;
                                 } else {
 
                                     $match_id = Feeds::_find_by_title($name, $is_cat, $owner_uid);
 
                                     if ($match_id) {
                                         if ($is_cat) {
-                                            array_push($match_on, "CAT:$match_id");
+                                            $match_on[] = "CAT:$match_id";
                                         } else {
-                                            array_push($match_on, $match_id);
+                                            $match_on[] = $match_id;
                                         }
                                     }
 
@@ -403,7 +403,7 @@ class OPML extends Handler {
                                         if ($row = $tsth->fetch()) {
                                             $match_id = $row['id'];
 
-                                            array_push($match_on, $match_id);
+                                            $match_on[] = $match_id;
                                         }
                                     } else {
                                         $tsth = $this->pdo->prepare("SELECT id FROM ttrss_feed_categories
@@ -413,7 +413,7 @@ class OPML extends Handler {
                                         if ($row = $tsth->fetch()) {
                                             $match_id = $row['id'];
 
-                                            array_push($match_on, "CAT:$match_id");
+                                            $match_on[] = "CAT:$match_id";
                                         }
                                     } */
                                 }

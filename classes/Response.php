@@ -68,6 +68,8 @@ class Response {
      * @param string $code Error code (e.g., 'E_UNAUTHORIZED')
      * @param array<string, mixed> $params Error parameters
      * @return self
+     *
+     * @deprecated do we need this? not many usages, bespoke format
      */
     public static function error(string $code, array $params = []): self {
         $response = new self();
@@ -208,7 +210,7 @@ class Response {
             };
 
             if ($statusCodeText) {
-                header($_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.1' . " $this->statusCode $statusCodeText", true, $this->statusCode);
+                header(($_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.1') . " $this->statusCode $statusCodeText", true, $this->statusCode);
             } else {
                 header("HTTP/1.1 $this->statusCode", true, $this->statusCode);
             }

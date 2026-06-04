@@ -65,7 +65,7 @@ class Counters {
         $cv = array("id" => Feeds::CATEGORY_LABELS, "kind" => "cat",
             "counter" => Feeds::_get_cat_unread(Feeds::CATEGORY_LABELS));
 
-        array_push($ret, $cv);
+        $ret[] = $cv;
 
         $pdo = Db::pdo();
 
@@ -142,7 +142,7 @@ class Counters {
                 "counter" => (int) $line["count"] + $child_counter
             ];
 
-            array_push($ret, $cv);
+            $ret[] = $cv;
         }
 
         return $ret;
@@ -205,10 +205,10 @@ class Counters {
             ->where('owner_uid', $_SESSION['uid'])
             ->count();
 
-        array_push($ret, [
+        $ret[] = [
             "id" => "subscribed-feeds",
             "counter" => $subcribed_feeds
-        ]);
+        ];
 
         return $ret;
     }
@@ -241,7 +241,7 @@ class Counters {
             if ($feed_id == Feeds::FEED_PUBLISHED)
                 $cv["publishedcounter"] = $auxctr;
 
-            array_push($ret, $cv);
+            $ret[] = $cv;
         }
 
         foreach (PluginHost::getInstance()->get_feeds(Feeds::CATEGORY_SPECIAL) as $feed) {
@@ -258,7 +258,7 @@ class Counters {
             if (method_exists($feed['sender'], 'get_total'))
                 $cv["auxcounter"] = $feed['sender']->get_total($feed['id']);
 
-            array_push($ret, $cv);
+            $ret[] = $cv;
         }
 
         return $ret;
@@ -319,7 +319,7 @@ class Counters {
                 "description" => $line["caption"]
             ];
 
-            array_push($ret, $cv);
+            $ret[] = $cv;
         }
 
         return $ret;

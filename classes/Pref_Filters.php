@@ -38,12 +38,15 @@ class Pref_Filters extends Handler {
         #file_put_contents("/tmp/saveorder.json", clean($_POST['payload']));
         #$data = json_decode(file_get_contents("/tmp/saveorder.json"), true);
 
+        if (!is_array($data) || !array_key_exists('items', $data))
+            return;
+
         if (!is_array($data['items']))
             $data['items'] = json_decode($data['items'], true);
 
         $index = 0;
 
-        if (is_array($data) && is_array($data['items'])) {
+        if (is_array($data['items'])) {
 
             $sth = $this->pdo->prepare("UPDATE ttrss_filters2 SET
                         order_id = ? WHERE id = ? AND
@@ -98,16 +101,16 @@ class Pref_Filters extends Handler {
                     if (str_starts_with("$feed_id", "CAT:")) {
                         $cat_id = (int) substr("$feed_id", 4);
                         if ($cat_id > 0)
-                            array_push($scope_inner_qparts, "cat_id = " . $cat_id);
+                            $scope_inner_qparts[] = "cat_id = " . $cat_id;
                         else
-                            array_push($scope_inner_qparts, "cat_id IS NULL");
+                            $scope_inner_qparts[] = "cat_id IS NULL";
                     } else if (is_numeric($feed_id) && $feed_id > 0) {
-                        array_push($scope_inner_qparts, "feed_id = " . (int)$feed_id);
+                        $scope_inner_qparts[] = "feed_id = " . (int)$feed_id;
                     }
                 }
 
                 if (count($scope_inner_qparts) > 0)
-                    array_push($scope_qparts, '(' . implode(' OR ', $scope_inner_qparts) . ')');
+                    $scope_qparts[] = '(' . implode(' OR ', $scope_inner_qparts) . ')';
             }
         }
 
@@ -173,6 +176,10 @@ class Pref_Filters extends Handler {
                 foreach ($matched_rules as $rule) {
                     $can_highlight_content = false;
                     $can_highlight_title = false;
+
+                    if (empty($rule['regexp_matches'])) {
+                        continue;
+                    }
 
                     $rule_regexp_match = mb_substr(strip_tags($rule['regexp_matches'][0]), 0, 200);
 
@@ -641,7 +648,7 @@ class Pref_Filters extends Handler {
 
                     $action_id = (int)$action["action_id"];
                     $action_param = $action["action_param"];
-                    $action_param_label = $action["action_param_label"];
+                    $action_param_label = $action["action_param_label"] ?? '';
 
                     if ($action_id == self::ACTION_LABEL) {
                         $action_param = $action_param_label;
@@ -663,21 +670,23 @@ class Pref_Filters extends Handler {
     }
 
     /**
-     * @param null|array{'src_filter_id': int, 'title': string, 'enabled': 0|1, 'match_any_rule': 0|1, 'inverse': 0|1} $props
+     * @param null|array{'src_filter_id': int|null, 'title': string, 'enabled': 0|1, 'match_any_rule': 0|1, 'inverse': 0|1} $props
      */
     function add(?array $props = null): void {
-        if ($props === null) {
-            $src_filter_id = null;
-            $title = $this->request->getString('title');
-            $enabled = $this->request->getBool('enabled', false);
-            $match_any_rule = $this->request->getBool('match_any_rule', false);
-            $inverse = $this->request->getBool('inverse', false);
-        } else {
+        if (isset($props['src_filter_id'])) {
+            // Direct call from clone() — $props is a full props array
             $src_filter_id = $props['src_filter_id'];
             $title = clean($props['title']);
             $enabled = $props['enabled'];
             $match_any_rule = $props['match_any_rule'];
             $inverse = $props['inverse'];
+        } else {
+            // HTTP call — read from request
+            $src_filter_id = null;
+            $title = $this->request->getString('title');
+            $enabled = $this->request->getBool('enabled', false);
+            $match_any_rule = $this->request->getBool('match_any_rule', false);
+            $inverse = $this->request->getBool('inverse', false);
         }
 
         $this->pdo->beginTransaction();
@@ -705,7 +714,7 @@ class Pref_Filters extends Handler {
     function clone(): void {
         /** @var array<int, int> */
         $src_filter_ids = array_map('intval', array_filter($this->request->getArray('ids')));
-        $new_filter_title = count($src_filter_ids) === 1 ? $this->request->getString('new_filter_title') : null;
+        $custom_title = count($src_filter_ids) === 1 ? $this->request->getString('new_filter_title') : '';
 
         $src_filters = ORM::for_table('ttrss_filters2')
             ->where('owner_uid', $_SESSION['uid'])
@@ -715,7 +724,7 @@ class Pref_Filters extends Handler {
         foreach ($src_filters as $src_filter) {
             $this->add([
                 'src_filter_id' => $src_filter->id,
-                'title' => $new_filter_title ?? sprintf(__('Clone of %s'), $src_filter->title),
+                'title' => $custom_title !== '' ? $custom_title : sprintf(__('Clone of %s'), $src_filter->title),
                 'enabled' => 0,
                 'match_any_rule' => $src_filter->match_any_rule ? 1 : 0,
                 'inverse' => $src_filter->inverse ? 1 : 0,
@@ -912,17 +921,19 @@ class Pref_Filters extends Handler {
             WHERE filter_id = ?");
         $sth->execute([$id]);
 
-        $tmp = array();
+        $seen = array();
         $dupe_ids = array();
 
-        while ($line = $sth->fetch()) {
-            $id = $line["id"];
+        while ($line = $sth->fetch(PDO::FETCH_ASSOC)) {
+            $row_id = $line["id"];
             unset($line["id"]);
 
-            if (array_search($line, $tmp) === false) {
-                array_push($tmp, $line);
+            $key = json_encode($line, JSON_THROW_ON_ERROR);
+
+            if (isset($seen[$key])) {
+                $dupe_ids[] = $row_id;
             } else {
-                array_push($dupe_ids, $id);
+                $seen[$key] = true;
             }
         }
 
@@ -936,17 +947,19 @@ class Pref_Filters extends Handler {
             WHERE filter_id = ?");
         $sth->execute([$id]);
 
-        $tmp = array();
+        $seen = array();
         $dupe_ids = array();
 
-        while ($line = $sth->fetch()) {
-            $id = $line["id"];
+        while ($line = $sth->fetch(PDO::FETCH_ASSOC)) {
+            $row_id = $line["id"];
             unset($line["id"]);
 
-            if (array_search($line, $tmp) === false) {
-                array_push($tmp, $line);
+            $key = json_encode($line, JSON_THROW_ON_ERROR);
+
+            if (isset($seen[$key])) {
+                $dupe_ids[] = $row_id;
             } else {
-                array_push($dupe_ids, $id);
+                $seen[$key] = true;
             }
         }
 

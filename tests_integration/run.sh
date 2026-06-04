@@ -29,6 +29,7 @@ log() {
 export PG_PORT=55432
 export PHP_PORT1=9080
 export PHP_PORT2=9081
+export PHP_CLI_SERVER_WORKERS=4
 
 export PG_USER="ttrss_test"
 export PG_PASS="ttrss_test"
@@ -152,7 +153,6 @@ export TTRSS_DB_NAME="${PG_DB}"
 export TTRSS_DB_USER="${PG_USER}"
 export TTRSS_DB_PASS="${PG_PASS}"
 export TTRSS_DB_SSLMODE=disable
-export TTRSS_SINGLE_USER_MODE=1
 export OTEL_PHP_AUTOLOAD_ENABLED=false
 export OTEL_TRACES_EXPORTER=none
 export OTEL_METRICS_EXPORTER=none
@@ -160,7 +160,9 @@ export OTEL_LOGS_EXPORTER=none
 export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 # we have to set it here so it's also available to code running in PHP development server
 export IS_INTEGRATION_TESTING=true
-export XDEBUG_MODE=coverage
+# disable auth rate limit for integration tests so multiple login attempts wouldn't fail
+# taking 5+ sec for each would be too slow
+export TTRSS_AUTH_MIN_INTERVAL=0
 
 $PHP_BIN ./update.php --update-schema=force-yes
 $PHP_BIN ./update.php --user-enable-api admin:true
@@ -173,7 +175,9 @@ $PHP_BIN ./update.php --user-enable-api admin:true
 log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."
 
 # Start PHP server in background, redirect its output
-nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT1" -t "$PROJECT_ROOT" \
+nohup "$PHP_BIN" -d zend_extension=xdebug.so -d xdebug.mode=debug -d xdebug.start_with_request=yes \
+        -d xdebug.client_port=9005 -d xdebug.client_host=127.0.0.1 \
+        -S "0.0.0.0:$PHP_PORT1" -t "$PROJECT_ROOT" \
     > "$PROJECT_ROOT/tests_integration/php_server1.log" 2>&1 &
 PHP_SERVER1_PID=$!
 
@@ -215,7 +219,7 @@ done
 log "Step 5/5: Running PHPUnit integration tests ..."
 
 # Export env vars for tests
-export API_URL="http://localhost:$PHP_PORT1/api/index.php"
+export API_URL="http://localhost:$PHP_PORT1"
 export APP_URL="http://localhost:$PHP_PORT2"
 
 # Run PHPUnit with the integration testsuite

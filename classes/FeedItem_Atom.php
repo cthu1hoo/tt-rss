@@ -160,13 +160,13 @@ class FeedItem_Atom extends FeedItem_Common {
 
         foreach ($categories as $cat) {
             if ($cat->hasAttribute("term"))
-                array_push($cats, $cat->getAttribute("term"));
+                $cats[] = $cat->getAttribute("term");
         }
 
         $categories = $this->xpath->query("dc:subject", $this->elem);
 
         foreach ($categories as $cat) {
-            array_push($cats, $cat->nodeValue);
+            $cats[] = $cat->nodeValue;
         }
 
         return $this->normalize_categories($cats);
@@ -194,12 +194,12 @@ class FeedItem_Atom extends FeedItem_Common {
                         $enc->link = UrlHelper::rewrite_relative($base, $enc->link);
                     }
 
-                    array_push($encs, $enc);
+                    $encs[] = $enc;
                 }
             }
         }
 
-        array_push($encs, ...parent::get_enclosures());
+        $encs = [...$encs, ...parent::get_enclosures()];
 
         return $encs;
     }

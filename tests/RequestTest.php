@@ -256,6 +256,36 @@ final class RequestTest extends TestCase {
         $this->assertSame($request, $request->fromGet());
     }
 
+    // --- fromBody ---
+
+    public function test_from_body_with_json_data(): void {
+        $data = ['name' => 'test', 'count' => 42, 'flag' => true];
+        $request = new Request($data);
+        $this->assertEquals('test', $request->getString('name'));
+        $this->assertEquals(42, $request->getInt('count'));
+        $this->assertTrue($request->getBool('flag'));
+    }
+
+    public function test_from_body_missing_key_returns_default(): void {
+        $request = new Request([]);
+        $this->assertEquals('', $request->getString('missing'));
+        $this->assertEquals(99, $request->getInt('missing', 99));
+        $this->assertFalse($request->getBool('missing'));
+    }
+
+    public function test_from_body_all_returns_data(): void {
+        $data = ['a' => 1, 'b' => 2];
+        $request = new Request($data);
+        $this->assertEquals($data, $request->all());
+    }
+
+    public function test_from_body_has(): void {
+        $data = ['key' => 'value'];
+        $request = new Request($data);
+        $this->assertTrue($request->has('key'));
+        $this->assertFalse($request->has('missing'));
+    }
+
     // --- Edge cases ---
 
     public function test_get_string_with_special_characters(): void {
@@ -274,5 +304,320 @@ final class RequestTest extends TestCase {
         $_REQUEST['float'] = '  3.14xyz  ';
         $request = new Request();
         $this->assertEquals(3.14, $request->getFloat('float'));
+    }
+
+    // --- getFloat from specific sources ---
+
+    public function test_get_float_from_post(): void {
+        $_POST['rate'] = '2.71';
+        $request = new Request();
+        $this->assertEquals(2.71, $request->fromPost()->getFloat('rate'));
+    }
+
+    public function test_get_float_from_get(): void {
+        $_GET['rate'] = '1.41';
+        $request = new Request();
+        $this->assertEquals(1.41, $request->fromGet()->getFloat('rate'));
+    }
+
+    // --- getArray from specific sources ---
+
+    public function test_get_array_from_post(): void {
+        $_POST['ids'] = '10, 20, 30';
+        $request = new Request();
+        $this->assertEquals(['10', '20', '30'], $request->fromPost()->getArray('ids'));
+    }
+
+    public function test_get_array_from_get(): void {
+        $_GET['ids'] = ['a', 'b', 'c'];
+        $request = new Request();
+        $this->assertEquals(['a', 'b', 'c'], $request->fromGet()->getArray('ids'));
+    }
+
+    // --- getRaw from specific sources ---
+
+    public function test_get_raw_from_post(): void {
+        $_POST['html'] = '  <b>unsanitized</b>  ';
+        $request = new Request();
+        $this->assertEquals('  <b>unsanitized</b>  ', $request->fromPost()->getRaw('html'));
+    }
+
+    public function test_get_raw_from_get(): void {
+        $_GET['val'] = 'raw_value';
+        $request = new Request();
+        $this->assertEquals('raw_value', $request->fromGet()->getRaw('val'));
+    }
+
+    // --- has from specific sources ---
+
+    public function test_has_from_post(): void {
+        $_POST = ['exists' => null, 'other' => 'val'];
+        $request = new Request();
+        $this->assertTrue($request->fromPost()->has('exists'));
+        $this->assertFalse($request->fromPost()->has('missing'));
+    }
+
+    public function test_has_from_get(): void {
+        $_GET = ['exists' => '', 'other' => 'val'];
+        $request = new Request();
+        $this->assertTrue($request->fromGet()->has('exists'));
+        $this->assertFalse($request->fromGet()->has('missing'));
+    }
+
+    // --- all() from specific sources ---
+
+    public function test_all_from_post(): void {
+        $_POST = ['a' => 1, 'b' => 'two'];
+        $request = new Request();
+        $this->assertEquals(['a' => 1, 'b' => 'two'], $request->fromPost()->all());
+    }
+
+    public function test_all_from_get(): void {
+        $_GET = ['x' => 'foo', 'y' => 'bar'];
+        $request = new Request();
+        $this->assertEquals(['x' => 'foo', 'y' => 'bar'], $request->fromGet()->all());
+    }
+
+    public function test_all_from_request(): void {
+        $_REQUEST = ['r' => 'req'];
+        $request = new Request();
+        $this->assertEquals(['r' => 'req'], $request->fromRequest()->all());
+    }
+
+    // --- from() direct method ---
+
+    public function test_from_with_source_constant(): void {
+        $_POST['key'] = 'post_val';
+        $_GET['key']  = 'get_val';
+        $request = new Request();
+
+        $this->assertEquals('post_val', $request->from(Request::SOURCE_POST)->getString('key'));
+        $this->assertEquals('get_val', $request->from(Request::SOURCE_GET)->getString('key'));
+    }
+
+    public function test_from_returns_same_instance(): void {
+        $request = new Request();
+        $this->assertSame($request, $request->from(Request::SOURCE_REQUEST));
+    }
+
+    // --- Static _to_bool edge cases ---
+
+    public function test_static_to_bool_floats(): void {
+        $this->assertTrue(Request::_to_bool(1.5));
+        $this->assertFalse(Request::_to_bool(0.0));
+        $this->assertFalse(Request::_to_bool(-0.0));
+    }
+
+    public function test_static_to_bool_string_t(): void {
+        $this->assertTrue(Request::_to_bool('t'));
+        $this->assertTrue(Request::_to_bool('T'));
+    }
+
+    public function test_static_to_bool_empty_string(): void {
+        $this->assertFalse(Request::_to_bool(''));
+    }
+
+    public function test_static_to_bool_null(): void {
+        $this->assertFalse(Request::_to_bool(null));
+    }
+
+    // --- fromBody() real parsing tests ---
+
+    public function test_from_body_parses_json_content_type(): void {
+        $mockInput = json_encode(['name' => 'alice', 'age' => 30]);
+        $_SERVER['CONTENT_TYPE'] = 'application/json';
+
+        // Use a mock php://input via temp stream
+        $stream = fopen('php://memory', 'r+');
+        fwrite($stream, $mockInput);
+        rewind($stream);
+        $original = stream_get_wrappers();
+        // Override php://input by replacing the stream
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = $mockInput;
+
+        $request = new Request();
+        $this->assertEquals('alice', $request->fromBody()->getString('name'));
+        $this->assertEquals(30, $request->fromBody()->getInt('age'));
+
+        stream_wrapper_restore('php');
+    }
+
+    public function test_from_body_parses_form_urlencoded_content_type(): void {
+        $mockInput = 'user=bob&role=admin';
+        $_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';
+
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = $mockInput;
+
+        $request = new Request();
+        $this->assertEquals('bob', $request->fromBody()->getString('user'));
+        $this->assertEquals('admin', $request->fromBody()->getString('role'));
+
+        stream_wrapper_restore('php');
+    }
+
+    public function test_from_body_empty_body_returns_empty_array(): void {
+        $_SERVER['CONTENT_TYPE'] = 'application/json';
+
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = '';
+
+        $request = new Request();
+        $this->assertEquals('', $request->fromBody()->getString('missing'));
+        $this->assertFalse($request->fromBody()->has('anything'));
+
+        stream_wrapper_restore('php');
+    }
+
+    public function test_from_body_invalid_json_returns_empty_array(): void {
+        $_SERVER['CONTENT_TYPE'] = 'application/json';
+
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = '{invalid json}';
+
+        $request = new Request();
+        $this->assertEquals('', $request->fromBody()->getString('missing'));
+
+        stream_wrapper_restore('php');
+    }
+
+    public function test_from_body_unknown_content_type_returns_empty_array(): void {
+        $_SERVER['CONTENT_TYPE'] = 'text/plain';
+
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = 'some raw text';
+
+        $request = new Request();
+        $this->assertEquals('', $request->fromBody()->getString('missing'));
+
+        stream_wrapper_restore('php');
+    }
+
+    public function test_from_body_idempotent(): void {
+        $mockInput = json_encode(['key' => 'value1']);
+        $_SERVER['CONTENT_TYPE'] = 'application/json';
+
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = $mockInput;
+
+        $request = new Request();
+        $result1 = $request->fromBody()->getString('key');
+        // Second call should return same value without re-reading
+        $result2 = $request->fromBody()->getString('key');
+        $this->assertEquals('value1', $result1);
+        $this->assertEquals('value1', $result2);
+
+        stream_wrapper_restore('php');
+    }
+
+    public function test_from_body_returns_same_instance(): void {
+        $request = new Request();
+        $this->assertSame($request, $request->fromBody());
+    }
+
+    public function test_from_body_with_json_charset(): void {
+        $mockInput = json_encode(['key' => 'val']);
+        $_SERVER['CONTENT_TYPE'] = 'application/json; charset=utf-8';
+
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = $mockInput;
+
+        $request = new Request();
+        $this->assertEquals('val', $request->fromBody()->getString('key'));
+
+        stream_wrapper_restore('php');
+    }
+
+    public function test_from_body_with_text_json_content_type(): void {
+        $mockInput = json_encode(['key' => 'val']);
+        $_SERVER['CONTENT_TYPE'] = 'text/json';
+
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = $mockInput;
+
+        $request = new Request();
+        $this->assertEquals('val', $request->fromBody()->getString('key'));
+
+        stream_wrapper_restore('php');
+    }
+
+    public function test_from_body_json_array_becomes_numeric_keys(): void {
+        $mockInput = json_encode(['a', 'b', 'c']);
+        $_SERVER['CONTENT_TYPE'] = 'application/json';
+
+        stream_wrapper_unregister('php');
+        stream_wrapper_register('php', 'MockPhpStream');
+        MockPhpStream::$content = $mockInput;
+
+        $request = new Request();
+        $bodyData = $request->fromBody()->all();
+        // JSON array decodes to indexed array
+        $this->assertEquals(['a', 'b', 'c'], $bodyData);
+        // Numeric key access works
+        $this->assertEquals('a', $request->fromBody()->getString('0'));
+
+        stream_wrapper_restore('php');
+    }
+
+    // --- Constructor null data ---
+
+    public function test_constructor_null_uses_superglobals(): void {
+        $_REQUEST['key'] = 'from_request';
+        $request = new Request(null);
+        $this->assertEquals('from_request', $request->getString('key'));
+    }
+
+    public function test_constructor_with_empty_array(): void {
+        $request = new Request([]);
+        $this->assertEquals('', $request->getString('any_key'));
+        $this->assertFalse($request->has('any_key'));
+    }
+}
+
+/**
+ * Stream wrapper to mock php://input for fromBody() tests.
+ */
+class MockPhpStream {
+    public static string $content = '';
+    private int $position = 0;
+    private array $stat = [
+        'size' => 0,
+    ];
+
+    public function stream_open(string $path, string $mode, int $options, ?string &$opened_path): bool {
+        $this->position = 0;
+        $this->stat['size'] = strlen(static::$content);
+        return true;
+    }
+
+    public function stream_read(int $count): string {
+        $remaining = $this->stat['size'] - $this->position;
+        $to_read = min($count, $remaining);
+        $data = substr(static::$content, $this->position, $to_read);
+        $this->position += $to_read;
+        return $data;
+    }
+
+    public function stream_eof(): bool {
+        return $this->position >= $this->stat['size'];
+    }
+
+    public function stream_stat(): array {
+        return $this->stat;
+    }
+
+    public function url_stat(string $path, int $flags): array {
+        return [
+            'size' => strlen(static::$content),
+        ];
     }
 }

@@ -29,11 +29,13 @@ class API extends Handler {
     /** Error code: requested method does not exist */
     const E_UNKNOWN_METHOD = "UNKNOWN_METHOD";
     /** Error code: the requested operation failed */
-    const E_OPERATION_FAILED = "E_OPERATION_FAILED";
+    const E_OPERATION_FAILED = "OPERATION_FAILED";
     /** Error code: the requested resource was not found */
-    const E_NOT_FOUND = "E_NOT_FOUND";
+    const E_NOT_FOUND = "NOT_FOUND";
     /** Error code: access denied */
-    const E_ACCESS_DENIED = "E_ACCESS_DENIED";
+    const E_ACCESS_DENIED = "ACCESS_DENIED";
+    /** Error code: method not yet implemented */
+    const E_NOT_IMPLEMENTED = "NOT_IMPLEMENTED";
 
     /**
      * IHandler lifecycle hook: validate access.
@@ -255,12 +257,12 @@ class API extends Handler {
                     $unread += Feeds::_get_cat_children_unread($category->id);
 
                 if ($unread || !$unread_only) {
-                    array_push($cats, [
+                    $cats[] = [
                         'id' => (int) $category->id,
                         'title' => $category->title,
                         'unread' => (int) $unread,
                         'order_id' => (int) $category->order_id,
-                    ]);
+                    ];
                 }
             }
         }
@@ -270,11 +272,11 @@ class API extends Handler {
                 $unread = Feeds::_get_counters($cat_id, true, true);
 
                 if ($unread || !$unread_only) {
-                    array_push($cats, [
+                    $cats[] = [
                         'id' => $cat_id,
                         'title' => Feeds::_get_cat_title($cat_id, $_SESSION['uid']),
                         'unread' => (int) $unread,
-                    ]);
+                    ];
                 }
             }
         }
@@ -314,7 +316,7 @@ class API extends Handler {
     function getHeadlines(): void {
         $feed_id = $this->request->getString('feed_id');
 
-        if (!empty($feed_id) || is_numeric($feed_id)) { // is_numeric for feed_id "0"
+        if (!empty($feed_id) || is_numeric($feed_id)) {
             $limit = $this->request->getInt('limit', 0);
 
             if (!$limit || $limit >= 200) $limit = 200;
@@ -515,7 +517,7 @@ class API extends Handler {
 
                 $article['content'] = DiskCache::rewrite_urls($article['content']);
 
-                array_push($articles, $article);
+                $articles[] = $article;
             }
 
             Response::api($articles, self::STATUS_OK)->send();
@@ -590,7 +592,7 @@ class API extends Handler {
         if (!in_array($mode, ["all", "1day", "1week", "2week"]))
             $mode = "all";
 
-        Feeds::_catchup($feed_id, $is_cat, $this->request, $_SESSION["uid"], $mode, [$search_query, $search_lang]);
+        Feeds::_catchup($feed_id, $is_cat, $_SESSION["uid"], $mode, [$search_query, $search_lang]);
 
         Response::api(array("status" => "OK"), self::STATUS_OK)->send();
     }
@@ -647,13 +649,13 @@ class API extends Handler {
                 }
             }
 
-            array_push($rv, [
+            $rv[] = [
                 'id' => (int) Labels::label_to_feed_id($label->id),
                 'caption' => $label->caption,
                 'fg_color' => $label->fg_color,
                 'bg_color' => $label->bg_color,
                 'checked' => $checked,
-            ]);
+            ];
         }
 
         Response::api($rv, self::STATUS_OK)->send();
@@ -716,8 +718,10 @@ class API extends Handler {
 
     /**
      * @return array<int, array{'id': int, 'title': string, 'unread': int, 'cat_id': int}>
+     *
+     * @todo when APIv1 is removed, migrate to APIv2
      */
-    private static function _api_get_feeds(int $cat_id, bool $unread_only, int $limit, int $offset, Request $request, bool $include_nested = false): array {
+    public static function _api_get_feeds(int $cat_id, bool $unread_only, int $limit, int $offset, Request $request, bool $include_nested = false): array {
             $feeds = [];
 
             /* Labels */
@@ -737,7 +741,7 @@ class API extends Handler {
                             'cat_id' => Feeds::CATEGORY_LABELS,
                         ];
 
-                        array_push($feeds, $row);
+                        $feeds[] = $row;
                     }
                 }
             }
@@ -759,7 +763,7 @@ class API extends Handler {
                         'cat_id' => Feeds::CATEGORY_SPECIAL,
                     ];
 
-                    array_push($feeds, $row);
+                    $feeds[] = $row;
                 }
             }
 
@@ -778,7 +782,7 @@ class API extends Handler {
                             'cat_id' => Feeds::CATEGORY_SPECIAL,
                         ];
 
-                        array_push($feeds, $row);
+                        $feeds[] = $row;
                     }
                 }
             }
@@ -804,7 +808,7 @@ class API extends Handler {
                             'is_cat' => true,
                             'order_id' => (int) $category->order_id,
                         ];
-                        array_push($feeds, $row);
+                        $feeds[] = $row;
                     }
                 }
             }
@@ -844,7 +848,7 @@ class API extends Handler {
                         'update_interval' => (int) $feed->update_interval,
                     ];
 
-                    array_push($feeds, $row);
+                    $feeds[] = $row;
                 }
             }
 
@@ -853,14 +857,16 @@ class API extends Handler {
 
     /**
      * @return array{0: array<int, array<string, mixed>>, 1: array<string, mixed>} $headlines, $headlines_header
+     *
+     * @todo when APIv1 is removed, migrate to APIv2
      */
-    private static function _api_get_headlines(int|string $feed_id, int $limit, int $offset,
+    public static function _api_get_headlines(int|string $feed_id, int $limit, int $offset,
                 string $filter, bool $is_cat, bool $show_excerpt, bool $show_content, ?string $view_mode, string $order,
                 bool $include_attachments, int $since_id, Request $request, string $search = "", bool $include_nested = false,
                 bool $sanitize_content = true, bool $force_update = false, int $excerpt_length = 100, ?int $check_first_id = null,
                 bool $skip_first_id_check = false): array {
 
-            if ($force_update && is_numeric($feed_id) && $feed_id > 0) {
+            if ($force_update && is_numeric($feed_id) && $feed_id > 0 && !$is_cat) {
                 // Update the feed if required with some basic flood control
 
                 $feed = ORM::for_table('ttrss_feeds')
@@ -934,6 +940,7 @@ class API extends Handler {
 
             $headlines_header = array(
                 'id' => $feed_id,
+                'title' => $feed_title,
                 'first_id' => $first_id,
                 'is_cat' => $is_cat);
 
@@ -1046,7 +1053,7 @@ class API extends Handler {
                         $headline_row["content"] = DiskCache::rewrite_urls($headline_row['content']);
                     }
 
-                    array_push($headlines, $headline_row);
+                    $headlines[] = $headline_row;
                 }
             } else if ($result == -1) {
                 $headlines_header['first_id_changed'] = true;

@@ -241,7 +241,7 @@ class Handler_Public extends Handler {
                     }
                 }
 
-                array_push($feed['articles'], $article);
+                $feed['articles'][] = $article;
             }
 
             Response::json($feed)->send();
@@ -265,7 +265,7 @@ class Handler_Public extends Handler {
             $rv = [ [ "value" => 0, "label" => __("Default profile") ] ];
 
             foreach ($profiles as $profile) {
-                array_push($rv, [ "label" => $profile->title, "value" => $profile->id ]);
+                $rv[] = [ "label" => $profile->title, "value" => $profile->id ];
             }
         }
 
@@ -324,7 +324,9 @@ class Handler_Public extends Handler {
                 }
             }
 
-            if (UserHelper::authenticate($login, $password)) {
+            $auth_success = UserHelper::authenticate($login, $password);
+
+            if ($auth_success) {
                 $_POST["password"] = "";
 
                 $_SESSION["ref_schema_version"] = Config::get_schema_version();
@@ -352,10 +354,22 @@ class Handler_Public extends Handler {
             $return = $this->request->getString('return');
 
             if ($return && mb_strpos($return, Config::get_self_url()) === 0) {
-                header("Location: $return");
+                $redirect_url = $return;
             } else {
-                header("Location: " . Config::get_self_url());
+                $redirect_url = Config::get_self_url();
             }
+
+            header("Location: $redirect_url");
+
+            // Include session info in response body for API clients
+            $session_info = [
+                'session_name' => session_name(),
+                'session_id'   => session_id(),
+                'redirect'     => $redirect_url,
+                'success'      => $auth_success,
+            ];
+
+            Response::json($session_info)->send();
         }
     }
 

@@ -172,7 +172,7 @@ class RSSUtils {
 
         $feeds_to_update = array();
         while ($line = $res->fetch()) {
-            array_push($feeds_to_update, $line['feed_url']);
+            $feeds_to_update[] = $line['feed_url'];
         }
 
         Debug::log(sprintf("Scheduled %d feeds to update...", count($feeds_to_update)));
@@ -223,7 +223,7 @@ class RSSUtils {
                     $tline["last_updated"] ? $tline["last_updated"] : "never"));
 
                 if (!in_array($tline["owner_uid"], $batch_owners))
-                    array_push($batch_owners, $tline["owner_uid"]);
+                    $batch_owners[] = $tline["owner_uid"];
 
                 $fstarted = microtime(true);
 
@@ -843,7 +843,7 @@ class RSSUtils {
                         continue;
                     }
 
-                    array_push($enclosures, $e);
+                    $enclosures[] = $e;
                 }
 
                 $article = array("owner_uid" => $feed_obj->owner_uid, // read only
@@ -1534,7 +1534,7 @@ class RSSUtils {
                         break;
                     case "tag":
                         if (count($tags) == 0)
-                            array_push($tags, ''); // allow matching if there are no tags
+                            $tags[] = ''; // allow matching if there are no tags
 
                         foreach ($tags as $tag) {
                             if (@preg_match("/$reg_exp/iu", $tag, $regexp_matches)) {
@@ -1566,10 +1566,10 @@ class RSSUtils {
                 $last_processed_rule["regexp_matches"] = $regexp_matches;
 
                 if (is_array($matched_rules)) array_push($matched_rules, $last_processed_rule);
-                if (is_array($matched_filters)) array_push($matched_filters, $filter);
+                if (is_array($matched_filters)) $matched_filters[] = $filter;
 
                 foreach ($filter["actions"] AS $action) {
-                    array_push($matches, $action);
+                    $matches[] = $action;
 
                     // if Stop action encountered, perform no further processing
                     if (isset($action["type"]) && $action["type"] == "stop") return $matches;
@@ -1604,7 +1604,7 @@ class RSSUtils {
 
         foreach ($filter_actions as $fa) {
             if ($fa["type"] == $filter_action_type) {
-                array_push($results, $fa);
+                $results[] = $fa;
             };
         }
         return $results;
@@ -1911,7 +1911,7 @@ class RSSUtils {
                         $rule["type"] = $rule_line["type_name"];
                         $rule["inverse"] = sql_bool_to_bool($rule_line["inverse"]);
 
-                        array_push($rules, $rule);
+                        $rules[] = $rule;
                     } else if (!$match_any_rule) {
                         // this filter contains a rule that doesn't match to this feed/category combination
                         // thus filter has to be rejected
@@ -1927,7 +1927,7 @@ class RSSUtils {
                     $rule["type"] = $rule_line["type_name"];
                     $rule["inverse"] = sql_bool_to_bool($rule_line["inverse"]);
 
-                    array_push($rules, $rule);
+                    $rules[] = $rule;
                 }
             }
 
@@ -1946,7 +1946,7 @@ class RSSUtils {
                     $action["type"] = $action_line["type_name"];
                     $action["param"] = $action_line["action_param"];
 
-                    array_push($actions, $action);
+                    $actions[] = $action;
                 }
             }
 
@@ -1958,7 +1958,7 @@ class RSSUtils {
             $filter["actions"] = $actions;
 
             if (count($rules) > 0 && count($actions) > 0) {
-                array_push($filters, $filter);
+                $filters[] = $filter;
             }
         }
 
@@ -2015,7 +2015,7 @@ class RSSUtils {
                     $favicon_url = UrlHelper::rewrite_relative($url, $entry->getAttribute("href"));
 
                     if ($favicon_url)
-                        array_push($favicon_urls, $favicon_url);
+                        $favicon_urls[] = $favicon_url;
                 }
             }
         }
@@ -2024,7 +2024,7 @@ class RSSUtils {
             $favicon_url = UrlHelper::rewrite_relative($url, "/favicon.ico");
 
             if ($favicon_url)
-                            array_push($favicon_urls, $favicon_url);
+                $favicon_urls[] = $favicon_url;
         }
 
         return $favicon_urls;

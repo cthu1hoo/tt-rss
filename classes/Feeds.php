@@ -75,7 +75,7 @@ class Feeds extends Handler {
         }
 
         if ($method_split[0] == "MarkAllReadGR")  {
-            $this->_catchup($method_split[1], false, $request, $_SESSION['uid']);
+            $this->_catchup($method_split[1], false, $_SESSION['uid']);
         }
 
         // FIXME: might break tag display?
@@ -243,7 +243,7 @@ class Feeds extends Handler {
                 }
 
                 if (count($topmost_article_ids) < 3) {
-                    array_push($topmost_article_ids, $id);
+                    $topmost_article_ids[] = $id;
                 }
 
                 $line["feed_title"] = $line["feed_title"] ?? "";
@@ -370,7 +370,7 @@ class Feeds extends Handler {
                                 "uuid", "label_cache", "yyiw", "num_enclosures"] as $k)
                     unset($line[$k]);
 
-                array_push($reply['content'], $line);
+                $reply['content'][] = $line;
             }
         }
 
@@ -741,8 +741,11 @@ class Feeds extends Handler {
 
     /**
      * @param array<int, string> $search
+     *
+     * @return int amount of articles marked as read
      */
-    static function _catchup(string $feed_id_or_tag_name, bool $cat_view, Request $request, int $owner_uid, string $mode = 'all', ?array $search = null): void {
+    static function _catchup(string $feed_id_or_tag_name, bool $cat_view, int $owner_uid, string $mode = 'all', ?array $search = null): int {
+        $rowcount = 0;
 
         $profile = isset($_SESSION['uid']) && $owner_uid == $_SESSION['uid'] && isset($_SESSION['profile']) ? $_SESSION['profile'] : null;
 
@@ -762,7 +765,7 @@ class Feeds extends Handler {
 
             // fall back in case of no plugins
             if (empty($search_qpart)) {
-                list($search_qpart, $search_words) = self::_search_to_sql($search[0], $search[1], $owner_uid, $profile, $request);
+                list($search_qpart, $search_words) = self::_search_to_sql($search[0], $search[1], $owner_uid, $profile);
             }
         } else {
             $search_qpart = "true";
@@ -784,7 +787,7 @@ class Feeds extends Handler {
                         $cat_qpart = "cat_id IS NULL";
                     } else {
                         $children = self::_get_child_cats($feed_id, $owner_uid);
-                        array_push($children, $feed_id);
+                        $children[] = $feed_id;
                         $children = array_map("intval", $children);
 
                         $children = join(",", $children);
@@ -799,6 +802,7 @@ class Feeds extends Handler {
                                     AND owner_uid = ? AND unread = true AND feed_id IN
                                         (SELECT id FROM ttrss_feeds WHERE $cat_qpart) AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
 
                 } else if ($feed_id == Feeds::CATEGORY_LABELS) {
 
@@ -807,6 +811,8 @@ class Feeds extends Handler {
                             FROM ttrss_user_labels2, ttrss_entries WHERE article_id = ref_id AND id = ref_id AND $date_qpart AND $search_qpart) > 0
                             AND unread = true AND owner_uid = ?");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
+
                 }
 
             } else if ($feed_id > 0) {
@@ -817,6 +823,7 @@ class Feeds extends Handler {
                             (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
                                 AND owner_uid = ? AND unread = true AND feed_id = ? AND $date_qpart AND $search_qpart) as tmp)");
                 $sth->execute([$owner_uid, $feed_id]);
+                $rowcount = $sth->rowCount();
 
             } else if ($feed_id < 0 && $feed_id > LABEL_BASE_INDEX) { // special, like starred
 
@@ -827,6 +834,7 @@ class Feeds extends Handler {
                                 (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
                                     AND owner_uid = ? AND unread = true AND marked = true AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
                 }
 
                 if ($feed_id == Feeds::FEED_PUBLISHED) {
@@ -836,6 +844,7 @@ class Feeds extends Handler {
                                 (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
                                     AND owner_uid = ? AND unread = true AND published = true AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
                 }
 
                 if ($feed_id == Feeds::FEED_FRESH) {
@@ -849,6 +858,7 @@ class Feeds extends Handler {
                                     AND owner_uid = ? AND score >= 0 AND unread = true AND date_entered > NOW() - INTERVAL '$intl hour'
                                     AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
                 }
 
                 if ($feed_id == Feeds::FEED_ALL) {
@@ -858,6 +868,7 @@ class Feeds extends Handler {
                                 (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
                                     AND owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
                 }
             } else if ($feed_id < LABEL_BASE_INDEX) { // label
 
@@ -870,6 +881,7 @@ class Feeds extends Handler {
                                 AND label_id = ? AND ref_id = article_id
                                 AND owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
                 $sth->execute([$label_id, $owner_uid]);
+                $rowcount = $sth->rowCount();
             }
         } else { // tag
             $tag_name = $feed_id_or_tag_name;
@@ -881,7 +893,10 @@ class Feeds extends Handler {
                             AND post_int_id = int_id AND tag_name = ?
                             AND ttrss_user_entries.owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
             $sth->execute([$tag_name, $owner_uid]);
+            $rowcount = $sth->rowCount();
         }
+
+        return $rowcount;
     }
 
     /**
@@ -1446,7 +1461,7 @@ class Feeds extends Handler {
 
             // fall back in case of no plugins
             if (!$search_query_part) {
-                list($search_query_part, $search_words) = self::_search_to_sql($search, $search_language, $owner_uid, $profile, $request);
+                list($search_query_part, $search_words) = self::_search_to_sql($search, $search_language, $owner_uid, $profile);
             }
 
             $test_sth = $pdo->prepare("select $search_query_part
@@ -1528,7 +1543,7 @@ class Feeds extends Handler {
                     if ($include_children) {
                         # sub-cats
                         $subcats = self::_get_child_cats($feed, $owner_uid);
-                        array_push($subcats, $feed);
+                        $subcats[] = $feed;
                         $subcats = array_map("intval", $subcats);
 
                         $query_strategy_part = "cat_id IN (".
@@ -1852,7 +1867,8 @@ class Feeds extends Handler {
 
         while ($line = $sth->fetch()) {
             $cat = (int) $line["parent_cat"];
-            array_push($rv, $cat, ...self::_get_parent_cats($cat, $owner_uid));
+            $rv[] = $cat;
+            $rv = [...$rv, ...self::_get_parent_cats($cat, $owner_uid)];
         }
 
         return $rv;
@@ -1871,7 +1887,8 @@ class Feeds extends Handler {
         $sth->execute([$cat, $owner_uid]);
 
         while ($line = $sth->fetch()) {
-            array_push($rv, $line["id"], ...self::_get_child_cats($line["id"], $owner_uid));
+            $rv[] = $line["id"];
+            $rv = [...$rv, ...self::_get_child_cats($line["id"], $owner_uid)];
         }
 
         return $rv;
@@ -1899,10 +1916,9 @@ class Feeds extends Handler {
         if ($row = $sth->fetch()) {
             $cat_id = (int) $row["cat_id"];
             $rv[] = $cat_id;
-            array_push($rv, (int)$row["cat_id"]);
 
             if ($with_parents && $row["parent_cat"]) {
-                array_push($rv, ...self::_get_parent_cats($cat_id, $owner_uid));
+                $rv = [...$rv, ...self::_get_parent_cats($cat_id, $owner_uid)];
             }
         }
 
@@ -1972,13 +1988,17 @@ class Feeds extends Handler {
         return preg_match("/<html|DOCTYPE html/i", substr($content, 0, 8192)) !== 0;
     }
 
-    static function _remove_cat(int $id, int $owner_uid): void {
+    static function _remove_cat(int $id, int $owner_uid): bool {
         $cat = ORM::for_table('ttrss_feed_categories')
             ->where('owner_uid', $owner_uid)
             ->find_one($id);
 
-        if ($cat)
+        if ($cat) {
             $cat->delete();
+            return true;
+        } else {
+            return false;
+        }
     }
 
     static function _add_cat(string $title, int $owner_uid, ?int $parent_cat = null, int $order_id = 0): bool {
@@ -2128,7 +2148,7 @@ class Feeds extends Handler {
     /**
      * @return array{0: string, 1: array<int, string>} [$search_query_part, $search_words]
      */
-    static function _search_to_sql(string $search, string $search_language, int $owner_uid, ?int $profile, Request $request): array {
+    static function _search_to_sql(string $search, string $search_language, int $owner_uid, ?int $profile): array {
         // Modify the search string so that 'keyword:"foo bar"' becomes '"keyword:foo bar"'.
         // This is needed so potential command pairs are grouped correctly.
         $search_csv_str = preg_replace('/(-?\w+)\:"(\w+)/', '"$1:$2', trim($search));
@@ -2165,61 +2185,61 @@ class Feeds extends Handler {
             switch ($keyword_name) {
                 case "title":
                     if ($keyword_value) {
-                        array_push($query_keywords, "($not (LOWER(ttrss_entries.title) LIKE ".
-                            $pdo->quote("%{$keyword_value}%") ."))");
+                        $query_keywords[] = "($not (LOWER(ttrss_entries.title) LIKE ".
+                            $pdo->quote("%{$keyword_value}%") ."))";
                     } else {
-                        array_push($query_keywords, "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
-                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))");
-                        array_push($search_words, $k);
+                        $query_keywords[] = "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
+                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))";
+                        $search_words[] = $k;
                     }
                     break;
                 case "author":
                     if ($keyword_value) {
-                        array_push($query_keywords, "($not (LOWER(author) LIKE ".
-                            $pdo->quote("%{$keyword_value}%")."))");
+                        $query_keywords[] = "($not (LOWER(author) LIKE ".
+                            $pdo->quote("%{$keyword_value}%")."))";
                     } else {
-                        array_push($query_keywords, "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
-                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))");
-                        array_push($search_words, $k);
+                        $query_keywords[] = "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
+                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))";
+                        $search_words[] = $k;
                     }
                     break;
                 case "note":
                     if ($keyword_value) {
                         if ($keyword_value == "true")
-                            array_push($query_keywords, "($not (note IS NOT NULL AND note != ''))");
+                            $query_keywords[] = "($not (note IS NOT NULL AND note != ''))";
                         else if ($keyword_value == "false")
-                            array_push($query_keywords, "($not (note IS NULL OR note = ''))");
+                            $query_keywords[] = "($not (note IS NULL OR note = ''))";
                         else
-                            array_push($query_keywords, "($not (LOWER(note) LIKE ".
-                                $pdo->quote("%{$keyword_value}%")."))");
+                            $query_keywords[] = "($not (LOWER(note) LIKE ".
+                                $pdo->quote("%{$keyword_value}%")."))";
                     } else {
-                        array_push($query_keywords, "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
-                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))");
-                        if (!$not) array_push($search_words, $k);
+                        $query_keywords[] = "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
+                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))";
+                        if (!$not) $search_words[] = $k;
                     }
                     break;
                 case "star":
                     if ($keyword_value) {
                         if ($keyword_value == "true")
-                            array_push($query_keywords, "($not (marked = true))");
+                            $query_keywords[] = "($not (marked = true))";
                         else
-                            array_push($query_keywords, "($not (marked = false))");
+                            $query_keywords[] = "($not (marked = false))";
                     } else {
-                        array_push($query_keywords, "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
-                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))");
-                        if (!$not) array_push($search_words, $k);
+                        $query_keywords[] = "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
+                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))";
+                        if (!$not) $search_words[] = $k;
                     }
                     break;
                 case "pub":
                     if ($keyword_value) {
                         if ($keyword_value == "true")
-                            array_push($query_keywords, "($not (published = true))");
+                            $query_keywords[] = "($not (published = true))";
                         else
-                            array_push($query_keywords, "($not (published = false))");
+                            $query_keywords[] = "($not (published = false))";
                     } else {
-                        array_push($query_keywords, "(UPPER(ttrss_entries.title) $not LIKE UPPER('%$k%')
-                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))");
-                        if (!$not) array_push($search_words, $k);
+                        $query_keywords[] = "(UPPER(ttrss_entries.title) $not LIKE UPPER('%$k%')
+                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))";
+                        if (!$not) $search_words[] = $k;
                     }
                     break;
                 case "label":
@@ -2227,42 +2247,42 @@ class Feeds extends Handler {
                         $label_id = Labels::find_id($keyword_value, $owner_uid);
 
                         if ($label_id) {
-                            array_push($query_keywords, "($not
+                            $query_keywords[] = "($not
                                 (ttrss_entries.id IN (
                                     SELECT article_id FROM ttrss_user_labels2 WHERE
-                                        label_id = $label_id)))");
+                                        label_id = $label_id)))";
                         } else {
-                            array_push($query_keywords, "(false)");
+                            $query_keywords[] = "(false)";
                         }
                     } else {
-                        array_push($query_keywords, "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
-                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))");
-                        if (!$not) array_push($search_words, $k);
+                        $query_keywords[] = "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
+                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))";
+                        if (!$not) $search_words[] = $k;
                     }
                     break;
                 case "tag":
                     if ($keyword_value) {
-                            array_push($query_keywords, "($not
+                            $query_keywords[] = "($not
                                 (ttrss_user_entries.int_id IN (
                                     SELECT post_int_id FROM ttrss_tags WHERE
-                                        tag_name = ".$pdo->quote($keyword_value).")))");
+                                        tag_name = ".$pdo->quote($keyword_value).")))";
                     } else {
-                        array_push($query_keywords, "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
-                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))");
-                        if (!$not) array_push($search_words, $k);
+                        $query_keywords[] = "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
+                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))";
+                        if (!$not) $search_words[] = $k;
                     }
                     break;
                 case "unread":
                     if ($keyword_value) {
                         if ($keyword_value == "true")
-                            array_push($query_keywords, "($not (unread = true))");
+                            $query_keywords[] = "($not (unread = true))";
                         else
-                            array_push($query_keywords, "($not (unread = false))");
+                            $query_keywords[] = "($not (unread = false))";
 
                     } else {
-                        array_push($query_keywords, "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
-                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))");
-                        if (!$not) array_push($search_words, $k);
+                        $query_keywords[] = "(UPPER(ttrss_entries.title) $not LIKE UPPER(".$pdo->quote("%$k%").")
+                                OR UPPER(ttrss_entries.content) $not LIKE UPPER(".$pdo->quote("%$k%")."))";
+                        if (!$not) $search_words[] = $k;
                     }
                     break;
                 default:
@@ -2272,7 +2292,7 @@ class Feeds extends Handler {
                         $orig_ts = strtotime(substr($k, 1));
                         $k = date("Y-m-d", TimeHelper::convert_timestamp($orig_ts, $user_tz_string, 'UTC'));
 
-                        array_push($query_keywords, "(SUBSTRING_FOR_DATE(updated,1,LENGTH(".$pdo->quote($k).")) $not = ".$pdo->quote($k).")");
+                        $query_keywords[] = "(SUBSTRING_FOR_DATE(updated,1,LENGTH(".$pdo->quote($k).")) $not = ".$pdo->quote($k).")";
                     } else {
                         // treat as leftover text
 
@@ -2283,9 +2303,9 @@ class Feeds extends Handler {
                         if (preg_match('/\s+/', $k))
                             $k = '(' . preg_replace('/\s+/', ' <-> ', $k) . ')';
 
-                        array_push($search_query_leftover, $not ? "!$k" : $k);
+                        $search_query_leftover[] = $not ? "!$k" : $k;
 
-                        if (!$not) array_push($search_words, $k);
+                        if (!$not) $search_words[] = $k;
                     }
             }
         }
@@ -2302,8 +2322,8 @@ class Feeds extends Handler {
 
             $search_language = $pdo->quote(mb_strtolower($search_language ?: Prefs::get(Prefs::DEFAULT_SEARCH_LANGUAGE, $owner_uid, $profile)));
 
-            array_push($query_keywords,
-                "(tsvector_combined @@ to_tsquery($search_language, $tsquery))");
+            $query_keywords[] =
+                "(tsvector_combined @@ to_tsquery($search_language, $tsquery))";
         }
 
         if (count($query_keywords) > 0)

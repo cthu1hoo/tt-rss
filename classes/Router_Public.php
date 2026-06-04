@@ -39,13 +39,23 @@ class Router_Public extends Router {
                 return;
             } catch (ForbiddenException $e) {
                 user_error("Forbidden: {$e->getMessage()}", E_USER_WARNING);
-                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
+                Response::json(Errors::to_array(Errors::E_FORBIDDEN), 0, Errors::http_status(Errors::E_FORBIDDEN))->send();
                 return;
             } catch (\Throwable $e) {
-                // Unexpected handler error — log for debugging
-                error_log("Router error ({$method}): " . $e->getMessage() .
-                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
-                Response::json(Errors::to_array(Errors::E_INVALID_REQUEST), 0, Errors::http_status(Errors::E_INVALID_REQUEST))->send();
+                user_error("Router error ({$method}): " . $e->getMessage() .
+                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
+
+                if (getenv('IS_INTEGRATION_TESTING')) {
+                    $params = [
+                        "location" => $e->getFile() . ":" . $e->getLine(),
+                        "exception" => $e->getMessage(),
+                        "context" => format_backtrace(debug_backtrace())
+                    ];
+                } else {
+                    $params = null;
+                }
+
+                Response::json(Errors::to_array(Errors::E_REQUEST_FAILED, $params), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();
                 return;
             }
             return;

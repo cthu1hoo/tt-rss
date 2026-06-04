@@ -19,6 +19,9 @@
 --   ttrss_enclosures -> ttrss_entries
 --   ttrss_user_entries -> ttrss_entries, ttrss_feeds
 --   ttrss_feeds -> ttrss_feed_categories
+--   ttrss_filters2_rules -> ttrss_filters2
+--   ttrss_filters2_actions -> ttrss_filters2
+--   ttrss_filters2 -> ttrss_users
 
 DELETE FROM ttrss_tags;
 DELETE FROM ttrss_user_labels2;
@@ -28,6 +31,9 @@ DELETE FROM ttrss_feeds;
 DELETE FROM ttrss_feed_categories;
 DELETE FROM ttrss_labels2;
 DELETE FROM ttrss_entries;
+DELETE FROM ttrss_filters2_rules;
+DELETE FROM ttrss_filters2_actions;
+DELETE FROM ttrss_filters2;
 
 -- 2. Feed categories
 INSERT INTO ttrss_feed_categories (id, owner_uid, title) VALUES
@@ -138,27 +144,30 @@ INSERT INTO ttrss_entries (id, title, guid, link, updated, content, content_hash
 
 SELECT setval(pg_get_serial_sequence('ttrss_entries', 'id'), (SELECT MAX(id) FROM ttrss_entries));
 
+-- we need this to test search-related stuff
+UPDATE ttrss_entries SET tsvector_combined = to_tsvector('English', title || content);
+
 -- 5. User entries (ttrss_user_entries) — mix of read/unread
 -- Columns: ref_id, uuid, feed_id, owner_uid, unread, marked, tag_cache, label_cache
-INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, marked, tag_cache, label_cache) VALUES
--- HN: 2 unread, 1 read
-(1, 'uuid-hn-001', 1, 1, true, false, 'rust|open-source', ''),
-(2, 'uuid-hn-002', 1, 1, true, false, 'database|postgresql', ''),
-(3, 'uuid-hn-003', 1, 1, false, true, 'webassembly|cloud', ''),
+INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, marked, published, tag_cache, label_cache) VALUES
+-- HN: 2 unread, 1 published (article 3)
+(1, 'uuid-hn-001', 1, 1, true, false, false, 'rust|open-source', ''),
+(2, 'uuid-hn-002', 1, 1, true, false, false, 'database|postgresql', ''),
+(3, 'uuid-hn-003', 1, 1, false, true, true, 'webassembly|cloud', ''),
 
 -- The Register: 3 unread
-(4, 'uuid-reg-001', 2, 1, true, false, 'ai|startup', ''),
-(5, 'uuid-reg-002', 2, 1, true, false, 'cloud|outage', ''),
-(6, 'uuid-reg-003', 2, 1, true, false, 'eu|regulation|ai', ''),
+(4, 'uuid-reg-001', 2, 1, true, false, false, 'ai|startup', ''),
+(5, 'uuid-reg-002', 2, 1, true, false, false, 'cloud|outage', ''),
+(6, 'uuid-reg-003', 2, 1, true, false, false, 'eu|regulation|ai', ''),
 
--- Ars Technica: 1 unread, 1 read
-(7, 'uuid-ars-001', 3, 1, true, false, 'apple|hardware', ''),
-(8, 'uuid-ars-002', 3, 1, false, true, 'kubernetes|history', ''),
+-- Ars Technica: 1 unread, 1 marked
+(7, 'uuid-ars-001', 3, 1, true, false, false, 'apple|hardware', ''),
+(8, 'uuid-ars-002', 3, 1, false, true, false, 'kubernetes|history', ''),
 
--- MIT Tech Review: 2 unread, 1 read
-(9, 'uuid-mit-001', 4, 1, true, false, 'battery|ev', ''),
-(10, 'uuid-mit-002', 4, 1, true, false, 'crispr|healthcare', ''),
-(11, 'uuid-mit-003', 4, 1, false, true, 'quantum|computing', '');
+-- MIT Tech Review: 2 unread, 1 marked
+(9, 'uuid-mit-001', 4, 1, true, false, false, 'battery|ev', ''),
+(10, 'uuid-mit-002', 4, 1, true, false, false, 'crispr|healthcare', ''),
+(11, 'uuid-mit-003', 4, 1, false, true, false, 'quantum|computing', '');
 
 -- 5b. Enclosures for article id=1 (YouTube + image enclosure)
 INSERT INTO ttrss_enclosures (content_url, content_type, title, duration, width, height, post_id) VALUES
@@ -166,3 +175,37 @@ INSERT INTO ttrss_enclosures (content_url, content_type, title, duration, width,
 ('https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg', 'image/jpeg', 'Thumbnail', 0, 480, 360, 1);
 
 SELECT setval(pg_get_serial_sequence('ttrss_enclosures', 'id'), (SELECT MAX(id) FROM ttrss_enclosures));
+
+-- 6. Filter types & actions (lookup tables — populated by schema.sql, re-inserted here for completeness)
+-- ttrss_filter_types and ttrss_filter_actions are reference data; seed.sql runs after schema.sql
+-- so the inserts from schema.sql already exist. We do NOT need to re-insert them.
+
+-- 7. Filters (ttrss_filters2)
+-- FK: owner_uid -> ttrss_users(id)
+INSERT INTO ttrss_filters2 (id, owner_uid, match_any_rule, inverse, title, order_id, enabled) VALUES
+(1, 1, false, false, 'Rust-related articles', 1, true),
+(2, 1, true,  false, 'AI news from all feeds', 2, true),
+(3, 1, false, false, 'Disabled filter (for testing)', 3, false);
+
+SELECT setval(pg_get_serial_sequence('ttrss_filters2', 'id'), (SELECT MAX(id) FROM ttrss_filters2));
+
+-- 8. Filter rules (ttrss_filters2_rules)
+-- FK: filter_id -> ttrss_filters2(id), filter_type -> ttrss_filter_types(id)
+-- match_on is JSON array of feed IDs or category refs (e.g. 'CAT:1', 'CAT:0', '0')
+INSERT INTO ttrss_filters2_rules (filter_id, reg_exp, inverse, filter_type, match_on, cat_filter) VALUES
+-- Filter 1: match "Rust" in title, scoped to feed 1 (Hacker News)
+(1, 'Rust', false, 1, '["1"]', false),
+-- Filter 2: match "AI" in title, all feeds
+(2, 'AI', false, 1, '["0"]', false),
+-- Filter 2: also match "AI" in content
+(2, 'AI', false, 2, '["0"]', false);
+
+-- 9. Filter actions (ttrss_filters2_actions)
+-- FK: filter_id -> ttrss_filters2(id), action_id -> ttrss_filter_actions(id)
+-- action_id: 4=tag, 2=catchup, 3=mark, 6=score, 7=label
+INSERT INTO ttrss_filters2_actions (filter_id, action_id, action_param) VALUES
+-- Filter 1: assign tag "rust-interest"
+(1, 4, 'rust-interest'),
+-- Filter 2: mark as read + set starred
+(2, 2, ''),
+(2, 3, '');
