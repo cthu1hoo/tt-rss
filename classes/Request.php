@@ -247,9 +247,10 @@ class Request {
      */
     public function all(): array {
         return match ($this->source) {
-            self::SOURCE_POST => $_POST,
-            self::SOURCE_GET  => $_GET,
-            default           => $this->data !== null ? $this->data : $_REQUEST,
+            self::SOURCE_POST   => $_POST,
+            self::SOURCE_GET    => $_GET,
+            self::SOURCE_BODY   => $this->body ?? [],
+            default             => $this->data !== null ? $this->data : $_REQUEST,
         };
     }
 
