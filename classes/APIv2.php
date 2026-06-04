@@ -21,6 +21,8 @@ class APIv2 extends Handler {
      * Handlers receive $parts (array of path segments) and extract what they need.
      *
      * {} placeholders map to * because of IDE oddities with nested / *
+     *
+     * @var array<string,string>
      */
     private array $routes = [
         // ── Auth ──────────────────────────────────────────────
@@ -70,7 +72,14 @@ class APIv2 extends Handler {
         'GET preferences/{}'       => 'handlePreferences',
     ];
 
+    /** @var array<string,string> */
     private array $globRoutes = [];
+
+    /** exact-match routes without methods for 405 checking
+     *
+     * @var array<string>
+     * */
+    private array $bareRoutes = [];
 
     public function __construct(array $args) {
         parent::__construct($args);
@@ -78,6 +87,9 @@ class APIv2 extends Handler {
         foreach ($this->routes as $route => $h) {
             if (str_contains($route, "{}")) {
                 $this->globRoutes[str_replace("{}", "*", $route)] = $h;
+            } else {
+                $bareRoute = explode(' ', $route)[1];
+                $this->bareRoutes[] = $bareRoute;
             }
         }
     }
@@ -142,14 +154,21 @@ class APIv2 extends Handler {
         // 1) Try exact match first (most specific)
         $handler = $this->routes[$lookupKey] ?? null;
 
+        // check for exact route matching without method to return 405
+        if (!$handler) {
+            if (in_array($requestPath, $this->bareRoutes)) {
+                $this->methodNotAllowed();
+                return;
+            }
+        }
+
+        $wrongMethod = false;
+
         // 2) Fall back to glob pattern matching
         if (!$handler) {
 
             foreach ($this->globRoutes as $route => $h) {
                 [$routeMethod, $routePath] = explode(' ', $route, 2);
-                if ($routeMethod !== $method) {
-                    continue;
-                }
 
                 $routeParts = explode('/', $routePath);
 
@@ -171,6 +190,11 @@ class APIv2 extends Handler {
                     }
                 }
 
+                if ($match && $routeMethod !== $method) {
+                    $wrongMethod = true;
+                    break;
+                }
+
                 if ($match) {
                     $handler = $h;
                     break;
@@ -179,7 +203,11 @@ class APIv2 extends Handler {
         }
 
         if (!$handler) {
-            $this->error(API::E_UNKNOWN_METHOD, 404);
+            if ($wrongMethod) {
+                $this->methodNotAllowed();
+            } else {
+                $this->notFound();
+            }
             return;
         }
 
@@ -396,7 +424,7 @@ class APIv2 extends Handler {
      * POST /api/v2/feeds/{id} — refresh a feed.
      *
      * Path parameters:
-     * @param string $feed_id Feed ID (required)
+     * @param string $id Feed ID (required)
      */
     private function feedRefresh(string $method, ?string $id, ?string $sub): void {
         $feed_id = $id;
@@ -420,7 +448,7 @@ class APIv2 extends Handler {
      * DELETE /api/v2/feeds/{id} — delete a feed.
      *
      * Path parameters:
-     * @param string $feed_id Feed ID (required)
+     * @param string $id Feed ID (required)
      */
     private function feedDelete(string $method, ?string $id, ?string $sub): void {
         $feed_id = $id;
@@ -625,7 +653,7 @@ class APIv2 extends Handler {
      * DELETE /api/v2/categories/{id} — delete a category.
      *
      * Path parameters:
-     * @param string $cat_id Category ID (required)
+     * @param string $id Category ID (required)
      */
     private function categoryDelete(string $method, ?string $id, ?string $sub): void {
         $cat_id = $id;
@@ -707,7 +735,7 @@ class APIv2 extends Handler {
      * GET /api/v2/articles/{id} — get article(s) by ID.
      *
      * Path parameters:
-     * @param string $article_id Article ID(s), comma-separated (required)
+     * @param string $id Article ID(s), comma-separated (required)
      *
      * Query parameters:
      * bool $sanitize Sanitize content (default true)
@@ -900,8 +928,8 @@ class APIv2 extends Handler {
      * PATCH /api/v2/articles/{id}/{flag} — toggle a single article flag.
      *
      * Path parameters:
-     * @param string $article_id Article ID (required)
-     * @param string $flag       Flag type: "unread", "marked", or "published"
+     * @param string $id Article ID (required)
+     * @param string $sub       Flag type: "unread", "marked", or "published"
      *
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * bool $value Flag value (true/false)
@@ -1019,7 +1047,7 @@ class APIv2 extends Handler {
      * POST /api/v2/labels/{id}/articles — assign a label to articles.
      *
      * Path parameters:
-     * @param string $label_id Label ID in feed format (negative int, required)
+     * @param string $id Label ID in feed format (negative int, required)
      *
      * Parameters (form-encoded POST):
      * int[] $article_ids Article IDs to label
@@ -1047,7 +1075,7 @@ class APIv2 extends Handler {
      * DELETE /api/v2/labels/{id}/articles — remove a label from articles.
      *
      * Path parameters:
-     * @param string $label_id Label ID in feed format (negative int, required)
+     * @param string $id Label ID in feed format (negative int, required)
      *
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * int[] $article_ids Article IDs to unlabel

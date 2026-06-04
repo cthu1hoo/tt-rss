@@ -680,14 +680,14 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that GET /preferences without {id} returns 405 Method Not Allowed.
+     * Test that GET /preferences without {id} returns 404
      */
-    public function test_preferences_withoutId_returns405() : void {
+    public function test_preferences_withoutId_returns404() : void {
         $sid = $this->login();
 
         $resp = $this->api('preferences', 'GET', null, $sid);
 
-        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'preferences');
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'preferences');
     }
 
     // ─── Labels Endpoint ─────────────────────────────────────────────────
