@@ -504,25 +504,25 @@ class APIv2 extends Handler {
      * Parameters (form-encoded POST):
      * string $mode          Catchup mode: "all", "1day", "1week", "2week" (default "all")
      * string $search_query  Filter articles by search query before catching up
-     * string $search_lang   Language for search query
+     * string $search_lang   Language for search query (must be given if search_query is set)
      */
     private function feedCatchup(string $feed_id): void {
         $body = $this->request->fromBody();
 
         $mode = $body->getString('mode', 'all');
         $search_query = $body->getString('search_query');
-        $search_lang = $body->getString('search_lang', 'simple');
+        $search_lang = $body->getString('search_lang');
 
         if (!in_array($mode, ["all", "1day", "1week", "2week"])) {
             $mode = "all";
         }
 
-        Feeds::_catchup(
+        $res = Feeds::_catchup(
             $feed_id, false, $_SESSION["uid"],
             $mode, [$search_query, $search_lang]
         );
 
-        Response::api([], API::STATUS_OK)->send();
+        Response::api(["updated" => $res], API::STATUS_OK)->send();
     }
 
     // ─── Categories ────────────────────────────────────────────────────

@@ -6,7 +6,8 @@
          "type": "php",
          "request": "launch",
          "pathMappings": {
-            "/var/www/html/tt-rss": "${workspaceRoot}",
+            "/home/fox/Projects/tt-rss": "${workspaceFolder}",
+            "/var/www/html/tt-rss": "${workspaceFolder}"
          },
          "port": 9000
      },

@@ -144,6 +144,9 @@ INSERT INTO ttrss_entries (id, title, guid, link, updated, content, content_hash
 
 SELECT setval(pg_get_serial_sequence('ttrss_entries', 'id'), (SELECT MAX(id) FROM ttrss_entries));
 
+-- we need this to test search-related stuff
+UPDATE ttrss_entries SET tsvector_combined = to_tsvector('English', title || content);
+
 -- 5. User entries (ttrss_user_entries) — mix of read/unread
 -- Columns: ref_id, uuid, feed_id, owner_uid, unread, marked, tag_cache, label_cache
 INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, marked, published, tag_cache, label_cache) VALUES

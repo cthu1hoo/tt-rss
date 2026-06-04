@@ -741,8 +741,11 @@ class Feeds extends Handler {
 
     /**
      * @param array<int, string> $search
+     *
+     * @return int amount of articles marked as read
      */
-    static function _catchup(string $feed_id_or_tag_name, bool $cat_view, int $owner_uid, string $mode = 'all', ?array $search = null): void {
+    static function _catchup(string $feed_id_or_tag_name, bool $cat_view, int $owner_uid, string $mode = 'all', ?array $search = null): int {
+        $rowcount = 0;
 
         $profile = isset($_SESSION['uid']) && $owner_uid == $_SESSION['uid'] && isset($_SESSION['profile']) ? $_SESSION['profile'] : null;
 
@@ -799,6 +802,7 @@ class Feeds extends Handler {
                                     AND owner_uid = ? AND unread = true AND feed_id IN
                                         (SELECT id FROM ttrss_feeds WHERE $cat_qpart) AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
 
                 } else if ($feed_id == Feeds::CATEGORY_LABELS) {
 
@@ -807,6 +811,8 @@ class Feeds extends Handler {
                             FROM ttrss_user_labels2, ttrss_entries WHERE article_id = ref_id AND id = ref_id AND $date_qpart AND $search_qpart) > 0
                             AND unread = true AND owner_uid = ?");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
+
                 }
 
             } else if ($feed_id > 0) {
@@ -817,6 +823,7 @@ class Feeds extends Handler {
                             (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
                                 AND owner_uid = ? AND unread = true AND feed_id = ? AND $date_qpart AND $search_qpart) as tmp)");
                 $sth->execute([$owner_uid, $feed_id]);
+                $rowcount = $sth->rowCount();
 
             } else if ($feed_id < 0 && $feed_id > LABEL_BASE_INDEX) { // special, like starred
 
@@ -827,6 +834,7 @@ class Feeds extends Handler {
                                 (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
                                     AND owner_uid = ? AND unread = true AND marked = true AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
                 }
 
                 if ($feed_id == Feeds::FEED_PUBLISHED) {
@@ -836,6 +844,7 @@ class Feeds extends Handler {
                                 (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
                                     AND owner_uid = ? AND unread = true AND published = true AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
                 }
 
                 if ($feed_id == Feeds::FEED_FRESH) {
@@ -849,6 +858,7 @@ class Feeds extends Handler {
                                     AND owner_uid = ? AND score >= 0 AND unread = true AND date_entered > NOW() - INTERVAL '$intl hour'
                                     AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
                 }
 
                 if ($feed_id == Feeds::FEED_ALL) {
@@ -858,6 +868,7 @@ class Feeds extends Handler {
                                 (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
                                     AND owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
                     $sth->execute([$owner_uid]);
+                    $rowcount = $sth->rowCount();
                 }
             } else if ($feed_id < LABEL_BASE_INDEX) { // label
 
@@ -870,6 +881,7 @@ class Feeds extends Handler {
                                 AND label_id = ? AND ref_id = article_id
                                 AND owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
                 $sth->execute([$label_id, $owner_uid]);
+                $rowcount = $sth->rowCount();
             }
         } else { // tag
             $tag_name = $feed_id_or_tag_name;
@@ -881,7 +893,10 @@ class Feeds extends Handler {
                             AND post_int_id = int_id AND tag_name = ?
                             AND ttrss_user_entries.owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
             $sth->execute([$tag_name, $owner_uid]);
+            $rowcount = $sth->rowCount();
         }
+
+        return $rowcount;
     }
 
     /**

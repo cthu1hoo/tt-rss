@@ -211,10 +211,11 @@ class RPC extends Handler {
         $search_query = $this->request->getString('search_query');
         $search_lang = $this->request->getString('search_lang');
 
-        Feeds::_catchup($feed_id, $is_cat, $_SESSION['uid'], $mode, [$search_query, $search_lang]);
+        $res = Feeds::_catchup($feed_id, $is_cat, $_SESSION['uid'], $mode,
+            [$search_query, $search_lang]);
 
-        // return counters here synchronously so that frontend can figure out next unread feed properly
-        Response::json(['counters' => Counters::get_all()])->send();
+        // if modified, return counters here synchronously so that frontend can figure out next unread feed properly
+        Response::json(['modified' => $res, 'counters' => $res > 0 ? Counters::get_all() : []])->send();
 
         //print json_encode(array("message" => "UPDATE_COUNTERS"));
     }

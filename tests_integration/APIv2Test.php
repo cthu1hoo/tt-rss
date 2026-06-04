@@ -85,7 +85,7 @@ final class APIv2Test extends IntegrationTestCase {
         curl_setopt($ch, CURLOPT_HEADER, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
-        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 5000);
+        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 600*1000); # large timeout because of xdebug
         $headers = ["Content-type: application/x-www-form-urlencoded"];
         if ($sessionId !== null) {
             $headers[] = "X-Session-ID: $sessionId";
@@ -1317,14 +1317,19 @@ final class APIv2Test extends IntegrationTestCase {
         $body = $this->assertSuccessful($resp, 'unread');
         $this->assertEquals(2, $body['unread']);
 
+        # print_r($this->api('articles', 'GET', null, $sid, ['feed_id' => '1']));
+
         // Catchup only articles matching 'PostgreSQL' — should catch article 2 only
-        $resp = $this->api('feeds/1/catchup', 'PATCH', ['search_query' => 'PostgreSQL'], $sid);
+        $resp = $this->api('feeds/1/catchup', 'PATCH', ['search_query' => 'PostgreSQL',
+            'search_lang' => 'English'], $sid);
         $body = $this->assertSuccessful($resp, 'feeds/1/catchup');
+
+        $this->assertEquals(1, $body['updated'], 'Only one PostgreSQL article should be caught up');
 
         // Article 1 should still be unread (didn't match 'PostgreSQL')
         $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '1']);
         $body = $this->assertSuccessful($resp, 'unread');
-        $this->assertEquals(1, $body['unread'], 'Only PostgreSQL article should be caught up');
+        $this->assertEquals(1, $body['unread'], 'Only one PostgreSQL article should be caught up');
 
         // Clean up: catch up the remaining article
         $this->api('feeds/1/catchup', 'PATCH', null, $sid);
