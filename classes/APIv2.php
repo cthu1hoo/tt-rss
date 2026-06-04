@@ -190,9 +190,11 @@ class APIv2 extends Handler {
                     }
                 }
 
+                // mark possible failure on this path with wrong requested method, but continue in case
+                // we find an actual match later, also mark current match as failed
                 if ($match && $routeMethod !== $method) {
                     $wrongMethod = true;
-                    break;
+                    $match = false;
                 }
 
                 if ($match) {
@@ -303,9 +305,11 @@ class APIv2 extends Handler {
      * GET /api/v2/feeds/{id} — get feed details.
      *
      * Path parameters:
-     * @param string $feed_id Feed ID (required)
+     * @param string $id Feed ID (required)
      */
-    private function feedGet(string $feed_id): void {
+    private function feedGet(string $method, ?string $id, ?string $sub): void {
+        $feed_id = $id;
+
         $feed = ORM::for_table('ttrss_feeds')
             ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
             ->find_one();
@@ -343,7 +347,7 @@ class APIv2 extends Handler {
      *
      * Response: {"status": true/false}
      */
-    private function feedsCreate(): void {
+    private function feedsCreate(string $method, ?string $id, ?string $sub): void {
         $feed_url = $this->request->getString('feed_url');
         $category_id = $this->request->getInt('category_id');
         $login = $this->request->getString('login');
