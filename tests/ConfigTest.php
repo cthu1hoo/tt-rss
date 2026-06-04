@@ -140,6 +140,30 @@ final class ConfigTest extends TestCase {
         );
     }
 
+    public function test_self_url_l(): void {
+        $_SERVER = [];
+
+        $_SERVER["HTTP_HOST"] = "example.com";
+        $_SERVER["REQUEST_URI"] = "/tt-rss/api/v2/articles/18586208";
+
+        $this->assertEquals(
+            'http://example.com/tt-rss',
+            Config::get_self_url(true)
+        );
+    }
+
+    public function test_self_url_m(): void {
+        $_SERVER = [];
+
+        $_SERVER["HTTP_HOST"] = "example.com";
+        $_SERVER["REQUEST_URI"] = "/api/v2/articles/18586208";
+
+        $this->assertEquals(
+            'http://example.com',
+            Config::get_self_url(true)
+        );
+    }
+
     public function test_get_self_dir(): void {
         $this->assertEquals(
             dirname(__DIR__), # we're in (app)/tests/

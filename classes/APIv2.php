@@ -775,6 +775,13 @@ class APIv2 extends Handler {
         $articles = [];
 
         foreach ($entries as $entry) {
+            $enclosures = Article::_get_enclosures($entry->id);
+
+            list ($flavor_image, $flavor_stream, $flavor_kind) = Article::_get_image($enclosures,
+                $entry->content, // unsanitized
+                $entry->site_url ?? "", // could be null if archived article
+                []);
+
             $article = [
                 'id' => $entry->id,
                 'guid' => $entry->guid,
@@ -793,17 +800,30 @@ class APIv2 extends Handler {
                 'feed_title' => $entry->feed_title,
                 'note' => $entry->note,
                 'lang' => $entry->lang,
+                'flavor_image' => $flavor_image,
+                'flavor_stream' => $flavor_stream,
+                'enclosures' => $enclosures
             ];
 
             if ($sanitize_content) {
                 $article['content'] = Sanitizer::sanitize(
                     $entry->content,
                     API::_param_to_bool($entry->hide_images),
-                    null, $entry->site_url, null, $entry->id
+                    $_SESSION['uid'], $entry->site_url, null, $entry->id
                 );
             } else {
                 $article['content'] = $entry->content;
             }
+
+            $hook_object = ['article' => &$article];
+
+            PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_RENDER_ARTICLE_API,
+                function ($result) use (&$article) {
+                    $article = $result;
+                },
+                $hook_object);
+
+            $article['content'] = DiskCache::rewrite_urls($article['content']);
 
             $articles[] = $article;
         }
