@@ -90,6 +90,86 @@ class APIv2 extends Handler {
         return $resource === "auth" && in_array($id, ["login", "session"]);
     }
 
+    // ── New declarative routing (not yet wired up) ─────────────────────
+
+    /**
+     * Route table: "METHOD /path" → handler method name.
+     * Path params: {id} is a placeholder for the second segment.
+     * Handlers receive $parts (array of path segments) and extract what they need.
+     */
+    private array $routes = [
+        // ── Auth ──────────────────────────────────────────────
+        'POST /auth/login'         => 'authLogin',
+        'POST /auth/logout'        => 'authLogout',
+        'GET /auth/session'        => 'authSession',
+
+        // ── Feeds ─────────────────────────────────────────────
+        'GET /feeds'               => 'feedsList',
+        'POST /feeds'              => 'feedsCreate',
+        'GET /feeds/{id}'          => 'feedGet',
+        'PATCH /feeds/{id}'        => 'feedUpdateProperties',
+        'DELETE /feeds/{id}'       => 'feedDelete',
+        'POST /feeds/{id}/update'  => 'feedRefresh',
+        'PATCH /feeds/{id}/catchup'=> 'feedCatchup',
+
+        // ── Categories ────────────────────────────────────────
+        'GET /categories'          => 'categoriesList',
+        'POST /categories'         => 'categoryCreate',
+        'GET /categories/{id}'     => 'categoryGet',
+        'PATCH /categories/{id}'   => 'categoryUpdate',
+        'DELETE /categories/{id}'  => 'categoryDelete',
+
+        // ── Articles ──────────────────────────────────────────
+        'GET /articles'            => 'articlesList',
+        'PATCH /articles'          => 'articlesUpdate',
+        'GET /articles/{id}'       => 'articleGet',
+        'PATCH /articles/{id}/unread'      => 'articleFlag',
+        'PATCH /articles/{id}/marked'      => 'articleFlag',
+        'PATCH /articles/{id}/published'   => 'articleFlag',
+        'PATCH /articles/{id}/note'        => 'articleNote',
+        'PATCH /articles/{id}/score'       => 'articleScore',
+
+        // ── Labels ────────────────────────────────────────────
+        'GET /labels'              => 'labelsList',
+        'POST /labels/{id}/articles'   => 'labelAssign',
+        'DELETE /labels/{id}/articles' => 'labelDelete',
+
+        // ── Simple (collection-level only) ────────────────────
+        'GET /unread'              => 'handleUnread',
+        'GET /counters'            => 'handleCounters',
+        'GET /feed-tree'           => 'handleFeedTree',
+        'GET /version'             => 'handleVersion',
+        'GET /config'              => 'handleConfig',
+
+        // ── Preferences ───────────────────────────────────────
+        'GET /preferences/{id}'    => 'handlePreferences',
+    ];
+
+    /**
+     * Dispatch $path → handler via $routes table.
+     *
+     * @param string $path The path after "api_v2/" (same as catchall's $path)
+     */
+    private function dispatch(string $path): void {
+        $parts = explode('/', $path);
+        $parts = array_map(fn($v) => $v === '' ? null : $v, $parts);
+
+        // Build lookup key: "METHOD /resource[/id[/sub[/subId]]]"
+        $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
+        $pathKey = implode('/', array_filter($parts, fn($v) => $v !== null));
+        $lookupKey = "$method /$pathKey";
+
+        $handler = $this->routes[$lookupKey] ?? null;
+
+        if (!$handler) {
+            $this->error(API::E_UNKNOWN_METHOD, 404);
+            return;
+        }
+
+        // Call handler with $parts; each handler extracts what it needs
+        $this->$handler($parts);
+    }
+
     // ─── Auth ──────────────────────────────────────────────────────────
 
     private function handleAuth(string $method, ?string $id, ?string $sub): void {
