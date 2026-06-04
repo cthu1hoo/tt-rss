@@ -275,6 +275,7 @@ class Article extends Handler {
         return $tags;
     }
 
+    /** @return mixed ORM object pointint to article (or false) */
     static function _get_by_id(int $id, int $owner_uid): mixed {
         return ORM::for_table('ttrss_entries')
             ->join('ttrss_user_entries', ['ref_id', '=', 'id'], 'ue')
