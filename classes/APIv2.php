@@ -15,33 +15,113 @@
  */
 #[\CsrfIgnored]
 class APIv2 extends Handler {
+    /**
+     * Route table: "METHOD path" → handler method name.
+     * Path params use glob syntax: * matches a single path segment.
+     * Handlers receive $parts (array of path segments) and extract what they need.
+     *
+     * {} placeholders map to * because of IDE oddities with nested / *
+     *
+     * @var array<string,string>
+     */
+    private array $routes = [
+        // ── Auth ──────────────────────────────────────────────
+        'POST auth/login'         => 'authLogin',
+        'POST auth/logout'        => 'authLogout',
+        'GET auth/session'        => 'authSession',
+
+        // ── Feeds ─────────────────────────────────────────────
+        'GET feeds'               => 'feedsList',
+        'POST feeds'              => 'feedsCreate',
+        'GET feeds/{}'             => 'feedGet',
+        'PATCH feeds/{}'           => 'feedUpdateProperties',
+        'DELETE feeds/{}'          => 'feedDelete',
+        'POST feeds/{}/update'     => 'feedRefresh',
+        'PATCH feeds/{}/catchup'   => 'feedCatchup',
+
+        // ── Categories ────────────────────────────────────────
+        'GET categories'          => 'categoriesList',
+        'POST categories'         => 'categoryCreate',
+        'GET categories/{}'        => 'categoryGet',
+        'PATCH categories/{}'      => 'categoryUpdate',
+        'DELETE categories/{}'     => 'categoryDelete',
+
+        // ── Articles ──────────────────────────────────────────
+        'GET articles'            => 'articlesList',
+        'PATCH articles'          => 'articlesUpdate',
+        'GET articles/{}'          => 'articleGet',
+        'PATCH articles/{}/unread' => 'articleFlag',
+        'PATCH articles/{}/marked' => 'articleFlag',
+        'PATCH articles/{}/published' => 'articleFlag',
+        'PATCH articles/{}/note'   => 'articleNote',
+        'PATCH articles/{}/score'  => 'articleScore',
+
+        // ── Labels ────────────────────────────────────────────
+        'GET labels'              => 'labelsList',
+        'POST labels/{}/articles'  => 'labelAssign',
+        'DELETE labels/{}/articles'=> 'labelDelete',
+
+        // ── Simple (collection-level only) ────────────────────
+        'GET unread'              => 'handleUnread',
+        'GET counters'            => 'handleCounters',
+        'GET feed-tree'           => 'handleFeedTree',
+        'GET version'             => 'handleVersion',
+        'GET config'              => 'handleConfig',
+
+        // ── Preferences ───────────────────────────────────────
+        'GET preferences/{}'       => 'handlePreferences',
+    ];
+
+    /** @var array<string,string> */
+    private array $globRoutes = [];
+
+    /** exact-match routes without methods for 405 checking
+     *
+     * @var array<string>
+     * */
+    private array $bareRoutes = [];
+
+    public function __construct(array $args) {
+        parent::__construct($args);
+
+        foreach ($this->routes as $route => $h) {
+            if (str_contains($route, "{}")) {
+                $this->globRoutes[str_replace("{}", "*", $route)] = $h;
+            } else {
+                $bareRoute = explode(' ', $route)[1];
+                $this->bareRoutes[] = $bareRoute;
+            }
+        }
+    }
 
     /**
-     * Parse REST path and dispatch to resource handlers.
-     *
-     * @param string $path The path after "api_v2/" (e.g. "feeds/123/articles")
+     * Check if a handler method is public.
      */
-    function catchall(string $path): void {
+    private function isPublicEndpoint(string $resource, ?string $id, ?string $sub, ?string $subId): bool {
+        return $resource === "auth" && in_array($id, ["login", "session"]);
+    }
 
-        $parts = explode('/', $path);
+    /**
+     * Dispatch $path → handler via $routes table.
+     *
+     * Matches using glob patterns (* = single segment) via fnmatch().
+     * Exact routes are checked first, then glob patterns in definition order.
+     *
+     * @param string $path The path after "api_v2/" (same as catchall's $path)
+     */
+    function dispatch(string $path): void {
 
-        // Convert all empty string elements to null
-        $parts = array_map(fn($value) => $value === '' ? null : $value, $parts);
+        // normalized $path with trailing slash removed
+        $requestPath = rtrim($path, "/");
+
+        // we're going to need this later
+        $parts = array_map(fn($v) => $v === '' ? null : $v,
+            explode('/', $requestPath));
 
         $resource = $parts[0];
         $id       = $parts[1] ?? null;
         $sub      = $parts[2] ?? null;
         $subId    = $parts[3] ?? null;
-
-        // Block requests explicitly initiated by a web browser environment
-        if (isset($_SERVER['HTTP_SEC_FETCH_MODE'])) {
-            Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR, -1, 0, 401)
-                ->send();
-            return;
-        }
-
-        // HTTP method: $_SERVER for proxied requests, $_GET['_method'] for dev fallback
-        $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
 
         $isPublic = $this->isPublicEndpoint($resource, $id, $sub, $subId);
 
@@ -66,46 +146,77 @@ class APIv2 extends Handler {
             }
         }
 
-        // Dispatch to the appropriate handler
-        match ($resource) {
-            'auth' => $this->handleAuth($method, $id, $sub),
-            'feeds' => $this->handleFeeds($method, $id, $sub),
-            'categories' => $this->handleCategories($method, $id, $sub),
-            'articles' => $this->handleArticles($method, $id, $sub, $subId),
-            'labels' => $this->handleLabels($method, $id, $sub),
-            'unread' => $this->handleUnread($method),
-            'counters' => $this->handleCounters($method),
-            'feed-tree' => $this->handleFeedTree($method),
-            'version' => $this->handleVersion($method),
-            'config' => $this->handleConfig($method),
-            'preferences' => $this->handlePreferences($method, $id, $sub),
-            default => $this->error(API::E_UNKNOWN_METHOD, 404),
-        };
-    }
+        $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
 
-    /**
-     * Check if a handler method is public.
-     */
-    private function isPublicEndpoint(string $resource, ?string $id, ?string $sub, ?string $subId): bool {
-        return $resource === "auth" && in_array($id, ["login", "session"]);
+        // Build exact-match lookup key
+        $lookupKey = "$method $requestPath";
+
+        // 1) Try exact match first (most specific)
+        $handler = $this->routes[$lookupKey] ?? null;
+
+        // check for exact route matching without method to return 405
+        if (!$handler) {
+            if (in_array($requestPath, $this->bareRoutes)) {
+                $this->methodNotAllowed();
+                return;
+            }
+        }
+
+        $wrongMethod = false;
+
+        // 2) Fall back to glob pattern matching
+        if (!$handler) {
+
+            foreach ($this->globRoutes as $route => $h) {
+                [$routeMethod, $routePath] = explode(' ', $route, 2);
+
+                $routeParts = explode('/', $routePath);
+
+                // normalize to null similar to $parts above
+                $routeParts = array_map(fn($v) => $v === '' ? null : $v, $routeParts);
+
+                // Segment counts must agree
+                if (count($routeParts) !== count($parts)) {
+                    continue;
+                }
+
+                // Compare each segment via fnmatch
+                $match = true;
+                foreach ($parts as $i => $part) {
+                    $routeSeg = $routeParts[$i];
+                    if ($routeSeg === null || !fnmatch($routeSeg, $part ?? '')) {
+                        $match = false;
+                        break;
+                    }
+                }
+
+                // mark possible failure on this path with wrong requested method, but continue in case
+                // we find an actual match later, also mark current match as failed
+                if ($match && $routeMethod !== $method) {
+                    $wrongMethod = true;
+                    $match = false;
+                }
+
+                if ($match) {
+                    $handler = $h;
+                    break;
+                }
+            }
+        }
+
+        if (!$handler) {
+            if ($wrongMethod) {
+                $this->methodNotAllowed();
+            } else {
+                $this->notFound();
+            }
+            return;
+        }
+
+        $this->$handler($resource, $id, $sub, $subId);
     }
 
     // ─── Auth ──────────────────────────────────────────────────────────
-
-    private function handleAuth(string $method, ?string $id, ?string $sub): void {
-        match ($method) {
-            'POST' => match ($id) {
-                'login' => $this->authLogin(),
-                'logout' => $this->authLogout(),
-                default => $this->error(API::E_UNKNOWN_METHOD, 404),
-            },
-            'GET' => match ($id) {
-                'session' => $this->authSession(),
-                default => $this->error(API::E_UNKNOWN_METHOD, 404),
-            },
-            default => $this->methodNotAllowed(),
-        };
-    }
 
     /**
      * POST /api/v2/auth/login — authenticate and start session.
@@ -114,7 +225,7 @@ class APIv2 extends Handler {
      * string $user     Username (required)
      * string $password Password (required)
      */
-    private function authLogin(): void {
+    private function authLogin(string $method, ?string $id, ?string $sub): void {
         if (session_status() == PHP_SESSION_ACTIVE) {
             session_destroy();
         }
@@ -146,53 +257,17 @@ class APIv2 extends Handler {
     /**
      * POST /api/v2/auth/logout — end session.
      */
-    private function authLogout(): void {
+    private function authLogout(string $method, ?string $id, ?string $sub): void {
         UserHelper::logout();
         Response::api([], API::STATUS_OK)->send();
     }
 
-    private function authSession(): void {
+    private function authSession(string $method, ?string $id, ?string $sub): void {
         Response::api(
             array("status" => ($_SESSION["uid"] ?? '') ? API::STATUS_OK : API::STATUS_ERR),
             API::STATUS_OK
         )->send();
     }
-
-    // ─── Feeds ─────────────────────────────────────────────────────────
-
-    private function handleFeeds(string $method, ?string $id, ?string $sub): void {
-        if (!$id) {
-            match ($method) {
-                'GET'   => $this->feedsList(),
-                'POST'  => $this->feedsCreate(),
-                default => $this->methodNotAllowed(),
-            };
-            return;
-        }
-
-        match ([$method, $sub]) {
-            ['GET',    null]      => $this->feedGet($id),
-            ['PATCH',  null]      => $this->feedUpdateProperties($id),
-            ['DELETE', null]      => $this->feedDelete($id),
-
-            ['POST',   'update']  => $this->feedRefresh($id),
-            ['PATCH',  'catchup'] => $this->feedCatchup($id),
-
-            // This catches invalid methods on valid paths, and entirely invalid paths
-            default               => $this->handleFeedError($sub),
-        };
-    }
-
-    private function handleFeedError(?string $sub): void {
-        // If they typed a sub-resource that exists on other methods, return 405
-        if (in_array($sub, ['update', 'catchup'], true)) {
-            $this->methodNotAllowed();
-            return;
-        }
-        // If they typed /feeds/123/something-completely-wrong, return 404
-        $this->notFound();
-    }
-
 
     /**
      * GET /api/v2/feeds — list feeds. Unless cat_id is specified, returns flat list of all feeds except
@@ -230,9 +305,11 @@ class APIv2 extends Handler {
      * GET /api/v2/feeds/{id} — get feed details.
      *
      * Path parameters:
-     * @param string $feed_id Feed ID (required)
+     * @param string $id Feed ID (required)
      */
-    private function feedGet(string $feed_id): void {
+    private function feedGet(string $method, ?string $id, ?string $sub): void {
+        $feed_id = $id;
+
         $feed = ORM::for_table('ttrss_feeds')
             ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
             ->find_one();
@@ -270,14 +347,14 @@ class APIv2 extends Handler {
      *
      * Response: {"status": true/false}
      */
-    private function feedsCreate(): void {
+    private function feedsCreate(string $method, ?string $id, ?string $sub): void {
         $feed_url = $this->request->getString('feed_url');
         $category_id = $this->request->getInt('category_id');
         $login = $this->request->getString('login');
         $password = $this->request->getString('password');
 
         if (!$feed_url) {
-            $this->error(API::E_INCORRECT_USAGE, 400);
+            $this->incorrectUsage();
             return;
         }
 
@@ -298,7 +375,9 @@ class APIv2 extends Handler {
      * string $login           New username
      * string $password        New password
      */
-    private function feedUpdateProperties(string $feed_id): void {
+    private function feedUpdateProperties(string $method, ?string $id, ?string $sub): void {
+        $feed_id = $id;
+
         $body = $this->request->fromBody();
 
         $feed = ORM::for_table('ttrss_feeds')
@@ -349,9 +428,11 @@ class APIv2 extends Handler {
      * POST /api/v2/feeds/{id} — refresh a feed.
      *
      * Path parameters:
-     * @param string $feed_id Feed ID (required)
+     * @param string $id Feed ID (required)
      */
-    private function feedRefresh(string $feed_id): void {
+    private function feedRefresh(string $method, ?string $id, ?string $sub): void {
+        $feed_id = $id;
+
         // Check feed exists and belongs to user
         $feed = ORM::for_table('ttrss_feeds')
             ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
@@ -371,9 +452,11 @@ class APIv2 extends Handler {
      * DELETE /api/v2/feeds/{id} — delete a feed.
      *
      * Path parameters:
-     * @param string $feed_id Feed ID (required)
+     * @param string $id Feed ID (required)
      */
-    private function feedDelete(string $feed_id): void {
+    private function feedDelete(string $method, ?string $id, ?string $sub): void {
+        $feed_id = $id;
+
         $feed_exists = ORM::for_table('ttrss_feeds')
             ->where(['id' => (int) $feed_id, 'owner_uid' => $_SESSION['uid']])
             ->count();
@@ -394,7 +477,9 @@ class APIv2 extends Handler {
      * string $search_query  Filter articles by search query before catching up
      * string $search_lang   Language for search query (must be given if search_query is set)
      */
-    private function feedCatchup(string $feed_id): void {
+    private function feedCatchup(string $method, ?string $id, ?string $sub): void {
+        $feed_id = $id;
+
         $body = $this->request->fromBody();
 
         $mode = $body->getString('mode', 'all');
@@ -415,24 +500,6 @@ class APIv2 extends Handler {
 
     // ─── Categories ────────────────────────────────────────────────────
 
-    private function handleCategories(string $method, ?string $id, ?string $sub): void {
-        // truthy is not enough here because uncategorized is '0' which is falsy
-        if ($id || $id === '0') {
-            match ($method) {
-                'GET' => $this->categoryGet($id),
-                'PATCH' => $this->categoryUpdate($id),
-                'DELETE' => $this->categoryDelete($id),
-                default => $this->methodNotAllowed(),
-            };
-        } else {
-            match ($method) {
-                'GET' => $this->categoriesList(),
-                'POST' => $this->categoryCreate(),
-                default => $this->methodNotAllowed(),
-            };
-        }
-    }
-
     /**
      * GET /api/v2/categories — list categories.
      *
@@ -440,7 +507,7 @@ class APIv2 extends Handler {
      * bool $unread_only   Only include categories with unread articles
      * bool $include_empty Include empty categories (defaults to true)
      */
-    private function categoriesList(): void {
+    private function categoriesList(string $method, ?string $id, ?string $sub): void {
         $unread_only = $this->request->getBool('unread_only');
         $include_empty = $this->request->getBool('include_empty', true);
 
@@ -494,7 +561,9 @@ class APIv2 extends Handler {
      * Path parameters:
      * string $cat_id Category ID (required); '0' for uncategorized
      */
-    private function categoryGet(string $cat_id): void {
+    private function categoryGet(string $method, ?string $id, ?string $sub): void {
+        $cat_id = $id;
+
         if ($cat_id !== '0') {
             $category = ORM::for_table('ttrss_feed_categories')
                 ->where(['id' => (int) $cat_id, 'owner_uid' => $_SESSION['uid']])
@@ -532,11 +601,11 @@ class APIv2 extends Handler {
      * Parameters (form-encoded POST):
      * string $title Category title (required)
      */
-    private function categoryCreate(): void {
+    private function categoryCreate(string $method, ?string $id, ?string $sub): void {
         $title = $this->request->getString('title');
 
         if (!$title) {
-            $this->error(API::E_INCORRECT_USAGE, 400);
+            $this->incorrectUsage();
             return;
         }
 
@@ -559,7 +628,9 @@ class APIv2 extends Handler {
      * only if present):
      * string $title New category title
      */
-    private function categoryUpdate(string $cat_id): void {
+    private function categoryUpdate(string $method, ?string $id, ?string $sub): void {
+        $cat_id = $id;
+
         $body = $this->request->fromBody();
 
         // allow for setting empty title but not default to it
@@ -586,9 +657,10 @@ class APIv2 extends Handler {
      * DELETE /api/v2/categories/{id} — delete a category.
      *
      * Path parameters:
-     * @param string $cat_id Category ID (required)
+     * @param string $id Category ID (required)
      */
-    private function categoryDelete(string $cat_id): void {
+    private function categoryDelete(string $method, ?string $id, ?string $sub): void {
+        $cat_id = $id;
 
         if (Feeds::_remove_cat((int) $cat_id, $_SESSION["uid"])) {
             Response::api([], API::STATUS_OK)->send();
@@ -598,29 +670,6 @@ class APIv2 extends Handler {
     }
 
     // ─── Articles ──────────────────────────────────────────────────────
-
-    private function handleArticles(string $method, ?string $id, ?string $sub, ?string $subId): void {
-        if ($id && $sub) {
-            // /articles/{id}/unread, /articles/{id}/marked, /articles/{id}/published
-            match ($sub) {
-                'unread', 'marked', 'published' => $this->articleFlag($id, $sub),
-                'note' => $this->articleNote($id),
-                'score' => $this->articleScore($id),
-                default => $this->error(API::E_UNKNOWN_METHOD, 404),
-            };
-        } elseif ($id) {
-            match ($method) {
-                'GET' => $this->articleGet($id),
-                default => $this->methodNotAllowed(),
-            };
-        } else {
-            match ($method) {
-                'GET' => $this->articlesList(),
-                'PATCH' => $this->articlesUpdate(),
-                default => $this->methodNotAllowed(),
-            };
-        }
-    }
 
     /**
      * GET /api/v2/articles — list articles from feed.
@@ -644,7 +693,7 @@ class APIv2 extends Handler {
      * @todo articlesList passes $this->request to API::_api_get_headlines() which may
      *       read additional parameters not documented here.
      */
-    private function articlesList(): void {
+    private function articlesList(string $method, ?string $id, ?string $sub): void {
 
         $feed_id = $this->request->getString('feed_id');
 
@@ -690,17 +739,17 @@ class APIv2 extends Handler {
      * GET /api/v2/articles/{id} — get article(s) by ID.
      *
      * Path parameters:
-     * @param string $article_id Article ID(s), comma-separated (required)
+     * @param string $id Article ID(s), comma-separated (required)
      *
      * Query parameters:
      * bool $sanitize Sanitize content (default true)
      */
-    private function articleGet(string $article_id): void {
-        $article_ids = array_filter(explode(',', $article_id));
+    private function articleGet(string $method, ?string $id, ?string $sub): void {
+        $article_ids = array_filter(explode(',', $id));
         $sanitize_content = $this->request->getBool('sanitize', true);
 
         if (!count($article_ids)) {
-            $this->error(API::E_INCORRECT_USAGE, 400);
+            $this->incorrectUsage();
             return;
         }
 
@@ -776,14 +825,14 @@ class APIv2 extends Handler {
      * @todo articlesUpdate passes $this->request to API::_api_get_headlines() which may
      *       read additional parameters not documented here.
      */
-    private function articlesUpdate(): void {
+    private function articlesUpdate(string $method, ?string $id, ?string $sub): void {
         $body = $this->request->fromBody();
 
         $ids = $body->getArray('ids', []);
         $ids = array_map('intval', $ids);
 
         if (!count($ids)) {
-            $this->error(API::E_INCORRECT_USAGE, 400);
+            $this->incorrectUsage();
             return;
         }
 
@@ -883,13 +932,16 @@ class APIv2 extends Handler {
      * PATCH /api/v2/articles/{id}/{flag} — toggle a single article flag.
      *
      * Path parameters:
-     * @param string $article_id Article ID (required)
-     * @param string $flag       Flag type: "unread", "marked", or "published"
+     * @param string $id Article ID (required)
+     * @param string $sub       Flag type: "unread", "marked", or "published"
      *
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * bool $value Flag value (true/false)
      */
-    private function articleFlag(string $article_id, string $flag): void {
+    private function articleFlag(string $method, ?string $id, ?string $sub): void {
+        $article_id = $id;
+        $flag = $sub;
+
         $body = $this->request->fromBody();
         $value = $body->getBool('value');
 
@@ -901,7 +953,7 @@ class APIv2 extends Handler {
 
         $field = $field_map[$flag] ?? null;
         if ($field === null) {
-            $this->error(API::E_INCORRECT_USAGE, 400);
+            $this->incorrectUsage();
             return;
         }
 
@@ -917,7 +969,9 @@ class APIv2 extends Handler {
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * string $value Note text
      */
-    private function articleNote(string $article_id): void {
+    private function articleNote(string $method, ?string $id, ?string $sub): void {
+        $article_id = $id;
+
         $body = $this->request->fromBody();
         $note = $body->has('value') ? $body->getString('value') : null;
 
@@ -925,7 +979,7 @@ class APIv2 extends Handler {
             $res = $this->updateArticleFieldNote([(int) $article_id], (string) $note);
             Response::api(array("updated" => $res), API::STATUS_OK)->send();
         } else {
-            $this->error(API::E_INCORRECT_USAGE, 400);
+            $this->incorrectUsage();
         }
     }
 
@@ -935,7 +989,9 @@ class APIv2 extends Handler {
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * int $value Score value
      */
-    private function articleScore(string $article_id): void {
+    private function articleScore(string $method, ?string $id, ?string $sub): void {
+        $article_id = $id;
+
         $body = $this->request->fromBody();
         $score = $body->has('value') ? $body->getInt('value', 0) : null;
 
@@ -943,32 +999,11 @@ class APIv2 extends Handler {
             $res = $this->updateArticleFieldScore([(int) $article_id], $score);
             Response::api(array("updated" => $res), API::STATUS_OK)->send();
         } else {
-            $this->error(API::E_INCORRECT_USAGE, 400);
+            $this->incorrectUsage();
         }
     }
 
     // ─── Labels ────────────────────────────────────────────────────────
-
-    /** Label IDs are accepted AND returned in feed format i.e. negative integers;
-     * Positive IDs are internal indexing for the database
-     *
-     * @see Labels::label_to_feed_id()
-     * @see Labels::feed_to_label_id()
-    */
-    private function handleLabels(string $method, ?string $id, ?string $sub): void {
-        if ($id && $sub === 'articles') {
-            match ($method) {
-                'POST' => $this->labelAssign($id),
-                'DELETE' => $this->labelDelete($id),
-                default => $this->methodNotAllowed(),
-            };
-        } else {
-            match ($method) {
-                'GET' => $this->labelsList(),
-                default => $this->methodNotAllowed(),
-            };
-        }
-    }
 
     /**
      * GET /api/v2/labels — list labels.
@@ -976,7 +1011,7 @@ class APIv2 extends Handler {
      * Parameters (query string):
      * string $article_id If set, include "checked" flag for labels on this article
      */
-    private function labelsList(): void {
+    private function labelsList(string $method, ?string $id, ?string $sub): void {
         $article_id = $this->request->getInt('article_id', -1);
 
         $rv = [];
@@ -1016,12 +1051,14 @@ class APIv2 extends Handler {
      * POST /api/v2/labels/{id}/articles — assign a label to articles.
      *
      * Path parameters:
-     * @param string $label_id Label ID in feed format (negative int, required)
+     * @param string $id Label ID in feed format (negative int, required)
      *
      * Parameters (form-encoded POST):
      * int[] $article_ids Article IDs to label
      */
-    private function labelAssign(string $label_id): void {
+    private function labelAssign(string $method, ?string $id, ?string $sub): void {
+        $label_id = $id;
+
         $article_ids = $this->request->getArray('article_ids', []);
         $article_ids = array_map('intval', $article_ids);
 
@@ -1029,8 +1066,8 @@ class APIv2 extends Handler {
 
         $num_updated = 0;
         if ($label) {
-            foreach ($article_ids as $id) {
-                if (Labels::add_article($id, $label, $_SESSION["uid"]))
+            foreach ($article_ids as $aid) {
+                if (Labels::add_article($aid, $label, $_SESSION["uid"]))
                     ++$num_updated;
             }
         }
@@ -1042,12 +1079,14 @@ class APIv2 extends Handler {
      * DELETE /api/v2/labels/{id}/articles — remove a label from articles.
      *
      * Path parameters:
-     * @param string $label_id Label ID in feed format (negative int, required)
+     * @param string $id Label ID in feed format (negative int, required)
      *
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * int[] $article_ids Article IDs to unlabel
      */
-    private function labelDelete(string $label_id): void {
+    private function labelDelete(string $method, ?string $id, ?string $sub): void {
+        $label_id = $id;
+
         $body = $this->request->fromBody();
 
         $article_ids = $body->getArray('article_ids', []);
@@ -1057,8 +1096,8 @@ class APIv2 extends Handler {
 
         $num_updated = 0;
         if ($label) {
-            foreach ($article_ids as $id) {
-                if (Labels::remove_article($id, $label, $_SESSION["uid"]))
+            foreach ($article_ids as $aid) {
+                if (Labels::remove_article($aid, $label, $_SESSION["uid"]))
                     ++$num_updated;
             }
         }
@@ -1075,12 +1114,7 @@ class APIv2 extends Handler {
      * string $feed_id Feed ID to get unread count for (omitted for global count)
      * bool   $is_cat  Whether feed_id refers to a category
      */
-    private function handleUnread(string $method): void {
-        if ($method !== 'GET') {
-            $this->methodNotAllowed();
-            return;
-        }
-
+    private function handleUnread(string $method, ?string $id, ?string $sub): void {
         $feed_id = $this->request->getString('feed_id');
         $is_cat = $this->request->getBool('is_cat');
 
@@ -1100,12 +1134,7 @@ class APIv2 extends Handler {
     /**
      * GET /api/v2/counters — get unread/published counters.
      */
-    private function handleCounters(string $method): void {
-        if ($method !== 'GET') {
-            $this->methodNotAllowed();
-            return;
-        }
-
+    private function handleCounters(string $method, ?string $id, ?string $sub): void {
         Response::api(Counters::get_all(), API::STATUS_OK)->send();
     }
 
@@ -1117,12 +1146,7 @@ class APIv2 extends Handler {
      * @todo handleFeedTree passes $this->request->all() to Pref_Feeds constructor,
      *       which may accept additional query parameters beyond $include_empty.
      */
-    private function handleFeedTree(string $method): void {
-        if ($method !== 'GET') {
-            $this->methodNotAllowed();
-            return;
-        }
-
+    private function handleFeedTree(string $method, ?string $id, ?string $sub): void {
         $include_empty = $this->request->getBool('include_empty');
         $pf = new Pref_Feeds([
             ...$this->request->all(),
@@ -1138,24 +1162,14 @@ class APIv2 extends Handler {
     /**
      * GET /api/v2/version — get API version.
      */
-    private function handleVersion(string $method): void {
-        if ($method !== 'GET') {
-            $this->methodNotAllowed();
-            return;
-        }
-
+    private function handleVersion(string $method, ?string $id, ?string $sub): void {
         Response::api(array("version" => Config::get_version()), API::STATUS_OK)->send();
     }
 
     /**
      * GET /api/v2/config — get system configuration.
      */
-    private function handleConfig(string $method): void {
-        if ($method !== 'GET') {
-            $this->methodNotAllowed();
-            return;
-        }
-
+    private function handleConfig(string $method, ?string $id, ?string $sub): void {
         $config = [
             'custom_sort_types' => $this->_get_custom_sort_types(),
             'daemon_is_running' => file_is_locked('update_daemon.lock'),
@@ -1178,11 +1192,6 @@ class APIv2 extends Handler {
      */
     private function handlePreferences(string $method, ?string $id, ?string $sub): void {
         if ($id) {
-            if ($method !== 'GET') {
-                $this->methodNotAllowed();
-                return;
-            }
-
             // this is transformed to lowercase by router but config keys are uppercase
             // TODO we also need to check if preference name is valid instead of always sending STATUS_OK
             $id = strtoupper($id);
@@ -1192,7 +1201,7 @@ class APIv2 extends Handler {
                 API::STATUS_OK
             )->send();
         } else {
-            $this->methodNotAllowed();
+            $this->incorrectUsage();
         }
     }
 
@@ -1228,6 +1237,17 @@ class APIv2 extends Handler {
             array("error" => API::E_NOT_FOUND),
             API::STATUS_ERR,
             null, 0, 404
+        )->send();
+    }
+
+    /**
+     * Send 400 Incorrect Usage
+     */
+    private function incorrectUsage(): void {
+        Response::api(
+            array("error" => API::E_INCORRECT_USAGE),
+            API::STATUS_ERR,
+            null, 0, 400
         )->send();
     }
 

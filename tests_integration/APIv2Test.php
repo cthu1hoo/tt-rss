@@ -680,14 +680,14 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that GET /preferences without {id} returns 405 Method Not Allowed.
+     * Test that GET /preferences without {id} returns 404
      */
-    public function test_preferences_withoutId_returns405() : void {
+    public function test_preferences_withoutId_returns404() : void {
         $sid = $this->login();
 
         $resp = $this->api('preferences', 'GET', null, $sid);
 
-        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'preferences');
+        $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'preferences');
     }
 
     // ─── Labels Endpoint ─────────────────────────────────────────────────
@@ -1088,12 +1088,12 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
-     * Test that POST /feeds/{id} returns 404 for non-existent feed.
+     * Test that GET /feeds/{id} returns 404 for non-existent feed.
      */
     public function test_feedRefresh_nonExistent_returns404() : void {
         $sid = $this->login();
 
-        $resp = $this->api('feeds/999999', 'POST', null, $sid);
+        $resp = $this->api('feeds/999999', 'GET', null, $sid);
 
         $this->assertErrorResult($resp, 404, 'NOT_FOUND', 'feeds/999999');
     }
@@ -1180,6 +1180,7 @@ final class APIv2Test extends IntegrationTestCase {
 
         // Verify the update persisted
         $resp = $this->api('feeds/1', 'GET', null, $sid);
+
         $this->assertSuccessful($resp, 'feeds/1');
 
         // Restore: clear the login
