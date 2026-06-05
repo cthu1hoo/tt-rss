@@ -2,7 +2,7 @@
 use PHPUnit\Framework\TestCase;
 
 final class ConfigTest extends TestCase {
-    public function test_self_url_a(): void {
+    public function test_self_url_http_forwarded_with_subdir(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_X_FORWARDED_PROTO"] = "http";
@@ -16,7 +16,7 @@ final class ConfigTest extends TestCase {
 
     }
 
-    public function test_self_url_b(): void {
+    public function test_self_url_https_forwarded_root_api_dir(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_X_FORWARDED_PROTO"] = "https";
@@ -29,7 +29,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_c(): void {
+    public function test_self_url_https_forwarded_root_api_index(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_X_FORWARDED_PROTO"] = "https";
@@ -42,7 +42,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_d(): void {
+    public function test_self_url_https_forwarded_root_api_double_slash(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_X_FORWARDED_PROTO"] = "https";
@@ -55,7 +55,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_e(): void {
+    public function test_self_url_https_forwarded_root_only(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_X_FORWARDED_PROTO"] = "https";
@@ -68,7 +68,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_f(): void {
+    public function test_self_url_http_no_forwarded_with_subdir(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_HOST"] = "example.com";
@@ -80,7 +80,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_g(): void {
+    public function test_self_url_http_no_forwarded_subdir_trailing_slash(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_HOST"] = "example.com";
@@ -92,7 +92,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_h(): void {
+    public function test_self_url_http_no_forwarded_subdir_no_trailing(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_HOST"] = "example.com";
@@ -104,7 +104,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_i(): void {
+    public function test_self_url_http_plugin_multiple_slashes(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_HOST"] = "example.com";
@@ -116,7 +116,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_j(): void {
+    public function test_self_url_http_plugin_reader_api(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_HOST"] = "example.com";
@@ -128,7 +128,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_k(): void {
+    public function test_self_url_http_nonlocal_plugin_reader_api(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_HOST"] = "example.com";
@@ -140,7 +140,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_l(): void {
+    public function test_self_url_http_api_v2_in_subdir(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_HOST"] = "example.com";
@@ -152,7 +152,7 @@ final class ConfigTest extends TestCase {
         );
     }
 
-    public function test_self_url_m(): void {
+    public function test_self_url_http_api_v2_at_root(): void {
         $_SERVER = [];
 
         $_SERVER["HTTP_HOST"] = "example.com";

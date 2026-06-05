@@ -22,7 +22,7 @@ class RouterRegistry_Backend extends RouterRegistry {
         'article/getmetadatabyid' => [Article::class, 'getmetadatabyid'],
         'feeds/catchupall' => [Feeds::class, 'catchupAll'],
         'feeds/view' => [Feeds::class, 'view'],
-        'feeds/subscribeto_feed' => [Feeds::class, 'subscribeToFeed'],
+        'feeds/subscribetofeed' => [Feeds::class, 'subscribeToFeed'],
         'feeds/search' => [Feeds::class, 'search'],
         'feeds/opensite' => [Feeds::class, 'opensite'],
         'feeds/updatedebugger' => [Feeds::class, 'updatedebugger'],
