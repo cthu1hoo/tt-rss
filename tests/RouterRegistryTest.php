@@ -668,7 +668,7 @@ final class RouterRegistryTest extends TestCase {
         // Verify a sample of key routes exist
         $this->assertTrue($registry->hasRoute('article/redirect'));
         $this->assertTrue($registry->hasRoute('feeds/view'));
-        $this->assertTrue($registry->hasRoute('feeds/subscribeto_feed'));
+        $this->assertTrue($registry->hasRoute('feeds/subscribetofeed'));
         $this->assertTrue($registry->hasRoute('pref_feeds/editfeed'));
         $this->assertTrue($registry->hasRoute('pref_feeds/batchsubscribe'));
         $this->assertTrue($registry->hasRoute('pref_filters/testfilterdo'));
