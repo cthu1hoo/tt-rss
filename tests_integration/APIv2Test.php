@@ -437,7 +437,6 @@ final class APIv2Test extends IntegrationTestCase {
 
         $body = $this->assertSuccessful($resp, 'config');
         $this->assertArrayHasKey('custom_sort_types', $body);
-        $this->assertArrayHasKey('daemon_is_running', $body);
         $this->assertArrayHasKey('icons_url', $body);
         $this->assertArrayHasKey('num_feeds', $body);
         $this->assertIsInt($body['num_feeds']);

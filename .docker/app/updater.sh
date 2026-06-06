@@ -54,12 +54,16 @@ else
     echo "warning: working copy in $DST_DIR won't be updated, make sure you know what you're doing."
 fi
 
+for d in cache feed-icons plugins.local themes.local templates.local cache/export cache/feeds cache/images cache/upload; do
+    sudo -u app mkdir -p $DST_DIR/$d
+done
+
 # this is some next level bullshit
 # - https://stackoverflow.com/questions/65622914/why-would-i-get-a-php-pdoexception-complaining-that-it-cant-make-a-postgres-con
 # - fatal error: could not open certificate file "/root/.postgresql/postgresql.crt": Permission denied
 chown -R app:app /root # /.postgresql
 
-for d in cache lock feed-icons; do
+for d in cache feed-icons; do
     chown -R app:app $DST_DIR/$d
     chmod -R u=rwX,g=rX,o=rX $DST_DIR/$d
 done

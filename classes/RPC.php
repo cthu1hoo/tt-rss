@@ -402,33 +402,6 @@ class RPC extends Handler {
             }
         }
 
-        if (file_exists(Config::get(Config::LOCK_DIRECTORY) . "/update_daemon.lock")) {
-
-            $data['daemon_is_running'] = (int) file_is_locked("update_daemon.lock");
-
-            if (time() - ($_SESSION["daemon_stamp_check"] ?? 0) > 30) {
-
-                $stamp = (int) @file_get_contents(Config::get(Config::LOCK_DIRECTORY) . "/update_daemon.stamp");
-
-                if ($stamp) {
-                    $stamp_delta = time() - $stamp;
-
-                    if ($stamp_delta > 1800) {
-                        $stamp_check = 0;
-                    } else {
-                        $stamp_check = 1;
-                        $_SESSION["daemon_stamp_check"] = time();
-                    }
-
-                    $data['daemon_stamp_ok'] = $stamp_check;
-
-                    $stamp_fmt = date("Y.m.d, G:i", $stamp);
-
-                    $data['daemon_stamp'] = $stamp_fmt;
-                }
-            }
-        }
-
         return $data;
     }
 

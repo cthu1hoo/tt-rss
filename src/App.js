@@ -666,22 +666,12 @@ class App {
 
          console.log("RI:", k, "=>", v);
 
-         if (k == "daemon_is_running" && v != 1) {
-            Notify.error("Update daemon is not running.", true);
-            return;
-         }
-
          if (k == "recent_log_events") {
             const alert = this.find(".log-alert");
 
             if (alert) {
                v > 0 ? alert.show() : alert.hide();
             }
-         }
-
-         if (k == "daemon_stamp_ok" && v != 1) {
-            Notify.error("Update daemon is not updating feeds.", true);
-            return;
          }
 
          if (typeof Feeds != "undefined") {

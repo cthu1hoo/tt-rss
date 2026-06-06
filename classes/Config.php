@@ -55,9 +55,6 @@ class Config {
     /** use this PHP CLI executable to start various tasks */
     const PHP_EXECUTABLE = "PHP_EXECUTABLE";
 
-    /** base directory for lockfiles (must be writable) */
-    const LOCK_DIRECTORY = "LOCK_DIRECTORY";
-
     /** base directory for local cache (must be writable) */
     const CACHE_DIR = "CACHE_DIR";
 
@@ -192,9 +189,6 @@ class Config {
     /** scheduled task to cleanup error log, value should be valid cron expression */
     const SCHEDULE_EXPIRE_ERROR_LOG = "SCHEDULE_EXPIRE_ERROR_LOG";
 
-    /** scheduled task to cleanup update daemon lock files, value should be valid cron expression */
-    const SCHEDULE_EXPIRE_LOCK_FILES = "SCHEDULE_EXPIRE_LOCK_FILES";
-
     /** scheduled task to cleanup old material views, value should be valid cron expression */
     const SCHEDULE_CLEANUP_MATERIAL_VIEWS = "SCHEDULE_CLEANUP_MATERIAL_VIEWS";
 
@@ -216,7 +210,6 @@ class Config {
         Config::SELF_URL_PATH => [ "https://example.com/tt-rss", Config::T_STRING ],
         Config::SINGLE_USER_MODE => [ "",                               Config::T_BOOL ],
         Config::PHP_EXECUTABLE => [ "/usr/bin/php",                 Config::T_STRING ],
-        Config::LOCK_DIRECTORY => [ "lock",                             Config::T_STRING ],
         Config::CACHE_DIR => [ "cache",                                 Config::T_STRING ],
         Config::AUTH_AUTO_CREATE => [ "true",                           Config::T_BOOL ],
         Config::AUTH_AUTO_LOGIN => [ "true",                            Config::T_BOOL ],
@@ -263,7 +256,6 @@ class Config {
         Config::SCHEDULE_LOG_DAEMON_UPDATE_LOGIN_LIMIT_USERS =>
                                                                     ["@daily",  Config::T_STRING],
         Config::SCHEDULE_EXPIRE_ERROR_LOG => ["@hourly",            Config::T_STRING],
-        Config::SCHEDULE_EXPIRE_LOCK_FILES => ["@hourly",           Config::T_STRING],
         Config::SCHEDULE_CLEANUP_MATERIAL_VIEWS => ["@hourly",  Config::T_STRING],
         Config::DEFAULT_LIGHT_THEME => [ "light.css",               Config::T_STRING],
         Config::DEFAULT_DARK_THEME => [ "night.css",                Config::T_STRING],
@@ -557,10 +549,6 @@ class Config {
                 $errors[] = "PHP support for JSON is required, but was not found.";
             }
 
-            if (!function_exists("flock")) {
-                $errors[] = "PHP support for flock() function is required.";
-            }
-
             if (!class_exists("PDO")) {
                 $errors[] = "PHP support for PDO is required but was not found.";
             }
@@ -600,10 +588,6 @@ class Config {
 
         if (!is_writable(self::get(Config::CACHE_DIR) . "/export")) {
             $errors[] = "Data export cache is not writable (chmod -R 777 ".self::get(Config::CACHE_DIR)."/export)";
-        }
-
-        if (!is_writable(self::get(Config::LOCK_DIRECTORY))) {
-            $errors[] = "LOCK_DIRECTORY is not writable (chmod -R 777 ".self::get(Config::LOCK_DIRECTORY).").\n";
         }
 
         // ttrss_users won't be there on initial startup (before migrations are done)

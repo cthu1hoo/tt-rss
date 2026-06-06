@@ -1339,27 +1339,6 @@ class RSSUtils {
         $pdo->query("DELETE FROM ttrss_error_log WHERE created_at < NOW() - INTERVAL '1 week'");
     }
 
-    static function expire_lock_files(): void {
-        Debug::log("Removing old lock files...", Debug::LOG_VERBOSE);
-
-        $num_deleted = 0;
-
-        if (is_writable(Config::get(Config::LOCK_DIRECTORY))) {
-            $files = glob(Config::get(Config::LOCK_DIRECTORY) . "/*.lock");
-
-            if ($files) {
-                foreach ($files as $file) {
-                    if (!file_is_locked(basename($file)) && time() - filemtime($file) > 86400*2) {
-                        unlink($file);
-                        ++$num_deleted;
-                    }
-                }
-            }
-        }
-
-        Debug::log("Removed $num_deleted old lock files.");
-    }
-
     /**
      * Evaluate filter rules against an article.
      *
@@ -1642,14 +1621,6 @@ class RSSUtils {
         $scheduler->add_scheduled_task('expire_error_log', Config::get(Config::SCHEDULE_EXPIRE_ERROR_LOG),
             function() {
                 self::expire_error_log();
-
-                return 0;
-            }
-        );
-
-        $scheduler->add_scheduled_task('expire_lock_files', Config::get(Config::SCHEDULE_EXPIRE_LOCK_FILES),
-            function() {
-                self::expire_lock_files();
 
                 return 0;
             }
