@@ -736,6 +736,7 @@ class RSSUtils {
             Debug::log("processing articles...", Debug::LOG_VERBOSE);
 
             $tstart = time();
+            $pending_feed_update_error_msg = "";
 
             foreach ($items as $item) {
                 Debug::log(Debug::SEPARATOR, Debug::LOG_VERBOSE);
@@ -896,12 +897,31 @@ class RSSUtils {
                     function ($result, $plugin) use (&$article, &$entry_plugin_data, $start_ts) {
                         $article = $result;
 
+                        // plugin may return null here if processing failed and it asks up to retry later
+                        // we need to mark feed update as failed and continue
+                        if ($article === null) {
+
+                            // this will be used below to set $feed_obj last_error
+                            $pending_feed_update_error_msg = "Article filter hook of " . get_class($plugin) . " has failed while processing feed.";
+
+                            Debug::log($pending_feed_update_error_msg);
+
+                            // break out of chain_hooks_callback()
+                            return true;
+                        }
+
                         $entry_plugin_data .= mb_strtolower(get_class($plugin)) . ",";
 
                         Debug::log(sprintf("=== %.4f (sec) %s", microtime(true) - $start_ts, get_class($plugin)),
                             Debug::LOG_VERBOSE);
                     },
                     $article);
+
+                // we failed in chain_hooks_callback() - let's skip processing this article
+                // we will also update feed last_error below ($pending_feed_update_error_msg)
+                if ($article === null) {
+                    continue;
+                }
 
                 if (Debug::get_loglevel() >= 3) {
                     print "processed content: ";
@@ -1329,7 +1349,7 @@ class RSSUtils {
                 'last_updated' => Db::NOW(),
                 'last_unconditional' => Db::NOW(),
                 'last_successful_update' => Db::NOW(),
-                'last_error' => '',
+                'last_error' => $pending_feed_update_error_msg,
             ]);
 
             $feed_obj->save();
