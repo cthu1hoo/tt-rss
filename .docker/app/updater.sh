@@ -10,9 +10,6 @@ unset HTTP_HOST
 unset ADMIN_USER_PASS
 unset AUTO_CREATE_USER_PASS
 
-# wait for the app container to delete .app_is_ready and perform rsync, etc.
-sleep 30
-
 if ! id app; then
     addgroup -g $OWNER_GID app
     adduser -D -h $APP_INSTALL_BASE_DIR -G app -u $OWNER_UID app
