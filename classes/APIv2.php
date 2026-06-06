@@ -1240,7 +1240,7 @@ class APIv2 extends Handler {
      * Send 404 Not Found
      */
     private function notFound(): void {
-        $this->error(API::E_NOT_FOUND, 400);
+        $this->error(API::E_NOT_FOUND, 404);
     }
 
     /**

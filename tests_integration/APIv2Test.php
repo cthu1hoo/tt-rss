@@ -276,8 +276,8 @@ final class APIv2Test extends IntegrationTestCase {
 
         $decoded = json_decode($resp, true);
         $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('error', $decoded['data']);
-        $this->assertEquals('NOT_LOGGED_IN', $decoded['data']['error']['code']);
+        $this->assertArrayHasKey('error', $decoded);
+        $this->assertEquals('NOT_LOGGED_IN', $decoded['error']['code']);
     }
 
     /**
@@ -305,13 +305,9 @@ final class APIv2Test extends IntegrationTestCase {
     public function test_authSession_withoutLogin_returnsStatusError() : void {
         $resp = $this->api('auth/session', 'GET');
 
-        $this->assertNotNull($resp, 'auth/session should not fail');
-        $this->assertNotNull($resp['body'], 'auth/session should return JSON');
-        $this->assertEquals(200, $resp['status'], 'auth/session should return HTTP 200');
-        $this->assertArrayHasKey('status', $resp['body'], 'Expected status in response');
-        $this->assertArrayHasKey('content', $resp['body'], 'Expected content in response');
-        $this->assertArrayHasKey('status', $resp['body']['content'], 'Expected status in content');
-        $this->assertEquals(API::STATUS_ERR, $resp['body']['content']['status'], 'Session should indicate not logged in');
+        $body = $this->assertSuccessful($resp, 'auth/session');
+
+        $this->assertFalse($body['status'], 'Session should indicate not logged in');
     }
 
     /**
@@ -1084,9 +1080,20 @@ final class APIv2Test extends IntegrationTestCase {
     public function test_feedRefresh_returnsOk() : void {
         $sid = $this->login();
 
-        $resp = $this->api('feeds/1/update', 'POST', null, $sid);
+        // subscribe to our test feed
+        $feed_url = $this->app_url . "/tests_integration/feed.xml";
 
-        $body = $this->assertSuccessful($resp, 'feeds/1');
+        $resp = $this->api('feeds', 'POST', ['feed_url' => $feed_url], $sid);
+
+        $body = $this->assertSuccessful($resp);
+        $feed_id = (int) $body['feed_id'];
+
+        $this->assertGreaterThan(0, $feed_id, "returned feed_id must be greater than zero");
+
+        // try to update it
+        $resp = $this->api("feeds/{$feed_id}/update", 'POST', null, $sid);
+
+        $body = $this->assertSuccessful($resp, "feeds/{$feed_id}/update");
     }
 
     /**
@@ -1439,11 +1446,8 @@ final class APIv2Test extends IntegrationTestCase {
 
         $resp = $this->api('feeds', 'POST', ['feed_url' => $feed_url], $sid);
 
-        $this->assertNotNull($resp, 'feeds POST should not fail');
-        $this->assertNotNull($resp['body'], 'feeds POST should return JSON body');
-        $this->assertArrayNotHasKey('error', $resp['body'], 'feeds POST should not have error: ' . json_encode($resp['body']));
+        $body = $this->assertSuccessful($resp);
 
-        $body = $resp['body']['content'];
         $this->assertArrayHasKey('feed_id', $body);
         $this->assertIsInt($body['feed_id']);
         $this->assertGreaterThan(0, $body['feed_id']);
