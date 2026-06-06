@@ -101,7 +101,7 @@ abstract class Plugin {
 
     /** Allows plugins to alter article data as gathered from feed XML, i.e. embed images, get full text content, etc.
      * @param array<string,mixed> $article
-     * @return array<string,mixed>
+     * @return ?array<string,mixed>
      * @see PluginHost::HOOK_ARTICLE_FILTER
      */
     function hook_article_filter($article) {
