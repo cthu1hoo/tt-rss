@@ -57,11 +57,6 @@ else
     echo "warning: working copy in $DST_DIR won't be updated, make sure you know what you're doing."
 fi
 
-while [ ! -e $DST_DIR/.app_is_ready ]; do
-    echo waiting for app container...
-    sleep 3
-done
-
 # this is some next level bullshit
 # - https://stackoverflow.com/questions/65622914/why-would-i-get-a-php-pdoexception-complaining-that-it-cant-make-a-postgres-con
 # - fatal error: could not open certificate file "/root/.postgresql/postgresql.crt": Permission denied
