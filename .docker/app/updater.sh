@@ -31,6 +31,32 @@ sed -i.bak "s/^\(memory_limit\) = \(.*\)/\1 = ${PHP_WORKER_MEMORY_LIMIT}/" \
 
 DST_DIR=$APP_INSTALL_BASE_DIR/tt-rss
 
+[ ! -e $APP_INSTALL_BASE_DIR/index.php ] && cp ${SCRIPT_ROOT}/index.php $APP_INSTALL_BASE_DIR
+
+if [ -z $SKIP_RSYNC_ON_STARTUP ]; then
+    if [ ! -d $DST_DIR ]; then
+        mkdir -p $DST_DIR
+        chown $OWNER_UID:$OWNER_GID $DST_DIR
+
+        sudo -u app rsync -a --no-owner \
+            $SRC_DIR/ $DST_DIR/
+    else
+        chown -R $OWNER_UID:$OWNER_GID $DST_DIR
+
+        sudo -u app rsync -a --no-owner --delete \
+            --exclude /cache \
+            --exclude /lock \
+            --exclude /feed-icons \
+            --exclude /plugins/af_comics/filters.local \
+            --exclude /plugins.local \
+            --exclude /templates.local \
+            --exclude /themes.local \
+            $SRC_DIR/ $DST_DIR/
+    fi
+else
+    echo "warning: working copy in $DST_DIR won't be updated, make sure you know what you're doing."
+fi
+
 while [ ! -e $DST_DIR/.app_is_ready ]; do
     echo waiting for app container...
     sleep 3

@@ -14,7 +14,6 @@ class UpdateDaemon {
 
         $longopts = array("log:",
                 "log-level:",
-                "tasks:",
                 "interval:",
                 "quiet",
                 "pending-feed-ids",
