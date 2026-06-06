@@ -136,8 +136,7 @@ class CLI extends Router {
         if (isset($options["force-update"])) {
             Debug::log("marking all feeds as needing update...");
 
-            $pdo->query( "UPDATE ttrss_feeds SET
-                last_update_started = '1970-01-01', last_updated = '1970-01-01'");
+            $pdo->query( "UPDATE ttrss_feeds SET last_updated = '1970-01-01'");
         }
 
         if (isset($options["update-feed"])) {

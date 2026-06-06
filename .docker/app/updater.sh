@@ -10,9 +10,6 @@ unset HTTP_HOST
 unset ADMIN_USER_PASS
 unset AUTO_CREATE_USER_PASS
 
-# wait for the app container to delete .app_is_ready and perform rsync, etc.
-sleep 30
-
 if ! id app; then
     addgroup -g $OWNER_GID app
     adduser -D -h $APP_INSTALL_BASE_DIR -G app -u $OWNER_UID app
@@ -56,11 +53,6 @@ if [ -z $SKIP_RSYNC_ON_STARTUP ]; then
 else
     echo "warning: working copy in $DST_DIR won't be updated, make sure you know what you're doing."
 fi
-
-while [ ! -e $DST_DIR/.app_is_ready ]; do
-    echo waiting for app container...
-    sleep 3
-done
 
 # this is some next level bullshit
 # - https://stackoverflow.com/questions/65622914/why-would-i-get-a-php-pdoexception-complaining-that-it-cant-make-a-postgres-con
