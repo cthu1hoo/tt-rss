@@ -97,37 +97,13 @@ class RSSUtils {
         Debug::log("finished cleaning up materialized views, found: $views_found, deleted: $views_deleted.");
     }
 
-    /**
-     * @param array<string, false|string> $options
-     */
-    static function update_daemon_common(int $limit = 0, array $options = []): int {
-        if (!$limit) $limit = Config::get(Config::DAEMON_FEED_LIMIT);
-
-        if (Config::get_schema_version() != Config::SCHEMA_VERSION) {
-            print("Schema version is wrong, please upgrade the database.\n");
-            exit(1);
-        }
-
-        if (isset($options["max-time"])) {
-            Debug::log("Setting max execution time to {$options["max-time"]} seconds.");
-            ini_set("max_execution_time", (int)$options["max-time"]);
-        }
-
-        self::init_housekeeping_tasks();
-
-        $pdo = Db::pdo();
-
-        $feeds_in_the_future = ORM::for_table('ttrss_feeds')
-            ->where_raw("last_updated > NOW() OR last_update_started > NOW()")
-            ->limit(25)
-            ->find_many();
-
-        if (count($feeds_in_the_future) > 0) {
-            Debug::log("found feeds (limit 25) with update times in the future (current server time: ".date("Y-m-d H:i:s", time())."):");
-            foreach ($feeds_in_the_future as $feed) {
-                Debug::log("=> {$feed->feed_url} (ID: {$feed->id}, U: {$feed->owner_uid}): last updated {$feed->last_updated}, update started: {$feed->last_update_started}");
-            }
-        }
+    /** returns a list of feed IDs which are pending for update
+     *
+     * @return mixed
+    */
+    static function get_pending_feeds(int $limit = 0) {
+        $pending_feeds = [];
+        $owners = [];
 
         if (!Config::get(Config::SINGLE_USER_MODE) && Config::get(Config::DAEMON_UPDATE_LOGIN_LIMIT) > 0) {
             $login_thresh_qpart = "AND last_login >= NOW() - INTERVAL '" . Config::get(Config::DAEMON_UPDATE_LOGIN_LIMIT) . " day'";
@@ -138,172 +114,48 @@ class RSSUtils {
         $default_interval = (int) Prefs::get_default(Prefs::DEFAULT_UPDATE_INTERVAL);
 
         $update_limit_qpart = "AND ((
-                update_interval = 0
-                    AND (p.value IS NULL OR p.value != '-1')
-                    AND last_updated < NOW() - CAST((COALESCE(p.value, '$default_interval') || ' minutes') AS INTERVAL)
-            ) OR (
-                update_interval > 0
-                AND last_updated < NOW() - CAST((update_interval || ' minutes') AS INTERVAL)
-            ) OR (
-                update_interval >= 0
-                    AND (p.value IS NULL OR p.value != '-1')
-                    AND (last_updated = '1970-01-01 00:00:00' OR last_updated IS NULL)
-            ))";
+            update_interval = 0
+                AND (p.value IS NULL OR p.value != '-1')
+                AND last_updated < NOW() - CAST((COALESCE(p.value, '$default_interval') || ' minutes') AS INTERVAL)
+        ) OR (
+            update_interval > 0
+            AND last_updated < NOW() - CAST((update_interval || ' minutes') AS INTERVAL)
+        ) OR (
+            update_interval >= 0
+                AND (p.value IS NULL OR p.value != '-1')
+                AND (last_updated = '1970-01-01 00:00:00' OR last_updated IS NULL)
+        ))";
 
         $query_limit = $limit ? sprintf("LIMIT %d", $limit) : "";
 
-        // The 'last_update_started' check is to determine if the feed is currently being updated by another process.
-        // Update the least recently updated feeds first.
-        $query = "SELECT f.feed_url, f.last_updated
+        // Update the least recently updated feeds first, excludes feeds with active advisory locks (i.e. feeds which are being updated by workers).
+        $query = "SELECT f.id, f.owner_uid
             FROM
                 ttrss_feeds f, ttrss_users u LEFT JOIN ttrss_user_prefs2 p ON
                     (p.owner_uid = u.id AND profile IS NULL AND pref_name = 'DEFAULT_UPDATE_INTERVAL')
             WHERE
                 f.owner_uid = u.id AND
                 u.access_level NOT IN (".sprintf("%d, %d", UserHelper::ACCESS_LEVEL_DISABLED, UserHelper::ACCESS_LEVEL_READONLY).")
+                AND f.id NOT IN (
+                    SELECT objid
+                    FROM pg_locks
+                    WHERE locktype = 'advisory'
+                        AND objsubid = 1
+                )
                 $login_thresh_qpart
                 $update_limit_qpart
-                AND (last_update_started IS NULL OR last_update_started < NOW() - INTERVAL '10 minute')
                 ORDER BY last_updated NULLS FIRST $query_limit";
 
-        Debug::log("base feed query: $query", Debug::LOG_EXTENDED);
+        $pdo = Db::pdo();
 
         $res = $pdo->query($query);
 
-        $feeds_to_update = array();
-        while ($line = $res->fetch()) {
-            $feeds_to_update[] = $line['feed_url'];
+        while ($row = $res->fetch()) {
+            $pending_feeds[] = $row['id'];
+            $owners[] = $row['owner_uid'];
         }
 
-        Debug::log(sprintf("Scheduled %d feeds to update...", count($feeds_to_update)));
-
-        // Update last_update_started before actually starting the batch
-        // in order to minimize collision risk for parallel daemon tasks
-        if (count($feeds_to_update) > 0) {
-            $feeds_qmarks = arr_qmarks($feeds_to_update);
-
-            $tmph = $pdo->prepare("UPDATE ttrss_feeds SET last_update_started = NOW()
-                WHERE feed_url IN ($feeds_qmarks)");
-            $tmph->execute($feeds_to_update);
-        }
-
-        $nf = 0;
-        $bstarted = microtime(true);
-
-        $batch_owners = [];
-
-        $user_query = "SELECT f.id,
-                last_updated,
-                f.owner_uid,
-                u.login AS owner,
-                f.title
-            FROM ttrss_feeds f, ttrss_users u LEFT JOIN ttrss_user_prefs2 p ON
-                    (p.owner_uid = u.id AND profile IS NULL AND pref_name = 'DEFAULT_UPDATE_INTERVAL')
-            WHERE
-                f.owner_uid = u.id AND
-                u.access_level NOT IN (".sprintf("%d, %d", UserHelper::ACCESS_LEVEL_DISABLED, UserHelper::ACCESS_LEVEL_READONLY).")
-                AND feed_url = :feed
-                $login_thresh_qpart
-                $update_limit_qpart
-            ORDER BY f.id $query_limit";
-
-        Debug::log("per-user feed query: $user_query", Debug::LOG_EXTENDED);
-
-        // since we have feed xml cached, we can deal with other feeds with the same url
-        $usth = $pdo->prepare($user_query);
-
-        foreach ($feeds_to_update as $feed) {
-            Debug::log("Base feed: $feed");
-
-            $usth->execute(["feed" => $feed]);
-
-            if ($tline = $usth->fetch()) {
-                Debug::log(sprintf("=> %s (ID: %d, U: %s [%d]), last updated: %s", $tline["title"], $tline["id"],
-                    $tline["owner"], $tline["owner_uid"],
-                    $tline["last_updated"] ? $tline["last_updated"] : "never"));
-
-                if (!in_array($tline["owner_uid"], $batch_owners))
-                    $batch_owners[] = $tline["owner_uid"];
-
-                $fstarted = microtime(true);
-
-                $quiet = (isset($options["quiet"])) ? "--quiet" : "";
-                $log = function_exists("flock") && isset($options['log']) ? '--log '.$options['log'] : '';
-                $log_level = isset($options['log-level']) ? '--log-level '.$options['log-level'] : '';
-                $max_time = isset($options['max-time']) ? '--max-time '.$options['max-time'] : '';
-                $no_fork = isset($options['no-fork']);
-
-                /* shared hosting may have this disabled and it's not strictly required */
-                if (self::function_enabled('passthru') && !$no_fork) {
-                    $exit_code = 0;
-
-                    passthru(Config::get(Config::PHP_EXECUTABLE) . " update.php --update-feed " . $tline["id"] . " --pidlock feed-" . $tline["id"] . " $quiet $log $log_level $max_time", $exit_code);
-
-                    Debug::log(sprintf("<= %.4f (sec) exit code: %d", microtime(true) - $fstarted, $exit_code));
-
-                    // -1 can be caused by a SIGCHLD handler which daemon master process installs (not every setup, apparently)
-                    if ($exit_code != 0 && $exit_code != -1) {
-                        $festh = $pdo->prepare("SELECT last_error FROM ttrss_feeds WHERE id = ?");
-                        $festh->execute([$tline["id"]]);
-
-                        if ($ferow = $festh->fetch()) {
-                            $error_message = $ferow["last_error"];
-                        } else {
-                            $error_message = "N/A";
-                        }
-
-                        Debug::log("!! Last error: $error_message");
-
-                        Logger::log(E_USER_NOTICE,
-                            sprintf("Update process for feed %d (%s, owner UID: %d) failed with exit code: %d (%s).",
-                                $tline["id"], clean($tline["title"]), $tline["owner_uid"], $exit_code, clean($error_message)));
-
-                        $combined_error_message = sprintf("Update process failed with exit code: %d (%s)",
-                            $exit_code, clean($error_message));
-
-                        # mark failed feed as having an update error (unless it is already marked)
-                        $fusth = $pdo->prepare("UPDATE ttrss_feeds SET last_error = ? WHERE id = ? AND last_error = ''");
-                        $fusth->execute([$combined_error_message, $tline["id"]]);
-                    }
-
-                } else {
-                    try {
-                        if (!self::update_rss_feed($tline["id"], true)) {
-                            Logger::log(E_USER_NOTICE,
-                                sprintf("Update request for feed %d (%s, owner UID: %d) failed: %s.",
-                                    $tline["id"], clean($tline["title"]), $tline["owner_uid"], clean(UrlHelper::$fetch_last_error)));
-                        }
-
-                        Debug::log(sprintf("<= %.4f (sec) (not using a separate process)", microtime(true) - $fstarted));
-
-                    } catch (PDOException $e) {
-                        Logger::log_error(E_USER_WARNING, $e->getMessage(), $e->getFile(), $e->getLine(), $e->getTraceAsString());
-
-                        try {
-                            $pdo->rollback();
-                        } catch (PDOException $e) {
-                            // it doesn't matter if there wasn't actually anything to rollback, PDO Exception can be
-                            // thrown outside of an active transaction during feed update
-                        }
-                    }
-                }
-
-                ++$nf;
-            }
-        }
-
-        if ($nf > 0) {
-            Debug::log(sprintf("Processed %d feeds in %.4f (sec), %.4f (sec/feed avg)", $nf,
-                microtime(true) - $bstarted, (microtime(true) - $bstarted) / $nf));
-        }
-
-        foreach ($batch_owners as $owner_uid) {
-            Debug::log("Running housekeeping tasks for user $owner_uid...");
-
-            self::housekeeping_user($owner_uid);
-        }
-
-        return $nf;
+        return [$pending_feeds, array_unique($owners)];
     }
 
     /** this is used when subscribing */
@@ -378,6 +230,17 @@ class RSSUtils {
 
         $pdo = Db::pdo();
 
+        $stmt = $pdo->prepare("SELECT pg_try_advisory_lock(?);");
+        $stmt->execute([$feed]);
+        $lock_acquired = $stmt->fetchColumn();
+
+        if (!$lock_acquired) {
+            Debug::log("unable to acquire lock for {$feed}, bailing out...");
+            return false;
+        }
+
+        Debug::log("acquired lock for {$feed}...");
+
         /** @var DiskCache $cache */
         $cache = DiskCache::instance('feeds');
 
@@ -391,9 +254,6 @@ class RSSUtils {
             ->find_one($feed);
 
         if ($feed_obj) {
-            $feed_obj->last_update_started = Db::NOW();
-            $feed_obj->save();
-
             $valid_languages = array_map('mb_strtolower', Pref_Feeds::get_ts_languages());
 
             $feed_language = mb_strtolower($feed_obj->feed_language);
