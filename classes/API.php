@@ -536,7 +536,6 @@ class API extends Handler {
     private function _get_config(): array {
         return [
             'custom_sort_types' => $this->_get_custom_sort_types(),
-            'daemon_is_running' => file_is_locked('update_daemon.lock'),
             'icons_url' => Config::get_self_url() . '/public.php',
             'num_feeds' => ORM::for_table('ttrss_feeds')
                 ->where('owner_uid', $_SESSION['uid'])

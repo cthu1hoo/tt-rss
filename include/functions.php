@@ -339,52 +339,6 @@
         return (int)$s;
     }
 
-    function file_is_locked(string $filename): bool {
-        if (file_exists(Config::get(Config::LOCK_DIRECTORY) . "/$filename")) {
-            $fp = @fopen(Config::get(Config::LOCK_DIRECTORY) . "/$filename", "r");
-            if ($fp) {
-                if (flock($fp, LOCK_EX | LOCK_NB)) {
-                    flock($fp, LOCK_UN);
-                    fclose($fp);
-                    return false;
-                }
-                fclose($fp);
-                return true;
-            } else {
-                return false;
-            }
-        } else {
-            return false;
-        }
-    }
-
-    /**
-     * @return resource|false A file pointer resource on success, or false on error.
-     */
-    function make_lockfile(string $filename) {
-        $fp = fopen(Config::get(Config::LOCK_DIRECTORY) . "/$filename", "w");
-
-        if ($fp && flock($fp, LOCK_EX | LOCK_NB)) {
-            $stat_h = fstat($fp);
-            $stat_f = stat(Config::get(Config::LOCK_DIRECTORY) . "/$filename");
-
-            if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
-                if ($stat_h["ino"] != $stat_f["ino"] ||
-                        $stat_h["dev"] != $stat_f["dev"]) {
-
-                    return false;
-                }
-            }
-
-            if (function_exists('posix_getpid')) {
-                fwrite($fp, posix_getpid() . "\n");
-            }
-            return $fp;
-        } else {
-            return false;
-        }
-    }
-
     /** checkbox-specific workaround for PDO casting all query parameters to string unless type is
      * specified explicitly, which breaks booleans having false value because they become empty
      * string literals ("") causing DB type mismatches and breaking SQL queries
