@@ -6,7 +6,7 @@
  * All private handler methods delegate to existing API/Feeds/Article helpers.
  * No business-logic duplication.
  *
- * Response format: {"status": 0|1, "content": ...} (same as v1).
+ * Response format: {"success": true/false, "data": ..., "error": {...}}.
  * Auth: session_id via X-Session-ID header (required for non-public endpoints).
  *
  * Parameter resolution: all handlers use ->request() (query string + form-encoded POST).
@@ -21,6 +21,8 @@ class APIv2 extends Handler {
      * Handlers receive $parts (array of path segments) and extract what they need.
      *
      * {} placeholders map to * because of IDE oddities with nested / *
+     *
+     * @todo maybe add /feeds/{id}/articles or /categories/{id}/articles sub-path?
      *
      * @var array<string,string>
      */
@@ -338,13 +340,13 @@ class APIv2 extends Handler {
     /**
      * POST /api/v2/feeds — subscribe to a feed.
      *
-     * Parameters (form-encoded POST):
+     * Parameters (query string + body):
      * string $feed_url       Feed URL (required)
      * int    $category_id    Target category ID
      * string $login          Feed username (if auth required)
      * string $password       Feed password (if auth required)
      *
-     * Response: {"status": true/false}
+     * Response: {"success": true, "data": {"feed_id": <int>}, "error": null}
      */
     private function feedsCreate(string $method, ?string $id, ?string $sub): void {
         $feed_url = $this->request->getString('feed_url');
@@ -424,7 +426,7 @@ class APIv2 extends Handler {
     }
 
     /**
-     * POST /api/v2/feeds/{id} — refresh a feed.
+     * POST /api/v2/feeds/{id}/update — refresh a feed.
      *
      * Path parameters:
      * @param string $id Feed ID (required)
@@ -682,7 +684,7 @@ class APIv2 extends Handler {
      * int    $limit               Max articles (default 200, capped)
      * int    $offset              Skip N articles (default 0)
      * string $filter              Article filter pattern
-     * string $view_mode           "unread", "marked", "updated", or empty
+     * string $view_mode           "all_articles", "unread", "adaptive", "marked", "updated"
      * int    $since_id            Articles newer than ID (default 0)
      * string $search              Full-text search
      * bool   $include_attachments Include article attachments
@@ -690,7 +692,7 @@ class APIv2 extends Handler {
      * bool   $sanitize            Sanitize content (default true)
      * bool   $show_excerpt        Show article excerpt
      * bool   $show_content        Show full article content
-     * string $order               Sort order
+     * string $order_by            Sort order
      * @todo articlesList passes $this->request to API::_api_get_headlines() which may
      *       read additional parameters not documented here.
      */
@@ -843,8 +845,6 @@ class APIv2 extends Handler {
      * bool   $published Set published flag
      * string $note      Set article note
      * int    $score     Set article score
-     * @todo articlesUpdate passes $this->request to API::_api_get_headlines() which may
-     *       read additional parameters not documented here.
      */
     private function articlesUpdate(string $method, ?string $id, ?string $sub): void {
         $body = $this->request->fromBody();
@@ -1074,7 +1074,7 @@ class APIv2 extends Handler {
      * Path parameters:
      * @param string $id Label ID in feed format (negative int, required)
      *
-     * Parameters (form-encoded POST):
+     * Parameters (query string + body):
      * int[] $article_ids Article IDs to label
      */
     private function labelAssign(string $method, ?string $id, ?string $sub): void {
