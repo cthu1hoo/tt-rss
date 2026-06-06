@@ -242,10 +242,9 @@ class APIv2 extends Handler {
                 if (UserHelper::authenticate($login, $password, false, Auth_Base::AUTH_SERVICE_API)) {
                     UserHelper::load_user_plugins($_SESSION['uid']);
 
-                    Response::api(array(
-                        "session_id" => session_id(),
-                        "api_level" => API::API_LEVEL,
-                    ), API::STATUS_OK)->send();
+                    $this->ok(["session_id" => session_id(),
+                        "api_level" => API::API_LEVEL]);
+
                     return;
                 }
             }
@@ -259,7 +258,8 @@ class APIv2 extends Handler {
      */
     private function authLogout(string $method, ?string $id, ?string $sub): void {
         UserHelper::logout();
-        Response::api([], API::STATUS_OK)->send();
+
+        $this->ok();
     }
 
     private function authSession(string $method, ?string $id, ?string $sub): void {
@@ -1228,47 +1228,53 @@ class APIv2 extends Handler {
     // ─── Helpers ───────────────────────────────────────────────────────
 
     /**
-     * Send a standard API error response.
-     */
-    private function error(string $code, int $httpStatus): void {
-        Response::api(
-            array("error" => $code),
-            API::STATUS_ERR,
-            null, 0, $httpStatus
-        )->send();
-    }
-
-    /**
      * Send 405 Method Not Allowed.
      */
     private function methodNotAllowed(): void {
-        Response::api(
-            array("error" => "METHOD_NOT_ALLOWED"),
-            API::STATUS_ERR,
-            null, 0, 405
-        )->send();
+        $this->error(API::E_METHOD_NOT_ALLOWED, 405);
     }
 
     /**
      * Send 404 Not Found
      */
     private function notFound(): void {
-        Response::api(
-            array("error" => API::E_NOT_FOUND),
-            API::STATUS_ERR,
-            null, 0, 404
-        )->send();
+        $this->error(API::E_NOT_FOUND, 404);
     }
 
     /**
      * Send 400 Incorrect Usage
      */
-    private function incorrectUsage(): void {
-        Response::api(
-            array("error" => API::E_INCORRECT_USAGE),
-            API::STATUS_ERR,
-            null, 0, 400
-        )->send();
+    private function incorrectUsage() {
+        $this->error(API::E_INCORRECT_USAGE, 400);
+    }
+
+    /**
+     * Send a successful response with data
+     */
+    private function ok(array $data = []): void {
+        $response = new Response();
+
+        $response->withJson([
+            "success" => true,
+            "data" => $data,
+            "error" => null
+        ])->send();
+    }
+
+    /**
+     * Generic helper for sending error responses
+     * */
+    private function error(string $error, int $httpStatus, string $message = '') {
+        $response = new Response();
+
+        $response->withJson([
+            "success" => false,
+            "data" => null,
+            "error" => [
+                "code" => $error,
+                "message" => $message
+            ]
+        ], 0, $httpStatus)->send();
     }
 
     /**
