@@ -245,6 +245,7 @@ class APIv2 extends Handler {
                     UserHelper::load_user_plugins($_SESSION['uid']);
 
                     $this->ok(["session_id" => session_id(),
+                        "config" => $this->_get_config(),
                         "api_level" => API::API_LEVEL]);
 
                     return;
@@ -1316,5 +1317,21 @@ class APIv2 extends Handler {
         );
 
         return $ret;
+    }
+
+    /**
+     * @see RPC::_make_init_params()
+     * @see RPC::_make_runtime_info()
+     * @return array<string, array<string, string>|bool|int|string>
+     */
+    private function _get_config(): array {
+        return [
+            'custom_sort_types' => $this->_get_custom_sort_types(),
+            'daemon_is_running' => file_is_locked('update_daemon.lock'),
+            'icons_url' => Config::get_self_url() . '/public.php',
+            'num_feeds' => ORM::for_table('ttrss_feeds')
+                ->where('owner_uid', $_SESSION['uid'])
+                ->count(),
+        ];
     }
 }
