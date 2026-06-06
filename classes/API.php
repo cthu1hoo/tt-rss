@@ -884,7 +884,6 @@ class API extends Handler {
                         RSSUtils::update_rss_feed($feed_id, true);
                     } else {
                         $feed->last_updated = '1970-01-01';
-                        $feed->last_update_started = '1970-01-01';
                         $feed->save();
                     }
                 }
