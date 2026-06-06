@@ -36,6 +36,8 @@ class API extends Handler {
     const E_ACCESS_DENIED = "ACCESS_DENIED";
     /** Error code: method not yet implemented */
     const E_NOT_IMPLEMENTED = "NOT_IMPLEMENTED";
+    /** Error code: method not allowed */
+    const E_METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED";
 
     /**
      * IHandler lifecycle hook: validate access.

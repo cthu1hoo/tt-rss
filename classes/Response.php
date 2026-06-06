@@ -292,6 +292,8 @@ class Response {
      * @param int $options json_encode flags
      * @param int $httpStatus HTTP status code (default: 200)
      * @return self
+     *
+     * @deprecated
      */
     public static function api(
         array $content,

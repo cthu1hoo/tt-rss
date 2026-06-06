@@ -116,14 +116,14 @@ final class APIv2Test extends IntegrationTestCase {
 
     /**
      * Assert response is successful and return content.
-     * APIv2 wraps responses in {"status": 0, "content": ...}
+     * APIv2 wraps responses in {"success": true, "data": ..., "error": null}
      */
     protected function assertSuccessful(array $result, string $path = '') : array {
         $this->assertNotNull($result, "API request to $path should not fail (curl error)");
-        $this->assertEquals(API::STATUS_OK, $result['body']['status']);
         $this->assertNotNull($result['body'], "API request to $path should return JSON body");
-        $this->assertArrayHasKey('content', $result['body'], "Expected content in APIv2 response for $path");
-        return $result['body']['content'];
+        $this->assertTrue($result['body']['success'], "API request to $path should succeed");
+        $this->assertArrayHasKey('data', $result['body'], "Expected data in APIv2 response for $path");
+        return $result['body']['data'];
     }
 
     /**
@@ -137,14 +137,15 @@ final class APIv2Test extends IntegrationTestCase {
 
     /**
      * Assert response body contains a specific error code.
-     * APIv2 wraps errors in {"status": 1, "content": {"error": "..."}}
+     * APIv2 wraps errors in {"success": false, "data": null, "error": {"code": "...", "message": "..."}}
      */
     protected function assertErrorResponse(array $result, string $errorCode, string $path = '') : void {
         $this->assertNotNull($result, "API request to $path should not fail (curl error)");
         $this->assertNotNull($result['body'], "API request to $path should return JSON body");
-        $this->assertArrayHasKey('content', $result['body'], "Expected content in APIv2 error response for $path");
-        $this->assertArrayHasKey('error', $result['body']['content'], "Expected error key in response for $path");
-        $this->assertEquals($errorCode, $result['body']['content']['error'], "Expected error code $errorCode for $path");
+        $this->assertFalse($result['body']['success'], "API request to $path should not succeed");
+        $this->assertArrayHasKey('error', $result['body'], "Expected error in APIv2 error response for $path");
+        $this->assertArrayHasKey('code', $result['body']['error'], "Expected error.code in response for $path");
+        $this->assertEquals($errorCode, $result['body']['error']['code'], "Expected error code $errorCode for $path");
     }
 
     /**
@@ -154,9 +155,10 @@ final class APIv2Test extends IntegrationTestCase {
         $this->assertNotNull($result, "API request to $path should not fail (curl error)");
         $this->assertNotNull($result['body'], "API request to $path should return JSON body");
         $this->assertEquals($httpStatus, $result['status'], "Expected HTTP $httpStatus for $path, got {$result['status']}");
-        $this->assertArrayHasKey('content', $result['body'], "Expected content in APIv2 error response for $path");
-        $this->assertArrayHasKey('error', $result['body']['content'], "Expected error key in response for $path");
-        $this->assertEquals($errorCode, $result['body']['content']['error'], "Expected error code $errorCode for $path");
+        $this->assertFalse($result['body']['success'], "API request to $path should not succeed");
+        $this->assertArrayHasKey('error', $result['body'], "Expected error in APIv2 error response for $path");
+        $this->assertArrayHasKey('code', $result['body']['error'], "Expected error.code in response for $path");
+        $this->assertEquals($errorCode, $result['body']['error']['code'], "Expected error code $errorCode for $path");
     }
 
     /**
@@ -170,10 +172,10 @@ final class APIv2Test extends IntegrationTestCase {
 
         $this->assertNotNull($resp, "APIv2 login response should not be null");
         $this->assertNotNull($resp['body'], "APIv2 login response should have body");
-        $this->assertArrayNotHasKey('error', $resp['body'], $resp['body']['content']['error'] ?? 'unexpected error');
-        $this->assertArrayHasKey('session_id', $resp['body']['content']);
+        $this->assertTrue($resp['body']['success'], $resp['body']['error']['code'] ?? 'unexpected error');
+        $this->assertArrayHasKey('session_id', $resp['body']['data']);
 
-        return $resp['body']['content']['session_id'];
+        return $resp['body']['data']['session_id'];
     }
 
     // ─── Tests ─────────────────────────────────────────────────────────────
@@ -274,8 +276,8 @@ final class APIv2Test extends IntegrationTestCase {
 
         $decoded = json_decode($resp, true);
         $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('error', $decoded['content']);
-        $this->assertEquals('NOT_LOGGED_IN', $decoded['content']['error']);
+        $this->assertArrayHasKey('error', $decoded);
+        $this->assertEquals('NOT_LOGGED_IN', $decoded['error']['code']);
     }
 
     /**
@@ -303,13 +305,9 @@ final class APIv2Test extends IntegrationTestCase {
     public function test_authSession_withoutLogin_returnsStatusError() : void {
         $resp = $this->api('auth/session', 'GET');
 
-        $this->assertNotNull($resp, 'auth/session should not fail');
-        $this->assertNotNull($resp['body'], 'auth/session should return JSON');
-        $this->assertEquals(200, $resp['status'], 'auth/session should return HTTP 200');
-        $this->assertArrayHasKey('status', $resp['body'], 'Expected status in response');
-        $this->assertArrayHasKey('content', $resp['body'], 'Expected content in response');
-        $this->assertArrayHasKey('status', $resp['body']['content'], 'Expected status in content');
-        $this->assertEquals(API::STATUS_ERR, $resp['body']['content']['status'], 'Session should indicate not logged in');
+        $body = $this->assertSuccessful($resp, 'auth/session');
+
+        $this->assertFalse($body['status'], 'Session should indicate not logged in');
     }
 
     /**
@@ -497,10 +495,10 @@ final class APIv2Test extends IntegrationTestCase {
 
         $decoded = json_decode($resp, true);
         $this->assertNotNull($decoded);
-        $this->assertArrayNotHasKey('error', $decoded['content']);
-        $this->assertArrayHasKey('unread', $decoded['content']);
-        $this->assertIsInt($decoded['content']['unread']);
-        $this->assertEquals(2, $decoded['content']['unread']);
+        $this->assertTrue($decoded['success']);
+        $this->assertArrayHasKey('unread', $decoded['data']);
+        $this->assertIsInt($decoded['data']['unread']);
+        $this->assertEquals(2, $decoded['data']['unread']);
     }
 
     /**
@@ -527,10 +525,10 @@ final class APIv2Test extends IntegrationTestCase {
 
         $decoded = json_decode($resp, true);
         $this->assertNotNull($decoded);
-        $this->assertArrayNotHasKey('error', $decoded['content']);
-        $this->assertArrayHasKey('unread', $decoded['content']);
-        $this->assertIsInt($decoded['content']['unread']);
-        $this->assertEquals(6, $decoded['content']['unread']);
+        $this->assertTrue($decoded['success']);
+        $this->assertArrayHasKey('unread', $decoded['data']);
+        $this->assertIsInt($decoded['data']['unread']);
+        $this->assertEquals(6, $decoded['data']['unread']);
     }
 
     /**
@@ -623,9 +621,9 @@ final class APIv2Test extends IntegrationTestCase {
         $decoded = json_decode($resp, true);
 
         $this->assertNotNull($decoded);
-        $this->assertArrayNotHasKey('error', $decoded);
-        $this->assertArrayHasKey('categories', $decoded['content']);
-        $this->assertIsArray($decoded['content']['categories']);
+        $this->assertTrue($decoded['success']);
+        $this->assertArrayHasKey('categories', $decoded['data']);
+        $this->assertIsArray($decoded['data']['categories']);
     }
 
     /**
@@ -1082,9 +1080,20 @@ final class APIv2Test extends IntegrationTestCase {
     public function test_feedRefresh_returnsOk() : void {
         $sid = $this->login();
 
-        $resp = $this->api('feeds/1/update', 'POST', null, $sid);
+        // subscribe to our test feed
+        $feed_url = $this->app_url . "/tests_integration/feed.xml";
 
-        $body = $this->assertSuccessful($resp, 'feeds/1');
+        $resp = $this->api('feeds', 'POST', ['feed_url' => $feed_url], $sid);
+
+        $body = $this->assertSuccessful($resp);
+        $feed_id = (int) $body['feed_id'];
+
+        $this->assertGreaterThan(0, $feed_id, "returned feed_id must be greater than zero");
+
+        // try to update it
+        $resp = $this->api("feeds/{$feed_id}/update", 'POST', null, $sid);
+
+        $body = $this->assertSuccessful($resp, "feeds/{$feed_id}/update");
     }
 
     /**
@@ -1437,11 +1446,8 @@ final class APIv2Test extends IntegrationTestCase {
 
         $resp = $this->api('feeds', 'POST', ['feed_url' => $feed_url], $sid);
 
-        $this->assertNotNull($resp, 'feeds POST should not fail');
-        $this->assertNotNull($resp['body'], 'feeds POST should return JSON body');
-        $this->assertArrayNotHasKey('error', $resp['body'], 'feeds POST should not have error: ' . json_encode($resp['body']));
+        $body = $this->assertSuccessful($resp);
 
-        $body = $resp['body']['content'];
         $this->assertArrayHasKey('feed_id', $body);
         $this->assertIsInt($body['feed_id']);
         $this->assertGreaterThan(0, $body['feed_id']);
