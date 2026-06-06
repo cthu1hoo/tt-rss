@@ -59,4 +59,12 @@ fi
 # - fatal error: could not open certificate file "/root/.postgresql/postgresql.crt": Permission denied
 chown -R app:app /root # /.postgresql
 
+for d in cache lock feed-icons; do
+    chown -R app:app $DST_DIR/$d
+    chmod -R u=rwX,g=rX,o=rX $DST_DIR/$d
+done
+
+chown -R $OWNER_UID:$OWNER_GID $DST_DIR \
+    /var/log/php${PHP_SUFFIX}
+
 sudo -E -u app "${TTRSS_PHP_EXECUTABLE}" $APP_INSTALL_BASE_DIR/tt-rss/update_daemon.php "$@"

@@ -69,23 +69,6 @@ done
 chown -R $OWNER_UID:$OWNER_GID $DST_DIR \
     /var/log/php${PHP_SUFFIX}
 
-if [ -z "$TTRSS_NO_STARTUP_PLUGIN_UPDATES" ]; then
-    echo updating all local plugins...
-
-    find $DST_DIR/plugins.local -mindepth 1 -maxdepth 1 -type d | while read PLUGIN; do
-        if [ -d $PLUGIN/.git ]; then
-            echo updating $PLUGIN...
-
-            cd $PLUGIN && \
-                sudo -u app git config core.filemode false && \
-                sudo -u app git config pull.rebase false && \
-                sudo -u app git pull origin master || echo warning: attempt to update plugin $PLUGIN failed.
-        fi
-    done
-else
-    echo skipping local plugin updates, disabled.
-fi
-
 PSQL="psql -q -h $TTRSS_DB_HOST -p $TTRSS_DB_PORT -U $TTRSS_DB_USER $TTRSS_DB_NAME"
 
 $PSQL -c "create extension if not exists pg_trgm"
@@ -154,7 +137,5 @@ find ${SCRIPT_ROOT}/sql/post-init.d/ -type f -name '*.sql' | while read F; do
     echo applying SQL patch file: $F
     $PSQL -f $F
 done
-
-touch $DST_DIR/.app_is_ready
 
 exec /usr/sbin/php-fpm${PHP_SUFFIX} --nodaemonize --force-stderr
