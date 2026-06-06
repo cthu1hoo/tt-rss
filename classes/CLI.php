@@ -1,63 +1,6 @@
 <?php
 class CLI extends Router {
 
-    private string $lock_filename;
-
-    /** @var resource|null */
-    private $lock_handle;
-
-    private function make_stampfile(string $filename): bool {
-        $fp = fopen(Config::get(Config::LOCK_DIRECTORY) . "/$filename", "w");
-
-        if (flock($fp, LOCK_EX | LOCK_NB)) {
-            fwrite($fp, time() . "\n");
-            flock($fp, LOCK_UN);
-            fclose($fp);
-            return true;
-        } else {
-            return false;
-        }
-    }
-
-    /** @param array<string> $options */
-    private function make_lockfile(array $options) : void {
-        if (!isset($options["daemon"])) {
-            $this->lock_filename = "update.lock";
-        } else {
-            $this->lock_filename = "update_daemon.lock";
-        }
-
-        if (isset($options["task"])) {
-            Debug::log("Using task id " . $options["task"]);
-            $this->lock_filename .= "-task_" . $options["task"];
-        }
-
-        if (isset($options["pidlock"])) {
-            $my_pid = $options["pidlock"];
-            $this->lock_filename = "update_daemon-$my_pid.lock";
-        }
-
-        Debug::log("Lock: $this->lock_filename");
-
-        $this->lock_handle = make_lockfile($this->lock_filename);
-
-        // Try to lock a file in order to avoid concurrent update.
-        if (!$this->lock_handle) {
-            print("error: Can't create lockfile ($this->lock_filename). ".
-                "Maybe another update process is already running.\n");
-            exit(1);
-        }
-    }
-
-    private function remove_lockfile() : void {
-        if (file_exists(Config::get(Config::LOCK_DIRECTORY) . "/" . $this->lock_filename)) {
-            if (strtoupper(substr(PHP_OS, 0, 3)) == 'WIN')
-                fclose($this->lock_handle);
-
-            unlink(Config::get(Config::LOCK_DIRECTORY) . "/" . $this->lock_filename);
-        }
-    }
-
     private function cleanup_tags(int $days = 14, int $limit = 1000): int {
         $tags_deleted = 0;
         $limit_part = 500;
@@ -99,16 +42,13 @@ class CLI extends Router {
         init_plugins();
 
         $options_map = [
-            "feeds" => "update all pending feeds",
-            "daemon" => "start single-process update daemon",
-            "daemon-loop" => "",
-            "update-feed:" => "",
-            "task:" => "",
+            "housekeeping" => "run common housekeeping tasks",
+            "housekeeping-user:" => "run user housekeeping tasks",
+            "update-feed:" => "update FEED",
             "cleanup-tags" => "perform maintenance on tags table",
             "quiet" => "don't output messages to stdout",
             "log:" => ["FILE", "log messages to FILE"],
             "log-level:" => ["N", "set log verbosity level (0-2)"],
-            "pidlock:" => "",
             "update-schema::" => ["[force-yes]", "update database schema, optionally without prompting"],
             "force-update" => "mark all feeds as pending update",
             "gen-search-idx" => "generate basic PostgreSQL fulltext search index",
@@ -128,8 +68,6 @@ class CLI extends Router {
             "user-enable-api:" => ["USER:BOOL", "enables or disables API access of specified USER"],
             "user-exists:" => ["USER", "returns 0 if specified USER exists in the database"],
             "force-yes" => "assume 'yes' to all queries",
-            "max-time:" => "set max_execution_time (seconds)",
-            "no-fork" => "skip forking new process for updating every feed",
             "help" => "",
         ];
 
@@ -168,10 +106,6 @@ class CLI extends Router {
             exit(0);
         }
 
-        if (!isset($options['daemon'])) {
-            require_once "errorhandler.php";
-        }
-
         if (!isset($options['update-schema']) && Config::is_migration_needed()) {
             print("Schema version is wrong, please upgrade the database (--update-schema).\n");
             exit(1);
@@ -193,13 +127,6 @@ class CLI extends Router {
             }
         }
 
-        if (isset($options["max-time"])) {
-            Debug::log("Setting max execution time to {$options["max-time"]} seconds.");
-            ini_set("max_execution_time", (int)$options["max-time"]);
-        }
-
-        $this->make_lockfile($options);
-
         if (isset($options["task"])) {
             $waits = $options["task"] * 5;
             Debug::log("Waiting before update ($waits)...");
@@ -213,36 +140,12 @@ class CLI extends Router {
                 last_update_started = '1970-01-01', last_updated = '1970-01-01'");
         }
 
-        if (isset($options["feeds"])) {
-            RSSUtils::update_daemon_common(Config::get(Config::DAEMON_FEED_LIMIT), $options);
-
-            if (!isset($options["task"]) || $options["task"] == "0")
-                RSSUtils::housekeeping_common();
-
-            PluginHost::getInstance()->run_hooks(PluginHost::HOOK_UPDATE_TASK, $options);
-        }
-
-        if (isset($options["daemon"])) {
-            // @phpstan-ignore while.alwaysTrue (single process daemon will always run)
-            while (true) {
-                $quiet = (isset($options["quiet"])) ? "--quiet" : "";
-                $log = isset($options['log']) ? '--log '.$options['log'] : '';
-                $log_level = isset($options['log-level']) ? '--log-level '.$options['log-level'] : '';
-
-                passthru(Config::get(Config::PHP_EXECUTABLE) . " " . $argv[0] ." --daemon-loop $quiet $log $log_level");
-
-                // let's enforce a minimum spawn interval as to not forkbomb the host
-                $spawn_interval = max(60, Config::get(Config::DAEMON_SLEEP_INTERVAL));
-
-                Debug::log("Sleeping for $spawn_interval seconds...");
-                sleep($spawn_interval);
-            }
-        }
-
         if (isset($options["update-feed"])) {
-            try {
+            // maximum time to update one feed
+            ini_set("max_execution_time", Config::get(Config::DAEMON_MAX_CHILD_RUNTIME));
 
-                if (!RSSUtils::update_rss_feed((int)$options["update-feed"], true))
+            try {
+                if (!RSSUtils::update_rss_feed((int)$options["update-feed"]))
                     exit(100);
 
             } catch (PDOException $e) {
@@ -253,20 +156,23 @@ class CLI extends Router {
 
                 exit(110);
             }
-        }
-
-        if (isset($options["daemon-loop"])) {
-            if (!$this->make_stampfile('update_daemon.stamp')) {
-                Debug::log("warning: unable to create stampfile\n");
-                exit(1);
-            }
-
-            RSSUtils::update_daemon_common(Config::get(Config::DAEMON_FEED_LIMIT), $options);
-
-            if (!isset($options["task"]) || $options["task"] == "0")
-                RSSUtils::housekeeping_common();
 
             PluginHost::getInstance()->run_hooks(PluginHost::HOOK_UPDATE_TASK, $options);
+        }
+
+        if (isset($options["housekeeping"])) {
+            Debug::log("running common housekeeping tasks...");
+
+            RSSUtils::housekeeping_common();
+        }
+
+        if (isset($options["housekeeping-user"])) {
+            $users = explode(",", $options["housekeeping-user"]);
+
+            foreach ($users as $user) {
+                Debug::log("running user housekeeping tasks for {$user}...");
+                RSSUtils::housekeeping_user((int)$user);
+            }
         }
 
         if (isset($options["cleanup-tags"])) {
@@ -586,8 +492,5 @@ class CLI extends Router {
         }
 
         PluginHost::getInstance()->run_commands($options);
-
-        $this->remove_lockfile();
-
     }
 }

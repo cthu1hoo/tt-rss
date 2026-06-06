@@ -1,0 +1,206 @@
+<?php
+class UpdateDaemon {
+
+    /** @var array <int,int> */
+    private array $children = [];
+
+    private int $last_checkpoint = 0;
+
+    function run(): void {
+        global $argv;
+
+        // Enable async signals for better responsiveness
+        pcntl_async_signals(true);
+
+        $longopts = array("log:",
+                "log-level:",
+                "tasks:",
+                "interval:",
+                "quiet",
+                "pending-feed-ids",
+                "once",
+                "help");
+
+        $options = getopt("", $longopts);
+
+        if (isset($options["pending-feed-ids"])) {
+            print json_encode(RSSUtils::get_pending_feeds());
+            exit(0);
+        }
+
+        if (isset($options["help"])) {
+            print "Tiny Tiny RSS update daemon.\n\n";
+            print "Options:\n";
+            print "  --log FILE           - log messages to FILE\n";
+            print "  --log-level N        - log verbosity level\n";
+            print "  --quiet              - don't output messages to stdout\n";
+            print "  --once               - run all pending tasks and exit\n";
+            exit(0);
+        }
+
+        Debug::set_enabled(true);
+
+        $log_level = Debug::map_loglevel(Config::get(Config::DAEMON_LOG_LEVEL));
+
+        if (isset($options["log-level"])) {
+            $log_level = Debug::map_loglevel((int)$options["log-level"]);
+        }
+
+        Debug::set_loglevel((int) $log_level);
+
+        if (isset($options["log"])) {
+            Debug::set_quiet(isset($options['quiet']));
+            Debug::set_logfile($options["log"]);
+            Debug::log("Logging to " . $options["log"]);
+        } else {
+            if (isset($options['quiet'])) {
+                Debug::set_loglevel(Debug::LOG_DISABLED);
+            }
+        }
+
+        $max_jobs = Config::get(Config::DAEMON_MAX_JOBS);
+        $spawn_interval = Config::get(Config::DAEMON_SLEEP_INTERVAL);
+
+        if (Config::is_migration_needed()) {
+            print("Schema version is wrong, please upgrade the database.\n");
+            exit(1);
+        }
+
+        // Protip: children close shared database handle when terminating, it's a bad idea to
+        // do database stuff on main process from now on.
+
+        pcntl_signal(SIGCHLD, [$this, 'sigchld_handler']);
+
+        $this->last_checkpoint = -1;
+
+        Debug::log("entering main loop (max_jobs={$max_jobs})...");
+
+        while (true) {
+
+            // Since sleep is interrupted by SIGCHLD, track spawn timing manually.
+            $time_until_spawn = $this->last_checkpoint + $spawn_interval - time();
+
+            if ($time_until_spawn % 60 == 0) {
+                $running_jobs = count($this->children);
+
+                Debug::log("$running_jobs active tasks, next spawn in $time_until_spawn sec.");
+            }
+
+            if ($this->last_checkpoint + $spawn_interval < time()) {
+                // get the list of pending feed IDs (can't use database)
+                $output = [];
+                exec(Config::get(Config::PHP_EXECUTABLE) . " {$argv[0]} --pending-feed-ids", $output);
+
+                [$pending_feed_ids, $owners] = json_decode(implode("", $output));
+
+                if (count($pending_feed_ids) > 0) {
+                    Debug::log(implode(", ", $pending_feed_ids));
+
+                    for ($j = count($this->children); $j < $max_jobs; $j++) {
+                        $feed_id = array_pop($pending_feed_ids);
+
+                        if (!$feed_id) {
+                            Debug::log("no feed for this task, aborting...");
+                            break;
+                        }
+
+                        $pid = pcntl_fork();
+
+                        if ($pid == -1) {
+                            Debug::log("fork failed!");
+                            exit(1);
+                        } else if ($pid) {
+                            // master process
+
+                            Debug::log("Spawned child process with PID $pid for task $j / feed $feed_id.");
+                            $this->children[$pid] = time();
+                        } else {
+                            try {
+                                $quiet = isset($options["quiet"]) ? "--quiet" : "";
+                                $log = isset($options['log']) ? '--log '.$options['log'] : '';
+
+                                if ($j === 0) {
+                                    $housekeeping = '--housekeeping';
+
+                                    if (count($owners) > 0) {
+                                        $housekeeping .= " --housekeeping-user " . implode(",", $owners);
+                                    }
+                                } else {
+                                    $housekeeping = "";
+                                }
+
+                                Debug::log("starting child process for feed {$feed_id} / task {$j}...");
+
+                                passthru(Config::get(Config::PHP_EXECUTABLE) .
+                                    " update.php --update-feed $feed_id $quiet $log --log-level $log_level $housekeeping");
+
+                                Debug::log("child process for {$feed_id} finished.");
+                            } catch (\Throwable $e) {
+                                // Catch any error, crash, or exception so the child doesn't escape
+                                Debug::log("CRITICAL: Child process crashed: " . $e->getMessage());
+                            } finally {
+                                // HARD EXIT. The child MUST die here. No matter what.
+                                posix_kill(posix_getpid(), SIGKILL);
+                                exit(0);
+                            }
+                        }
+                    }
+                } else if (isset($options['once'])) {
+                    Debug::log("exiting since there's nothing to do and --once was specified.");
+                    return;
+                }
+
+                $this->last_checkpoint = time();
+            }
+
+            $this->check_child_runtime();
+            $this->reap_children();
+
+            sleep(1);
+        }
+
+    }
+
+    function reap_children(): void {
+        // Loop and reap any dead child process
+        while (($dead_pid = pcntl_waitpid(-1, $status, WNOHANG)) > 0) {
+            Debug::log("Child process with PID $dead_pid reaped.");
+
+            // Remove the dead PID from your tracking arrays
+            unset($this->children[$dead_pid]);
+        }
+    }
+
+    function check_child_runtime(): void {
+        foreach ($this->children as $pid => $started) {
+            if (time() - $started > Config::get(Config::DAEMON_MAX_CHILD_RUNTIME) + 10) {
+                Debug::log("Child process with PID $pid seems to be stuck, aborting...");
+
+                // 1. Kill the stuck process
+                posix_kill($pid, SIGKILL);
+
+                // 2. Immediately reap it so it does not stay a zombie
+                pcntl_waitpid($pid, $status, WNOHANG);
+
+                // 3. Remove it from tracking right away
+                unset($this->children[$pid]);
+            }
+        }
+    }
+
+    /**
+    * @SuppressWarnings(unused)
+    * @param mixed $siginfo
+    */
+    function sigchld_handler(int $signo, $siginfo): void {
+        Debug::log("Received SIGCHLD");
+
+        $this->reap_children();
+    }
+
+    function sigint_handler(): void {
+        Debug::log("Received SIGINT, shutting down master process.");
+
+        exit(0);
+    }
+}

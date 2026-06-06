@@ -69,7 +69,7 @@ class Feeds extends Handler {
 
         if ($method == "ForceUpdate" && $feed > 0 && is_numeric($feed)) {
             $sth = $this->pdo->prepare("UPDATE ttrss_feeds
-                            SET last_updated = '1970-01-01', last_update_started = '1970-01-01'
+                            SET last_updated = '1970-01-01'
                             WHERE id = ?");
             $sth->execute([$feed]);
         }
