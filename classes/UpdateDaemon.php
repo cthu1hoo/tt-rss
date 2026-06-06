@@ -96,7 +96,7 @@ class UpdateDaemon {
                     Debug::log(implode(", ", $pending_feed_ids));
 
                     for ($j = count($this->children); $j < $max_jobs; $j++) {
-                        $feed_id = array_pop($pending_feed_ids);
+                        $feed_id = array_shift($pending_feed_ids);
 
                         if (!$feed_id) {
                             Debug::log("no feed for this task, aborting...");
