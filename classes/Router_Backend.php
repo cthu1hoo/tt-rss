@@ -44,43 +44,38 @@ class Router_Backend extends Router {
         // we only accept it from POST for security
         $csrf_token = (new Request())->fromPost()->getString('csrf_token');
 
-        if ($registry->hasRoute("{$op}/{$method}")) {
+        $route = "{$op}/{$method}";
+        $httpMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $requestStarted = microtime(true);
+
+        if ($registry->hasRoute($route)) {
             try {
-                $registry->invoke("{$op}/{$method}", $request, $csrf_token);
+                $registry->invoke($route, $request, $csrf_token);
             } catch (RouteNotFoundException $e) {
-                user_error("Route not found: {$op}/{$method} ({$e->getMessage()})", E_USER_WARNING);
+                user_error("Route not found: {$route} ({$e->getMessage()})", E_USER_WARNING);
                 Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
                 return;
             } catch (UnauthorizedException $e) {
-                user_error("Unauthorized: {$e->getMessage()}", E_USER_WARNING);
+                user_error("Unauthorized ({$route}): {$e->getMessage()}", E_USER_WARNING);
                 Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), 0, Errors::http_status(Errors::E_UNAUTHORIZED))->send();
                 return;
             } catch (ForbiddenException $e) {
-                user_error("Forbidden: {$e->getMessage()}", E_USER_WARNING);
+                user_error("Forbidden ({$route}): {$e->getMessage()}", E_USER_WARNING);
                 Response::json(Errors::to_array(Errors::E_FORBIDDEN), 0, Errors::http_status(Errors::E_FORBIDDEN))->send();
                 return;
             } catch (\Throwable $e) {
-                user_error("Router error ({$op}/{$method}): " . $e->getMessage() .
+                user_error("Router error ({$route}): " . $e->getMessage() .
                     " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
 
-                if (getenv('IS_INTEGRATION_TESTING')) {
-                    $params = [
-                        "location" => $e->getFile() . ":" . $e->getLine(),
-                        "exception" => $e->getMessage(),
-                        "context" => format_backtrace(debug_backtrace())
-                    ];
-                } else {
-                    $params = [];
-                }
-
-                Response::json(Errors::to_array(Errors::E_REQUEST_FAILED, $params), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();
+                Response::json(Errors::to_array(Errors::E_REQUEST_FAILED), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();
                 return;
+            } finally {
+                $this->record_metrics($httpMethod, $route, http_response_code(), $requestStarted);
             }
-            return;
         } else {
             user_error("Route not found: {$op}/{$method}", E_USER_WARNING);
             Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
-            return;
+            $this->record_metrics($httpMethod, $route, http_response_code(), $requestStarted);
         }
     }
 }

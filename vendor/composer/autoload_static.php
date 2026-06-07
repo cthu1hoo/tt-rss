@@ -71,6 +71,7 @@ class ComposerStaticInit19fc2ff1c0f9a92279c7979386bb2056
             'Psr\\Container\\' => 14,
             'Psr\\Clock\\' => 10,
             'Prophecy\\' => 9,
+            'Prometheus\\' => 11,
             'PhpParser\\' => 10,
             'ParagonIE\\ConstantTime\\' => 23,
         ),
@@ -201,6 +202,10 @@ class ComposerStaticInit19fc2ff1c0f9a92279c7979386bb2056
         'Prophecy\\' => 
         array (
             0 => __DIR__ . '/..' . '/phpspec/prophecy/src/Prophecy',
+        ),
+        'Prometheus\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/promphp/prometheus_client_php/src/Prometheus',
         ),
         'PhpParser\\' => 
         array (

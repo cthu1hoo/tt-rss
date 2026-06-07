@@ -23,6 +23,7 @@ It comes with multiple improvements and several important caveats.
     reflection, etc.;
   - Plugins: similar switch to method annotations for exposing methods;
   - Improved backend responsiveness, especially if using `cache_s3`;
+  - Prometheus metrics;
   - 1500+ functional and integration tests (~30% code coverage), new platform for integration tests using synthetic seed data;
 
 ### Frontend

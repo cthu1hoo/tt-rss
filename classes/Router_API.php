@@ -87,6 +87,5 @@ class Router_API extends Router {
             http_response_code(404);
             return;
         }
-
     }
 }
