@@ -3,7 +3,7 @@
         'name' => '__root__',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '81cdfe7e060cbff3945467f48310d4248e1521f2',
+        'reference' => 'b89745cc7f01539302327e8b515422a3e9676ebd',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         '__root__' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '81cdfe7e060cbff3945467f48310d4248e1521f2',
+            'reference' => 'b89745cc7f01539302327e8b515422a3e9676ebd',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
@@ -73,6 +73,12 @@
             'aliases' => array(),
             'dev_requirement' => false,
         ),
+        'endclothing/prometheus_client_php' => array(
+            'dev_requirement' => false,
+            'replaced' => array(
+                0 => '*',
+            ),
+        ),
         'google/protobuf' => array(
             'pretty_version' => 'v4.33.6',
             'version' => '4.33.6.0',
@@ -128,6 +134,18 @@
                 0 => '9999999-dev',
             ),
             'dev_requirement' => false,
+        ),
+        'jimdo/prometheus_client_php' => array(
+            'dev_requirement' => false,
+            'replaced' => array(
+                0 => '*',
+            ),
+        ),
+        'lkaemmerling/prometheus_client_php' => array(
+            'dev_requirement' => false,
+            'replaced' => array(
+                0 => '*',
+            ),
         ),
         'mervick/material-design-icons' => array(
             'pretty_version' => '2.2.0',
@@ -434,6 +452,15 @@
             'install_path' => __DIR__ . '/../phpunit/phpunit',
             'aliases' => array(),
             'dev_requirement' => true,
+        ),
+        'promphp/prometheus_client_php' => array(
+            'pretty_version' => 'v2.15.1',
+            'version' => '2.15.1.0',
+            'reference' => 'e153786bda5ca1d07335a2b5f477742c37195c40',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../promphp/prometheus_client_php',
+            'aliases' => array(),
+            'dev_requirement' => false,
         ),
         'psr/clock' => array(
             'pretty_version' => '1.0.0',
