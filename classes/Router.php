@@ -14,7 +14,7 @@ abstract class Router {
 
     /** stores request metrics into APCu */
     function record_metrics(string $httpMethod, string $route, string $statusCode, int $requestStarted): void {
-        if (Config::get(Config::METRICS_ENABLED)) {
+        if (function_exists('apcu_enabled') && apcu_enabled() && Config::get(Config::METRICS_ENABLED)) {
             try {
                 $this->adapter ??= new APCng();
                 $this->registry ??= new CollectorRegistry($this->adapter);
