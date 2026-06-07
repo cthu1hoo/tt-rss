@@ -204,6 +204,9 @@ class Config {
     /** enables prometheus metrics */
     const METRICS_ENABLED = "METRICS_ENABLED";
 
+    /** enables sending metrics to pushgateway */
+    const METRICS_PUSHGATEWAY_HOST = "METRICS_PUSHGATEWAY_HOST";
+
     /** default values for all global configuration options */
     private const _DEFAULTS = [
         Config::DB_TYPE => [ "pgsql",                                   Config::T_STRING ],
@@ -266,7 +269,8 @@ class Config {
         Config::DEFAULT_LIGHT_THEME => [ "light.css",               Config::T_STRING],
         Config::DEFAULT_DARK_THEME => [ "night.css",                Config::T_STRING],
         Config::METRICS_SECRET_TOKEN => [ "",                       Config::T_STRING],
-        Config::METRICS_ENABLED => [ "true",                        Config::T_BOOL ]
+        Config::METRICS_ENABLED => [ "true",                        Config::T_BOOL ],
+        Config::METRICS_PUSHGATEWAY_HOST => [ "",                   Config::T_STRING ]
     ];
 
     private static ?Config $instance = null;
