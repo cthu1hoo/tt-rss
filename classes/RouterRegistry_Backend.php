@@ -127,6 +127,7 @@ class RouterRegistry_Backend extends RouterRegistry {
         'rpc/hotkeyhelp' => [RPC::class, 'hotkeyHelp'],
         'pref_prefs/logout' => [Pref_Prefs::class, 'logout'],
         'api_v2/*' => [APIv2::class, 'dispatch'],
+        'metrics/*' => [Handler_Metrics::class, 'metrics']
     ];
 
     public function __construct() {

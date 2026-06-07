@@ -198,6 +198,12 @@ class Config {
     /** default (fallback) dark (night) theme path */
     const DEFAULT_DARK_THEME = "DEFAULT_DARK_THEME";
 
+    /** optional secret token (?token=...) for prometheus metrics endpoint */
+    const METRICS_SECRET_TOKEN = "METRICS_SECRET_TOKEN";
+
+    /** enables prometheus metrics */
+    const METRICS_ENABLED = "METRICS_ENABLED";
+
     /** default values for all global configuration options */
     private const _DEFAULTS = [
         Config::DB_TYPE => [ "pgsql",                                   Config::T_STRING ],
@@ -259,6 +265,8 @@ class Config {
         Config::SCHEDULE_CLEANUP_MATERIAL_VIEWS => ["@hourly",  Config::T_STRING],
         Config::DEFAULT_LIGHT_THEME => [ "light.css",               Config::T_STRING],
         Config::DEFAULT_DARK_THEME => [ "night.css",                Config::T_STRING],
+        Config::METRICS_SECRET_TOKEN => [ "",                       Config::T_STRING],
+        Config::METRICS_ENABLED => [ "true",                        Config::T_BOOL ]
     ];
 
     private static ?Config $instance = null;

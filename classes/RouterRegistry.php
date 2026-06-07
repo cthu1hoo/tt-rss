@@ -64,6 +64,7 @@ class RouterRegistry {
      * The before() hook is retained for backward compatibility.
      * If auth is denied, a ForbiddenException is thrown.
      *
+     *
      * @param string $route The route identifier
      * @param array<mixed> $args Arguments to pass to the handler method
      * @param string $csrf_token CSRF token for validation
