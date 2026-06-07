@@ -21,8 +21,7 @@ class RouterRegistry_Public extends RouterRegistry {
         'cached'          => [Handler_Public::class, 'cached'],
         'feed_icon'       => [Handler_Public::class, 'feed_icon'],
         'pluginhandler'   => [Handler_Public::class, 'pluginhandler'],
-        'healthcheck'     => [Handler_Public::class, 'healthcheck'],
-        'metrics'         => [Handler_Public::class, 'metrics'],
+        'healthcheck'     => [Handler_Public::class, 'healthcheck']
     ];
 
     public function __construct() {
