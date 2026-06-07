@@ -12,10 +12,10 @@ It comes with multiple improvements and several important caveats.
 
   - [RESTful API v2](docs/APIv2.md) - now with proper REST endpoints, session management via `X-Session-ID` header, and better response
     payload structure;
-  - New feed updater maintaining a per-feed worker pool with PG-based advisory locking, replacing ye olde sequential updater with its
+  - New feed updater maintaining per-feed worker pool with PG-based advisory locking, replacing ye olde sequential updater with its
     timestamp-based hacks and lockfiles;
-  - Materialized views for headlines for pagination consistency during lazy-load instead of fragile limit/offset - this has been nagging me ever
-    since it was suggested on the old forums;
+  - Materialized views for headlines for pagination consistency during lazy-load instead of fragile limit/offset over live data -
+    this has been nagging me ever since it was suggested on the old forums;
   - Distributed tracing for PDO, Guzzle, hooks, and handlers; this time done properly through OpenTelemetry auto instrumentation;
   - Many under-the-hood architectural improvements like replacing print() and direct access to superglobals with Request/Response class
     wrappers, Handler access control using method/class annotations instead of relying on binary before() checks, mapping exceptions
