@@ -13,13 +13,13 @@ abstract class Router {
     private $registry;
 
     /** stores request metrics into APCu */
-    function record_metrics(string $httpMethod, string $route, string $statusCode, int $requestStarted): void {
+    function record_metrics(string $httpMethod, string $route, int $statusCode, float $requestStarted): void {
         if (function_exists('apcu_enabled') && apcu_enabled() && Config::get(Config::METRICS_ENABLED)) {
             try {
                 $this->adapter ??= new APCng();
                 $this->registry ??= new CollectorRegistry($this->adapter);
 
-                $labels = [$httpMethod, get_class($this), $route, $statusCode];
+                $labels = [$httpMethod, get_class($this), $route, (string)$statusCode];
 
                 $counter = $this->registry->getOrRegisterCounter(
                     '',
