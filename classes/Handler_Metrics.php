@@ -9,7 +9,7 @@ class Handler_Metrics extends Handler {
      * exports FPM Prometheus metrics stored in APCu
      * */
     public function metrics() {
-        if (Config::get(Config::METRICS_ENABLED)) {
+        if (function_exists('apcu_enabled') && apcu_enabled() && Config::get(Config::METRICS_ENABLED)) {
             $metricsToken = $this->request->getString('token');
 
             if (!Config::get(Config::METRICS_SECRET_TOKEN) || $metricsToken === Config::get(Config::METRICS_SECRET_TOKEN)) {
