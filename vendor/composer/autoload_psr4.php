@@ -24,6 +24,7 @@ return array(
     'Psr\\Clock\\' => array($vendorDir . '/psr/clock/src'),
     'Prophecy\\' => array($vendorDir . '/phpspec/prophecy/src/Prophecy'),
     'Prometheus\\' => array($vendorDir . '/promphp/prometheus_client_php/src/Prometheus'),
+    'PrometheusPushGateway\\' => array($vendorDir . '/promphp/prometheus_push_gateway_php/src/PrometheusPushGateway'),
     'PhpParser\\' => array($vendorDir . '/nikic/php-parser/lib/PhpParser'),
     'ParagonIE\\ConstantTime\\' => array($vendorDir . '/paragonie/constant_time_encoding/src'),
     'Opentelemetry\\Proto\\' => array($vendorDir . '/open-telemetry/gen-otlp-protobuf/Opentelemetry/Proto'),

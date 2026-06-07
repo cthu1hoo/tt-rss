@@ -1,4 +1,7 @@
 <?php
+use Prometheus\CollectorRegistry;
+use Prometheus\Storage\InMemory;
+use PrometheusPushGateway\PushGateway;
 class UpdateDaemon {
 
     /** @var array <int,int> */
@@ -114,6 +117,10 @@ class UpdateDaemon {
                             Debug::log("Spawned child process with PID $pid for task $j / feed $feed_id.");
                             $this->children[$pid] = time();
                         } else {
+                            $startTime = microtime(true);
+
+                            $exitCode = -1;
+
                             try {
                                 $quiet = isset($options["quiet"]) ? "--quiet" : "";
                                 $log = isset($options['log']) ? '--log '.$options['log'] : '';
@@ -131,13 +138,61 @@ class UpdateDaemon {
                                 Debug::log("starting child process for feed {$feed_id} / task {$j}...");
 
                                 passthru(Config::get(Config::PHP_EXECUTABLE) .
-                                    " update.php --update-feed $feed_id $quiet $log --log-level $log_level $housekeeping");
+                                    " update.php --update-feed $feed_id $quiet $log --log-level $log_level $housekeeping", $exitCode);
 
                                 Debug::log("child process for {$feed_id} finished.");
                             } catch (\Throwable $e) {
                                 // Catch any error, crash, or exception so the child doesn't escape
                                 Debug::log("CRITICAL: Child process crashed: " . $e->getMessage());
+                                $exitCode = -1;
+
                             } finally {
+                                if ($pushgatewayHost = Config::get(Config::METRICS_PUSHGATEWAY_HOST)) {
+                                    Debug::log("collecting metrics...");
+
+                                    try {
+                                        $adapter = new InMemory();
+                                        $registry = new CollectorRegistry($adapter);
+                                        $pusher = new PushGateway($pushgatewayHost);
+
+                                        $duration = microtime(true) - $startTime;
+
+                                        $statusGauge = $registry->registerGauge(
+                                            '',
+                                            'feed_update_status',
+                                            'Status of the last feed update attempt (1 - success, 0 - failure)',
+                                            ['feed_id']);
+
+                                        $statusGauge->set($exitCode === 0 ? 1 : 0, [$feed_id]);
+
+                                        $exitCodeGauge = $registry->registerGauge(
+                                            '',
+                                            'feed_update_exit_code',
+                                            'The exit status code of the last feed update attempt (0 means success)',
+                                            ['feed_id']
+                                        );
+
+                                        $exitCodeGauge->set($exitCode, [$feed_id]);
+
+                                        $histogram = $registry->registerHistogram(
+                                            '',
+                                            'feed_update_duration_seconds',
+                                            'How long it took for feed to update in seconds',
+                                            ['feed_id'],
+                                            [1, 5, 15, 30, 60, 120, 300]
+                                        );
+
+                                        $histogram->observe($duration, [$feed_id]);
+
+                                        Debug::log("pushing metrics to {$pushgatewayHost}...");
+
+                                        $pusher->push($registry, 'update_daemon', ['instance' => "update-feed-{$feed_id}"]);
+                                    } catch (\Throwable $e) {
+                                        Debug::log("Got exception while pushing metrics: " . $e->getMessage() .
+                                            " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
+                                    }
+                                }
+
                                 // HARD EXIT. The child MUST die here. No matter what.
                                 posix_kill(posix_getpid(), SIGKILL);
                                 exit(0);
