@@ -3,8 +3,6 @@
  * APIv2 handler — RESTful wrapper over existing tt-rss backend logic.
  *
  * Routes through RouterRegistry_Backend wildcard `api_v2/*` → catchall().
- * All private handler methods delegate to existing API/Feeds/Article helpers.
- * No business-logic duplication.
  *
  * Response format: {"success": true/false, "data": ..., "error": {...}}.
  * Auth: session_id via X-Session-ID header (required for non-public endpoints).

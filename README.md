@@ -1,8 +1,50 @@
-Tiny Tiny RSS
-=============
+# Tiny Tiny RSS
 
-Web-based news feed aggregator, designed to allow you to read news from
-any location, while feeling as close to a real desktop application as possible.
+Web-based news feed aggregator, designed to allow you to read news from any location, while feeling as close to a
+real desktop application as possible.
+
+This is my personal tree, not to be confused with the (as of 2026 and beyond) [official tt-rss project](https://github.com/tt-rss/tt-rss).
+
+It comes with multiple improvements and several important caveats.
+## Improvements
+
+### Backend
+
+  - [RESTful API v2](docs/APIv2.md) - now with proper REST endpoints, session management via `X-Session-ID` header, and better response
+    payload structure;
+  - New feed updater maintaining a per-feed worker pool with PG-based advisory locking, replacing ye olde sequential updater with its
+    timestamp-based hacks and lockfiles;
+  - Materialized views for headlines for pagination consistency during lazy-load instead of fragile limit/offset - this has been nagging me ever
+    since it was suggested on the old forums;
+  - Distributed tracing for PDO, Guzzle, hooks, and handlers; this time done properly through OpenTelemetry auto instrumentation;
+  - Many under-the-hood architectural improvements like replacing print() and direct access to superglobals with Request/Response class
+    wrappers, Handler access control using method/class annotations instead of relying on binary before() checks, mapping exceptions
+    to fitting HTTP status codes, static Router/Registry pattern instead of previous unobservable dynamic system relying entirely on
+    reflection, etc.;
+  - Plugins: similar switch to method annotations for exposing methods;
+  - Improved backend responsiveness, especially if using `cache_s3`;
+  - 1500+ functional and integration tests (~30% code coverage), new platform for integration tests using synthetic seed data;
+
+### Frontend
+
+  - Major frontend entities (App, Article, etc.) refactored into static ES6 singleton classes;
+  - Added tsc build pipeline, type definitions for Dojo 1.x, bespoke tt-rss models, etc; enabled TS checks for source files;
+  - Improved auto dark/light mode with zero page reloads;
+  - Replaced ancient gulp with much more flexible/modern esbuild-based pipeline with some pseudo-bundling and minification;
+
+## Caveats
+
+  - There are no guarantees of stability nor any kind of support, except for the fact that I'm dogfooding this tree
+    so I need it in a functional state;
+  - Any major refactoring effort implies potential for new issues/security issues/who knows what else;
+  - A bunch of legacy features, features relying on no longer extant infrastructure (like plugin installer) or
+    things of questionable utility (like email digest or share-to-published) got removed;
+
+## See also
+
+  - [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## License
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
