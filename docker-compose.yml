@@ -7,7 +7,7 @@ services:
     command: chown -R 1000:1000 /var/www/html
 
   db:
-    image: postgres:15-alpine
+    image: ${DB_IMAGE}
     restart: unless-stopped
     env_file:
       - .env
