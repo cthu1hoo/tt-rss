@@ -36,13 +36,10 @@ DST_DIR=$APP_INSTALL_BASE_DIR/tt-rss
 if [ -z "$SKIP_RSYNC_ON_STARTUP" ]; then
     if [ ! -d "$DST_DIR" ]; then
         mkdir -p "$DST_DIR"
-        chown $OWNER_UID:$OWNER_GID "$DST_DIR"
 
         rsync -a --no-owner \
             $SRC_DIR/ $DST_DIR/
     else
-        chown -R $OWNER_UID:$OWNER_GID "$DST_DIR"
-
         rsync -a --no-owner --delete \
             --exclude /cache \
             --exclude /lock \

@@ -62,7 +62,7 @@ if [ ! -z "$AUTO_CREATE_USER" ]; then
     fi
 fi
 
-rm -f /tmp/error.log && mkfifo /tmp/error.log && chown app:app /tmp/error.log
+rm -f /tmp/error.log && mkfifo /tmp/error.log
 
 (tail -q -f /tmp/error.log >> /proc/1/fd/2) &
 
