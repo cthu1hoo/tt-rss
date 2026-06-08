@@ -1,4 +1,5 @@
 <?php
+use PrometheusPushGateway\PushGateway;
 class PluginHost {
     private ?PDO $pdo = null;
 
@@ -936,5 +937,22 @@ class PluginHost {
 
     private function set_scheduler_name(string $name) : void {
         $this->scheduler->set_name($name);
+    }
+
+    /** returns metrics namespace appropriate for sender
+     *
+     *  @return string
+     */
+    function get_metrics_namespace(Plugin $sender) {
+        return 'plugin_' . strtolower(get_class($sender));
+    }
+
+    /** @return ?PushGateway */
+    function get_metrics_pusher(): mixed {
+        if ($pushgatewayHost = Config::get(Config::METRICS_PUSHGATEWAY_HOST)) {
+            return new PushGateway($pushgatewayHost);
+        } else {
+            return null;
+        }
     }
 }
