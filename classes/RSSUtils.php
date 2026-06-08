@@ -754,7 +754,7 @@ class RSSUtils {
                 $start_ts = microtime(true);
 
                 $pluginhost->chain_hooks_callback(PluginHost::HOOK_ARTICLE_FILTER,
-                    function ($result, $plugin) use (&$article, &$entry_plugin_data, $start_ts) {
+                    function ($result, $plugin) use (&$article, &$entry_plugin_data, $start_ts, &$pending_feed_update_error_msg) {
                         $article = $result;
 
                         // plugin may return null here if processing failed and it asks up to retry later
@@ -1205,14 +1205,32 @@ class RSSUtils {
 
             Feeds::_purge($feed, 0);
 
-            $feed_obj->set([
-                'last_updated' => Db::NOW(),
-                'last_unconditional' => Db::NOW(),
-                'last_successful_update' => Db::NOW(),
-                'last_error' => $pending_feed_update_error_msg,
-            ]);
+            if ($pending_feed_update_error_msg) {
+                $feed_obj->set([
+                    'last_updated' => Db::NOW(),
+                    'last_unconditional' => Db::NOW(),
+                    'last_error' => $pending_feed_update_error_msg,
+                ]);
 
-            $feed_obj->save();
+                $feed_obj->save();
+
+                Debug::log("an error occurred during update: {$pending_feed_update_error_msg}", Debug::LOG_VERBOSE);
+
+                return false;
+            } else {
+                $feed_obj->set([
+                    'last_updated' => Db::NOW(),
+                    'last_unconditional' => Db::NOW(),
+                    'last_successful_update' => Db::NOW(),
+                    'last_error' => '',
+                ]);
+
+                $feed_obj->save();
+
+                Debug::log("update done.", Debug::LOG_VERBOSE);
+
+                return true;
+            }
 
         } else {
 
@@ -1239,9 +1257,6 @@ class RSSUtils {
             Debug::log("update failed.", Debug::LOG_VERBOSE);
             return false;
         }
-
-        Debug::log("update done.", Debug::LOG_VERBOSE);
-        return true;
     }
 
     /**
