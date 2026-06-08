@@ -7,4 +7,7 @@ SCRIPT_ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 . "$SCRIPT_ROOT/common.sh"
 
-sudo -E -u app "${TTRSS_PHP_EXECUTABLE}" $APP_INSTALL_BASE_DIR/tt-rss/update_daemon.php "$@"
+unset ADMIN_USER_PASS
+unset AUTO_CREATE_USER_PASS
+
+"${TTRSS_PHP_EXECUTABLE}" $APP_INSTALL_BASE_DIR/tt-rss/update_daemon.php "$@"
