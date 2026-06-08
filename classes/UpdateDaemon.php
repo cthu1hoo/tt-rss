@@ -9,6 +9,41 @@ class UpdateDaemon {
 
     private int $last_checkpoint = 0;
 
+    function collect_metrics(int $pending_feeds): void {
+        if ($pushgatewayHost = Config::get(Config::METRICS_PUSHGATEWAY_HOST)) {
+            Debug::log("collecting master metrics...");
+
+            try {
+                $adapter = new InMemory();
+                $registry = new CollectorRegistry($adapter);
+                $pusher = new PushGateway($pushgatewayHost);
+
+                $runningGauge = $registry->registerGauge(
+                    '',
+                    'feed_update_running_jobs',
+                    'How many feed update jobs are running',
+                    []);
+
+                $runningGauge->set(count($this->children));
+
+                $pendingGauge = $registry->registerGauge(
+                    '',
+                    'feed_update_pending_feeds',
+                    'How many feeds are left to update',
+                    []);
+
+                $pendingGauge->set($pending_feeds);
+
+                Debug::log("pushing master metrics to {$pushgatewayHost}...");
+
+                $pusher->push($registry, 'update_daemon', ['instance' => "master"]);
+            } catch (\Throwable $e) {
+                Debug::log("Got exception while pushing metrics: " . $e->getMessage() .
+                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine());
+            }
+        }
+    }
+
     function run(): void {
         global $argv;
 
@@ -94,6 +129,8 @@ class UpdateDaemon {
                 exec(Config::get(Config::PHP_EXECUTABLE) . " {$argv[0]} --pending-feed-ids", $output);
 
                 [$pending_feed_ids, $owners] = json_decode(implode("", $output));
+
+                $this->collect_metrics(count($pending_feed_ids));
 
                 if (count($pending_feed_ids) > 0) {
                     Debug::log(implode(", ", $pending_feed_ids));
