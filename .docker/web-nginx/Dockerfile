@@ -1,5 +1,5 @@
 ARG PROXY_REGISTRY
-FROM ${PROXY_REGISTRY}nginx:alpine
+FROM ${PROXY_REGISTRY}nginxinc/nginx-unprivileged:1
 
 HEALTHCHECK CMD curl --fail "http://localhost${APP_BASE}/public.php?op=healthcheck" || exit 1
 
