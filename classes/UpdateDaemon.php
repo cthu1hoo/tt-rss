@@ -8,6 +8,8 @@ class UpdateDaemon {
     private array $children = [];
 
     private int $last_checkpoint = 0;
+    private int $total_jobs_count = 0;
+    private int $session_jobs_count = 0;
 
     function collect_metrics(int $pending_feeds): void {
         if ($pushgatewayHost = Config::get(Config::METRICS_PUSHGATEWAY_HOST)) {
@@ -33,6 +35,22 @@ class UpdateDaemon {
                     []);
 
                 $pendingGauge->set($pending_feeds);
+
+                $totalJobsGauge = $registry->registerGauge(
+                    '',
+                    'feed_update_total_jobs',
+                    'Total amount of update jobs started',
+                    []);
+
+                $totalJobsGauge->set($this->total_jobs_count);
+
+                $sessionJobsGauge = $registry->registerGauge(
+                    '',
+                    'feed_update_session_jobs',
+                    'Amount of update jobs started during last update session',
+                    []);
+
+                $sessionJobsGauge->set($this->session_jobs_count);
 
                 Debug::log("pushing master metrics to {$pushgatewayHost}...");
 
@@ -138,6 +156,9 @@ class UpdateDaemon {
                     for ($j = count($this->children); $j < $max_jobs; $j++) {
                         $feed_id = array_shift($pending_feed_ids);
 
+                        ++$this->total_jobs_count;
+                        ++$this->session_jobs_count;
+
                         if (!$feed_id) {
                             Debug::log("no feed for this task, aborting...");
                             break;
@@ -239,6 +260,9 @@ class UpdateDaemon {
                 } else if (isset($options['once'])) {
                     Debug::log("exiting since there's nothing to do and --once was specified.");
                     return;
+                } else {
+                    Debug::log("jobs ran this during session: {$this->session_jobs_count}, total: {$this->total_jobs_count}");
+                    $this->session_jobs_count = 0;
                 }
 
                 $this->last_checkpoint = time();
