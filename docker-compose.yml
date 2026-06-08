@@ -44,6 +44,10 @@ services:
       interval: 5s
       timeout: 3s
       retries: 3
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
 
   updater:
     image: ttrss-fpm-pgsql-static:latest
@@ -62,6 +66,10 @@ services:
     depends_on:
       - app
     command: /opt/tt-rss/updater.sh
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
 
   web-nginx:
     image: ttrss-web-nginx:latest
@@ -77,6 +85,10 @@ services:
       - ${APP_VOLUME}:/var/www/html${APP_SUFFIX}:ro
     depends_on:
       - app
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
 
 volumes:
   db:
