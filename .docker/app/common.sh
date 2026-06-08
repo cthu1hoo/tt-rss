@@ -7,18 +7,6 @@
 unset HTTP_PORT
 unset HTTP_HOST
 
-unset ADMIN_USER_PASS
-unset AUTO_CREATE_USER_PASS
-
-# --- Create app user/group if it doesn't exist ---
-if ! id app >/dev/null 2>&1; then
-    addgroup -g $OWNER_GID app
-    adduser -D -h $APP_INSTALL_BASE_DIR -G app -u $OWNER_UID app
-fi
-
-# --- Update CA certificates ---
-update-ca-certificates || true
-
 # --- Wait for database to be ready ---
 attempts=0
 max_attempts=15
@@ -48,14 +36,11 @@ DST_DIR=$APP_INSTALL_BASE_DIR/tt-rss
 if [ -z "$SKIP_RSYNC_ON_STARTUP" ]; then
     if [ ! -d "$DST_DIR" ]; then
         mkdir -p "$DST_DIR"
-        chown $OWNER_UID:$OWNER_GID "$DST_DIR"
 
-        sudo -u app rsync -a --no-owner \
+        rsync -a --no-owner \
             $SRC_DIR/ $DST_DIR/
     else
-        chown -R $OWNER_UID:$OWNER_GID "$DST_DIR"
-
-        sudo -u app rsync -a --no-owner --delete \
+        rsync -a --no-owner --delete \
             --exclude /cache \
             --exclude /lock \
             --exclude /feed-icons \
@@ -71,18 +56,10 @@ fi
 
 # --- Create required directories ---
 for d in cache feed-icons plugins.local themes.local templates.local cache/export cache/feeds cache/images cache/upload; do
-    sudo -u app mkdir -p "$DST_DIR/$d"
+    mkdir -p "$DST_DIR/$d"
 done
-
-# --- Fix root home directory permissions (postgres client cert issue) ---
-chown -R app:app /root
 
 # --- Fix permissions on cache and feed-icons ---
 for d in cache feed-icons; do
-    chown -R app:app "$DST_DIR/$d"
     chmod -R u=rwX,g=rX,o=rX "$DST_DIR/$d"
 done
-
-# --- Fix ownership of DST_DIR and PHP log directory ---
-chown -R $OWNER_UID:$OWNER_GID "$DST_DIR" \
-    /var/log/php${PHP_SUFFIX}

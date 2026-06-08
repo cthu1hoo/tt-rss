@@ -1,14 +1,13 @@
-#
-# simplified compose FOR LOCAL DEVELOPMENT.
-#
-# please don't use this in production: it has no database persistence and maps to tt-rss source directly.
-#
-
-version: '3'
-
 services:
+  fix-volume-permissions:
+    image: ${PROXY_REGISTRY}alpine:latest
+    user: "root"
+    volumes:
+      - app:/var/www/html
+    command: chown -R 1000:1000 /var/www/html
+
   db:
-    image: postgres:15-alpine
+    image: ${DB_IMAGE}
     restart: unless-stopped
     env_file:
       - .env
@@ -16,21 +15,39 @@ services:
       - POSTGRES_USER=${TTRSS_DB_USER}
       - POSTGRES_PASSWORD=${TTRSS_DB_PASS}
       - POSTGRES_DB=${TTRSS_DB_NAME}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dev_user -d dev_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   app:
     image: ttrss-fpm-pgsql-static:latest
-    environment:
-      SKIP_RSYNC_ON_STARTUP: true
     build:
       dockerfile: .docker/app/Dockerfile
       context: .
     restart: unless-stopped
+    user: "1000:1000"
     env_file:
       - .env
     volumes:
-      - .:/var/www/html/tt-rss
+      - ${APP_VOLUME}:/var/www/html${APP_SUFFIX}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+      fix-volume-permissions:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "sh -c ':> /dev/tcp/127.0.0.1/9000' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
 
   updater:
     image: ttrss-fpm-pgsql-static:latest
@@ -38,13 +55,21 @@ services:
       dockerfile: .docker/app/Dockerfile
       context: .
     restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      # when running under docker, app and updater share data volume
+      SKIP_RSYNC_ON_STARTUP: 'true'
     env_file:
       - .env
     volumes:
-      - .:/var/www/html/tt-rss
+      - ${APP_VOLUME}:/var/www/html${APP_SUFFIX}
     depends_on:
       - app
     command: /opt/tt-rss/updater.sh
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
 
   web-nginx:
     image: ttrss-web-nginx:latest
@@ -57,6 +82,14 @@ services:
     ports:
       - ${HTTP_PORT}:8080
     volumes:
-      - .:/var/www/html/tt-rss:ro
+      - ${APP_VOLUME}:/var/www/html${APP_SUFFIX}:ro
     depends_on:
       - app
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+volumes:
+  db:
+  app:

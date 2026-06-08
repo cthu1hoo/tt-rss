@@ -14,9 +14,14 @@ ENV APP_INSTALL_BASE_DIR=/var/www/html
 # Used to centralize the PHP version suffix for packages and paths
 ENV PHP_SUFFIX=84
 
+ENV OWNER_UID=1000
+ENV OWNER_GID=1000
+
 RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	sed -i.bak "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#" /etc/apk/repositories ; \
-	apk add --no-cache ca-certificates dcron git postgresql-client rsync sudo tzdata \
+	addgroup -g $OWNER_GID app && \
+	adduser -D -h $APP_INSTALL_BASE_DIR -G app -u $OWNER_UID app && \
+	apk add --no-cache ca-certificates git postgresql-client rsync tzdata \
 		php${PHP_SUFFIX} \
 		$(for p in ctype curl dom exif fileinfo fpm gd iconv intl json mbstring opcache \
 			openssl pcntl pdo pdo_pgsql pecl-apcu pecl-xdebug pecl-grpc phar posix session simplexml sockets sodium tokenizer xml xmlwriter zip pecl-opentelemetry; do \
@@ -32,7 +37,8 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 		-e 's/;\(php_admin_value\[error_log\]\) = .*/\1 = \/tmp\/error.log/' \
 		-e 's/;\(php_admin_flag\[log_errors\]\) = .*/\1 = on/' \
 			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
-	mkdir -p /var/www ${SCRIPT_ROOT}/config.d ${SCRIPT_ROOT}/sql/post-init.d
+	mkdir -p /var/www/html ${SCRIPT_ROOT}/config.d ${SCRIPT_ROOT}/sql/post-init.d && \
+	chown -R app:app /etc/php84 /var/www/html /root /var/log/php${PHP_SUFFIX}
 
 ARG CI_COMMIT_BRANCH
 ENV CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH}
@@ -52,9 +58,6 @@ ADD .docker/app/index.php ${SCRIPT_ROOT}
 RUN chmod 0755 ${SCRIPT_ROOT}/*.sh
 
 COPY . ${SRC_DIR}
-
-ENV OWNER_UID=1000
-ENV OWNER_GID=1000
 
 ENV PHP_WORKER_MAX_CHILDREN=5
 ENV PHP_WORKER_MEMORY_LIMIT=256M
@@ -96,5 +99,7 @@ ENV OTEL_PHP_AUTOLOAD_ENABLED=false
 ENV OTEL_TRACES_EXPORTER=none
 ENV OTEL_METRICS_EXPORTER=none
 ENV OTEL_LOGS_EXPORTER=none
+
+USER app
 
 CMD ${SCRIPT_ROOT}/startup.sh

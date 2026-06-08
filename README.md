@@ -25,6 +25,7 @@ It comes with multiple improvements and several important caveats.
   - Improved backend responsiveness, especially if using `cache_s3`;
   - [Prometheus metrics](docs/grafana.png) for requests (using APCu) and background processes (requires PushGateway);
   - 1500+ functional and integration tests (~30% code coverage), new platform for integration tests using synthetic seed data;
+  - Containers (app, updater, nginx) are rootless;
 
 ### Frontend
 
@@ -44,6 +45,41 @@ It comes with multiple improvements and several important caveats.
 ## See also
 
   - [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Usage
+
+  - `cp .env-dist .env`
+  - `vi .env`
+  - `docker compose up -d --build`
+
+## Development
+
+In order to serve files from current directory instead of baking them into the image, use the following (or similar)
+override for `docker-compose.override.yml`:
+
+```yaml
+#
+# this is important
+# we don't want the container to rsync over your working copy and break everything
+#
+services:
+  app:
+    environment:
+      SKIP_RSYNC_ON_STARTUP: 'true'
+
+  updater:
+    environment:
+      SKIP_RSYNC_ON_STARTUP: 'true'
+    # if you don't want feed updates
+    command: /bin/sleep infinity
+```
+
+And set these in `.env` in order to mount current directory in a proper path:
+
+```ini
+APP_VOLUME=.
+APP_SUFFIX=/tt-rss
+```
 
 ## License
 
