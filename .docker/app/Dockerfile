@@ -48,11 +48,6 @@ ENV CI_COMMIT_SHA=${CI_COMMIT_SHA}
 
 ADD .docker/app/startup.sh ${SCRIPT_ROOT}
 ADD .docker/app/updater.sh ${SCRIPT_ROOT}
-ADD .docker/app/dcron.sh ${SCRIPT_ROOT}
-ADD .docker/app/backup.sh /etc/periodic/weekly/backup
-
-RUN chmod 0755 ${SCRIPT_ROOT}/*.sh /etc/periodic/weekly/backup
-
 ADD .docker/app/index.php ${SCRIPT_ROOT}
 
 COPY . ${SRC_DIR}

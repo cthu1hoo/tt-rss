@@ -17,9 +17,18 @@ fi
 
 update-ca-certificates || true
 
-# TODO this should do a reasonable amount of attempts and terminate with an error
-while ! pg_isready -h $TTRSS_DB_HOST -U $TTRSS_DB_USER -p $TTRSS_DB_PORT; do
-    echo waiting until $TTRSS_DB_HOST is ready...
+attempts=0
+max_attempts=15
+
+while ! pg_isready -h "$TTRSS_DB_HOST" -U "$TTRSS_DB_USER" -p "$TTRSS_DB_PORT"; do
+    attempts=$((attempts + 1))
+
+    if [ "$attempts" -ge "$max_attempts" ]; then
+        echo "Error: Database was not ready after $max_attempts attempts. Exiting."
+        exit 1
+    fi
+
+    echo "Waiting until $TTRSS_DB_HOST is ready (Attempt $attempts/$max_attempts)..."
     sleep 3
 done
 
