@@ -50,7 +50,7 @@ class UpdateDaemon {
                     'Amount of update jobs started during last update session',
                     []);
 
-                $sessionJobsGauge->set($this->total_jobs_count);
+                $sessionJobsGauge->set($this->session_jobs_count);
 
                 Debug::log("pushing master metrics to {$pushgatewayHost}...");
 
