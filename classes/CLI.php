@@ -137,18 +137,8 @@ class CLI extends Router {
             // maximum time to update one feed
             ini_set("max_execution_time", Config::get(Config::DAEMON_MAX_CHILD_RUNTIME));
 
-            try {
-                if (!RSSUtils::update_rss_feed((int)$options["update-feed"]))
-                    exit(100);
-
-            } catch (\Throwable $e) {
-                Debug::log(sprintf("Exception while updating feed %d: %s (%s:%d)",
-                    $options["update-feed"], $e->getMessage(), $e->getFile(), $e->getLine()));
-
-                Logger::log_error(E_USER_WARNING, $e->getMessage(), $e->getFile(), $e->getLine(), $e->getTraceAsString());
-
-                exit(110);
-            }
+            if (!RSSUtils::update_rss_feed((int)$options["update-feed"]))
+                exit(100);
 
             PluginHost::getInstance()->run_hooks(PluginHost::HOOK_UPDATE_TASK, $options);
         }
