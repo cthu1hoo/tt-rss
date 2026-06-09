@@ -45,6 +45,8 @@ It comes with multiple improvements and several important caveats.
 ## See also
 
   - [CONTRIBUTING.md](CONTRIBUTING.md)
+  - [K8S.md](docs/K8S.md)
+  - [Config.md](docs/Config.md)
 
 ## Usage
 
