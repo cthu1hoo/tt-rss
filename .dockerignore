@@ -13,3 +13,7 @@ docs/
 .vscode/
 phpunit*xml
 /*.md
+/package*json
+/.phpunit*
+/.phpstan*
+/docker-compose*yml
