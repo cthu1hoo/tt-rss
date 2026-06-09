@@ -38,7 +38,10 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 		-e 's/;\(php_admin_flag\[log_errors\]\) = .*/\1 = on/' \
 			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
 	mkdir -p /var/www/html ${SCRIPT_ROOT} && \
-	chown -R app:app /etc/php84 /var/www/html /root /var/log/php${PHP_SUFFIX}
+	chown -R app:app /etc/php84 /root /var/log/php${PHP_SUFFIX} && \
+	chown -R root:root /var/www/html && \
+	mkdir -p ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
+	chown -R app:app ${DST_DIR}/cache ${DST_DIR}/feed-icons
 
 ARG CI_COMMIT_BRANCH
 ENV CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH}
