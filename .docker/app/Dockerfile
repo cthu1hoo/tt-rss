@@ -6,10 +6,7 @@ EXPOSE 9000/tcp
 ARG ALPINE_MIRROR
 
 ENV SCRIPT_ROOT=/opt/tt-rss
-ENV SRC_DIR=/src/tt-rss/
-
-# Normally there's no need to change this, should point to a volume shared with nginx container
-ENV APP_INSTALL_BASE_DIR=/var/www/html
+ENV DST_DIR=/var/www/html/tt-rss
 
 # Used to centralize the PHP version suffix for packages and paths
 ENV PHP_SUFFIX=84
@@ -17,11 +14,14 @@ ENV PHP_SUFFIX=84
 ENV OWNER_UID=1000
 ENV OWNER_GID=1000
 
+COPY . ${DST_DIR}
+COPY .docker/app/index.php /var/www/html
+
 RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	sed -i.bak "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#" /etc/apk/repositories ; \
 	addgroup -g $OWNER_GID app && \
-	adduser -D -h $APP_INSTALL_BASE_DIR -G app -u $OWNER_UID app && \
-	apk add --no-cache ca-certificates git postgresql-client rsync tzdata \
+	adduser -D -h $DST_DIR -G app -u $OWNER_UID app && \
+	apk add --no-cache ca-certificates git postgresql-client tzdata \
 		php${PHP_SUFFIX} \
 		$(for p in ctype curl dom exif fileinfo fpm gd iconv intl json mbstring opcache \
 			openssl pcntl pdo pdo_pgsql pecl-apcu pecl-xdebug pecl-grpc phar posix session simplexml sockets sodium tokenizer xml xmlwriter zip pecl-opentelemetry; do \
@@ -37,7 +37,7 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 		-e 's/;\(php_admin_value\[error_log\]\) = .*/\1 = \/tmp\/error.log/' \
 		-e 's/;\(php_admin_flag\[log_errors\]\) = .*/\1 = on/' \
 			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
-	mkdir -p /var/www/html ${SCRIPT_ROOT}/config.d ${SCRIPT_ROOT}/sql/post-init.d && \
+	mkdir -p /var/www/html ${SCRIPT_ROOT} && \
 	chown -R app:app /etc/php84 /var/www/html /root /var/log/php${PHP_SUFFIX}
 
 ARG CI_COMMIT_BRANCH
@@ -52,12 +52,9 @@ ENV CI_COMMIT_TIMESTAMP=${CI_COMMIT_TIMESTAMP}
 ARG CI_COMMIT_SHA
 ENV CI_COMMIT_SHA=${CI_COMMIT_SHA}
 
-ADD .docker/app/*.sh ${SCRIPT_ROOT}
-ADD .docker/app/index.php ${SCRIPT_ROOT}
+COPY .docker/app/*.sh ${SCRIPT_ROOT}
 
 RUN chmod 0755 ${SCRIPT_ROOT}/*.sh
-
-COPY . ${SRC_DIR}
 
 ENV PHP_WORKER_MAX_CHILDREN=5
 ENV PHP_WORKER_MEMORY_LIMIT=256M
