@@ -28,7 +28,7 @@ sed -i.bak "s/^\(memory_limit\) = \(.*\)/\1 = ${PHP_WORKER_MEMORY_LIMIT}/" \
     /etc/php${PHP_SUFFIX}/php.ini
 
 # --- Create required directories ---
-for d in cache feed-icons plugins.local themes.local templates.local cache/export cache/feeds cache/images cache/upload; do
+for d in cache feed-icons cache/export cache/feeds cache/images cache/upload; do
     mkdir -p "$DST_DIR/$d"
 done
 
