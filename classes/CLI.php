@@ -127,12 +127,6 @@ class CLI extends Router {
             }
         }
 
-        if (isset($options["task"])) {
-            $waits = $options["task"] * 5;
-            Debug::log("Waiting before update ($waits)...");
-            sleep($waits);
-        }
-
         if (isset($options["force-update"])) {
             Debug::log("marking all feeds as needing update...");
 
