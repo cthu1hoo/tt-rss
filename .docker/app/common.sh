@@ -27,33 +27,6 @@ done
 sed -i.bak "s/^\(memory_limit\) = \(.*\)/\1 = ${PHP_WORKER_MEMORY_LIMIT}/" \
     /etc/php${PHP_SUFFIX}/php.ini
 
-# --- Copy index.php if missing ---
-DST_DIR=$APP_INSTALL_BASE_DIR/tt-rss
-[ ! -e $APP_INSTALL_BASE_DIR/index.php ] && cp ${SCRIPT_ROOT}/index.php $APP_INSTALL_BASE_DIR
-
-# --- Rsync working copy ---
-# SRC_DIR, DST_DIR, OWNER_UID, OWNER_GID, SKIP_RSYNC_ON_STARTUP must be set by caller
-if [ -z "$SKIP_RSYNC_ON_STARTUP" ]; then
-    if [ ! -d "$DST_DIR" ]; then
-        mkdir -p "$DST_DIR"
-
-        rsync -a --no-owner \
-            $SRC_DIR/ $DST_DIR/
-    else
-        rsync -a --no-owner --delete \
-            --exclude /cache \
-            --exclude /lock \
-            --exclude /feed-icons \
-            --exclude /plugins/af_comics/filters.local \
-            --exclude /plugins.local \
-            --exclude /templates.local \
-            --exclude /themes.local \
-            $SRC_DIR/ $DST_DIR/
-    fi
-else
-    echo "warning: working copy in $DST_DIR won't be updated, make sure you know what you're doing."
-fi
-
 # --- Create required directories ---
 for d in cache feed-icons plugins.local themes.local templates.local cache/export cache/feeds cache/images cache/upload; do
     mkdir -p "$DST_DIR/$d"

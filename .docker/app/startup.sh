@@ -66,11 +66,6 @@ rm -f /tmp/error.log && mkfifo /tmp/error.log
 
 (tail -q -f /tmp/error.log >> /proc/1/fd/2) &
 
-find ${SCRIPT_ROOT}/sql/post-init.d/ -type f -name '*.sql' | while read F; do
-    echo applying SQL patch file: $F
-    $PSQL -f $F
-done
-
 unset ADMIN_USER_PASS
 unset AUTO_CREATE_USER_PASS
 

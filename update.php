@@ -15,6 +15,7 @@
     chdir(__DIR__);
 
     require_once "autoload.php";
+    require_once 'errorhandler.php';
 
     $cli = new CLI();
 

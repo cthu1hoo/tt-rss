@@ -3,7 +3,18 @@ FROM ${PROXY_REGISTRY}nginxinc/nginx-unprivileged:1
 
 HEALTHCHECK CMD curl --fail "http://localhost${APP_BASE}/public.php?op=healthcheck" || exit 1
 
+ENV DST_DIR=/var/www/html/tt-rss
+
 COPY .docker/web-nginx/nginx.conf /etc/nginx/templates/nginx.conf.template
+COPY . ${DST_DIR}
+COPY .docker/app/index.php /var/www/html
+
+USER 0
+
+# Ensure r/o
+RUN chown -R root:root /var/www/html
+
+USER 101
 
 # By default, nginx will send the php requests to "app" server, but this server
 # name can be overridden at runtime by passing an APP_UPSTREAM env var

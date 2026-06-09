@@ -9,6 +9,7 @@
     define('DISABLE_SESSIONS', true);
 
     require_once "autoload.php";
+    require_once 'errorhandler.php';
 
     Config::sanity_check();
 
