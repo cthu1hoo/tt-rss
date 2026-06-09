@@ -147,7 +147,7 @@ class CLI extends Router {
                 if (!RSSUtils::update_rss_feed((int)$options["update-feed"]))
                     exit(100);
 
-            } catch (PDOException $e) {
+            } catch (\Throwable $e) {
                 Debug::log(sprintf("Exception while updating feed %d: %s (%s:%d)",
                     $options["update-feed"], $e->getMessage(), $e->getFile(), $e->getLine()));
 
