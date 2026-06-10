@@ -813,9 +813,10 @@ class RSSUtils {
                 Debug::log("hash differs, running HOOK_ARTICLE_FILTER handlers...", Debug::LOG_VERBOSE);
 
                 $start_ts = microtime(true);
+                $articleFilterPluginTimings = [];
 
                 $pluginhost->chain_hooks_callback(PluginHost::HOOK_ARTICLE_FILTER,
-                    function ($result, $plugin) use (&$article, &$entry_plugin_data, $start_ts, &$pending_feed_update_error_msg) {
+                    function ($result, $plugin) use (&$article, &$entry_plugin_data, $start_ts, &$pending_feed_update_error_msg, &$articleFilterPluginTimings) {
                         $article = $result;
 
                         // plugin may return null here if processing failed and it asks up to retry later
@@ -833,10 +834,33 @@ class RSSUtils {
 
                         $entry_plugin_data .= mb_strtolower(get_class($plugin)) . ",";
 
-                        Debug::log(sprintf("=== %.4f (sec) %s", microtime(true) - $start_ts, get_class($plugin)),
+                        $elapsed = microtime(true) - $start_ts;
+                        $articleFilterPluginTimings[get_class($plugin)] = $elapsed;
+
+                        Debug::log(sprintf("=== %.4f (sec) %s", $elapsed, get_class($plugin)),
                             Debug::LOG_VERBOSE);
+
+                        // reset start_ts for next plugin in chain
+                        $start_ts = microtime(true);
                     },
                     $article);
+
+                // record plugin timing histogram
+                if ($metricsPusher !== null && $metricsRegistry !== null && count($articleFilterPluginTimings) > 0) {
+                    try {
+                        $pluginHistogram = $metricsRegistry->getOrRegisterHistogram(
+                            '',
+                            'article_filter_plugin_duration_seconds',
+                            'Time spent by article filter plugins in seconds',
+                            ['feed_id', 'plugin'],
+                            [0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0]);
+                        foreach ($articleFilterPluginTimings as $plugin => $duration) {
+                            $pluginHistogram->observe($duration, [$feed, $plugin]);
+                        }
+                    } catch (\Throwable $e) {
+                        Debug::log("Prometheus plugin timing metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                    }
+                }
 
                 // we failed in chain_hooks_callback() - let's skip processing this article
                 // we will also update feed last_error below ($pending_feed_update_error_msg)
