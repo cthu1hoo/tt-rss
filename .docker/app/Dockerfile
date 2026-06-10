@@ -20,7 +20,7 @@ COPY .docker/app/index.php /var/www/html
 RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	sed -i.bak "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#" /etc/apk/repositories ; \
 	addgroup -g $OWNER_GID app && \
-	adduser -D -h $DST_DIR -G app -u $OWNER_UID app && \
+	adduser -D -h /var/www/html -G app -u $OWNER_UID app && \
 	apk add --no-cache ca-certificates git postgresql-client tzdata \
 		php${PHP_SUFFIX} \
 		$(for p in ctype curl dom exif fileinfo fpm gd iconv intl json mbstring opcache \
