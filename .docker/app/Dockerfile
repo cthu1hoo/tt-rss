@@ -39,7 +39,7 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
 	mkdir -p /var/www/html ${SCRIPT_ROOT} && \
 	chown app:app $DST_DIR && \
-	su app -c "git config --global safe.directory $DST_DIR/plugins.local" && \
+	su app -c "git config --global safe.directory \"$DST_DIR/plugins.local/*\"" && \
 	chown -R app:app /etc/php84 /root /var/log/php${PHP_SUFFIX} && \
 	chown -R root:root /var/www/html && \
 	mkdir -p ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
