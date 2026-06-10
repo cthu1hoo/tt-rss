@@ -43,7 +43,8 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	chown -R app:app /etc/php84 /root /var/log/php${PHP_SUFFIX} && \
 	chown -R root:root /var/www/html && \
 	mkdir -p ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
-	chown -R app:app ${DST_DIR}/cache ${DST_DIR}/feed-icons
+	chown -R app:app ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
+	chmod -R u=rwX,go=rX /var/www/html
 
 ARG CI_COMMIT_BRANCH
 ENV CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH}
