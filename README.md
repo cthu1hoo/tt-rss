@@ -54,6 +54,33 @@ It comes with multiple improvements and several important caveats.
   - `vi .env`
   - `docker compose up -d --build`
 
+## Development
+
+In order to serve files from current directory instead of baking them into the image, use the following (or similar)
+override for `docker-compose.override.yml`:
+
+```yaml
+services:
+  db:
+    ports:
+      - 127.0.0.1:16432:5432/tcp
+
+  app:
+    volumes: !override
+      - .:/var/www/html/tt-rss
+
+  web-nginx:
+    volumes: !override
+      - .:/var/www/html/tt-rss:ro
+
+  updater:
+    volumes: !override
+      - .:/var/www/html/tt-rss
+
+    # if you don't need background feed updates
+    command: /bin/sleep infinity
+```
+
 ## License
 
 This program is free software: you can redistribute it and/or modify
