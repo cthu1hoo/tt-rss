@@ -1,4 +1,9 @@
 <?php
+
+use Prometheus\CollectorRegistry;
+use Prometheus\Storage\InMemory;
+use PrometheusPushGateway\PushGateway;
+
 class RSSUtils {
 
     /**
@@ -241,6 +246,20 @@ class RSSUtils {
 
         Debug::log("acquired lock for {$feed}...");
 
+        // Prometheus metrics pusher (gated by config)
+        $metricsPusher = null;
+        $metricsRegistry = null;
+
+        if (Config::get(Config::METRICS_PUSHGATEWAY_HOST)) {
+            try {
+                $metricsAdapter = new InMemory();
+                $metricsRegistry = new CollectorRegistry($metricsAdapter);
+                $metricsPusher = new PushGateway(Config::get(Config::METRICS_PUSHGATEWAY_HOST));
+            } catch (\Throwable $e) {
+                Debug::log("Failed to initialise Prometheus pusher: " . $e->getMessage(), Debug::LOG_VERBOSE);
+            }
+        }
+
         /** @var DiskCache $cache */
         $cache = DiskCache::instance('feeds');
 
@@ -337,7 +356,10 @@ class RSSUtils {
             },
             $feed_data, $hff_feed_url, $hff_owner_uid, $feed, $last_article_timestamp, $hff_auth_login, $hff_auth_pass_plaintext);
 
+        $fetch_source = "error";
+
         if ($feed_data) {
+            $fetch_source = "plugin";
             Debug::log("feed data has been modified by a plugin.", Debug::LOG_VERBOSE);
         } else {
             Debug::log("feed data has not been modified by a plugin.", Debug::LOG_VERBOSE);
@@ -354,6 +376,7 @@ class RSSUtils {
             $feed_data = $cache->get($cache_filename);
 
             if ($feed_data) {
+                $fetch_source = "cache";
                 $rss_hash = sha1($feed_data);
             }
 
@@ -382,6 +405,8 @@ class RSSUtils {
                 "timeout" => $no_cache ? Config::get(Config::FEED_FETCH_NO_CACHE_TIMEOUT) : Config::get(Config::FEED_FETCH_TIMEOUT),
                 "last_modified" => $force_refetch ? "" : $feed_obj->last_modified
             ]);
+
+            $fetch_source = "remote";
 
             $feed_data = trim($feed_data);
 
@@ -448,6 +473,29 @@ class RSSUtils {
                 ]);
 
                 $feed_obj->save();
+            }
+
+            // record fetch outcome (push happens after purge below)
+            if ($metricsPusher !== null && $metricsRegistry !== null) {
+                try {
+                    $fetchCounter = $metricsRegistry->getOrRegisterCounter(
+                        '',
+                        'feed_fetch_total',
+                        'Feed data source (plugin, cache, remote, error)',
+                        ['feed_id', 'source']);
+                    $fetchCounter->inc([$feed, $fetch_source]);
+                } catch (\Throwable $e) {
+                    Debug::log("Prometheus fetch metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                }
+            }
+
+            // push accumulated metrics before returning
+            if ($metricsPusher !== null && $metricsRegistry !== null) {
+                try {
+                    $metricsPusher->push($metricsRegistry, 'rssutils', ['instance' => "feed-{$feed}"]);
+                } catch (\Throwable $e) {
+                    Debug::log("Prometheus push error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                }
             }
 
             return $error_message == "";
@@ -746,6 +794,19 @@ class RSSUtils {
                         ->set('date_updated', Db::NOW())
                         ->save();
 
+                    if ($metricsPusher !== null && $metricsRegistry !== null) {
+                        try {
+                            $articleCounter = $metricsRegistry->getOrRegisterCounter(
+                                '',
+                                'feed_articles_total',
+                                'Article processing outcome',
+                                ['feed_id', 'outcome']);
+                            $articleCounter->inc([$feed, "skip"]);
+                        } catch (\Throwable $e) {
+                            Debug::log("Prometheus article metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                        }
+                    }
+
                     continue;
                 }
 
@@ -799,6 +860,22 @@ class RSSUtils {
                 $article_filter_actions = self::eval_article_filters($filters, $article["title"],
                     $article["content"], $article["link"], $article["author"],
                     $article["tags"], $matched_rules, $matched_filters);
+
+                // record filter actions
+                if ($metricsPusher !== null && $metricsRegistry !== null && count($article_filter_actions) > 0) {
+                    try {
+                        $filterActionCounter = $metricsRegistry->getOrRegisterCounter(
+                            '',
+                            'filter_actions_total',
+                            'Article filter actions applied',
+                            ['feed_id', 'action']);
+                        foreach ($article_filter_actions as $fa) {
+                            $filterActionCounter->inc([$feed, $fa["type"]]);
+                        }
+                    } catch (\Throwable $e) {
+                        Debug::log("Prometheus filter action metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                    }
+                }
 
                 $pluginhost->run_hooks(PluginHost::HOOK_FILTER_TRIGGERED,
                     $feed, $feed_obj->owner_uid, $article, $matched_filters, $matched_rules, $article_filter_actions);
@@ -969,6 +1046,20 @@ class RSSUtils {
 
                         Debug::log("insert returned RID: " . $row['id'], Debug::LOG_VERBOSE);
                         $base_record_created = true;
+
+                        // record new article
+                        if ($metricsPusher !== null && $metricsRegistry !== null) {
+                            try {
+                                $articleCounter = $metricsRegistry->getOrRegisterCounter(
+                                    '',
+                                    'feed_articles_total',
+                                    'Article processing outcome',
+                                    ['feed_id', 'outcome']);
+                                $articleCounter->inc([$feed, "new"]);
+                            } catch (\Throwable $e) {
+                                Debug::log("Prometheus article metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                            }
+                        }
                     }
 
                 $entry_ref_id = 0;
@@ -983,6 +1074,20 @@ class RSSUtils {
 
                     if (self::has_article_filter_action($article_filter_actions, "filter")) {
                         Debug::log("article is filtered out, nothing to do.", Debug::LOG_VERBOSE);
+
+                        if ($metricsPusher !== null && $metricsRegistry !== null) {
+                            try {
+                                $articleCounter = $metricsRegistry->getOrRegisterCounter(
+                                    '',
+                                    'feed_articles_total',
+                                    'Article processing outcome',
+                                    ['feed_id', 'outcome']);
+                                $articleCounter->inc([$feed, "filtered"]);
+                            } catch (\Throwable $e) {
+                                Debug::log("Prometheus article metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                            }
+                        }
+
                         continue;
                     }
 
@@ -1196,6 +1301,20 @@ class RSSUtils {
                 Debug::log("commit pdo transaction...", Debug::LOG_VERBOSE);
                 $pdo->commit();
 
+                // record updated article
+                if ($metricsPusher !== null && $metricsRegistry !== null) {
+                    try {
+                        $articleCounter = $metricsRegistry->getOrRegisterCounter(
+                            '',
+                            'feed_articles_total',
+                            'Article processing outcome',
+                            ['feed_id', 'outcome']);
+                        $articleCounter->inc([$feed, "update"]);
+                    } catch (\Throwable $e) {
+                        Debug::log("Prometheus article metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                    }
+                }
+
                 Debug::log("article processed.", Debug::LOG_VERBOSE);
             }
 
@@ -1204,6 +1323,15 @@ class RSSUtils {
             Debug::log("purging feed...", Debug::LOG_VERBOSE);
 
             Feeds::_purge($feed, 0);
+
+            // push all accumulated metrics
+            if ($metricsPusher !== null && $metricsRegistry !== null) {
+                try {
+                    $metricsPusher->push($metricsRegistry, 'rssutils', ['instance' => "feed-{$feed}"]);
+                } catch (\Throwable $e) {
+                    Debug::log("Prometheus push error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                }
+            }
 
             if ($pending_feed_update_error_msg) {
                 $feed_obj->set([
@@ -1244,6 +1372,20 @@ class RSSUtils {
                 }
             }
 
+            // record fetch outcome (parsing failed, but fetch succeeded)
+            if ($metricsPusher !== null && $metricsRegistry !== null) {
+                try {
+                    $fetchCounter = $metricsRegistry->getOrRegisterCounter(
+                        '',
+                        'feed_fetch_total',
+                        'Feed data source (plugin, cache, remote, error)',
+                        ['feed_id', 'source']);
+                    $fetchCounter->inc([$feed, $fetch_source]);
+                } catch (\Throwable $e) {
+                    Debug::log("Prometheus fetch metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                }
+            }
+
             $feed_obj->set([
                 'last_updated' => Db::NOW(),
                 'last_unconditional' => Db::NOW(),
@@ -1253,6 +1395,15 @@ class RSSUtils {
             $feed_obj->save();
 
             unset($rss);
+
+            // push accumulated metrics
+            if ($metricsPusher !== null && $metricsRegistry !== null) {
+                try {
+                    $metricsPusher->push($metricsRegistry, 'rssutils', ['instance' => "feed-{$feed}"]);
+                } catch (\Throwable $e) {
+                    Debug::log("Prometheus push error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                }
+            }
 
             Debug::log("update failed.", Debug::LOG_VERBOSE);
             return false;
