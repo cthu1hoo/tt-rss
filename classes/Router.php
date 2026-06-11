@@ -4,7 +4,7 @@ use Prometheus\Storage\APCng;
 
 abstract class Router {
     /** @return void */
-    abstract function handle_request(mixed $request);
+    abstract function handleRequest(mixed $request);
 
     /** @var ?APCng */
     private $adapter;

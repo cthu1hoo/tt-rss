@@ -1,6 +1,6 @@
 <?php
 class Router_Public extends Router {
-    function handle_request(mixed $request) : void {
+    function handleRequest(mixed $request) : void {
         require_once "sessions.php";
 
         Config::sanity_check();

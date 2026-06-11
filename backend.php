@@ -6,7 +6,7 @@
 
     $router = new Router_Backend();
 
-    $router->handle_request($_REQUEST);
+    $router->handleRequest($_REQUEST);
 
     // shortcut syntax for plugin methods (?op=plugin--pmethod&...params)
     /* if (str_contains($op, PluginHost::PUBLIC_METHOD_DELIMITER)) {

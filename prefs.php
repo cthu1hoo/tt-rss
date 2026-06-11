@@ -5,4 +5,4 @@
 
     $router = new Router_Prefs();
 
-    $router->handle_request($_REQUEST);
+    $router->handleRequest($_REQUEST);

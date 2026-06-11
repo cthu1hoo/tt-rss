@@ -32,7 +32,7 @@ class CLI extends Router {
         return $tags_deleted;
     }
 
-    function handle_request(mixed $request) {
+    function handleRequest(mixed $request) {
         global $argv;
 
         Config::sanity_check();
