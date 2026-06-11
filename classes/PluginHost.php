@@ -38,6 +38,14 @@ class PluginHost {
 
     private ?Scheduler $scheduler = null;
 
+    /** @var \Prometheus\CollectorRegistry|null */
+    private ?\Prometheus\CollectorRegistry $metricsRegistry = null;
+
+    /** @var \PrometheusPushGateway\PushGateway|null */
+    private ?\PrometheusPushGateway\PushGateway $metricsPusher = null;
+
+    private string $metricsInstance = "";
+
     const API_VERSION = 2;
     const PUBLIC_METHOD_DELIMITER = "--";
 
@@ -235,6 +243,11 @@ class PluginHost {
         return self::$instance;
     }
 
+    /** sets instance grouping key for metrics pushing */
+    public function setMetricsInstance(string $instance): void {
+        $this->metricsInstance = $instance;
+    }
+
     private function register_plugin(string $name, Plugin $plugin): void {
         $this->plugins[$name] = $plugin;
 
@@ -322,13 +335,17 @@ class PluginHost {
             //Debug::log("invoking: " . get_class($plugin) . "->$hook()", Debug::$LOG_VERBOSE);
 
             try {
-                $plugin->$method(...$args);
+                $this->invokeHookWithMetrics($plugin, $method, ...$args);
             } catch (Exception $ex) {
+                $this->pushMetrics();
                 user_error($ex, E_USER_WARNING);
             } catch (Error $err) {
+                $this->pushMetrics();
                 user_error($err, E_USER_WARNING);
             }
         }
+
+        $this->pushMetrics();
     }
 
     /**
@@ -341,18 +358,21 @@ class PluginHost {
 
         foreach ($this->get_hooks((string)$hook) as $plugin) {
             try {
-                $result = $plugin->$method(...$args);
+                $result = $this->invokeHookWithMetrics($plugin, $method, ...$args);
 
                 if ($result == $check)
                     return true;
 
             } catch (Exception $ex) {
+                $this->pushMetrics();
                 user_error($ex, E_USER_WARNING);
             } catch (Error $err) {
+                $this->pushMetrics();
                 user_error($err, E_USER_WARNING);
             }
         }
 
+        $this->pushMetrics();
         return false;
     }
 
@@ -367,14 +387,18 @@ class PluginHost {
             //Debug::log("invoking: " . get_class($plugin) . "->$hook()", Debug::$LOG_VERBOSE);
 
             try {
-                if ($callback($plugin->$method(...$args), $plugin))
+                if ($callback($this->invokeHookWithMetrics($plugin, $method, ...$args), $plugin))
                     break;
             } catch (Exception $ex) {
+                $this->pushMetrics();
                 user_error($ex, E_USER_WARNING);
             } catch (Error $err) {
+                $this->pushMetrics();
                 user_error($err, E_USER_WARNING);
             }
         }
+
+        $this->pushMetrics();
     }
 
     /**
@@ -386,14 +410,18 @@ class PluginHost {
 
         foreach ($this->get_hooks((string)$hook) as $plugin) {
             try {
-                if ($callback($plugin->$method(...$args), $plugin))
+                if ($callback($this->invokeHookWithMetrics($plugin, $method, ...$args), $plugin))
                     break;
             } catch (Exception $ex) {
+                $this->pushMetrics();
                 user_error($ex, E_USER_WARNING);
             } catch (Error $err) {
+                $this->pushMetrics();
                 user_error($err, E_USER_WARNING);
             }
         }
+
+        $this->pushMetrics();
     }
 
     /**
@@ -953,6 +981,112 @@ class PluginHost {
             return new PushGateway($pushgatewayHost);
         } else {
             return null;
+        }
+    }
+
+    /**
+     * Initialise or reuse the Prometheus metrics registry and pusher.
+     *
+     * @return array{\Prometheus\CollectorRegistry, \PrometheusPushGateway\PushGateway}|null
+     */
+    private function getMetrics(): ?array {
+        if ($this->metricsRegistry !== null && $this->metricsPusher !== null) {
+            return [$this->metricsRegistry, $this->metricsPusher];
+        }
+
+        $pushgatewayHost = Config::get(Config::METRICS_PUSHGATEWAY_HOST);
+        if (!$pushgatewayHost) {
+            return null;
+        }
+
+        try {
+            $adapter = new \Prometheus\Storage\InMemory();
+            $this->metricsRegistry = new \Prometheus\CollectorRegistry($adapter);
+            $this->metricsPusher = new PushGateway($pushgatewayHost);
+            return [$this->metricsRegistry, $this->metricsPusher];
+        } catch (\Throwable $e) {
+            Debug::log("Failed to initialise Prometheus metrics in PluginHost: " . $e->getMessage(), Debug::LOG_VERBOSE);
+            return null;
+        }
+    }
+
+    /**
+     * Push accumulated plugin hook metrics to PushGateway.
+     */
+    private function pushMetrics(): void {
+        $result = $this->getMetrics();
+        if ($result === null) {
+            return;
+        }
+
+        [$registry, $pusher] = $result;
+
+        try {
+            $pusher->push($registry, 'pluginhost', ['instance' => $this->metricsInstance]);
+        } catch (\Throwable $e) {
+            Debug::log("Prometheus push error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+        }
+    }
+
+    /**
+     * Record a single hook invocation metric.
+     *
+     * @param string $hook Hook name
+     * @param string $plugin Plugin class name
+     * @param float $duration Duration in seconds
+     * @param string $outcome One of 'success', 'exception'
+     */
+    private function recordHookMetric(string $hook, string $plugin, float $duration, string $outcome): void {
+        $result = $this->getMetrics();
+        if ($result === null) {
+            return;
+        }
+
+        [$registry, ] = $result;
+
+        try {
+            $counter = $registry->getOrRegisterCounter(
+                '',
+                'hooks_invoked_total',
+                'Plugin hook invocation count',
+                ['hook', 'plugin', 'outcome', 'owner_uid']);
+            $counter->inc([strtolower($hook), $plugin, $outcome, (string)$this->owner_uid]);
+
+            $histogram = $registry->getOrRegisterHistogram(
+                '',
+                'hook_duration_seconds',
+                'Plugin hook invocation duration in seconds',
+                ['hook', 'plugin', 'owner_uid'],
+                [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 5.0]);
+            $histogram->observe($duration, [strtolower($hook), $plugin, (string)$this->owner_uid]);
+        } catch (\Throwable $e) {
+            Debug::log("Prometheus hook metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+        }
+    }
+
+    /**
+     * Execute a single hook method with timing and metrics recording.
+     *
+     * @param object $plugin Plugin instance
+     * @param string $method Method name to call
+     * @param mixed ...$args Arguments to pass
+     * @return mixed The result of the hook call
+     */
+    private function invokeHookWithMetrics(object $plugin, string $method, mixed ...$args): mixed {
+        $hookName = $method; // caller should pass the hook name
+        $pluginClass = get_class($plugin);
+        $start = microtime(true);
+
+        try {
+            $result = $plugin->$method(...$args);
+            $duration = microtime(true) - $start;
+            $this->recordHookMetric($hookName, $pluginClass, $duration,
+                $result !== null ? 'success' : 'failure');
+            return $result;
+        } catch (\Throwable $e) {
+            $duration = microtime(true) - $start;
+            $this->recordHookMetric($hookName, $pluginClass, $duration, 'exception');
+            throw $e;
         }
     }
 }
