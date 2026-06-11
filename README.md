@@ -48,11 +48,9 @@ It comes with multiple improvements and several important caveats.
   - [K8S.md](docs/K8S.md)
   - [Config.md](docs/Config.md)
 
-## Usage
+## Installation / usage
 
-  - `cp .env-dist .env`
-  - `vi .env`
-  - `docker compose up -d --build`
+  - [Usage.md](docs/Usage.md)
 
 ## Development
 
