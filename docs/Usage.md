@@ -52,9 +52,11 @@ All tt-rss configuration is driven by environment variables prefixed with `TTRSS
 
 ### Minimal .env
 
-At minimum, you need the database credentials:
+At minimum, you need the database image and credentials:
 
 ```env
+DB_IMAGE=postgres:15-alpine
+
 TTRSS_DB_USER=postgres
 TTRSS_DB_NAME=postgres
 TTRSS_DB_PASS=password
