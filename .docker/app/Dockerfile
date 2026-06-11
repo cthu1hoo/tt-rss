@@ -80,11 +80,7 @@ ENV AUTO_CREATE_USER_ENABLE_API=""
 
 # TODO: remove prefix from container variables not used by tt-rss itself:
 #
-# - TTRSS_NO_STARTUP_PLUGIN_UPDATES -> NO_STARTUP_PLUGIN_UPDATES
 # - TTRSS_XDEBUG_... -> XDEBUG_...
-
-# don't try to update local plugins on startup
-ENV TTRSS_NO_STARTUP_PLUGIN_UPDATES=""
 
 # TTRSS_XDEBUG_HOST defaults to host IP if unset
 ENV TTRSS_XDEBUG_ENABLED=""
