@@ -9,7 +9,7 @@ services:
     command: chown -R 1000:1000 /var/www/html
 
   db:
-    image: ${DB_IMAGE}
+    image: ${PROXY_REGISTRY}${DB_IMAGE}
     restart: unless-stopped
     env_file:
       - .env
