@@ -20,4 +20,4 @@
     $cli = new CLI();
 
     // @phpstan-ignore-next-line
-    $cli->handle_request($argv);
+    $cli->handleRequest($argv);

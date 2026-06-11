@@ -6,4 +6,4 @@
 
     $router = new Router_Public();
 
-    $router->handle_request($_REQUEST);
+    $router->handleRequest($_REQUEST);

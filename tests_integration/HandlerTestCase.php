@@ -63,7 +63,7 @@ abstract class HandlerTestCase extends DbTestCase {
     /**
      * Invoke a handler method through Router_Backend and capture the response.
      *
-     * This simulates the full request flow: backend.php → Router_Backend::handle_request()
+     * This simulates the full request flow: backend.php → Router_Backend::handleRequest()
      * → RouterRegistry → handler instantiation → before() → method() → after() →
      * response output. All handler tests automatically exercise routing, CSRF
      * validation, session checks, and the IHandler lifecycle.
@@ -98,7 +98,7 @@ abstract class HandlerTestCase extends DbTestCase {
 
         // Invoke through Router_Backend (same path as backend.php)
         $router = new Router_Backend();
-        $router->handle_request($request);
+        $router->handleRequest($request);
 
         $rawBody = ob_get_clean();
 

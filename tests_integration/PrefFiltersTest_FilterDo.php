@@ -28,7 +28,7 @@ final class PrefFiltersTest_FilterDo extends HandlerTestCase {
 
         ob_start();
         $router = new Router_Backend();
-        $router->handle_request($request);
+        $router->handleRequest($request);
         $rawBody = ob_get_clean();
 
         if ($rawBody === '') {

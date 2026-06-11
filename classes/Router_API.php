@@ -1,6 +1,6 @@
 <?php
 class Router_API extends Router {
-    function handle_request(mixed $request) : void {
+    function handleRequest(mixed $request) : void {
 
         // Block requests explicitly initiated by a web browser environment
         if (isset($_SERVER['HTTP_SEC_FETCH_MODE'])) {

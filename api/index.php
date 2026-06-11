@@ -15,4 +15,4 @@
 
     $router = new Router_API();
 
-    $router->handle_request($_REQUEST);
+    $router->handleRequest($_REQUEST);
