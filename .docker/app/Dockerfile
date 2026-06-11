@@ -11,6 +11,7 @@ ENV DST_DIR=/var/www/html/tt-rss
 # Used to centralize the PHP version suffix for packages and paths
 ENV PHP_SUFFIX=84
 
+# this should probably be a build arg?
 ENV OWNER_UID=1000
 ENV OWNER_GID=1000
 
