@@ -314,6 +314,7 @@ class RSSUtils {
 
         $pluginhost->load(Config::get(Config::PLUGINS), PluginHost::KIND_ALL);
         $pluginhost->load((string)$user_plugins, PluginHost::KIND_USER, $feed_obj->owner_uid);
+        $pluginhost->setMetricsInstance("feed-{$feed}");
 
         $rss_hash = false;
 
