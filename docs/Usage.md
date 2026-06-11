@@ -277,7 +277,7 @@ docker compose up -d --build --no-cache
 # Stop all containers (volumes preserved)
 docker compose down
 
-# Stop and remove volumes (⚠️ data loss)
+# Stop and remove volumes (data loss)
 docker compose down -v
 ```
 
