@@ -122,6 +122,7 @@ update-dev:
     - job: ttrss-fpm-pgsql-static:publish-branch
 
 deploy-codeberg:
+  image: ${INFRA_IMAGE}
   stage: publish
   script:
     - git config --global http.proxy "${INFRA_HTTPS_PROXY}"
