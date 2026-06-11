@@ -130,3 +130,4 @@ deploy-codeberg:
     - git push codeberg "${CI_COMMIT_BRANCH}"
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CODEBERG_PUSH_TOKEN != null
+    - if: $CI_COMMIT_BRANCH == "dev" && $CODEBERG_PUSH_TOKEN != null
