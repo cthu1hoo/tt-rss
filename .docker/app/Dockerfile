@@ -1,6 +1,6 @@
 ARG PROXY_REGISTRY
 
-FROM ${PROXY_REGISTRY}alpine:3.22
+FROM ${PROXY_REGISTRY}alpine:3.23
 EXPOSE 9000/tcp
 
 ARG ALPINE_MIRROR
@@ -40,7 +40,7 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	mkdir -p /var/www/html ${SCRIPT_ROOT} && \
 	chown app:app $DST_DIR && \
 	su app -c "git config --global safe.directory \"$DST_DIR/plugins.local/*\"" && \
-	chown -R app:app /etc/php84 /root /var/log/php${PHP_SUFFIX} && \
+	chown -R app:app /etc/php${PHP_SUFFIX} /root /var/log/php${PHP_SUFFIX} && \
 	chown -R root:root /var/www/html && \
 	mkdir -p ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
 	chown -R app:app ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
