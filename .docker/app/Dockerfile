@@ -11,6 +11,7 @@ ENV DST_DIR=/var/www/html/tt-rss
 # Used to centralize the PHP version suffix for packages and paths
 ENV PHP_SUFFIX=84
 
+# this should probably be a build arg?
 ENV OWNER_UID=1000
 ENV OWNER_GID=1000
 
@@ -80,11 +81,7 @@ ENV AUTO_CREATE_USER_ENABLE_API=""
 
 # TODO: remove prefix from container variables not used by tt-rss itself:
 #
-# - TTRSS_NO_STARTUP_PLUGIN_UPDATES -> NO_STARTUP_PLUGIN_UPDATES
 # - TTRSS_XDEBUG_... -> XDEBUG_...
-
-# don't try to update local plugins on startup
-ENV TTRSS_NO_STARTUP_PLUGIN_UPDATES=""
 
 # TTRSS_XDEBUG_HOST defaults to host IP if unset
 ENV TTRSS_XDEBUG_ENABLED=""
