@@ -1242,7 +1242,7 @@ class RSSUtils {
 
                 Debug::log("assigning labels [filters]...", Debug::LOG_VERBOSE);
 
-                self::assign_article_to_label_filters($entry_ref_id, $article_filter_actions,
+                self::apply_label_filters($entry_ref_id, $article_filter_actions,
                     $feed_obj->owner_uid, $article_labels);
 
                 if ($feed_obj->cache_images)
@@ -1679,7 +1679,7 @@ class RSSUtils {
      *
      * @see Article::_get_labels()
      */
-    static function labels_contains_caption(array $labels, string $caption): bool {
+    static function has_label_caption(array $labels, string $caption): bool {
         foreach ($labels as $label) {
             if ($label[1] == $caption) {
                 return true;
@@ -1693,10 +1693,10 @@ class RSSUtils {
      * @param array<int, array{'type': string, 'param': string}> $filter_actions An array of filter actions from matched filters
      * @param array<int, array<int, int|string>> $article_labels An array of label arrays like [int $feed_id, string $caption, string $fg_color, string $bg_color]
      */
-    static function assign_article_to_label_filters(int $id, array $filter_actions, int $owner_uid, $article_labels): void {
+    static function apply_label_filters(int $id, array $filter_actions, int $owner_uid, $article_labels): void {
         foreach ($filter_actions as $fa) {
             if ($fa["type"] == "label") {
-                if (!self::labels_contains_caption($article_labels, $fa["param"])) {
+                if (!self::has_label_caption($article_labels, $fa["param"])) {
                     Labels::add_article($id, $fa["param"], $owner_uid);
                 }
             }

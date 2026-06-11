@@ -217,43 +217,43 @@ final class RSSUtilsTest extends TestCase {
     }
 
     // ------------------------------------------------------------------------
-    // labels_contains_caption() — label caption lookup
+    // has_label_caption() — label caption lookup
     // ------------------------------------------------------------------------
 
-    public function test_labels_contains_caption_found(): void {
+    public function test_has_label_caption_found(): void {
         $labels = [
             [1, "Important", "#ff0000", "#ffffff"],
             [2, "News", "#0000ff", "#ffffff"],
         ];
-        $this->assertTrue(RSSUtils::labels_contains_caption($labels, "Important"));
+        $this->assertTrue(RSSUtils::has_label_caption($labels, "Important"));
     }
 
-    public function test_labels_contains_caption_not_found(): void {
+    public function test_has_label_caption_not_found(): void {
         $labels = [
             [1, "Important", "#ff0000", "#ffffff"],
             [2, "News", "#0000ff", "#ffffff"],
         ];
-        $this->assertFalse(RSSUtils::labels_contains_caption($labels, "Archive"));
+        $this->assertFalse(RSSUtils::has_label_caption($labels, "Archive"));
     }
 
-    public function test_labels_contains_caption_empty_array(): void {
-        $this->assertFalse(RSSUtils::labels_contains_caption([], "Any"));
+    public function test_has_label_caption_empty_array(): void {
+        $this->assertFalse(RSSUtils::has_label_caption([], "Any"));
     }
 
-    public function test_labels_contains_caption_case_sensitive(): void {
+    public function test_has_label_caption_case_sensitive(): void {
         $labels = [[1, "Important", "#ff0000", "#ffffff"]];
         // Caption matching is case-sensitive (exact string comparison)
-        $this->assertFalse(RSSUtils::labels_contains_caption($labels, "important"));
+        $this->assertFalse(RSSUtils::has_label_caption($labels, "important"));
     }
 
-    public function test_labels_contains_caption_special_chars(): void {
+    public function test_has_label_caption_special_chars(): void {
         $labels = [[1, "Tag: News (2024)", "#ff0000", "#ffffff"]];
-        $this->assertTrue(RSSUtils::labels_contains_caption($labels, "Tag: News (2024)"));
+        $this->assertTrue(RSSUtils::has_label_caption($labels, "Tag: News (2024)"));
     }
 
-    public function test_labels_contains_caption_empty_caption(): void {
+    public function test_has_label_caption_empty_caption(): void {
         $labels = [[1, "", "#ff0000", "#ffffff"]];
-        $this->assertTrue(RSSUtils::labels_contains_caption($labels, ""));
+        $this->assertTrue(RSSUtils::has_label_caption($labels, ""));
     }
 
     // ------------------------------------------------------------------------
