@@ -104,6 +104,8 @@ class RSSUtils {
 
     /** returns a list of feed IDs which are pending for update
      *
+     *  NOTE: this will prune the list of pending feeds so only one of each domain remains to prevent hammering and skip feeds for same domain which were updated recently
+     *
      * @return mixed
     */
     static function get_pending_feeds(int $limit = 0) {
@@ -134,19 +136,30 @@ class RSSUtils {
         $query_limit = $limit ? sprintf("LIMIT %d", $limit) : "";
 
         // Update the least recently updated feeds first, excludes feeds with active advisory locks (i.e. feeds which are being updated by workers).
-        $query = "SELECT f.id, f.owner_uid
+        $query = "SELECT f.id, f.owner_uid, f.feed_url
             FROM
                 ttrss_feeds f, ttrss_users u LEFT JOIN ttrss_user_prefs2 p ON
                     (p.owner_uid = u.id AND profile IS NULL AND pref_name = 'DEFAULT_UPDATE_INTERVAL')
             WHERE
                 f.owner_uid = u.id AND
                 u.access_level NOT IN (".sprintf("%d, %d", UserHelper::ACCESS_LEVEL_DISABLED, UserHelper::ACCESS_LEVEL_READONLY).")
+
+                -- skip active advisory locks (concurrency)
                 AND f.id NOT IN (
                     SELECT objid
                     FROM pg_locks
                     WHERE locktype = 'advisory'
                         AND objsubid = 1
                 )
+
+                -- skip domains updated recently or updating now to prevent hammering
+                -- this should be optimized, i guess we might need to extend schema with ttrss_feeds.feed_domain
+                AND substring(feed_url FROM 'https?://([^/]+)') NOT IN (
+                    SELECT substring(feed_url FROM 'https?://([^/]+)')
+                    FROM ttrss_feeds recent
+                    WHERE recent.last_updated > NOW() - INTERVAL '30 seconds' OR recent.last_update_started > NOW() - INTERVAL '30 seconds'
+                )
+
                 $login_thresh_qpart
                 $update_limit_qpart
                 ORDER BY last_updated NULLS FIRST $query_limit";
@@ -155,9 +168,19 @@ class RSSUtils {
 
         $res = $pdo->query($query);
 
+        $seen_domains = [];
+
+        // while processing the batch, only keep unique domains - this prevents from scheduling multiple
+        // feeds from i.e. example.com in one batch, which would enforce SQL-based checking above
         while ($row = $res->fetch()) {
-            $pending_feeds[] = $row['id'];
-            $owners[] = $row['owner_uid'];
+            $host = strtolower(parse_url($row['feed_url'], PHP_URL_HOST));
+
+            if (!isset($seen_domains[$host])) {
+                $pending_feeds[] = $row['id'];
+                $owners[] = $row['owner_uid'];
+
+                $seen_domains[$host] = 1;
+            }
         }
 
         return [$pending_feeds, array_unique($owners)];
@@ -304,6 +327,10 @@ class RSSUtils {
             Debug::log("setting basic feed info for $feed...");
             self::update_basic_info($feed);
         }
+
+        // we need this to manage per-domain concurrency
+        $feed_obj->last_update_started = Db::NOW();
+        $feed_obj->save();
 
         $date_feed_processed = date('Y-m-d H:i');
 
