@@ -1177,7 +1177,7 @@ class APIv2 extends Handler {
      * GET /api/v2/version — get API version.
      */
     private function handleVersion(string $method, ?string $id, ?string $sub): void {
-        $this->ok(["version" => Config::get_version()]);
+        $this->ok(["version" => Config::getVersion()]);
     }
 
     /**

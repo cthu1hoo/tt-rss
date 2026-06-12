@@ -35,7 +35,7 @@ class CLI extends Router {
     function handleRequest(mixed $request) {
         global $argv;
 
-        Config::sanity_check();
+        Config::sanityCheck();
 
         $pdo = Db::pdo();
 
@@ -106,7 +106,7 @@ class CLI extends Router {
             exit(0);
         }
 
-        if (!isset($options['update-schema']) && Config::is_migration_needed()) {
+        if (!isset($options['update-schema']) && Config::isMigrationNeeded()) {
             print("Schema version is wrong, please upgrade the database (--update-schema).\n");
             exit(1);
         }
@@ -164,7 +164,7 @@ class CLI extends Router {
         }
 
         if (isset($options["update-schema"])) {
-            if (Config::is_migration_needed()) {
+            if (Config::isMigrationNeeded()) {
 
                 if (!isset($options['force-yes']) && $options["update-schema"] != "force-yes") {
                     Debug::log("Type 'yes' to continue.");
@@ -179,7 +179,7 @@ class CLI extends Router {
                     Debug::set_loglevel(Debug::LOG_VERBOSE);
                 }
 
-                $migrations = Config::get_migrations();
+                $migrations = Config::getMigrations();
                 $rc = $migrations->migrate();
 
                 exit($rc ? 0 : 1);

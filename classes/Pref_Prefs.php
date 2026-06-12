@@ -638,7 +638,7 @@ class Pref_Prefs extends Handler {
 
                     } else if ($pref_name == Prefs::DEFAULT_UPDATE_INTERVAL) {
 
-                        $update_intervals_nodefault = Config::get_update_intervals_nodefault();
+                        $update_intervals_nodefault = Config::getUpdateIntervals_nodefault();
 
                         print \Controls\select_hash($pref_name, $value, $update_intervals_nodefault);
 
@@ -999,7 +999,7 @@ class Pref_Prefs extends Handler {
         }
 
         if (is_dir("$plugin_dir/.git")) {
-            $ver = Config::get_version_from_git($plugin_dir);
+            $ver = Config::getVersionUsingGit($plugin_dir);
 
             return $ver["status"] == 0 ? T_sprintf("v%s, by %s", $ver["version"], $about[2]) : $ver["version"];
         }

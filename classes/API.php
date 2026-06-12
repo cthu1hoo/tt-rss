@@ -70,7 +70,7 @@ class API extends Handler {
      * @return void
      */
     function getVersion(): void {
-        $rv = array("version" => Config::get_version());
+        $rv = array("version" => Config::getVersion());
         Response::api($rv, self::STATUS_OK)->send();
     }
 

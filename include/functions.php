@@ -156,12 +156,12 @@
     /* compat shims */
 
     /**
-     * @deprecated by Config::get_version()
+     * @deprecated by Config::getVersion()
      *
      * @return array<string, mixed>|string
      */
     function get_version(): array|string {
-        return Config::get_version();
+        return Config::getVersion();
     }
 
     /** @deprecated by Config::get_schema_version() */

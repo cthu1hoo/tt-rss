@@ -339,13 +339,13 @@ class Config {
      * based on source git tree commit used when creating the package
      * @return array<string, mixed>|string
      */
-    static function get_version(bool $as_string = true): array|string {
+    static function getVersion(bool $as_string = true): array|string {
         return self::get_instance()->_get_version($as_string);
     }
 
     // returns version showing (if possible) full timestamp of commit id
-    static function get_version_html() : string {
-        $version = self::get_version(false);
+    static function getVersionAsHtml() : string {
+        $version = self::getVersion(false);
 
         return sprintf("<span title=\"%s\n%s\n%s\">%s</span>",
             date("Y-m-d H:i:s", ($version['timestamp'] ?? 0)),
@@ -358,7 +358,7 @@ class Config {
      * @return array<string, mixed>|string
      */
     private function _get_version(bool $as_string = true): array|string {
-        $root_dir = self::get_self_dir();
+        $root_dir = self::getSelfDir();
 
         if (empty($this->version)) {
             $this->version["status"] = -1;
@@ -376,7 +376,7 @@ class Config {
             } else if (file_exists("$root_dir/version_static.txt")) {
                 $this->version["version"] = trim(file_get_contents("$root_dir/version_static.txt")) . " (Unsupported)";
             } else if (is_dir("$root_dir/.git")) {
-                $this->version = self::get_version_from_git($root_dir);
+                $this->version = self::getVersionUsingGit($root_dir);
 
                 if ($this->version["status"] != 0) {
                     user_error("Unable to determine version: " . $this->version["version"], E_USER_WARNING);
@@ -397,7 +397,7 @@ class Config {
     /**
      * @return array<string, int|string>
      */
-    static function get_version_from_git(string $dir): array {
+    static function getVersionUsingGit(string $dir): array {
         $descriptorspec = [
             1 => ["pipe", "w"], // STDOUT
             2 => ["pipe", "w"], // STDERR
@@ -443,25 +443,30 @@ class Config {
         return $rv;
     }
 
-    static function get_migrations() : Db_Migrations {
+    static function getMigrations() : Db_Migrations {
         return self::get_instance()->_get_migrations();
     }
 
     private function _get_migrations() : Db_Migrations {
         if (empty($this->migrations)) {
             $this->migrations = new Db_Migrations();
-            $this->migrations->initialize(self::get_self_dir() . "/sql", "ttrss_version", true, self::SCHEMA_VERSION);
+            $this->migrations->initialize(self::getSelfDir() . "/sql", "ttrss_version", true, self::SCHEMA_VERSION);
         }
 
         return $this->migrations;
     }
 
-    static function is_migration_needed() : bool {
-        return self::get_migrations()->is_migration_needed();
+    static function isMigrationNeeded() : bool {
+        return self::getMigrations()->is_migration_needed();
     }
 
+    /** @deprecated shim @see Config::getSchemaVersion() */
     static function get_schema_version() : int {
-        return self::get_migrations()->get_version();
+        return self::getSchemaVersion();
+    }
+
+    static function getSchemaVersion() : int {
+        return self::getMigrations()->get_version();
     }
 
     static function cast_to(string $value, int $type_hint): bool|int|string {
@@ -496,15 +501,25 @@ class Config {
         return $instance->_get($param);
     }
 
+    /** @deprecated shim @see Config::isHttps() */
     static function is_server_https() : bool {
+        return self::isHTTPS();
+    }
+
+    static function isHTTPS() : bool {
         return (!empty($_SERVER['HTTPS']) && ($_SERVER['HTTPS'] != 'off')) ||
             (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] == 'https');
+    }
+
+    /** @deprecated shim @see Config::getSelfUrl() */
+    static function get_self_url(bool $always_detect = false) : string {
+        return self::getSelfUrl($always_detect);
     }
 
     /** returns fully-qualified external URL to tt-rss (no trailing slash)
      * SELF_URL_PATH configuration variable is used as a fallback for the CLI SAPI
      * */
-    static function get_self_url(bool $always_detect = false) : string {
+    static function getSelfUrl(bool $always_detect = false) : string {
         if (!$always_detect && php_sapi_name() == "cli") {
             return self::get(Config::SELF_URL_PATH);
         } else {
@@ -520,7 +535,7 @@ class Config {
     }
     /* sanity check stuff */
 
-    static function sanity_check(): void {
+    static function sanityCheck(): void {
 
         /*
             we don't actually need the DB object right now but some checks below might use ORM which won't be initialized
@@ -603,7 +618,7 @@ class Config {
         }
 
         // ttrss_users won't be there on initial startup (before migrations are done)
-        if (!Config::is_migration_needed() && self::get(Config::SINGLE_USER_MODE)) {
+        if (!Config::isMigrationNeeded() && self::get(Config::SINGLE_USER_MODE)) {
             if (UserHelper::get_login_by_id(1) != "admin") {
                 $errors[] = "SINGLE_USER_MODE is enabled but default admin account (ID: 1) is not found.";
             }
@@ -657,7 +672,7 @@ class Config {
         return "<div class=\"alert alert-danger\">$msg</div>";
     }
 
-    static function get_override_links(): string {
+    static function getOverrideLinks(): string {
         $rv = "";
 
         $local_css = get_theme_path(self::get(self::LOCAL_OVERRIDE_STYLESHEET));
@@ -669,16 +684,21 @@ class Config {
         return $rv;
     }
 
+    /** @deprecated shim @see Config::getUserAgent() */
     static function get_user_agent(): string {
-        return sprintf(self::get(self::HTTP_USER_AGENT), self::get_version());
+        return self::getUserAgent();
     }
 
-    static function get_self_dir() : string {
+    static function getUserAgent(): string {
+        return sprintf(self::get(self::HTTP_USER_AGENT), self::getVersion());
+    }
+
+    static function getSelfDir() : string {
         return dirname(__DIR__); # we're in classes/Config.php
     }
 
     /** @return array <int,string> */
-    static function get_purge_intervals(): array {
+    static function getPurgeIntervals(): array {
         return [
             0  => __("Use default"),
             -1 => __("Never purge"),
@@ -691,7 +711,7 @@ class Config {
     }
 
     /** @return array <int,string> */
-    static function get_update_intervals(): array {
+    static function getUpdateIntervals(): array {
         return [
             0   => __("Default interval"),
             -1  => __("Disable updates"),
@@ -706,7 +726,7 @@ class Config {
     }
 
     /** @return array <int,string> */
-    static function get_update_intervals_nodefault(): array {
+    static function getUpdateIntervals_nodefault(): array {
         return [
             -1  => __("Disable updates"),
             15  => __("15 minutes"),
@@ -720,7 +740,7 @@ class Config {
     }
 
     /** @return array <int,string> */
-    static function get_access_level_names() {
+    static function getAccessLevelNames() {
         return [
             UserHelper::ACCESS_LEVEL_DISABLED   => __("Disabled"),
             UserHelper::ACCESS_LEVEL_READONLY   => __("Read Only"),

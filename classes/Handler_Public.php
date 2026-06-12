@@ -89,7 +89,7 @@ class Handler_Public extends Handler {
 
             $tpl->setVariable('FEED_TITLE', $feed_title, true);
             $tpl->setVariable('FEED_UPDATED', date('c'), true);
-            $tpl->setVariable('VERSION', Config::get_version(), true);
+            $tpl->setVariable('VERSION', Config::getVersion(), true);
             $tpl->setVariable('FEED_URL', htmlspecialchars($feed_self_url), true);
 
             $tpl->setVariable('SELF_URL', htmlspecialchars(Config::get_self_url()), true);
@@ -399,7 +399,7 @@ class Handler_Public extends Handler {
                 echo javascript_tag("lib/dojo/tt-rss-layer.js");
                 echo javascript_tag("js/utility.min.js");
             ?>
-            <?= Config::get_override_links() ?>
+            <?= Config::getOverrideLinks() ?>
         </head>
         <body class='flat ttrss_utility css_loading'>
         <div class='container'>
@@ -609,7 +609,7 @@ class Handler_Public extends Handler {
 
             } ?>
 
-            <?= Config::get_override_links() ?>
+            <?= Config::getOverrideLinks() ?>
 
             <style type="text/css">
                 @media (prefers-color-scheme: dark) {
@@ -654,7 +654,7 @@ class Handler_Public extends Handler {
             <?php
                 @$op = $this->request->getString('subop');
 
-                $migrations = Config::get_migrations();
+                $migrations = Config::getMigrations();
 
                 if ($op == "performupdate") {
                     if ($migrations->is_migration_needed()) {
@@ -870,7 +870,7 @@ class Handler_Public extends Handler {
 
     }
 
-    // implicit Config::sanity_check() does the actual checking */
+    // implicit Config::sanityCheck() does the actual checking */
     public function healthcheck() : void {
         Response::text("OK")->send();
     }

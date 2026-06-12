@@ -11,7 +11,7 @@
     require_once "autoload.php";
     require_once 'errorhandler.php';
 
-    Config::sanity_check();
+    Config::sanityCheck();
 
     $daemon = new UpdateDaemon();
     $daemon->run();

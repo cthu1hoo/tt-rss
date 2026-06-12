@@ -535,8 +535,8 @@ class Pref_Feeds extends Handler {
     }
 
     function editfeed(): void {
-        $purge_intervals = Config::get_purge_intervals();
-        $update_intervals = Config::get_update_intervals();
+        $purge_intervals = Config::getPurgeIntervals();
+        $update_intervals = Config::getUpdateIntervals();
 
         $profile = $_SESSION['profile'] ?? null;
 
@@ -605,8 +605,8 @@ class Pref_Feeds extends Handler {
     }
 
     function editfeeds(): void {
-        $purge_intervals = Config::get_purge_intervals();
-        $update_intervals = Config::get_update_intervals();
+        $purge_intervals = Config::getPurgeIntervals();
+        $update_intervals = Config::getUpdateIntervals();
 
         $feed_ids = $this->request->getString('ids');
 

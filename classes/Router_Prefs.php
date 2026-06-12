@@ -3,7 +3,7 @@ class Router_Prefs extends Router {
     function handleRequest(mixed $request) : void {
         require_once "sessions.php";
 
-        Config::sanity_check();
+        Config::sanityCheck();
 
         if (!init_plugins()) return;
 
@@ -24,7 +24,7 @@ class Router_Prefs extends Router {
         }
     } ?>
 
-    <?= Config::get_override_links() ?>
+    <?= Config::getOverrideLinks() ?>
 
     <script type="text/javascript">
         const __default_light_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_LIGHT_THEME), 'themes/light.css') ?>";
@@ -224,7 +224,7 @@ class Router_Prefs extends Router {
         ?>
         </div>
         <div id="footer" dojoType="dijit.layout.ContentPane" region="bottom">
-                Tiny Tiny RSS <span>v<?= Config::get_version_html() ?></span>
+                Tiny Tiny RSS <span>v<?= Config::getVersionAsHtml() ?></span>
                 &copy; 2005-<?= date('Y') ?>
             <a class="text-muted" target="_blank" href="https://fakecake.org/">Andrew Dolgov</a>
     </div>

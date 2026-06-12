@@ -142,4 +142,4 @@ This reads `TTRSS_OPTION_NAME` from the environment (falling back to `$default`)
 | `Config::set(string $key, mixed $value)` | Override a value (tests only; warns if not in test mode) |
 | `Config::add(string $param, string $default, int $type_hint)` | Register a new option at runtime |
 | `Config::get_self_url()` | Return the external tt-rss URL |
-| `Config::sanity_check()` | Validate environment and print errors |
+| `Config::sanityCheck()` | Validate environment and print errors |
