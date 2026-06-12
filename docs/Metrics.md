@@ -182,6 +182,44 @@ The `/backend.php?op=metrics/*` route serves Prometheus-formatted metrics from A
 | `filter_actions_total` | Counter | PushGateway | `feed_id`, `action` | RSSUtils |
 | `hooks_invoked_total` | Counter | PushGateway | `hook`, `plugin`, `outcome`, `owner_uid` | PluginHost |
 | `hook_duration_seconds` | Histogram | PushGateway | `hook`, `plugin`, `owner_uid` | PluginHost |
+| `auth_attempts_total` | Counter | APCu | `service` | UserHelper |
+| `auth_successes_total` | Counter | APCu | `service` | UserHelper |
+| `auth_failures_total` | Counter | APCu | `service` | UserHelper |
+
+---
+
+## 6. Authentication Metrics (APCu-backed)
+
+**Source:** `classes/UserHelper.php` — `record_auth_metrics()`
+
+These metrics are recorded on every authentication attempt (login form submission, auto-login, etc.) and stored in APCu. They are scraped by Prometheus via the `/backend.php?op=metrics/*` endpoint.
+
+### `auth_attempts_total` (Counter)
+
+| Property | Value |
+|---|---|
+| **Type** | Counter |
+| **Labels** | `service` |
+| **Description** | Total number of authentication attempts |
+| **service values** | Auth module name (e.g. `auth_internal`, `auth_oidc`, `auth_remote`), `single_user` (SINGLE_USER_MODE), or `unknown` |
+
+### `auth_successes_total` (Counter)
+
+| Property | Value |
+|---|---|
+| **Type** | Counter |
+| **Labels** | `service` |
+| **Description** | Total number of successful authentications |
+| **service values** | Same as `auth_attempts_total` |
+
+### `auth_failures_total` (Counter)
+
+| Property | Value |
+|---|---|
+| **Type** | Counter |
+| **Labels** | `service` |
+| **Description** | Total number of failed authentications |
+| **service values** | Same as `auth_attempts_total` |
 
 ---
 

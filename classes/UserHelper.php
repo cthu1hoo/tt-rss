@@ -3,6 +3,12 @@ use OTPHP\TOTP;
 
 class UserHelper {
 
+    /** @var ?\Prometheus\CollectorRegistry */
+    private static ?\Prometheus\CollectorRegistry $authRegistry = null;
+
+    /** @var ?\Prometheus\Storage\APCng */
+    private static ?\Prometheus\Storage\APCng $authAdapter = null;
+
     const HASH_ALGO_SSHA512 = 'SSHA-512';
     const HASH_ALGO_SSHA256 = 'SSHA-256';
     const HASH_ALGO_MODE2   = 'MODE2';
@@ -114,14 +120,20 @@ class UserHelper {
                     $user->last_login = Db::NOW();
                     $user->save();
 
+                    self::record_auth_metrics('successes', $auth_module ?: 'unknown');
+
                     return true;
                 }
+
+                self::record_auth_metrics('failures', $auth_module ?: 'unknown');
 
                 return false;
             }
 
-            if ($login && $password && !$user_id && !$check_only)
+            if ($login && $password && !$user_id && !$check_only) {
                 Logger::log(E_USER_WARNING, "Failed login attempt for $login (service: $service) from " . UserHelper::get_user_ip());
+                self::record_auth_metrics('failures', 'unknown');
+            }
 
             return (bool)$user_id;
 
@@ -134,6 +146,8 @@ class UserHelper {
             $_SESSION["hide_logout"] = true;
 
             $_SESSION["auth_module"] = false;
+
+            self::record_auth_metrics('successes', 'single_user');
 
             return true;
         }
@@ -388,6 +402,52 @@ class UserHelper {
      */
     static function is_default_password(?int $owner_uid = null): bool {
         return self::user_has_password($owner_uid, 'password');
+    }
+
+    /**
+     * Record authentication metrics in APCu for Prometheus scraping.
+     *
+     * Metrics recorded:
+     *   - auth_attempts_total (counter): total authentication attempts
+     *   - auth_successes_total (counter): successful authentications
+     *   - auth_failures_total (counter): failed authentications
+     *
+     * Labels: `service` — auth module name (e.g. "auth_internal", "auth_oidc"),
+     *         or "unknown" when not determinable.
+     */
+    static function record_auth_metrics(string $outcome, string $service = 'unknown'): void {
+        if (!function_exists('apcu_enabled') || !apcu_enabled() || !Config::get(Config::METRICS_ENABLED)) {
+            return;
+        }
+
+        try {
+            self::$authAdapter ??= new \Prometheus\Storage\APCng();
+            self::$authRegistry ??= new \Prometheus\CollectorRegistry(self::$authAdapter);
+
+            $labels = [$service];
+
+            // Increment the outcome counter
+            $counter = self::$authRegistry->getOrRegisterCounter(
+                '',
+                'auth_' . $outcome . '_total',
+                'Authentication ' . $outcome . ' count',
+                ['service']
+            );
+            $counter->inc($labels);
+
+            // Always increment attempts
+            $attempts = self::$authRegistry->getOrRegisterCounter(
+                '',
+                'auth_attempts_total',
+                'Total authentication attempts',
+                ['service']
+            );
+            $attempts->inc($labels);
+
+        } catch (\Throwable $e) {
+            user_error("UserHelper auth metrics error: " . $e->getMessage() .
+                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
+        }
     }
 
     /**
