@@ -247,7 +247,7 @@ class UrlHelper {
 
         // Copy error state back to static properties for backward compatibility
         self::$fetch_last_error = $result->error;
-        self::$fetch_last_error_code = $result->errorCode;
+        self::$fetch_last_error_code = $result->statusCode;
         self::$fetch_last_error_content = $result->errorContent;
         self::$fetch_last_content_type = $result->contentType;
         self::$fetch_last_modified = $result->lastModified;

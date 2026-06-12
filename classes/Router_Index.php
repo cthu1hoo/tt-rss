@@ -4,7 +4,7 @@ class Router_Index extends Router {
 
     require_once "sessions.php";
 
-    Config::sanity_check();
+    Config::sanityCheck();
 
     if (!init_plugins()) return;
 
@@ -26,7 +26,7 @@ class Router_Index extends Router {
         }
     } ?>
 
-    <?= Config::get_override_links() ?>
+    <?= Config::getOverrideLinks() ?>
 
     <script type="text/javascript">
         const __default_light_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_LIGHT_THEME), 'themes/light.css') ?>";

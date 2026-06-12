@@ -21,7 +21,7 @@ class LoginForm {
 
     } ?>
 
-    <?= Config::get_override_links() ?>
+    <?= Config::getOverrideLinks() ?>
 
     <style type="text/css">
         @media (prefers-color-scheme: dark) {

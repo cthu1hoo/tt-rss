@@ -20,7 +20,7 @@ class UrlFetcher {
     private ?GuzzleHttp\ClientInterface $client = null;
 
     private string $fetch_last_error = '';
-    private int $fetch_last_error_code = -1;
+    private int $fetch_last_status_code = -1;
     private string $fetch_last_error_content = '';
     private string $fetch_last_content_type = '';
     private string $fetch_last_modified = '';
@@ -54,7 +54,7 @@ class UrlFetcher {
      *
      * @param array<string, bool|int|string>|string $options
      * @return array{0: ?string, 1: FetchResult} Tuple of (body, FetchResult).
-     *         Body is null on failure; FetchResult contains error metadata in all cases.
+     *         Body is null on failure; FetchResult contains error metadata and response headers in all cases.
      */
     // TODO: max_size currently only works for CURL transfers
     // TODO: multiple-argument way is deprecated, first parameter is a hash now
@@ -67,7 +67,7 @@ class UrlFetcher {
     /**
      * @param array<string, bool|int|string>|string $options
      * @return array{0: ?string, 1: FetchResult} Tuple of (body, FetchResult).
-     *         Body is null on failure; FetchResult contains error metadata in all cases.
+     *         Body is null on failure; FetchResult contains error metadata and response headers in all cases.
      */
     // TODO: max_size currently only works for CURL transfers
     // TODO: multiple-argument way is deprecated, first parameter is a hash now
@@ -76,7 +76,7 @@ class UrlFetcher {
                 9: $auth_type = "basic" */): array {
 
         $this->fetch_last_error = '';
-        $this->fetch_last_error_code = -1;
+        $this->fetch_last_status_code = -1;
         $this->fetch_last_error_content = '';
         $this->fetch_last_content_type = '';
         $this->fetch_last_modified = '';
@@ -133,7 +133,7 @@ class UrlFetcher {
 
         if (!$url) {
             $this->fetch_last_error = 'Requested URL failed extended validation.';
-            return $this->make_result(null);
+            return $this->make_result(null, []);
         }
 
         Debug::log("[UrlFetcher] validated url: $url", Debug::LOG_EXTENDED);
@@ -145,7 +145,7 @@ class UrlFetcher {
 
             if (!$ip_addr || str_starts_with($ip_addr, '127.')) {
                 $this->fetch_last_error = "URL hostname failed to resolve or resolved to a loopback address ($ip_addr)";
-                return $this->make_result(null);
+                return $this->make_result(null, []);
             }
         }
 
@@ -227,18 +227,18 @@ class UrlFetcher {
         } catch (\LengthException $ex) {
             // Either 'Content-Length' indicated the download limit would be exceeded, or the transfer actually exceeded the download limit.
             $this->fetch_last_error = $ex->getMessage();
-            return $this->make_result(null);
+            return $this->make_result(null, []);
         } catch (GuzzleException $ex) {
             $this->fetch_last_error = $ex->getMessage();
 
             if ($ex instanceof RequestException) {
                 if ($ex instanceof GuzzleHttp\Exception\BadResponseException) {
                     // 4xx or 5xx
-                    $this->fetch_last_error_code = $ex->getResponse()->getStatusCode();
+                    $this->fetch_last_status_code = $ex->getResponse()->getStatusCode();
 
                     // If credentials were provided and we got a 403 back, retry once with auth type 'any'
                     // to attempt compatibility with unusual configurations.
-                    if ($login && $pass && $this->fetch_last_error_code === 403 && $auth_type !== 'any') {
+                    if ($login && $pass && $this->fetch_last_status_code === 403 && $auth_type !== 'any') {
                         $options['auth_type'] = 'any';
                         return $this->fetchInstance($options);
                     }
@@ -247,6 +247,9 @@ class UrlFetcher {
 
                     if ($type && !str_contains($this->fetch_last_content_type, "$type"))
                         $this->fetch_last_error_content = (string) $ex->getResponse()->getBody();
+
+                    // Capture headers from error responses (4xx/5xx)
+                    $errorHeaders = $this->responseHeaders($ex->getResponse());
                 } elseif (array_key_exists('errno', $ex->getHandlerContext())) {
                     $errno = (int) $ex->getHandlerContext()['errno'];
 
@@ -261,11 +264,11 @@ class UrlFetcher {
                 }
             }
 
-            return $this->make_result(null);
+            return $this->make_result(null, $errorHeaders ?? []);
         }
 
-        // Keep setting expected 'fetch_last_error_code' and 'fetch_last_error' values
-        $this->fetch_last_error_code = $response->getStatusCode();
+        // Keep setting expected 'fetch_last_status_code' and 'fetch_last_error' values
+        $this->fetch_last_status_code = $response->getStatusCode();
         $this->fetch_last_error = "HTTP/{$response->getProtocolVersion()} {$response->getStatusCode()} {$response->getReasonPhrase()}";
         $this->fetch_last_modified = $response->getHeaderLine('last-modified');
         $this->fetch_last_content_type = $response->getHeaderLine('content-type');
@@ -277,7 +280,7 @@ class UrlFetcher {
         // This shouldn't be necessary given the checks that occur during potential redirects, but we'll do it anyway.
         if (!UrlHelper::validate($this->fetch_effective_url, true)) {
             $this->fetch_last_error = "URL received after redirection failed extended validation.";
-            return $this->make_result(null);
+            return $this->make_result(null, $this->responseHeaders($response));
         }
 
         // @phpstan-ignore argument.type (prior validation ensures the host value exists)
@@ -288,7 +291,7 @@ class UrlFetcher {
             if (!$this->fetch_effective_ip_addr || str_starts_with($this->fetch_effective_ip_addr, '127.')) {
                 $this->fetch_last_error = 'URL hostname received after redirection failed to resolve or resolved to a loopback address (' .
                     $this->fetch_effective_ip_addr . ')';
-                return $this->make_result(null);
+                return $this->make_result(null, $this->responseHeaders($response));
             }
         }
 
@@ -296,31 +299,48 @@ class UrlFetcher {
 
         if (!$body) {
             $this->fetch_last_error = 'Successful response, but no content was received.';
-            return $this->make_result(null);
+            return $this->make_result(null, $this->responseHeaders($response));
         }
 
-        return $this->make_result($body);
+        return $this->make_result($body, $this->responseHeaders($response));
     }
 
-    /** @return array{0: ?string, 1: FetchResult} */
-    private function make_result(?string $body): array {
+    /**
+     * @param array<string, string> $headers
+     * @return array{0: ?string, 1: FetchResult}
+     */
+    private function make_result(?string $body, array $headers = []): array {
         $result = new FetchResult(
             body: $body,
             error: $this->fetch_last_error,
-            errorCode: $this->fetch_last_error_code,
+            statusCode: $this->fetch_last_status_code,
             errorContent: $this->fetch_last_error_content,
             contentType: $this->fetch_last_content_type,
             lastModified: $this->fetch_last_modified,
             effectiveUrl: $this->fetch_effective_url,
             effectiveIpAddr: $this->fetch_effective_ip_addr,
+            headers: $headers,
         );
         return [$body, $result];
+    }
+
+    /**
+     * Convert Guzzle response headers to a flat associative array.
+     * Header names are lowercased; multi-value headers are joined with ', '.
+     * @return array<string, string>
+     */
+    private function responseHeaders(ResponseInterface $response): array {
+        $headers = [];
+        foreach ($response->getHeaders() as $name => $values) {
+            $headers[strtolower($name)] = implode(', ', $values);
+        }
+        return $headers;
     }
 
     // --- getters for BC (used by deprecated UrlHelper::fetch) ---
 
     public function getFetchLastError(): string { return $this->fetch_last_error; }
-    public function getFetchLastErrorCode(): int { return $this->fetch_last_error_code; }
+    public function getFetchLastStatusCode(): int { return $this->fetch_last_status_code; }
     public function getFetchLastErrorContent(): string { return $this->fetch_last_error_content; }
     public function getFetchLastContentType(): string { return $this->fetch_last_content_type; }
     public function getFetchLastModified(): string { return $this->fetch_last_modified; }

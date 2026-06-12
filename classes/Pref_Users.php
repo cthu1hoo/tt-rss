@@ -8,7 +8,7 @@ class Pref_Users extends Handler {
                 ->find_one($this->request->getInt("id"))
                 ->as_array();
 
-            $access_level_names = Config::get_access_level_names();
+            $access_level_names = Config::getAccessLevelNames();
 
             if ($user) {
                 Response::json([
@@ -164,7 +164,7 @@ class Pref_Users extends Handler {
         #[\CsrfIgnored]
         function index(): void {
 
-            $access_level_names = Config::get_access_level_names();
+            $access_level_names = Config::getAccessLevelNames();
 
             $user_search = $this->request->getString('search');
 

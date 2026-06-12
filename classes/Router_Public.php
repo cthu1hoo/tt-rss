@@ -3,7 +3,7 @@ class Router_Public extends Router {
     function handleRequest(mixed $request) : void {
         require_once "sessions.php";
 
-        Config::sanity_check();
+        Config::sanityCheck();
 
         startup_gettext();
 

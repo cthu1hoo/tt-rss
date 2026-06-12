@@ -78,7 +78,7 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                                         },
                                     };
                                 </script>
-                                <?= Config::get_override_links() ?>
+                                <?= Config::getOverrideLinks() ?>
                             </head>
                             <body class="flat ttrss_utility otp css_loading">
                                 <h1><?= __("Authentication") ?></h1>

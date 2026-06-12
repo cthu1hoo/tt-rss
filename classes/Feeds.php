@@ -548,7 +548,7 @@ class Feeds extends Handler {
     }
 
     function subscribeToFeed(): void {
-        $update_intervals = Config::get_update_intervals();
+        $update_intervals = Config::getUpdateIntervals();
 
         $local_update_intervals = $update_intervals;
         $local_update_intervals[0] .= sprintf(" (%s)", $update_intervals[Prefs::get(Prefs::DEFAULT_UPDATE_INTERVAL, $_SESSION['uid'])]);
@@ -654,7 +654,7 @@ class Feeds extends Handler {
             <?= javascript_tag("js/utility.min.js") ?>
             <?= javascript_tag("lib/dojo/dojo.js") ?>
             <?= javascript_tag("lib/dojo/tt-rss-layer.js") ?>
-            <?= Config::get_override_links() ?>
+            <?= Config::getOverrideLinks() ?>
         </head>
         <body class="flat ttrss_utility feed_debugger css_loading">
         <script type="text/javascript">

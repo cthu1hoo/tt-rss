@@ -191,7 +191,7 @@ class Share extends Plugin {
                             )
                         ), 500, "...")) ?>">
                     <meta property='og:image' content="<?= htmlspecialchars($og_image) ?>">
-                    <?= Config::get_override_links() ?>
+                    <?= Config::getOverrideLinks() ?>
                 </head>
 
                 <body class='flat ttrss_utility ttrss_zoom css_loading'>

@@ -513,10 +513,10 @@ class PluginHost {
             $class_file = strtolower(basename(clean($class)));
 
             // try system plugin directory first
-            $file = Config::get_self_dir() . "/plugins/$class_file/init.php";
+            $file = Config::getSelfDir() . "/plugins/$class_file/init.php";
 
             if (!file_exists($file)) {
-                $file = Config::get_self_dir() . "/plugins.local/$class_file/init.php";
+                $file = Config::getSelfDir() . "/plugins.local/$class_file/init.php";
 
                 if (!file_exists($file)) {
                     continue;

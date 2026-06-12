@@ -25,7 +25,7 @@ class Router_Backend extends Router {
             UserHelper::load_user_plugins($_SESSION["uid"]);
         }
 
-        if (Config::is_migration_needed()) {
+        if (Config::isMigrationNeeded()) {
             Response::json(Errors::to_array(Errors::E_SCHEMA_MISMATCH))->send();
 
             return;

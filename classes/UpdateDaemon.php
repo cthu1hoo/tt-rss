@@ -116,7 +116,7 @@ class UpdateDaemon {
         $max_jobs = Config::get(Config::DAEMON_MAX_JOBS);
         $spawn_interval = Config::get(Config::DAEMON_SLEEP_INTERVAL);
 
-        if (Config::is_migration_needed()) {
+        if (Config::isMigrationNeeded()) {
             print("Schema version is wrong, please upgrade the database.\n");
             exit(1);
         }

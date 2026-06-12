@@ -11,7 +11,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com/tt-rss',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
 
     }
@@ -25,7 +25,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'https://example.com',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -38,7 +38,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'https://example.com',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -51,7 +51,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'https://example.com',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -64,7 +64,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'https://example.com',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -76,7 +76,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com/tt-rss',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -88,7 +88,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com/tt-rss',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -100,7 +100,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com/tt-rss',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -112,7 +112,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com/tt-rss',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -124,7 +124,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com/tt-rss',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -136,7 +136,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com/tt-rss',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -148,7 +148,7 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com/tt-rss',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
@@ -160,14 +160,14 @@ final class ConfigTest extends TestCase {
 
         $this->assertEquals(
             'http://example.com',
-            Config::get_self_url(true)
+            Config::getSelfUrl(true)
         );
     }
 
-    public function test_get_self_dir(): void {
+    public function test_getSelfDir(): void {
         $this->assertEquals(
             dirname(__DIR__), # we're in (app)/tests/
-            Config::get_self_dir()
+            Config::getSelfDir()
         );
     }
 

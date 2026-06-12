@@ -262,7 +262,7 @@ final class UrlHelperTest extends TestCase {
         $mock->append(new Response(200, [], 'OK body'));
         [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com', 'followlocation' => false]);
         $this->assertEquals('OK body', $body);
-        $this->assertEquals(200, $result->errorCode);
+        $this->assertEquals(200, $result->statusCode);
         $mock->reset();
     }
 
@@ -292,7 +292,7 @@ final class UrlHelperTest extends TestCase {
             'auth_type' => 'basic',
         ]);
         $this->assertEquals('Retried OK', $body);
-        $this->assertEquals(200, $result->errorCode);
+        $this->assertEquals(200, $result->statusCode);
         $mock->reset();
     }
 
@@ -303,7 +303,7 @@ final class UrlHelperTest extends TestCase {
         $mock->append(new Response(403, []));
         [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com/protected']);
         $this->assertNull($body);
-        $this->assertEquals(403, $result->errorCode);
+        $this->assertEquals(403, $result->statusCode);
         $mock->reset();
     }
 
@@ -409,7 +409,7 @@ final class UrlHelperTest extends TestCase {
         $mock->append(new Response(404, [], 'Not Found'));
         [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com/nonexistent']);
         $this->assertNull($body);
-        $this->assertEquals(404, $result->errorCode);
+        $this->assertEquals(404, $result->statusCode);
         $mock->reset();
     }
 
@@ -420,7 +420,7 @@ final class UrlHelperTest extends TestCase {
         $mock->append(new Response(500, [], 'Internal Server Error'));
         [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com/error']);
         $this->assertNull($body);
-        $this->assertEquals(500, $result->errorCode);
+        $this->assertEquals(500, $result->statusCode);
         $mock->reset();
     }
 
@@ -431,12 +431,12 @@ final class UrlHelperTest extends TestCase {
         // First call sets error state
         $mock->append(new Response(404, [], 'Not Found'));
         [$body1, $result1] = $fetcher->fetchInstance(['url' => 'https://example.com/first']);
-        $this->assertEquals(404, $result1->errorCode);
+        $this->assertEquals(404, $result1->statusCode);
 
         // Second call should reset state
         $mock->append(new Response(200, [], 'OK'));
         [$body2, $result2] = $fetcher->fetchInstance(['url' => 'https://www.example.com']);
-        $this->assertEquals(200, $result2->errorCode);
+        $this->assertEquals(200, $result2->statusCode);
         $mock->reset();
     }
 
