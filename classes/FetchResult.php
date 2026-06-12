@@ -7,7 +7,7 @@ class FetchResult {
     public function __construct(
         public readonly ?string $body,
         public readonly string $error,
-        public readonly int $errorCode,
+        public readonly int $statusCode,
         public readonly string $errorContent,
         public readonly string $contentType,
         public readonly string $lastModified,

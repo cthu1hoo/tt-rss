@@ -233,7 +233,7 @@ class RSSUtils {
                         Debug::log(sprintf("unable to parse feed for basic info: %s", $rss->error()), Debug::LOG_VERBOSE);
                     }
                 } else {
-                    Debug::log(sprintf("unable to fetch feed for basic info: %s [%s]", $fetch_result->error, $fetch_result->errorCode), Debug::LOG_VERBOSE);
+                    Debug::log(sprintf("unable to fetch feed for basic info: %s [%s]", $fetch_result->error, $fetch_result->statusCode), Debug::LOG_VERBOSE);
                 }
             }
 
@@ -414,6 +414,7 @@ class RSSUtils {
 
         // fetch feed from source
         $fetch_result = new FetchResult(null, '', -1, '', '', '', '', '');
+
         if (!$feed_data) {
             Debug::log("last unconditional update request: {$feed_obj->last_unconditional}", Debug::LOG_VERBOSE);
 
@@ -459,11 +460,11 @@ class RSSUtils {
             }
         }
 
-        if (!$feed_data) {
-            Debug::log(sprintf("unable to fetch: %s [%s]", $fetch_result->error, $fetch_result->errorCode), Debug::LOG_VERBOSE);
+        if ($fetch_result->statusCode != 200 || !$feed_data) {
+            Debug::log(sprintf("unable to fetch: %s [%s]", $fetch_result->error, $fetch_result->statusCode), Debug::LOG_VERBOSE);
 
             // If-Modified-Since
-            if ($fetch_result->errorCode == 304) {
+            if ($fetch_result->statusCode == 304) {
                 Debug::log("source claims data not modified (304), nothing to do.", Debug::LOG_VERBOSE);
                 $error_message = "";
 
@@ -475,7 +476,7 @@ class RSSUtils {
 
                 $feed_obj->save();
 
-            } else if ($fetch_result->errorCode == 429) {
+            } else if ($fetch_result->statusCode == 429) {
 
                 // randomize interval using Config::HTTP_429_THROTTLE_INTERVAL as a base value (1-2x)
                 $http_429_throttle_interval = rand(Config::get(Config::HTTP_429_THROTTLE_INTERVAL),
@@ -1491,7 +1492,7 @@ class RSSUtils {
                         if ($file_content) {
                             $cache->put($local_filename, $file_content);
                         } else {
-                            Debug::log("cache_enclosures: failed with ".$fetch_result->errorCode.": ".$fetch_result->error);
+                            Debug::log("cache_enclosures: failed with ".$fetch_result->statusCode.": ".$fetch_result->error);
                         }
                     }
                 }
@@ -1516,7 +1517,7 @@ class RSSUtils {
             if ($file_content) {
                 $cache->put($local_filename, $file_content);
             } else {
-                Debug::log("cache_media: failed with ".$fetch_result->errorCode.": ".$fetch_result->error);
+                Debug::log("cache_media: failed with ".$fetch_result->statusCode.": ".$fetch_result->error);
             }
         }
     }

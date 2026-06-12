@@ -20,7 +20,7 @@ class UrlFetcher {
     private ?GuzzleHttp\ClientInterface $client = null;
 
     private string $fetch_last_error = '';
-    private int $fetch_last_error_code = -1;
+    private int $fetch_last_status_code = -1;
     private string $fetch_last_error_content = '';
     private string $fetch_last_content_type = '';
     private string $fetch_last_modified = '';
@@ -76,7 +76,7 @@ class UrlFetcher {
                 9: $auth_type = "basic" */): array {
 
         $this->fetch_last_error = '';
-        $this->fetch_last_error_code = -1;
+        $this->fetch_last_status_code = -1;
         $this->fetch_last_error_content = '';
         $this->fetch_last_content_type = '';
         $this->fetch_last_modified = '';
@@ -234,11 +234,11 @@ class UrlFetcher {
             if ($ex instanceof RequestException) {
                 if ($ex instanceof GuzzleHttp\Exception\BadResponseException) {
                     // 4xx or 5xx
-                    $this->fetch_last_error_code = $ex->getResponse()->getStatusCode();
+                    $this->fetch_last_status_code = $ex->getResponse()->getStatusCode();
 
                     // If credentials were provided and we got a 403 back, retry once with auth type 'any'
                     // to attempt compatibility with unusual configurations.
-                    if ($login && $pass && $this->fetch_last_error_code === 403 && $auth_type !== 'any') {
+                    if ($login && $pass && $this->fetch_last_status_code === 403 && $auth_type !== 'any') {
                         $options['auth_type'] = 'any';
                         return $this->fetchInstance($options);
                     }
@@ -264,8 +264,8 @@ class UrlFetcher {
             return $this->make_result(null);
         }
 
-        // Keep setting expected 'fetch_last_error_code' and 'fetch_last_error' values
-        $this->fetch_last_error_code = $response->getStatusCode();
+        // Keep setting expected 'fetch_last_status_code' and 'fetch_last_error' values
+        $this->fetch_last_status_code = $response->getStatusCode();
         $this->fetch_last_error = "HTTP/{$response->getProtocolVersion()} {$response->getStatusCode()} {$response->getReasonPhrase()}";
         $this->fetch_last_modified = $response->getHeaderLine('last-modified');
         $this->fetch_last_content_type = $response->getHeaderLine('content-type');
@@ -307,7 +307,7 @@ class UrlFetcher {
         $result = new FetchResult(
             body: $body,
             error: $this->fetch_last_error,
-            errorCode: $this->fetch_last_error_code,
+            statusCode: $this->fetch_last_status_code,
             errorContent: $this->fetch_last_error_content,
             contentType: $this->fetch_last_content_type,
             lastModified: $this->fetch_last_modified,
@@ -320,7 +320,7 @@ class UrlFetcher {
     // --- getters for BC (used by deprecated UrlHelper::fetch) ---
 
     public function getFetchLastError(): string { return $this->fetch_last_error; }
-    public function getFetchLastErrorCode(): int { return $this->fetch_last_error_code; }
+    public function getFetchLastStatusCode(): int { return $this->fetch_last_status_code; }
     public function getFetchLastErrorContent(): string { return $this->fetch_last_error_content; }
     public function getFetchLastContentType(): string { return $this->fetch_last_content_type; }
     public function getFetchLastModified(): string { return $this->fetch_last_modified; }
