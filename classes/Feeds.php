@@ -1055,7 +1055,7 @@ class Feeds extends Handler {
             },
             $url, $auth_login, $auth_pass);
 
-        $contents = UrlHelper::fetch(['url' => $url, 'login' => $auth_login, 'pass' => $auth_pass]);
+        [$contents, $fetch_result] = UrlFetcher::fetch(['url' => $url, 'login' => $auth_login, 'pass' => $auth_pass]);
 
         PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_SUBSCRIBE_FEED,
             function ($result) use (&$contents) {
@@ -1064,17 +1064,18 @@ class Feeds extends Handler {
             $contents, $url, $auth_login, $auth_pass);
 
         if (empty($contents)) {
-            if (preg_match("/cloudflare\.com/", UrlHelper::$fetch_last_error_content)) {
-                UrlHelper::$fetch_last_error .= " (feed behind Cloudflare)";
+            $error_message = $fetch_result->error;
+            if (preg_match("/cloudflare\.com/", $fetch_result->errorContent)) {
+                $error_message .= " (feed behind Cloudflare)";
             }
 
             Logger::log(E_USER_NOTICE, "An attempt to subscribe to '{$url}' failed (User: '{$user->login}'; ID: {$user->id}).",
-                truncate_string(UrlHelper::$fetch_last_error, 500, '…'));
+                truncate_string($error_message, 500, '…'));
 
-            return array("code" => 5, "message" => truncate_string(clean(UrlHelper::$fetch_last_error), 250, '…'));
+            return array("code" => 5, "message" => truncate_string(clean($error_message), 250, '…'));
         }
 
-        if (str_contains(UrlHelper::$fetch_last_content_type, "html") && self::_is_html($contents)) {
+        if (str_contains($fetch_result->contentType, "html") && self::_is_html($contents)) {
             $feedUrls = self::_get_feeds_from_html($url, $contents);
 
             if (count($feedUrls) == 0) {

@@ -292,7 +292,7 @@ class DiskCache implements Cache_Adapter {
     /** Downloads $url to cache as $local_filename if its missing (unless $force-ed)
      * @param string $url
      * @param string $local_filename
-     * @param array<string,string|int|false> $options (additional params to UrlHelper::fetch())
+     * @param array<string,string|int|false> $options (additional params to UrlFetcher::fetch())
      * @param bool $force
      * @return bool
      */
@@ -300,7 +300,7 @@ class DiskCache implements Cache_Adapter {
         if ($this->exists($local_filename) && !$force)
             return true;
 
-        $data = UrlHelper::fetch([
+        [$data, $fetch_result] = UrlFetcher::fetch([
             'url' => $url,
             'max_size' => Config::get(Config::MAX_CACHE_FILE_SIZE),
             ...$options,

@@ -169,67 +169,6 @@
         return Config::get_schema_version();
     }
 
-    /** @deprecated by Debug::log() */
-    function _debug(string $msg): void {
-        Debug::log($msg);
-    }
-
-
-    /** @deprecated by Feeds::_get_counters()
-     * @param int|string $feed feed id or tag name
-     * @param bool $is_cat
-     * @return int
-     * @throws PDOException
-     */
-    function getFeedUnread(int|string $feed, bool $is_cat = false): int {
-        return Feeds::_get_counters($feed, $is_cat, true, $_SESSION["uid"]);
-    }
-
-    /**
-     * @deprecated by Sanitizer::sanitize()
-     *
-     * @param array<int, string>|null $highlight_words Words to highlight in the HTML output.
-     *
-     * @return false|string The HTML, or false if an error occurred.
-     */
-    function sanitize(string $str, bool $force_remove_images = false, ?int $owner = null, ?string $site_url = null, ?array $highlight_words = null, ?int $article_id = null): false|string {
-        return Sanitizer::sanitize($str, $force_remove_images, $owner, $site_url, $highlight_words, $article_id);
-    }
-
-    /**
-     * @deprecated by UrlHelper::fetch()
-     *
-     * @param array<string, bool|int|string>|string $params
-     * @return false|string false if something went wrong, otherwise string contents
-     */
-    function fetch_file_contents(array|string $params): false|string {
-        return UrlHelper::fetch($params);
-    }
-
-    /**
-     * @deprecated by UrlHelper::rewrite_relative()
-     *
-     * Converts a (possibly) relative URL to a absolute one, using provided base URL.
-     * Provides some exceptions for additional schemes like data: if called with owning element/attribute.
-     *
-     * @param string $base_url     Base URL (i.e. from where the document is)
-     * @param string $rel_url Possibly relative URL in the document
-     *
-     * @return string Absolute URL
-     */
-    function rewrite_relative_url($base_url, $rel_url) {
-        return UrlHelper::rewrite_relative($base_url, $rel_url);
-    }
-
-    /**
-     * @deprecated by UrlHelper::validate()
-     *
-     * @return false|string false if something went wrong, otherwise the URL string
-     */
-    function validate_url(string $url): false|string {
-        return UrlHelper::validate($url);
-    }
-
     /** @deprecated by UserHelper::authenticate() */
     function authenticate_user(?string $login = null, ?string $password = null, bool $check_only = false, ?string $service = null): bool {
         return UserHelper::authenticate($login, $password, $check_only, $service);
@@ -243,12 +182,6 @@
     /** @deprecated by TimeHelper::make_local_datetime() */
     function make_local_datetime(string $timestamp, bool $long = false, ?int $owner_uid = null, bool $no_smart_dt = false, bool $eta_min = false): string {
         return TimeHelper::make_local_datetime($timestamp, $long, $owner_uid, $no_smart_dt, $eta_min);
-    }
-
-    // this returns Config::SELF_URL_PATH sans ending slash
-    /** @deprecated by Config::get_self_url() */
-    function get_self_url_prefix(): string {
-        return Config::get_self_url();
     }
 
     /* end compat shims */

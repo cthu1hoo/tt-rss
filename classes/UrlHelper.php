@@ -15,13 +15,20 @@ class UrlHelper {
         "application/x-bittorrent" => [ "magnet" ],
     ];
 
-    static string $fetch_last_error;
-    static int $fetch_last_error_code;
-    static string $fetch_last_error_content;
-    static string $fetch_last_content_type;
-    static string $fetch_last_modified;
-    static string $fetch_effective_url;
-    static string $fetch_effective_ip_addr;
+    /** @deprecated Use FetchResult instead */
+    static string $fetch_last_error = '';
+    /** @deprecated Use FetchResult instead */
+    static int $fetch_last_error_code = -1;
+    /** @deprecated Use FetchResult instead */
+    static string $fetch_last_error_content = '';
+    /** @deprecated Use FetchResult instead */
+    static string $fetch_last_content_type = '';
+    /** @deprecated Use FetchResult instead */
+    static string $fetch_last_modified = '';
+    /** @deprecated Use FetchResult instead */
+    static string $fetch_effective_url = '';
+    /** @deprecated Use FetchResult instead */
+    static string $fetch_effective_ip_addr = '';
 
     public static ?GuzzleHttp\ClientInterface $client = null;
 
@@ -224,6 +231,9 @@ class UrlHelper {
     }
 
     /**
+     * @deprecated Use UrlFetcher::fetch() instead, which returns a tuple of (body, FetchResult).
+     *             This method delegates to UrlFetcher for backward compatibility.
+     *
      * @param array<string, bool|int|string>|string $options
      * @return false|string false if something went wrong, otherwise string contents
      */
@@ -233,231 +243,18 @@ class UrlHelper {
                 4: $post_query = false, 5: $timeout = 15, 6: $timestamp = 0, 7: $useragent = false, 8: $encoding = false,
                 9: $auth_type = "basic" */): false|string {
 
-        self::$fetch_last_error = "";
-        self::$fetch_last_error_code = -1;
-        self::$fetch_last_error_content = "";
-        self::$fetch_last_content_type = "";
-        self::$fetch_last_modified = "";
-        self::$fetch_effective_url = "";
-        self::$fetch_effective_ip_addr = "";
+        [$body, $result] = (new UrlFetcher())->fetch($options);
 
-        if (!is_array($options)) {
+        // Copy error state back to static properties for backward compatibility
+        self::$fetch_last_error = $result->error;
+        self::$fetch_last_error_code = $result->errorCode;
+        self::$fetch_last_error_content = $result->errorContent;
+        self::$fetch_last_content_type = $result->contentType;
+        self::$fetch_last_modified = $result->lastModified;
+        self::$fetch_effective_url = $result->effectiveUrl;
+        self::$fetch_effective_ip_addr = $result->effectiveIpAddr;
 
-            // falling back on compatibility shim
-            $option_names = [ "url", "type", "login", "pass", "post_query", "timeout", "last_modified", "useragent", "encoding", "auth_type" ];
-            $tmp = [];
-
-            for ($i = 0; $i < func_num_args(); $i++) {
-                $tmp[$option_names[$i]] = func_get_arg($i);
-            }
-
-            $options = $tmp;
-
-            /*$options = array(
-                    "url" => func_get_arg(0),
-                    "type" => @func_get_arg(1),
-                    "login" => @func_get_arg(2),
-                    "pass" => @func_get_arg(3),
-                    "post_query" => @func_get_arg(4),
-                    "timeout" => @func_get_arg(5),
-                    "timestamp" => @func_get_arg(6),
-                    "useragent" => @func_get_arg(7),
-                    "encoding" => @func_get_arg(8),
-                    "auth_type" => @func_get_arg(9),
-            ); */
-        }
-
-        $url = $options["url"];
-        $type = $options["type"] ?? false;
-        $login = $options["login"] ?? false;
-        $pass = $options["pass"] ?? false;
-        $auth_type = $options["auth_type"] ?? "basic";
-        $post_query = $options["post_query"] ?? false;
-        $timeout = $options["timeout"] ?? 15;
-        $last_modified = $options["last_modified"] ?? "";
-        $useragent = $options["useragent"] ?? false;
-        $followlocation = $options["followlocation"] ?? true;
-        $max_size = $options["max_size"] ?? Config::get(Config::MAX_DOWNLOAD_FILE_SIZE); // in bytes
-        $http_accept = $options["http_accept"] ?? false;
-        $http_referrer = $options["http_referrer"] ?? false;
-        $encoding = $options["encoding"] ?? false;
-
-        $url = ltrim($url, ' ');
-        $url = str_replace(' ', '%20', $url);
-
-        Debug::log("[UrlHelper] fetching: $url", Debug::LOG_EXTENDED);
-
-        $url = self::validate($url, true);
-
-        if (!$url) {
-            self::$fetch_last_error = 'Requested URL failed extended validation.';
-            return false;
-        }
-
-        Debug::log("[UrlHelper] validated url: $url", Debug::LOG_EXTENDED);
-
-        // this skip is needed for integration tests, please don't enable in production
-        if (!getenv('IS_INTEGRATION_TESTING')) {
-            $url_host = parse_url($url, PHP_URL_HOST);
-            $ip_addr = gethostbyname($url_host);
-
-            if (!$ip_addr || str_starts_with($ip_addr, '127.')) {
-                self::$fetch_last_error = "URL hostname failed to resolve or resolved to a loopback address ($ip_addr)";
-                return false;
-            }
-        }
-
-        $req_options = [
-            GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout ?: Config::get(Config::FILE_FETCH_CONNECT_TIMEOUT),
-            GuzzleHttp\RequestOptions::TIMEOUT => $timeout ?: Config::get(Config::FILE_FETCH_TIMEOUT),
-            GuzzleHttp\RequestOptions::HEADERS => [
-                'User-Agent' => $useragent ?: Config::get_user_agent(),
-            ],
-            'curl' => [],
-        ];
-
-        if ($followlocation) {
-            $req_options[GuzzleHttp\RequestOptions::ALLOW_REDIRECTS] = [
-                'max' => 20,
-                'track_redirects' => true,
-                'on_redirect' => function(RequestInterface $request, ResponseInterface $response, UriInterface $uri) {
-                    if (!self::validate($uri, true)) {
-                        self::$fetch_effective_url = (string) $uri;
-                        throw new GuzzleHttp\Exception\RequestException('URL received during redirection failed extended validation.',
-                            $request, $response);
-                    }
-                },
-            ];
-        } else {
-            $req_options[GuzzleHttp\RequestOptions::ALLOW_REDIRECTS] = false;
-        }
-
-        if ($last_modified && !$post_query)
-            $req_options[GuzzleHttp\RequestOptions::HEADERS]['If-Modified-Since'] = $last_modified;
-
-        if ($http_accept)
-            $req_options[GuzzleHttp\RequestOptions::HEADERS]['Accept'] = $http_accept;
-
-        if ($encoding)
-            $req_options[GuzzleHttp\RequestOptions::HEADERS]['Accept-Encoding'] = $encoding;
-
-        if  ($http_referrer)
-            $req_options[GuzzleHttp\RequestOptions::HEADERS]['Referer'] = $http_referrer;
-
-        if ($login && $pass && in_array($auth_type, ['basic', 'digest', 'ntlm'])) {
-            // Let Guzzle handle the details for auth types it supports
-            $req_options[GuzzleHttp\RequestOptions::AUTH] = [$login, $pass, $auth_type];
-        } elseif ($auth_type === 'any') {
-            // https://docs.guzzlephp.org/en/stable/faq.html#how-can-i-add-custom-curl-options
-            $req_options['curl'][\CURLOPT_HTTPAUTH] = \CURLAUTH_ANY;
-            if ($login && $pass)
-                $req_options['curl'][\CURLOPT_USERPWD] = "$login:$pass";
-        }
-
-        if ($post_query)
-            $req_options[GuzzleHttp\RequestOptions::FORM_PARAMS] = $post_query;
-
-        if ($max_size) {
-            $req_options[GuzzleHttp\RequestOptions::PROGRESS] = function($download_size, $downloaded, $upload_size, $uploaded) use(&$max_size, $url) {
-                //Debug::log("[curl progressfunction] $downloaded $max_size", Debug::$LOG_EXTENDED);
-
-                if ($downloaded > $max_size) {
-                    Debug::log("[UrlHelper] fetch error: max size of $max_size bytes exceeded when downloading $url .  Aborting.", Debug::LOG_VERBOSE);
-                    throw new \LengthException("Download exceeded size limit");
-                }
-            };
-
-            # Alternative/supplement to `progress` checking
-            $req_options[GuzzleHttp\RequestOptions::ON_HEADERS] = function(ResponseInterface $response) use(&$max_size, $url) {
-                $content_length = $response->getHeaderLine('Content-Length');
-                if ($content_length > $max_size) {
-                    Debug::log("[UrlHelper] fetch error: server indicated (via 'Content-Length: {$content_length}') max size of $max_size bytes " .
-                            "would be exceeded when downloading $url .  Aborting.", Debug::LOG_VERBOSE);
-                        throw new \LengthException("Server sent 'Content-Length' exceeding download limit");
-                }
-            };
-        }
-
-        $client = self::get_client();
-
-        try {
-            $response = $client->request($post_query ? 'POST' : 'GET', $url, $req_options);
-        } catch (\LengthException $ex) {
-            // Either 'Content-Length' indicated the download limit would be exceeded, or the transfer actually exceeded the download limit.
-            self::$fetch_last_error = $ex->getMessage();
-            return false;
-        } catch (GuzzleHttp\Exception\GuzzleException $ex) {
-            self::$fetch_last_error = $ex->getMessage();
-
-            if ($ex instanceof GuzzleHttp\Exception\RequestException) {
-                if ($ex instanceof GuzzleHttp\Exception\BadResponseException) {
-                    // 4xx or 5xx
-                    self::$fetch_last_error_code = $ex->getResponse()->getStatusCode();
-
-                    // If credentials were provided and we got a 403 back, retry once with auth type 'any'
-                    // to attempt compatibility with unusual configurations.
-                    if ($login && $pass && self::$fetch_last_error_code === 403 && $auth_type !== 'any') {
-                        $options['auth_type'] = 'any';
-                        return self::fetch($options);
-                    }
-
-                    self::$fetch_last_content_type = $ex->getResponse()->getHeaderLine('content-type');
-
-                    if ($type && !str_contains(self::$fetch_last_content_type, "$type"))
-                        self::$fetch_last_error_content = (string) $ex->getResponse()->getBody();
-                } elseif (array_key_exists('errno', $ex->getHandlerContext())) {
-                    $errno = (int) $ex->getHandlerContext()['errno'];
-
-                    // By default, all supported encoding types are sent via `Accept-Encoding` and decoding of
-                    // responses with `Content-Encoding` is automatically attempted.  If this fails, we do a
-                    // single retry with `Accept-Encoding: none` to try and force an unencoded response.
-                    if (($errno === \CURLE_WRITE_ERROR || $errno === \CURLE_BAD_CONTENT_ENCODING) &&
-                        $ex->getRequest()->getHeaderLine('accept-encoding') !== 'none') {
-                        $options['encoding'] = 'none';
-                        return self::fetch($options);
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        // Keep setting expected 'fetch_last_error_code' and 'fetch_last_error' values
-        self::$fetch_last_error_code = $response->getStatusCode();
-        self::$fetch_last_error = "HTTP/{$response->getProtocolVersion()} {$response->getStatusCode()} {$response->getReasonPhrase()}";
-        self::$fetch_last_modified = $response->getHeaderLine('last-modified');
-        self::$fetch_last_content_type = $response->getHeaderLine('content-type');
-
-        // If a history header value doesn't exist there was no redirection and the original URL is fine.
-        $history_header = $response->getHeader(GuzzleHttp\RedirectMiddleware::HISTORY_HEADER);
-        self::$fetch_effective_url = $history_header ? end($history_header) : $url;
-
-        // This shouldn't be necessary given the checks that occur during potential redirects, but we'll do it anyway.
-        if (!self::validate(self::$fetch_effective_url, true)) {
-            self::$fetch_last_error = "URL received after redirection failed extended validation.";
-            return false;
-        }
-
-        // @phpstan-ignore argument.type (prior validation ensures the host value exists)
-        self::$fetch_effective_ip_addr = gethostbyname(parse_url(self::$fetch_effective_url, PHP_URL_HOST));
-
-        // this skip is needed for integration tests, please don't enable in production
-        if (!getenv('IS_INTEGRATION_TESTING')) {
-            if (!self::$fetch_effective_ip_addr || str_starts_with(self::$fetch_effective_ip_addr, '127.')) {
-                self::$fetch_last_error = 'URL hostname received after redirection failed to resolve or resolved to a loopback address (' .
-                    self::$fetch_effective_ip_addr . ')';
-                return false;
-            }
-        }
-
-        $body = (string) $response->getBody();
-
-        if (!$body) {
-            self::$fetch_last_error = 'Successful response, but no content was received.';
-            return false;
-        }
-
-        return $body;
+        return $body ?? false;
     }
 
     /**

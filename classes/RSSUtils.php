@@ -104,6 +104,8 @@ class RSSUtils {
 
     /** returns a list of feed IDs which are pending for update
      *
+     *  NOTE: this will prune the list of pending feeds so only one of each domain remains to prevent hammering and skip feeds for same domain which were updated recently
+     *
      * @return mixed
     */
     static function get_pending_feeds(int $limit = 0) {
@@ -134,19 +136,30 @@ class RSSUtils {
         $query_limit = $limit ? sprintf("LIMIT %d", $limit) : "";
 
         // Update the least recently updated feeds first, excludes feeds with active advisory locks (i.e. feeds which are being updated by workers).
-        $query = "SELECT f.id, f.owner_uid
+        $query = "SELECT f.id, f.owner_uid, f.feed_url
             FROM
                 ttrss_feeds f, ttrss_users u LEFT JOIN ttrss_user_prefs2 p ON
                     (p.owner_uid = u.id AND profile IS NULL AND pref_name = 'DEFAULT_UPDATE_INTERVAL')
             WHERE
                 f.owner_uid = u.id AND
                 u.access_level NOT IN (".sprintf("%d, %d", UserHelper::ACCESS_LEVEL_DISABLED, UserHelper::ACCESS_LEVEL_READONLY).")
+
+                -- skip active advisory locks (concurrency)
                 AND f.id NOT IN (
                     SELECT objid
                     FROM pg_locks
                     WHERE locktype = 'advisory'
                         AND objsubid = 1
                 )
+
+                -- skip domains updated recently or updating now to prevent hammering
+                -- this should be optimized, i guess we might need to extend schema with ttrss_feeds.feed_domain
+                AND substring(feed_url FROM 'https?://([^/]+)') NOT IN (
+                    SELECT substring(feed_url FROM 'https?://([^/]+)')
+                    FROM ttrss_feeds recent
+                    WHERE recent.last_updated > NOW() - INTERVAL '30 seconds' OR recent.last_update_started > NOW() - INTERVAL '30 seconds'
+                )
+
                 $login_thresh_qpart
                 $update_limit_qpart
                 ORDER BY last_updated NULLS FIRST $query_limit";
@@ -155,9 +168,19 @@ class RSSUtils {
 
         $res = $pdo->query($query);
 
+        $seen_domains = [];
+
+        // while processing the batch, only keep unique domains - this prevents from scheduling multiple
+        // feeds from i.e. example.com in one batch, which would enforce SQL-based checking above
         while ($row = $res->fetch()) {
-            $pending_feeds[] = $row['id'];
-            $owners[] = $row['owner_uid'];
+            $host = strtolower(parse_url($row['feed_url'], PHP_URL_HOST));
+
+            if (!isset($seen_domains[$host])) {
+                $pending_feeds[] = $row['id'];
+                $owners[] = $row['owner_uid'];
+
+                $seen_domains[$host] = 1;
+            }
         }
 
         return [$pending_feeds, array_unique($owners)];
@@ -189,14 +212,14 @@ class RSSUtils {
             }, $basic_info, $feed->feed_url, $feed->owner_uid, $feed_id, $feed->auth_login, $feed_auth_pass_plaintext);
 
             if (!$basic_info) {
-                $feed_data = UrlHelper::fetch([
+                [$feed_data, $fetch_result] = UrlFetcher::fetch([
                     'url' => $feed->feed_url,
                     'login' => $feed->auth_login,
                     'pass' => $feed_auth_pass_plaintext,
                     'timeout' => Config::get(Config::FEED_FETCH_TIMEOUT),
                 ]);
 
-                $feed_data = trim($feed_data);
+                $feed_data = trim($feed_data ?? '');
 
                 if ($feed_data) {
                     $rss = new FeedParser($feed_data);
@@ -210,7 +233,7 @@ class RSSUtils {
                         Debug::log(sprintf("unable to parse feed for basic info: %s", $rss->error()), Debug::LOG_VERBOSE);
                     }
                 } else {
-                    Debug::log(sprintf("unable to fetch feed for basic info: %s [%s]", UrlHelper::$fetch_last_error, UrlHelper::$fetch_last_error_code), Debug::LOG_VERBOSE);
+                    Debug::log(sprintf("unable to fetch feed for basic info: %s [%s]", $fetch_result->error, $fetch_result->errorCode), Debug::LOG_VERBOSE);
                 }
             }
 
@@ -305,6 +328,10 @@ class RSSUtils {
             self::update_basic_info($feed);
         }
 
+        // we need this to manage per-domain concurrency
+        $feed_obj->last_update_started = Db::NOW();
+        $feed_obj->save();
+
         $date_feed_processed = date('Y-m-d H:i');
 
         $cache_filename = sha1($feed_obj->feed_url) . ".xml";
@@ -386,6 +413,7 @@ class RSSUtils {
         }
 
         // fetch feed from source
+        $fetch_result = new FetchResult(null, '', -1, '', '', '', '', '');
         if (!$feed_data) {
             Debug::log("last unconditional update request: {$feed_obj->last_unconditional}", Debug::LOG_VERBOSE);
 
@@ -399,7 +427,7 @@ class RSSUtils {
 
             Debug::log("fetching {$feed_obj->feed_url} (force_refetch: $force_refetch)...", Debug::LOG_VERBOSE);
 
-            $feed_data = UrlHelper::fetch([
+            [$feed_data, $fetch_result] = UrlFetcher::fetch([
                 "url" => $feed_obj->feed_url,
                 "login" => $feed_obj->auth_login,
                 "pass" => $feed_auth_pass_plaintext,
@@ -409,14 +437,14 @@ class RSSUtils {
 
             $fetch_source = "remote";
 
-            $feed_data = trim($feed_data);
+            $feed_data = trim($feed_data ?? '');
 
             Debug::log("fetch done.", Debug::LOG_VERBOSE);
-            Debug::log(sprintf("effective URL (after redirects): %s (IP: %s) ", UrlHelper::$fetch_effective_url, UrlHelper::$fetch_effective_ip_addr), Debug::LOG_VERBOSE);
-            Debug::log("server last modified: " . UrlHelper::$fetch_last_modified, Debug::LOG_VERBOSE);
+            Debug::log(sprintf("effective URL (after redirects): %s (IP: %s) ", $fetch_result->effectiveUrl, $fetch_result->effectiveIpAddr), Debug::LOG_VERBOSE);
+            Debug::log("server last modified: " . $fetch_result->lastModified, Debug::LOG_VERBOSE);
 
-            if ($feed_data && UrlHelper::$fetch_last_modified != $feed_obj->last_modified) {
-                $feed_obj->last_modified = substr(UrlHelper::$fetch_last_modified, 0, 245);
+            if ($feed_data && $fetch_result->lastModified != $feed_obj->last_modified) {
+                $feed_obj->last_modified = substr($fetch_result->lastModified, 0, 245);
                 $feed_obj->save();
             }
 
@@ -432,10 +460,10 @@ class RSSUtils {
         }
 
         if (!$feed_data) {
-            Debug::log(sprintf("unable to fetch: %s [%s]", UrlHelper::$fetch_last_error, UrlHelper::$fetch_last_error_code), Debug::LOG_VERBOSE);
+            Debug::log(sprintf("unable to fetch: %s [%s]", $fetch_result->error, $fetch_result->errorCode), Debug::LOG_VERBOSE);
 
             // If-Modified-Since
-            if (UrlHelper::$fetch_last_error_code == 304) {
+            if ($fetch_result->errorCode == 304) {
                 Debug::log("source claims data not modified (304), nothing to do.", Debug::LOG_VERBOSE);
                 $error_message = "";
 
@@ -447,13 +475,13 @@ class RSSUtils {
 
                 $feed_obj->save();
 
-            } else if (UrlHelper::$fetch_last_error_code == 429) {
+            } else if ($fetch_result->errorCode == 429) {
 
                 // randomize interval using Config::HTTP_429_THROTTLE_INTERVAL as a base value (1-2x)
                 $http_429_throttle_interval = rand(Config::get(Config::HTTP_429_THROTTLE_INTERVAL),
                     Config::get(Config::HTTP_429_THROTTLE_INTERVAL)*2);
 
-                $error_message = UrlHelper::$fetch_last_error;
+                $error_message = $fetch_result->error;
 
                 Debug::log("source claims we're requesting too often (429), throttling updates for $http_429_throttle_interval seconds.",
                     Debug::LOG_VERBOSE);
@@ -466,7 +494,7 @@ class RSSUtils {
 
                 $feed_obj->save();
             } else {
-                $error_message = UrlHelper::$fetch_last_error;
+                $error_message = $fetch_result->error;
 
                 $feed_obj->set([
                     'last_error' => $error_message,
@@ -1242,7 +1270,7 @@ class RSSUtils {
 
                 Debug::log("assigning labels [filters]...", Debug::LOG_VERBOSE);
 
-                self::assign_article_to_label_filters($entry_ref_id, $article_filter_actions,
+                self::apply_label_filters($entry_ref_id, $article_filter_actions,
                     $feed_obj->owner_uid, $article_labels);
 
                 if ($feed_obj->cache_images)
@@ -1456,14 +1484,14 @@ class RSSUtils {
                     Debug::log("cache_enclosures: downloading: $src to $local_filename", Debug::LOG_VERBOSE);
 
                     if (!$cache->exists($local_filename)) {
-                        $file_content = UrlHelper::fetch(array("url" => $src,
+                        [$file_content, $fetch_result] = UrlFetcher::fetch(array("url" => $src,
                             "http_referrer" => $src,
                             "max_size" => Config::get(Config::MAX_CACHE_FILE_SIZE)));
 
                         if ($file_content) {
                             $cache->put($local_filename, $file_content);
                         } else {
-                            Debug::log("cache_enclosures: failed with ".UrlHelper::$fetch_last_error_code.": ".UrlHelper::$fetch_last_error);
+                            Debug::log("cache_enclosures: failed with ".$fetch_result->errorCode.": ".$fetch_result->error);
                         }
                     }
                 }
@@ -1481,14 +1509,14 @@ class RSSUtils {
         if (!$cache->exists($local_filename)) {
             Debug::log("cache_media: downloading: $url to $local_filename", Debug::LOG_VERBOSE);
 
-            $file_content = UrlHelper::fetch(array("url" => $url,
+            [$file_content, $fetch_result] = UrlFetcher::fetch(array("url" => $url,
                 "http_referrer" => $url,
                 "max_size" => Config::get(Config::MAX_CACHE_FILE_SIZE)));
 
             if ($file_content) {
                 $cache->put($local_filename, $file_content);
             } else {
-                Debug::log("cache_media: failed with ".UrlHelper::$fetch_last_error_code.": ".UrlHelper::$fetch_last_error);
+                Debug::log("cache_media: failed with ".$fetch_result->errorCode.": ".$fetch_result->error);
             }
         }
     }
@@ -1679,7 +1707,7 @@ class RSSUtils {
      *
      * @see Article::_get_labels()
      */
-    static function labels_contains_caption(array $labels, string $caption): bool {
+    static function has_label_caption(array $labels, string $caption): bool {
         foreach ($labels as $label) {
             if ($label[1] == $caption) {
                 return true;
@@ -1693,10 +1721,10 @@ class RSSUtils {
      * @param array<int, array{'type': string, 'param': string}> $filter_actions An array of filter actions from matched filters
      * @param array<int, array<int, int|string>> $article_labels An array of label arrays like [int $feed_id, string $caption, string $fg_color, string $bg_color]
      */
-    static function assign_article_to_label_filters(int $id, array $filter_actions, int $owner_uid, $article_labels): void {
+    static function apply_label_filters(int $id, array $filter_actions, int $owner_uid, $article_labels): void {
         foreach ($filter_actions as $fa) {
             if ($fa["type"] == "label") {
-                if (!self::labels_contains_caption($article_labels, $fa["param"])) {
+                if (!self::has_label_caption($article_labels, $fa["param"])) {
                     Labels::add_article($id, $fa["param"], $owner_uid);
                 }
             }
@@ -1847,7 +1875,7 @@ class RSSUtils {
         foreach ($favicon_urls as $favicon_url) {
 
             // Limiting to "image" type misses those served with text/plain
-            $contents = UrlHelper::fetch([
+            [$contents, $fetch_result] = UrlFetcher::fetch([
                 'url' => $favicon_url,
                 'max_size' => Config::get(Config::MAX_FAVICON_FILE_SIZE),
                 //'type' => 'image',
@@ -2036,7 +2064,8 @@ class RSSUtils {
 
         $favicon_urls = [];
 
-        if ($html = @UrlHelper::fetch(['url' => $url])) {
+        [$html, $fetch_result] = @UrlFetcher::fetch(['url' => $url]);
+        if ($html) {
 
             $doc = new DOMDocument();
             if (@$doc->loadHTML($html)) {

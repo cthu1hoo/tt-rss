@@ -11,7 +11,8 @@ class Af_Comics_Explosm extends Af_ComicFilter {
 
                 $doc = new DOMDocument();
 
-                if (@$doc->loadHTML(UrlHelper::fetch(['url' => $article['link']]))) {
+                [$html, $fetch_result] = @UrlFetcher::fetch(['url' => $article['link']]);
+                if ($html && @$doc->loadHTML($html)) {
                     $xpath = new DOMXPath($doc);
                     $basenode = $xpath->query('//div[contains(@class, "MainComic__ComicImage")]//img')->item(0);
 
