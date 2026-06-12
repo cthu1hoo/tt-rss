@@ -23,7 +23,7 @@ It comes with multiple improvements and several important caveats.
     reflection, etc.;
   - Plugins: similar switch to method annotations for exposing methods;
   - Improved backend responsiveness, especially if using `cache_s3`;
-  - [Prometheus metrics](docs/grafana.png) for requests (using APCu) and background processes (requires PushGateway);
+  - [Prometheus metrics](docs/Metrics.md) for requests (using APCu) and background processes (requires PushGateway);
   - 1500+ functional and integration tests (~30% code coverage), new platform for integration tests using synthetic seed data;
   - Containers (app, updater, nginx) are rootless, application code is baked into the image, and is read-only at runtime;
 
