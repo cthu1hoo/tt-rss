@@ -7,7 +7,7 @@ class Af_Comics_DanbyDraws extends Af_ComicFilter {
 
     function process(&$article) {
         if (str_contains($article["link"], "danbydraws.com")) {
-            $res = UrlHelper::fetch(["url" => $article["link"]]);
+            [$res, $fetch_result] = UrlFetcher::fetch(["url" => $article["link"]]);
 
             $doc = new DOMDocument();
 

@@ -7,7 +7,7 @@ class Af_Comics_TheOatmeal extends Af_ComicFilter {
 
     function process(&$article) {
         if (str_contains($article["guid"], "theoatmeal.com")) {
-                $res = UrlHelper::fetch([
+                [$res, $fetch_result] = UrlFetcher::fetch([
                     'url' => $article['link'],
                     'useragent' => 'Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; WOW64; Trident/6.0)',
                 ]);

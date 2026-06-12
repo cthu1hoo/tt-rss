@@ -17,7 +17,7 @@ class Af_Comics_ComicPress extends Af_ComicFilter {
                 str_contains($article["guid"], "stonetoss.com") ||
                 str_contains($article["guid"], "csectioncomics.com")) {
 
-                $res = UrlHelper::fetch(["url" => $article["link"]]);
+                [$res, $fetch_result] = UrlFetcher::fetch(["url" => $article["link"]]);
 
                 $doc = new DOMDocument();
 

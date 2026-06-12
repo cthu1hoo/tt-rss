@@ -7,13 +7,13 @@ class Af_Comics_Whomp extends Af_ComicFilter {
 
     function process(&$article) {
         if (str_contains($article["guid"], "whompcomic.com")) {
-            $res = UrlHelper::fetch([
+            [$res, $fetch_result] = UrlFetcher::fetch([
                 'url' => $article['link'],
                 'useragent' => 'Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; WOW64; Trident/6.0)',
             ]);
 
-            if (!$res && UrlHelper::$fetch_last_error_content)
-                $res = UrlHelper::$fetch_last_error_content;
+            if (!$res && $fetch_result->errorContent)
+                $res = $fetch_result->errorContent;
 
             $doc = new DOMDocument();
 
