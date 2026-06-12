@@ -478,9 +478,33 @@ class RSSUtils {
 
             } else if ($fetch_result->statusCode == 429) {
 
-                // randomize interval using Config::HTTP_429_THROTTLE_INTERVAL as a base value (1-2x)
-                $http_429_throttle_interval = rand(Config::get(Config::HTTP_429_THROTTLE_INTERVAL),
-                    Config::get(Config::HTTP_429_THROTTLE_INTERVAL)*2);
+                // Parse Retry-After header if present (RFC 6585)
+                $retry_after = $fetch_result->getHeader('Retry-After');
+                $http_429_throttle_interval = null;
+
+                if ($retry_after !== '') {
+                    $retry_after = trim($retry_after);
+
+                    // Try relative seconds first
+                    if (ctype_digit($retry_after)) {
+                        $http_429_throttle_interval = (int) $retry_after;
+                    } else {
+                        // Try absolute HTTP-date timestamp
+                        $abs_time = strtotime($retry_after);
+                        if ($abs_time !== false) {
+                            $delay = $abs_time - time();
+                            if ($delay > 0) {
+                                $http_429_throttle_interval = $delay;
+                            }
+                        }
+                    }
+                }
+
+                // Fall back to randomized interval if Retry-After was absent, invalid, or non-positive
+                if ($http_429_throttle_interval === null || $http_429_throttle_interval <= 0) {
+                    $http_429_throttle_interval = rand(Config::get(Config::HTTP_429_THROTTLE_INTERVAL),
+                        Config::get(Config::HTTP_429_THROTTLE_INTERVAL)*2);
+                }
 
                 $error_message = $fetch_result->error;
 
