@@ -183,7 +183,7 @@ final class UrlHelperTest extends TestCase {
     }
 
     // ------------------------------------------------------------------------
-    // resolve_redirects
+    // resolve_redirects (uses UrlHelper static client)
     // ------------------------------------------------------------------------
 
     public function test_resolve_redirects_no_redirect(): void {
@@ -242,6 +242,222 @@ final class UrlHelperTest extends TestCase {
         $mock->append(new \GuzzleHttp\Exception\ConnectException('Connection refused', new Request('HEAD', 'https://example.com')));
         $result = UrlHelper::resolve_redirects('https://example.com', 5);
         $this->assertFalse($result);
+        $mock->reset();
+    }
+
+    // ------------------------------------------------------------------------
+    // UrlFetcher (new instance-based fetcher)
+    // ------------------------------------------------------------------------
+
+    private function make_fetcher(MockHandler $mock): UrlFetcher {
+        return new UrlFetcher([
+            'handler' => HandlerStack::create($mock),
+        ]);
+    }
+
+    public function test_fetch_followlocation_false_with_200(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(200, [], 'OK body'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com', 'followlocation' => false]);
+        $this->assertEquals('OK body', $body);
+        $this->assertEquals(200, $result->errorCode);
+        $mock->reset();
+    }
+
+    public function test_fetch_empty_body(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(200, [], ''));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com']);
+        $this->assertNull($body);
+        $this->assertEquals('Successful response, but no content was received.', $result->error);
+        $mock->reset();
+    }
+
+    public function test_fetch_403_auth_retry_any(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(
+            new Response(403, []),
+            new Response(200, [], 'Retried OK'),
+        );
+        [$body, $result] = $fetcher->fetchInstance([
+            'url'       => 'https://example.com/protected',
+            'login'     => 'user',
+            'pass'      => 'pass',
+            'auth_type' => 'basic',
+        ]);
+        $this->assertEquals('Retried OK', $body);
+        $this->assertEquals(200, $result->errorCode);
+        $mock->reset();
+    }
+
+    public function test_fetch_403_no_auth_does_not_retry(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(403, []));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com/protected']);
+        $this->assertNull($body);
+        $this->assertEquals(403, $result->errorCode);
+        $mock->reset();
+    }
+
+    public function test_fetch_redirect_to_loopback_rejected(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(301, ['Location' => 'http://127.0.0.1']));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com', 'followlocation' => true]);
+        $this->assertNull($body);
+        $this->assertMatchesRegularExpression('%failed extended validation%', $result->error);
+        $this->assertEquals('http://127.0.0.1', $result->effectiveUrl);
+        $mock->reset();
+    }
+
+    public function test_fetch_validates_effective_url_after_redirect(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $history = ['https://example.com/start', 'https://example.com/final'];
+        $mock->append(new Response(200, [
+            RedirectMiddleware::HISTORY_HEADER => $history,
+        ], 'body'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com/start']);
+        $this->assertEquals('body', $body);
+        $this->assertEquals('https://example.com/final', $result->effectiveUrl);
+        $mock->reset();
+    }
+
+    public function test_fetch_sets_content_type(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(200, ['Content-Type' => 'text/html; charset=utf-8'], 'OK'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com']);
+        $this->assertEquals('text/html; charset=utf-8', $result->contentType);
+        $mock->reset();
+    }
+
+    public function test_fetch_sets_last_modified(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(200, ['Last-Modified' => 'Wed, 01 Jan 2025 00:00:00 GMT'], 'OK'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com']);
+        $this->assertEquals('Wed, 01 Jan 2025 00:00:00 GMT', $result->lastModified);
+        $mock->reset();
+    }
+
+    public function test_fetch_max_size_exceeded_by_content_length_header(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        // Server says Content-Length exceeds our max even before downloading.
+        // The on_headers callback throws LengthException, which Guzzle wraps;
+        // the catch block for GuzzleException sets the error message.
+        $mock->append(new Response(200, ['Content-Length' => '999999999'], 'body'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com', 'max_size' => 100]);
+        $this->assertNull($body);
+        // Guzzle wraps the LengthException from on_headers
+        $this->assertStringContainsString('on_headers', $result->error);
+        $mock->reset();
+    }
+
+    public function test_fetch_trims_leading_spaces(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(200, [], 'OK'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => '  https://www.example.com']);
+        $this->assertEquals('OK', $body);
+        $mock->reset();
+    }
+
+    public function test_fetch_spaces_in_url_encoded(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(200, [], 'OK'));
+        // Spaces in URL should be percent-encoded before validation
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com/hello world']);
+        $this->assertEquals('OK', $body);
+        $mock->reset();
+    }
+
+    public function test_fetch_invalid_url_after_redirect(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        // Redirect to an invalid scheme (ftp) — Guzzle rejects this before our on_redirect callback
+        $mock->append(new Response(301, ['Location' => 'ftp://ftp.example.com']));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com']);
+        $this->assertNull($body);
+        // Either our validation or Guzzle's protocol check catches this
+        $this->assertStringContainsString('ftp', $result->error);
+        $mock->reset();
+    }
+
+    public function test_fetch_error_code_on_4xx(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(404, [], 'Not Found'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com/nonexistent']);
+        $this->assertNull($body);
+        $this->assertEquals(404, $result->errorCode);
+        $mock->reset();
+    }
+
+    public function test_fetch_error_code_on_5xx(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(500, [], 'Internal Server Error'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com/error']);
+        $this->assertNull($body);
+        $this->assertEquals(500, $result->errorCode);
+        $mock->reset();
+    }
+
+    public function test_fetch_resets_state_on_call(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        // First call sets error state
+        $mock->append(new Response(404, [], 'Not Found'));
+        [$body1, $result1] = $fetcher->fetchInstance(['url' => 'https://example.com/first']);
+        $this->assertEquals(404, $result1->errorCode);
+
+        // Second call should reset state
+        $mock->append(new Response(200, [], 'OK'));
+        [$body2, $result2] = $fetcher->fetchInstance(['url' => 'https://www.example.com']);
+        $this->assertEquals(200, $result2->errorCode);
+        $mock->reset();
+    }
+
+    public function test_fetch_result_is_success(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(200, [], 'OK'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com']);
+        $this->assertTrue($result->isSuccess());
+        $this->assertEquals('OK', $body);
+        $mock->reset();
+    }
+
+    public function test_fetch_result_is_not_success_on_error(): void {
+        $mock = new MockHandler();
+        $fetcher = $this->make_fetcher($mock);
+
+        $mock->append(new Response(404, [], 'Not Found'));
+        [$body, $result] = $fetcher->fetchInstance(['url' => 'https://example.com/nonexistent']);
+        $this->assertFalse($result->isSuccess());
         $mock->reset();
     }
 
@@ -362,223 +578,4 @@ final class UrlHelperTest extends TestCase {
         $this->assertNotEquals('mailto:test@example.com', $result);
     }
 
-    // ------------------------------------------------------------------------
-    // fetch (additional edge cases)
-    // ------------------------------------------------------------------------
-
-    public function test_fetch_followlocation_false_with_200(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        // When followlocation=false and response is 200, should succeed
-        $mock->append(new Response(200, [], 'OK body'));
-        $result = UrlHelper::fetch(['url' => 'https://www.example.com', 'followlocation' => false]);
-        $this->assertEquals('OK body', $result);
-        $this->assertEquals(200, UrlHelper::$fetch_last_error_code);
-        $mock->reset();
-    }
-
-    public function test_fetch_empty_body(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(200, [], ''));
-        $result = UrlHelper::fetch(['url' => 'https://www.example.com']);
-        $this->assertFalse($result);
-        $this->assertEquals('Successful response, but no content was received.', UrlHelper::$fetch_last_error);
-        $mock->reset();
-    }
-
-    public function test_fetch_403_auth_retry_any(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(
-            new Response(403, []),
-            new Response(200, [], 'Retried OK'),
-        );
-        $result = UrlHelper::fetch([
-            'url'       => 'https://example.com/protected',
-            'login'     => 'user',
-            'pass'      => 'pass',
-            'auth_type' => 'basic',
-        ]);
-        $this->assertEquals('Retried OK', $result);
-        $this->assertEquals(200, UrlHelper::$fetch_last_error_code);
-        $mock->reset();
-    }
-
-    public function test_fetch_403_no_auth_does_not_retry(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(403, []));
-        $result = UrlHelper::fetch(['url' => 'https://example.com/protected']);
-        $this->assertFalse($result);
-        $this->assertEquals(403, UrlHelper::$fetch_last_error_code);
-        $mock->reset();
-    }
-
-    public function test_fetch_redirect_to_loopback_rejected(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(301, ['Location' => 'http://127.0.0.1']));
-        $result = UrlHelper::fetch(['url' => 'https://example.com', 'followlocation' => true]);
-        $this->assertFalse($result);
-        $this->assertMatchesRegularExpression('%failed extended validation%', UrlHelper::$fetch_last_error);
-        $this->assertEquals('http://127.0.0.1', UrlHelper::$fetch_effective_url);
-        $mock->reset();
-    }
-
-    public function test_fetch_validates_effective_url_after_redirect(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $history = ['https://example.com/start', 'https://example.com/final'];
-        $mock->append(new Response(200, [
-            RedirectMiddleware::HISTORY_HEADER => $history,
-        ], 'body'));
-        $result = UrlHelper::fetch(['url' => 'https://example.com/start']);
-        $this->assertEquals('body', $result);
-        $this->assertEquals('https://example.com/final', UrlHelper::$fetch_effective_url);
-        $mock->reset();
-    }
-
-    public function test_fetch_sets_content_type(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(200, ['Content-Type' => 'text/html; charset=utf-8'], 'OK'));
-        UrlHelper::fetch(['url' => 'https://www.example.com']);
-        $this->assertEquals('text/html; charset=utf-8', UrlHelper::$fetch_last_content_type);
-        $mock->reset();
-    }
-
-    public function test_fetch_sets_last_modified(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(200, ['Last-Modified' => 'Wed, 01 Jan 2025 00:00:00 GMT'], 'OK'));
-        UrlHelper::fetch(['url' => 'https://www.example.com']);
-        $this->assertEquals('Wed, 01 Jan 2025 00:00:00 GMT', UrlHelper::$fetch_last_modified);
-        $mock->reset();
-    }
-
-    public function test_fetch_max_size_exceeded_by_content_length_header(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        // Server says Content-Length exceeds our max even before downloading.
-        // The on_headers callback throws LengthException, which Guzzle wraps;
-        // the catch block for GuzzleException sets the error message.
-        $mock->append(new Response(200, ['Content-Length' => '999999999'], 'body'));
-        $result = UrlHelper::fetch(['url' => 'https://www.example.com', 'max_size' => 100]);
-        $this->assertFalse($result);
-        // Guzzle wraps the LengthException from on_headers
-        $this->assertStringContainsString('on_headers', UrlHelper::$fetch_last_error);
-        $mock->reset();
-    }
-
-    public function test_fetch_trims_leading_spaces(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(200, [], 'OK'));
-        $result = UrlHelper::fetch(['url' => '  https://www.example.com']);
-        $this->assertEquals('OK', $result);
-        $mock->reset();
-    }
-
-    public function test_fetch_spaces_in_url_encoded(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(200, [], 'OK'));
-        // Spaces in URL should be percent-encoded before validation
-        $result = UrlHelper::fetch(['url' => 'https://www.example.com/hello world']);
-        $this->assertEquals('OK', $result);
-        $mock->reset();
-    }
-
-    public function test_fetch_invalid_url_after_redirect(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        // Redirect to an invalid scheme (ftp) — Guzzle rejects this before our on_redirect callback
-        $mock->append(new Response(301, ['Location' => 'ftp://ftp.example.com']));
-        $result = UrlHelper::fetch(['url' => 'https://example.com']);
-        $this->assertFalse($result);
-        // Either our validation or Guzzle's protocol check catches this
-        $this->assertStringContainsString('ftp', UrlHelper::$fetch_last_error);
-        $mock->reset();
-    }
-
-    public function test_fetch_error_code_on_4xx(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(404, [], 'Not Found'));
-        $result = UrlHelper::fetch(['url' => 'https://example.com/nonexistent']);
-        $this->assertFalse($result);
-        $this->assertEquals(404, UrlHelper::$fetch_last_error_code);
-        $mock->reset();
-    }
-
-    public function test_fetch_error_code_on_5xx(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new Response(500, [], 'Internal Server Error'));
-        $result = UrlHelper::fetch(['url' => 'https://example.com/error']);
-        $this->assertFalse($result);
-        $this->assertEquals(500, UrlHelper::$fetch_last_error_code);
-        $mock->reset();
-    }
-
-    public function test_fetch_resets_state_on_call(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        // First call sets error state
-        $mock->append(new Response(404, [], 'Not Found'));
-        UrlHelper::fetch(['url' => 'https://example.com/first']);
-        $this->assertEquals(404, UrlHelper::$fetch_last_error_code);
-
-        // Second call should reset state
-        $mock->append(new Response(200, [], 'OK'));
-        UrlHelper::fetch(['url' => 'https://www.example.com']);
-        $this->assertEquals(200, UrlHelper::$fetch_last_error_code);
-        $mock->reset();
-    }
 }
