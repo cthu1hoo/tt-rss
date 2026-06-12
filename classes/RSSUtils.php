@@ -412,9 +412,7 @@ class RSSUtils {
             Debug::log("local cache will not be used for this feed", Debug::LOG_VERBOSE);
         }
 
-        // fetch feed from source
-        $fetch_result = new FetchResult(null, '', -1, '', '', '', '', '');
-
+        // no cached data, will fetch from source
         if (!$feed_data) {
             Debug::log("last unconditional update request: {$feed_obj->last_unconditional}", Debug::LOG_VERBOSE);
 
@@ -458,101 +456,101 @@ class RSSUtils {
                     $cache->put($cache_filename, $feed_data);
                 }
             }
-        }
 
-        if ($fetch_result->statusCode != 200 || !$feed_data) {
-            Debug::log(sprintf("unable to fetch: %s [%s]", $fetch_result->error, $fetch_result->statusCode), Debug::LOG_VERBOSE);
+            if ($fetch_result->statusCode != 200 || !$feed_data) {
+                Debug::log(sprintf("unable to fetch: %s [%s]", $fetch_result->error, $fetch_result->statusCode), Debug::LOG_VERBOSE);
 
-            // If-Modified-Since
-            if ($fetch_result->statusCode == 304) {
-                Debug::log("source claims data not modified (304), nothing to do.", Debug::LOG_VERBOSE);
-                $error_message = "";
+                // If-Modified-Since
+                if ($fetch_result->statusCode == 304) {
+                    Debug::log("source claims data not modified (304), nothing to do.", Debug::LOG_VERBOSE);
+                    $error_message = "";
 
-                $feed_obj->set([
-                    'last_error' => '',
-                    'last_successful_update' => Db::NOW(),
-                    'last_updated' => Db::NOW(),
-                ]);
+                    $feed_obj->set([
+                        'last_error' => '',
+                        'last_successful_update' => Db::NOW(),
+                        'last_updated' => Db::NOW(),
+                    ]);
 
-                $feed_obj->save();
+                    $feed_obj->save();
 
-            } else if ($fetch_result->statusCode == 429) {
+                } else if ($fetch_result->statusCode == 429) {
 
-                // Parse Retry-After header if present (RFC 6585)
-                $retry_after = $fetch_result->getHeader('Retry-After');
-                $http_429_throttle_interval = null;
+                    // Parse Retry-After header if present (RFC 6585)
+                    $retry_after = $fetch_result->getHeader('Retry-After');
+                    $http_429_throttle_interval = null;
 
-                if ($retry_after !== '') {
-                    $retry_after = trim($retry_after);
+                    if ($retry_after !== '') {
+                        $retry_after = trim($retry_after);
 
-                    // Try relative seconds first
-                    if (ctype_digit($retry_after)) {
-                        $http_429_throttle_interval = (int) $retry_after;
-                    } else {
-                        // Try absolute HTTP-date timestamp
-                        $abs_time = strtotime($retry_after);
-                        if ($abs_time !== false) {
-                            $delay = $abs_time - time();
-                            if ($delay > 0) {
-                                $http_429_throttle_interval = $delay;
+                        // Try relative seconds first
+                        if (ctype_digit($retry_after)) {
+                            $http_429_throttle_interval = (int) $retry_after;
+                        } else {
+                            // Try absolute HTTP-date timestamp
+                            $abs_time = strtotime($retry_after);
+                            if ($abs_time !== false) {
+                                $delay = $abs_time - time();
+                                if ($delay > 0) {
+                                    $http_429_throttle_interval = $delay;
+                                }
                             }
                         }
                     }
+
+                    // Fall back to randomized interval if Retry-After was absent, invalid, or non-positive
+                    if ($http_429_throttle_interval === null || $http_429_throttle_interval <= 0) {
+                        $http_429_throttle_interval = rand(Config::get(Config::HTTP_429_THROTTLE_INTERVAL),
+                            Config::get(Config::HTTP_429_THROTTLE_INTERVAL)*2);
+                    }
+
+                    $error_message = $fetch_result->error;
+
+                    Debug::log("source claims we're requesting too often (429), throttling updates for $http_429_throttle_interval seconds.",
+                        Debug::LOG_VERBOSE);
+
+                    $feed_obj->set([
+                        'last_error' => $error_message . " (updates throttled for $http_429_throttle_interval seconds.)",
+                        'last_successful_update' => Db::NOW($http_429_throttle_interval),
+                        'last_updated' => Db::NOW($http_429_throttle_interval),
+                    ]);
+
+                    $feed_obj->save();
+                } else {
+                    $error_message = $fetch_result->error;
+
+                    $feed_obj->set([
+                        'last_error' => $error_message,
+                        'last_updated' => Db::NOW(),
+                    ]);
+
+                    $feed_obj->save();
                 }
 
-                // Fall back to randomized interval if Retry-After was absent, invalid, or non-positive
-                if ($http_429_throttle_interval === null || $http_429_throttle_interval <= 0) {
-                    $http_429_throttle_interval = rand(Config::get(Config::HTTP_429_THROTTLE_INTERVAL),
-                        Config::get(Config::HTTP_429_THROTTLE_INTERVAL)*2);
+                // record fetch outcome
+                if ($metricsPusher !== null && $metricsRegistry !== null) {
+                    try {
+                        $fetchCounter = $metricsRegistry->getOrRegisterCounter(
+                            '',
+                            'feed_fetch_total',
+                            'Feed data source (plugin, cache, remote, error)',
+                            ['feed_id', 'source']);
+                        $fetchCounter->inc([$feed, $fetch_source]);
+                    } catch (\Throwable $e) {
+                        Debug::log("Prometheus fetch metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                    }
                 }
 
-                $error_message = $fetch_result->error;
+                // push accumulated metrics before returning
+                if ($metricsPusher !== null && $metricsRegistry !== null) {
+                    try {
+                        $metricsPusher->push($metricsRegistry, 'rssutils', ['instance' => "feed-{$feed}"]);
+                    } catch (\Throwable $e) {
+                        Debug::log("Prometheus push error: " . $e->getMessage(), Debug::LOG_VERBOSE);
+                    }
+                }
 
-                Debug::log("source claims we're requesting too often (429), throttling updates for $http_429_throttle_interval seconds.",
-                    Debug::LOG_VERBOSE);
-
-                $feed_obj->set([
-                    'last_error' => $error_message . " (updates throttled for $http_429_throttle_interval seconds.)",
-                    'last_successful_update' => Db::NOW($http_429_throttle_interval),
-                    'last_updated' => Db::NOW($http_429_throttle_interval),
-                ]);
-
-                $feed_obj->save();
-            } else {
-                $error_message = $fetch_result->error;
-
-                $feed_obj->set([
-                    'last_error' => $error_message,
-                    'last_updated' => Db::NOW(),
-                ]);
-
-                $feed_obj->save();
+                return $error_message == "";
             }
-
-            // record fetch outcome (push happens after purge below)
-            if ($metricsPusher !== null && $metricsRegistry !== null) {
-                try {
-                    $fetchCounter = $metricsRegistry->getOrRegisterCounter(
-                        '',
-                        'feed_fetch_total',
-                        'Feed data source (plugin, cache, remote, error)',
-                        ['feed_id', 'source']);
-                    $fetchCounter->inc([$feed, $fetch_source]);
-                } catch (\Throwable $e) {
-                    Debug::log("Prometheus fetch metric error: " . $e->getMessage(), Debug::LOG_VERBOSE);
-                }
-            }
-
-            // push accumulated metrics before returning
-            if ($metricsPusher !== null && $metricsRegistry !== null) {
-                try {
-                    $metricsPusher->push($metricsRegistry, 'rssutils', ['instance' => "feed-{$feed}"]);
-                } catch (\Throwable $e) {
-                    Debug::log("Prometheus push error: " . $e->getMessage(), Debug::LOG_VERBOSE);
-                }
-            }
-
-            return $error_message == "";
         }
 
         Debug::log("running HOOK_FEED_FETCHED handlers...", Debug::LOG_VERBOSE);
