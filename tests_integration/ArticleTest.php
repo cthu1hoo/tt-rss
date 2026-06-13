@@ -267,6 +267,49 @@ final class ArticleTest extends DbTestCase {
         $this->assertEquals([1, 2], $feeds);
     }
 
+    public function test_labels_of_skips_no_labels_marker(): void {
+        // no-labels marker should produce no labels
+        $pdo = Db::pdo();
+        $sth = $pdo->prepare("UPDATE ttrss_user_entries SET label_cache = ? WHERE ref_id = ? AND owner_uid = ?");
+        $sth->execute([json_encode(['no-labels' => 1]), 1, 1]);
+
+        $labels = Article::_labels_of([1]);
+        $this->assertEquals([], $labels);
+
+        // Restore
+        $sth->execute([json_encode([]), 1, 1]);
+    }
+
+    public function test_labels_of_with_cached_labels(): void {
+        // label_cache with actual labels should return their feed-to-label IDs
+        $pdo = Db::pdo();
+        $labels = [['1', 'test-label', '#000000', '#ffffff']];
+        $sth = $pdo->prepare("UPDATE ttrss_user_entries SET label_cache = ? WHERE ref_id = ? AND owner_uid = ?");
+        $sth->execute([json_encode($labels), 1, 1]);
+
+        $result = Article::_labels_of([1]);
+        $this->assertEquals([Labels::feed_to_label_id(1)], $result);
+
+        // Restore
+        $sth->execute([json_encode([]), 1, 1]);
+    }
+
+    public function test_labels_of_mixed_no_labels_and_real_labels(): void {
+        // Article 1 has no-labels marker, article 2 has real labels
+        $pdo = Db::pdo();
+        $sth = $pdo->prepare("UPDATE ttrss_user_entries SET label_cache = ? WHERE ref_id = ? AND owner_uid = ?");
+
+        $sth->execute([json_encode(['no-labels' => 1]), 1, 1]);
+        $sth->execute([json_encode([['2', 'other-label', '#000000', '#ffffff']]), 2, 1]);
+
+        $result = Article::_labels_of([1, 2]);
+        $this->assertEquals([Labels::feed_to_label_id(2)], $result);
+
+        // Restore
+        $sth->execute([json_encode([]), 1, 1]);
+        $sth->execute([json_encode([]), 2, 1]);
+    }
+
     // ──────────────────────────────────────────────────────────────────────
     // _get_image()
     // ──────────────────────────────────────────────────────────────────────
