@@ -56,6 +56,20 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
                     iconNode = dojo.create('img', { className: 'icon' });
                     if (args.item.icon && args.item.icon[0]) {
                         iconNode.src = args.item.icon[0];
+                        // Try to retry on error in case presigned URL was used which expired
+                        iconNode.onerror = function() {
+                            if (!iconNode._iconRetryCount) {
+                                iconNode._iconRetryCount = 0;
+                            }
+                            if (iconNode._iconRetryCount < 1) {
+                                iconNode._iconRetryCount++;
+                                const feedId = args.item.id[0].split(':')[1];
+                                if (feedId && Feeds.setIcon) {
+                                    Feeds.setIcon(parseInt(feedId), false,
+                                        App.getInitParam("icons_url") + '?op=feed_icon&id=' + feedId + '&ts=' + Date.now());
+                                }
+                            }
+                        };
                     } else {
                         iconNode.src = 'images/blank_icon.gif';
                     }

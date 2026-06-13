@@ -341,6 +341,44 @@ class Feeds {
                 setInterval(() => { this.requestCounters(); }, 60 * 1000)
             }, 250);
         }
+
+        // Periodically refresh feed icon URLs to handle expired presigned URLs
+        // (e.g. after long idle sessions or laptop suspend). Runs every 10 minutes
+        // only when the sidebar is visible and the tree is loaded.
+        setInterval(() => {
+            const tree = /** @type {FeedTree} */ (dijit.byId("feedTree"));
+            if (!tree || !tree.model || !tree.model.store) return;
+
+            const items = tree.model.store._arrayOfAllItems;
+            if (!items) return;
+
+            const iconsUrl = App.getInitParam("icons_url");
+            const now = Date.now();
+
+            items.forEach((item) => {
+                const idStr = String(item.id);
+                if (!idStr.startsWith("FEED:")) return;
+
+                const feedId = parseInt(idStr.split(':')[1]);
+                if (feedId <= 0) return;
+
+                // Only refresh icons that are currently visible in the tree
+                const treeNode = tree._itemNodesMap[idStr];
+                if (!treeNode || !treeNode[0]) return;
+
+                const iconEl = /** @type {HTMLImageElement} */ (treeNode[0].iconNode?.querySelector?.('img.icon'));
+                if (!iconEl) return;
+
+                // Check if the current src is a feed_icon URL (not a material icon or blank)
+                if (!iconEl.src.includes('op=feed_icon')) return;
+
+                // Refresh only if the URL is older than 8 minutes (TTL is typically 15 min)
+                const tsMatch = iconEl.src.match(/[?&]ts=(\d+)/);
+                if (tsMatch && (now - parseInt(tsMatch[1])) < 8 * 60 * 1000) return;
+
+                iconEl.src = iconsUrl + '?op=feed_icon&id=' + feedId + '&ts=' + now;
+            });
+        }, 10 * 60 * 1000);
     }
 
     static activeIsCat() {
