@@ -48,7 +48,8 @@ class Mailer {
         $rc = mail($to_combined, $subject, $message, implode("\r\n", [...$headers, ...$additional_headers]));
 
         if (!$rc) {
-            $this->set_error(error_get_last()['message'] ?? T_sprintf("Unknown error while sending mail. Hooks tried: %d.", $hooks_tried));
+            $error = error_get_last();
+            $this->set_error($error['message'] ?? T_sprintf("Unknown error while sending mail. Hooks tried: %d.", $hooks_tried));
         }
 
         return $rc;
