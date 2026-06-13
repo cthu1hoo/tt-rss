@@ -9,6 +9,7 @@ variables:
   ESLINT_PATHS: src plugins
   REGISTRY_PROJECT: cthulhoo
   IMAGE_TAR_FPM: image-fpm.tar
+  IMAGE_TAR_FPM_CI: image-fpm-ci.tar
   IMAGE_TAR_WEB: image-web.tar
 
 include:
@@ -57,6 +58,12 @@ ttrss-fpm-pgsql-static:build:
     DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile
     IMAGE_TAR: ${IMAGE_TAR_FPM}
 
+ttrss-fpm-pgsql-static-ci:build:
+  extends: .build-docker-kaniko-no-push
+  variables:
+    DOCKERFILE: ${CI_PROJECT_DIR}/.docker/app/Dockerfile-ci
+    IMAGE_TAR: ${IMAGE_TAR_FPM_CI}
+
 ttrss-web-nginx:build:
   extends: .build-docker-kaniko-no-push
   variables:
@@ -78,6 +85,14 @@ ttrss-fpm-pgsql-static:publish:
     IMAGE_TAR: ${IMAGE_TAR_FPM}
   needs:
     - job: ttrss-fpm-pgsql-static:build
+
+ttrss-fpm-pgsql-static-ci:publish:
+  stage: publish
+  extends: .crane-image-registry-push-master
+  variables:
+    IMAGE_TAR: ${IMAGE_TAR_FPM_CI}
+  needs:
+    - job: ttrss-fpm-pgsql-static-ci:build
 
 ttrss-web-nginx:publish-branch:
   stage: publish
