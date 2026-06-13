@@ -528,10 +528,9 @@ class Article extends Handler {
         foreach ($entries as $entry) {
             $labels = json_decode($entry->label_cache, true);
 
-            if (is_array($labels)) {
+            if (is_array($labels) && !array_key_exists("no-labels", $labels)) {
                 foreach ($labels as $label) {
-                    if (empty($label["no-labels"]))
-                        $rv[] = Labels::feed_to_label_id($label[0]);
+                    $rv[] = Labels::feed_to_label_id($label[0]);
                 }
             }
         }
