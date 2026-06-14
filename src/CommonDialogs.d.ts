@@ -30,6 +30,7 @@ interface SingleUseDialogBase {
     /** Reference to the dialog's DOM node (injected at runtime) */
     domNode: Element;
     open: boolean;
+    execute(): void;
 }
 
 // ====================================================================
@@ -44,7 +45,6 @@ interface SafeModeWarningDialog extends SingleUseDialogBase {
 /** Subscribe to feed dialog */
 interface SubscribeToFeedDialog extends SingleUseDialogBase {
     show_error(msg: string, additional_info?: string): void;
-    execute(): void;
 }
 
 /** Feeds with update errors dialog */
@@ -59,7 +59,6 @@ interface EditFeedDialog extends SingleUseDialogBase {
     unsubscribe(): void;
     uploadIcon(input: HTMLInputElement): void;
     removeIcon(feed_id: number): boolean;
-    execute(): boolean;
 
     feed_title: string;
     E_ICON_FILE_TOO_LARGE: string;
@@ -80,12 +79,10 @@ interface GeneratedFeedDialog extends SingleUseDialogBase {
 /** Edit multiple feeds dialog */
 interface EditMultipleFeedsDialog extends SingleUseDialogBase {
     toggleField(checkbox: unknown): void;
-    execute(): void;
 }
 
 /** Batch subscribe dialog */
 interface BatchSubscribeDialog extends SingleUseDialogBase {
-    execute(): void;
 }
 
 /** Feeds without recent updates dialog */
@@ -105,12 +102,12 @@ interface DefaultPasswordDialog extends SingleUseDialogBase {
 
 /** Search articles dialog */
 interface SearchDialog extends SingleUseDialogBase {
-    execute(): void;
+
 }
 
 /** Filter feeds dialog */
 interface FilterDialog extends SingleUseDialogBase {
-    execute(): void;
+
 }
 
 // ====================================================================
@@ -155,7 +152,6 @@ interface FilterEditDialog extends SingleUseDialogBase {
     addRule(): void;
     deleteAction(): void;
     deleteRule(): void;
-    execute(): void;
 }
 
 /** Filter test dialog (shows test results) */
@@ -168,14 +164,14 @@ interface FilterTestDialog extends SingleUseDialogBase {
 
 /** Filter rule edit dialog */
 interface FilterRuleEditDialog extends SingleUseDialogBase {
-    execute(): void;
+
 }
 
 /** Filter action edit dialog */
 interface FilterActionEditDialog extends SingleUseDialogBase {
     select_labels(name: string, value: string, labels: Record<string, {caption: string}>, attributes?: Record<string, string>, id?: string): string;
     toggleParam(sender: unknown): void;
-    execute(): void;
+
 }
 
 // ====================================================================
@@ -184,7 +180,7 @@ interface FilterActionEditDialog extends SingleUseDialogBase {
 
 /** Edit article tags dialog */
 interface EditTagsDialog extends SingleUseDialogBase {
-    execute(): void;
+
 }
 
 // ====================================================================
@@ -198,19 +194,16 @@ interface ProfileEditDialog extends SingleUseDialogBase {
     removeSelected(): void;
     addProfile(): void;
     refresh(): void;
-    execute(): void;
 }
 
 /** Customize stylesheet dialog */
 interface CustomizeCSSDialog extends SingleUseDialogBase {
     apply(): void;
-    execute(): void;
 }
 
 /** OPML import result dialog */
 interface OpmlImportDialog extends SingleUseDialogBase {
     onCancel(): void;
-    execute(): void;
 }
 
 // ====================================================================
@@ -219,7 +212,7 @@ interface OpmlImportDialog extends SingleUseDialogBase {
 
 /** Edit user dialog */
 interface UserEditDialog extends SingleUseDialogBase {
-    execute(): void;
+
 }
 
 // ====================================================================
@@ -229,5 +222,4 @@ interface UserEditDialog extends SingleUseDialogBase {
 /** Edit label dialog */
 interface LabelEditDialog extends SingleUseDialogBase {
     setLabelColor(id: string | number, fg: string, bg: string): void;
-    execute(): void;
 }
