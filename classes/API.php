@@ -932,6 +932,7 @@ class API extends Handler {
             $headlines_header = [
                 'id' => $feed_id,
                 'title' => $feed_title,
+                'first_id' => 1, // backwards compatibility
                 'is_cat' => $is_cat
             ];
 
