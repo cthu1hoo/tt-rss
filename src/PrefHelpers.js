@@ -55,33 +55,6 @@ const   Helpers = {
             return false;
         },
     },
-    Digest: {
-        preview: function() {
-            const dialog = new fox.SingleUseDialog({
-                title: __("Digest preview"),
-                content: `
-                    <div class='panel panel-scrollable digest-preview'>
-                        <div class='text-center'>${__("Loading, please wait...")}</div>
-                    </div>
-
-                    <footer class='text-center'>
-                        ${App.FormFields.submit_tag(__('Close this window'))}
-                    </footer>
-                `
-            });
-
-            const tmph = dojo.connect(dialog, 'onShow', function () {
-                dojo.disconnect(tmph);
-
-                xhr.json("backend.php", {op: "Pref_Prefs", method: "previewDigest"}, (reply) => {
-                    dialog.domNode.querySelector('.digest-preview').innerHTML = reply[0];
-                });
-            });
-
-            dialog.show();
-
-        }
-    },
     System: {
         //
     },
@@ -124,6 +97,7 @@ const   Helpers = {
     },
     Profiles: {
         edit: function() {
+            /** @type {ProfileEditDialog} */
             const dialog = new fox.SingleUseDialog({
                 id: "profileEditDlg",
                 title: __("Manage profiles"),
@@ -131,7 +105,7 @@ const   Helpers = {
                     return Tables.getSelected("pref-profiles-list");
                 },
                 cloneSelected: function() {
-                    const sel_rows = this.getSelectedProfiles();
+                    const sel_rows = dialog.getSelectedProfiles();
 
                     if (sel_rows.length == 1) {
                         const new_title = prompt(__("Name for cloned profile:"));
@@ -149,7 +123,7 @@ const   Helpers = {
 
                 },
                 removeSelected: function () {
-                    const sel_rows = this.getSelectedProfiles();
+                    const sel_rows = dialog.getSelectedProfiles();
 
                     if (sel_rows.length > 0) {
                         if (confirm(__("Remove selected profiles? Active and default profiles will not be removed."))) {
@@ -169,7 +143,7 @@ const   Helpers = {
                     if (this.validate()) {
                         Notify.progress("Creating profile...", true);
 
-                        const query = {op: "Pref_Prefs", method: "addprofile", title: dialog.attr('value').newprofile};
+                        const query = {op: "Pref_Prefs", method: "addprofile", title: /** @type{Record<string, string>} */ (dialog.attr('value')).newprofile};
 
                         xhr.post("backend.php", query, () => {
                             Notify.close();
@@ -236,7 +210,7 @@ const   Helpers = {
                     });
                 },
                 execute: function () {
-                    const sel_rows = this.getSelectedProfiles();
+                    const sel_rows = dialog.getSelectedProfiles();
 
                     if (sel_rows.length == 1) {
                         if (confirm(__("Activate selected profile?"))) {
@@ -260,6 +234,7 @@ const   Helpers = {
     },
     Prefs: {
         customizeCSS: function() {
+            /** @type {CustomizeCSSDialog} */
             const dialog = new fox.SingleUseDialog({
                 title: __("Customize stylesheet"),
                 apply: function() {
@@ -456,10 +431,11 @@ const   Helpers = {
                 xhr.onload = function () {
                     Notify.close();
 
+                    /** @type {OpmlImportDialog} */
                     const dialog = new fox.SingleUseDialog({
                         title: __("OPML Import"),
                         onCancel: function () {
-                            this.execute();
+                            dialog.execute();
                         },
                         execute: function () {
                             const tree = dijit.byId('feedTree');

@@ -1,6 +1,41 @@
+// Config object type — base methods are injected at runtime, so optional here.
+// Additional properties (dialog-specific methods) are allowed via index signature.
+interface SingleUseDialogConfig {
+    /** Dialog identifier */
+    id?: string;
+    /** Dialog title */
+    title?: string;
+    /** Dialog content (HTML string) */
+    content: string;
+    /** Show the dialog (injected at runtime) */
+    show?(): void;
+    /** Hide the dialog (injected at runtime) */
+    hide?(): void;
+    /** Validate form fields (injected at runtime) */
+    validate?(): boolean;
+    /** Get/set dialog properties (injected at runtime) */
+    attr?<T = unknown>(name: string): T;
+    attr?<T = unknown>(name: string, value: T): T;
+    /** Reference to the dialog's DOM node (injected at runtime) */
+    domNode?: Element;
+    // Allow arbitrary additional properties (dialog-specific methods/properties)
+    [key: string]: unknown;
+}
+
+// Constructor type — callable and newable.
+// Returns `any` so that JSDoc @type annotations can narrow to specific dialog types
+// without triggering assignment errors.
+interface SingleUseDialogCtor {
+    (config: SingleUseDialogConfig): any;
+    new (config: SingleUseDialogConfig): any;
+}
+
 declare var fox: {
-    // TODO - this should be made less permissive, maybe different types for different dialogs?
-    SingleUseDialog(dialog: any): void;
+    /**
+     * Create a SingleUseDialog instance.
+     * Use JSDoc @type annotation for the specific dialog variant.
+     */
+    SingleUseDialog: SingleUseDialogCtor;
 
     FeedTree: FeedTree;
     FeedStoreModel: FeedStoreModel;

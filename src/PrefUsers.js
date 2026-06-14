@@ -36,6 +36,7 @@ const   Users = {
             const user = reply.user;
             const admin_disabled = (user.id == 1);
 
+            /** @type {UserEditDialog} */
             const dialog = new fox.SingleUseDialog({
                 id: "userEditDlg",
                 title: __("Edit user"),

@@ -304,6 +304,7 @@ class Feeds {
         if (App.getInitParam("is_default_pw")) {
             console.warn("user password is at default value");
 
+            /** @type {DefaultPasswordDialog} */
             const dialog = new fox.SingleUseDialog({
                 title: __("Your password is at default value"),
                 content: `<div class='alert alert-error'>
@@ -716,6 +717,7 @@ class Feeds {
                     {op: "Feeds", method: "search"},
                     (reply) => {
                         try {
+                            /** @type {SearchDialog} */
                             const dialog = new fox.SingleUseDialog({
                                 content: `
                                     <form onsubmit='return false'>
@@ -785,6 +787,7 @@ class Feeds {
     }
 
     static filter() {
+        /** @type {FilterDialog} */
         const dialog = new fox.SingleUseDialog({
             content: `
                 <form onsubmit='return false'>

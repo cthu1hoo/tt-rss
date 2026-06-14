@@ -66,6 +66,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/f
                 const fg_color = reply['fg_color'];
                 const bg_color = reply['bg_color'] ? reply['bg_color'] : '#fff7d5';
 
+                /** @type {LabelEditDialog} */
                 const dialog = new fox.SingleUseDialog({
                     id: "labelEditDlg",
                     title: __("Edit label"),
@@ -103,12 +104,14 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/f
                     },
                     execute: function () {
                         if (this.validate()) {
-                            const caption = this.attr('value').caption;
-                            const fg_color = this.attr('value').fg_color;
-                            const bg_color = this.attr('value').bg_color;
+
+                            const val = /** @type{Record<string, string>} */ (this.attr('value'));
+                            const caption = val.caption;
+                            const fg_color = val.fg_color;
+                            const bg_color = val.bg_color;
 
                             /** @type{PrefLabelTree} */ (dijit.byId('labelTree')).setNameById(id, caption);
-                            this.setLabelColor(id, fg_color, bg_color);
+                            dialog.setLabelColor(id, fg_color, bg_color);
                             this.hide();
 
                             xhr.post("backend.php", this.attr('value'), () => {

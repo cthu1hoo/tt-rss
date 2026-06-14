@@ -214,6 +214,7 @@ class AppError {
         }
 
         try {
+            /** @type {ErrorDialog} */
             const dialog = new fox.SingleUseDialog({
                 title: params.title || __("Unhandled exception"),
                 content: `
@@ -603,6 +604,7 @@ class App {
 
    static hotkeyHelp() {
       xhr.post("backend.php", {op: "RPC", method: "hotkeyHelp"}, (reply) => {
+         /** @type {HotkeyHelpDialog} */
          const dialog = new fox.SingleUseDialog({
             title: __("Keyboard shortcuts"),
             content: reply,
@@ -1339,9 +1341,6 @@ class App {
             break;
          case "qmcAddFeed":
             CommonDialogs.subscribeToFeed();
-            break;
-         case "qmcDigest":
-            window.location.href = "backend.php?op=Digest";
             break;
          case "qmcEditFeed":
             if (Feeds.activeIsCat())

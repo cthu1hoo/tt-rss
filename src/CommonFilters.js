@@ -11,6 +11,7 @@
 class   Filters {
     static edit(filter_id = null) { // if no id, new filter dialog
 
+        /** @type {FilterEditDialog} */
         const dialog = new fox.SingleUseDialog({
             id: "filterEditDlg",
             title: filter_id ? __("Edit filter") : __("Create new filter"),
@@ -22,6 +23,7 @@ class   Filters {
             PARAM_ACTIONS: [4, 6, 7, 9, 10],
             filter_info: {},
             test: function() {
+                /** @type {FilterTestDialog} */
                 const test_dialog = new fox.SingleUseDialog({
                     title: "Test Filter",
                     results: 0,
@@ -165,6 +167,7 @@ class   Filters {
                 });
             },
             editRule: function(replaceNode, ruleStr = null) {
+                /** @type {FilterRuleEditDialog} */
                 const edit_rule_dialog = new fox.SingleUseDialog({
                     id: "filterNewRuleDlg",
                     title: ruleStr ? __("Edit rule") : __("Add rule"),
@@ -240,6 +243,7 @@ class   Filters {
                 edit_rule_dialog.show();
             },
             editAction: function(replaceNode, actionStr) {
+                /** @type {FilterActionEditDialog} */
                 const edit_action_dialog = new fox.SingleUseDialog({
                     title: actionStr ? __("Edit action") : __("Add action"),
                     select_labels: function(name, value, labels, attributes = {}, id = "") {
@@ -301,7 +305,7 @@ class   Filters {
                                     name="action_param" value="${App.escapeHtml(action.action_param)}">
 
                                 ${edit_action_dialog.select_labels("action_param_label", action.action_param,
-                                    dialog.filter_info.labels,
+                                    /** @type {Record<string, {caption: string}>} */ (dialog.filter_info.labels),
                                     {},
                                     "filterDlg_actionParamLabel")}
 
@@ -343,14 +347,14 @@ class   Filters {
                 const li = elem.closest('li');
                 const rule = li.querySelector('input[name="rule[]"]').value;
 
-                this.editRule(li, rule);
+                dialog.editRule(li, rule);
             },
             onActionClicked: function (elem) {
 
                 const li = elem.closest('li');
                 const action = li.querySelector('input[name="action[]"]').value;
 
-                this.editAction(li, action);
+                dialog.editAction(li, action);
             },
             removeFilter: function () {
                 const msg = __("Remove filter?");
@@ -360,7 +364,7 @@ class   Filters {
 
                     Notify.progress("Removing filter...");
 
-                    const query = {op: "Pref_Filters", method: "remove", ids: this.attr('value').id};
+                    const query = {op: "Pref_Filters", method: "remove", ids: /** @type{Record<string, string>} */ (this.attr('value')).id};
 
                     xhr.post("backend.php", query, () => {
                         const tree = dijit.byId("filterTree");
@@ -370,10 +374,10 @@ class   Filters {
                 }
             },
             addAction: function () {
-                this.editAction();
+                dialog.editAction(null);
             },
             addRule: function () {
-                this.editRule();
+                dialog.editRule(null);
             },
             deleteAction: function () {
                 App.findAll("#filterDlg_Actions li[class*=Selected]").forEach(function (e) {
@@ -438,9 +442,9 @@ class   Filters {
                                             <span>${__("Select")}</span>
                                             <div dojoType="dijit.Menu" style="display: none;">
                                                 <!-- can"t use App.dialogOf() here because DropDownButton is not a child of the Dialog -->
-                                                <div onclick="dijit.byId('filterEditDlg').selectRules(true)"
+                                                <div onclick="/** @type {FilterEditDialog} */ (dijit.byId('filterEditDlg')).selectRules(true)"
                                                     dojoType="dijit.MenuItem">${__("All")}</div>
-                                                <div onclick="dijit.byId('filterEditDlg').selectRules(false)"
+                                                <div onclick="/** @type {FilterEditDialog} */ (dijit.byId('filterEditDlg')).selectRules(false)"
                                                     dojoType="dijit.MenuItem">${__("None")}</div>
                                             </div>
                                         </div>
@@ -470,9 +474,9 @@ class   Filters {
                                         <div dojoType="fox.form.DropDownButton">
                                             <span>${__("Select")}</span>
                                             <div dojoType="dijit.Menu" style="display: none">
-                                                <div onclick="dijit.byId('filterEditDlg').selectActions(true)"
+                                                <div onclick="/** @type {FilterEditDialog} */ (dijit.byId('filterEditDlg')).selectActions(true)"
                                                     dojoType="dijit.MenuItem">${__("All")}</div>
-                                                <div onclick="dijit.byId('filterEditDlg').selectActions(false)"
+                                                <div onclick="/** @type {FilterEditDialog} */ (dijit.byId('filterEditDlg')).selectActions(false)"
                                                     dojoType="dijit.MenuItem">${__("None")}</div>
                                                 </div>
                                             </div>

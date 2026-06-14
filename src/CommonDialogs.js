@@ -15,6 +15,7 @@ class   CommonDialogs {
     }
 
     static safeModeWarning() {
+        /** @type {SafeModeWarningDialog} */
         const dialog = new fox.SingleUseDialog({
             title: __("Safe mode"),
             content: `<div class='alert alert-info'>
@@ -34,6 +35,7 @@ class   CommonDialogs {
         xhr.json("backend.php",
                 {op: "Feeds", method: "subscribeToFeed"},
                 (reply) => {
+                    /** @type {SubscribeToFeedDialog} */
                     const dialog = new fox.SingleUseDialog({
                         title: __("Subscribe to feed"),
                         content: `
@@ -133,7 +135,7 @@ class   CommonDialogs {
                             if (this.validate()) {
                                 console.log(dojo.objectToQuery(this.attr('value')));
 
-                                const feed_url = this.attr('value').feed;
+                                const feed_url = /** @type {{feed: string}} */ (this.attr('value')).feed;
 
                                 ElementUtils.show("feed_add_spinner");
                                 ElementUtils.hide("fadd_error_message");
@@ -228,6 +230,7 @@ class   CommonDialogs {
 
         xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (reply) => {
 
+            /** @type {ErrorFeedsDialog} */
             const dialog = new fox.SingleUseDialog({
                 id: "errorFeedsDlg",
                 title: __("Feeds with update errors"),
@@ -235,7 +238,7 @@ class   CommonDialogs {
                     return Tables.getSelected("error-feeds-list");
                 },
                 removeSelected: function () {
-                    const sel_rows = this.getSelectedFeeds();
+                    const sel_rows = dialog.getSelectedFeeds();
 
                     if (sel_rows.length > 0) {
                         if (confirm(__("Remove selected feeds?"))) {
@@ -263,7 +266,7 @@ class   CommonDialogs {
                     }
                 },
                 debugSelected: function() {
-                    const sel_rows = this.getSelectedFeeds();
+                    const sel_rows = dialog.getSelectedFeeds();
 
                     if (sel_rows.length > 0) {
                         if (confirm(__("Debug selected feeds?"))) {
@@ -389,6 +392,7 @@ class   CommonDialogs {
 
         console.log("editFeed", query);
 
+        /** @type {EditFeedDialog} */
         const dialog = new fox.SingleUseDialog({
             id: "feedEditDlg",
             title: __("Edit feed"),
@@ -440,7 +444,7 @@ class   CommonDialogs {
                                     else
                                         Feeds.reload();
 
-                                    const icon = dialog.domNode.querySelector(".feedIcon");
+                                    const icon = /** @type {HTMLImageElement} */ (dialog.domNode.querySelector(".feedIcon"));
 
                                     if (icon) {
                                         icon.src = ret.icon_url;
@@ -472,7 +476,7 @@ class   CommonDialogs {
                         else
                             Feeds.reload();
 
-                        const icon = dialog.domNode.querySelector(".feedIcon");
+                        const icon = /** @type {HTMLImageElement} */ (dialog.domNode.querySelector(".feedIcon"));
 
                         if (icon) {
                             icon.src = "";
@@ -663,6 +667,7 @@ class   CommonDialogs {
 
         xhr.json("backend.php", {op: "Pref_Feeds", method: "getsharedurl", id: feed, is_cat: is_cat, search: search}, (reply) => {
             try {
+                /** @type {GeneratedFeedDialog} */
                 const dialog = new fox.SingleUseDialog({
                     title: __("Show as feed"),
                     regenFeedKey: function(feed, is_cat) {
@@ -674,7 +679,7 @@ class   CommonDialogs {
 
                             xhr.json("backend.php", query, (reply) => {
                                 const new_link = reply.link;
-                                const target = this.domNode.querySelector(".generated_url");
+                                const target = /** @type {HTMLAnchorElement} */ (this.domNode.querySelector(".generated_url"));
 
                                 if (new_link && target) {
                                     target.innerHTML = target.innerHTML.replace(/&amp;key=.*$/,

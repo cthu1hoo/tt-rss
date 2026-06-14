@@ -385,6 +385,7 @@ class Article {
     }
 
     static editTags(id) {
+        /** @type {EditTagsDialog} */
         const dialog = new fox.SingleUseDialog({
             title: __("Article tags"),
             content: `
