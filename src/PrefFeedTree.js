@@ -320,6 +320,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                 Notify.close();
 
                 try {
+                    /** @type {EditMultipleFeedsDialog} */
                     const dialog = new fox.SingleUseDialog({
                         title: __("Edit multiple feeds"),
                         /*getChildByName: function (name) {
@@ -412,6 +413,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
         },
         batchSubscribe: function() {
             xhr.json("backend.php", {op: 'Pref_Feeds', method: 'batchSubscribe'}, (reply) => {
+                /** @type {BatchSubscribeDialog} */
                 const dialog = new fox.SingleUseDialog({
                     id: "batchSubDlg",
                     title: __("Batch subscribe"),
@@ -486,6 +488,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
         showInactiveFeeds: function() {
             xhr.json("backend.php", {op: 'Pref_Feeds', method: 'inactivefeeds'}, function (reply) {
 
+                /** @type {InactiveFeedsDialog} */
                 const dialog = new fox.SingleUseDialog({
                     id: "inactiveFeedsDlg",
                     title: __("Feeds without recent updates"),

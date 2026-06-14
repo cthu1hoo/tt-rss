@@ -66,6 +66,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/f
                 const fg_color = reply['fg_color'];
                 const bg_color = reply['bg_color'] ? reply['bg_color'] : '#fff7d5';
 
+                /** @type {LabelEditDialog} */
                 const dialog = new fox.SingleUseDialog({
                     id: "labelEditDlg",
                     title: __("Edit label"),

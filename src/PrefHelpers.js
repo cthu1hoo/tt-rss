@@ -57,6 +57,7 @@ const   Helpers = {
     },
     Digest: {
         preview: function() {
+            /** @type {DigestPreviewDialog} */
             const dialog = new fox.SingleUseDialog({
                 title: __("Digest preview"),
                 content: `
@@ -124,6 +125,7 @@ const   Helpers = {
     },
     Profiles: {
         edit: function() {
+            /** @type {ProfileEditDialog} */
             const dialog = new fox.SingleUseDialog({
                 id: "profileEditDlg",
                 title: __("Manage profiles"),
@@ -260,6 +262,7 @@ const   Helpers = {
     },
     Prefs: {
         customizeCSS: function() {
+            /** @type {CustomizeCSSDialog} */
             const dialog = new fox.SingleUseDialog({
                 title: __("Customize stylesheet"),
                 apply: function() {
@@ -456,6 +459,7 @@ const   Helpers = {
                 xhr.onload = function () {
                     Notify.close();
 
+                    /** @type {OpmlImportDialog} */
                     const dialog = new fox.SingleUseDialog({
                         title: __("OPML Import"),
                         onCancel: function () {

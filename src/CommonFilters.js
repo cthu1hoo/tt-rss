@@ -11,6 +11,7 @@
 class   Filters {
     static edit(filter_id = null) { // if no id, new filter dialog
 
+        /** @type {FilterEditDialog} */
         const dialog = new fox.SingleUseDialog({
             id: "filterEditDlg",
             title: filter_id ? __("Edit filter") : __("Create new filter"),
@@ -22,6 +23,7 @@ class   Filters {
             PARAM_ACTIONS: [4, 6, 7, 9, 10],
             filter_info: {},
             test: function() {
+                /** @type {FilterTestDialog} */
                 const test_dialog = new fox.SingleUseDialog({
                     title: "Test Filter",
                     results: 0,
@@ -165,6 +167,7 @@ class   Filters {
                 });
             },
             editRule: function(replaceNode, ruleStr = null) {
+                /** @type {FilterRuleEditDialog} */
                 const edit_rule_dialog = new fox.SingleUseDialog({
                     id: "filterNewRuleDlg",
                     title: ruleStr ? __("Edit rule") : __("Add rule"),
@@ -240,6 +243,7 @@ class   Filters {
                 edit_rule_dialog.show();
             },
             editAction: function(replaceNode, actionStr) {
+                /** @type {FilterActionEditDialog} */
                 const edit_action_dialog = new fox.SingleUseDialog({
                     title: actionStr ? __("Edit action") : __("Add action"),
                     select_labels: function(name, value, labels, attributes = {}, id = "") {

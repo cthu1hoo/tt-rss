@@ -15,6 +15,7 @@ class   CommonDialogs {
     }
 
     static safeModeWarning() {
+        /** @type {SafeModeWarningDialog} */
         const dialog = new fox.SingleUseDialog({
             title: __("Safe mode"),
             content: `<div class='alert alert-info'>
@@ -34,6 +35,7 @@ class   CommonDialogs {
         xhr.json("backend.php",
                 {op: "Feeds", method: "subscribeToFeed"},
                 (reply) => {
+                    /** @type {SubscribeToFeedDialog} */
                     const dialog = new fox.SingleUseDialog({
                         title: __("Subscribe to feed"),
                         content: `
@@ -228,6 +230,7 @@ class   CommonDialogs {
 
         xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (reply) => {
 
+            /** @type {ErrorFeedsDialog} */
             const dialog = new fox.SingleUseDialog({
                 id: "errorFeedsDlg",
                 title: __("Feeds with update errors"),
@@ -389,6 +392,7 @@ class   CommonDialogs {
 
         console.log("editFeed", query);
 
+        /** @type {EditFeedDialog} */
         const dialog = new fox.SingleUseDialog({
             id: "feedEditDlg",
             title: __("Edit feed"),
@@ -663,6 +667,7 @@ class   CommonDialogs {
 
         xhr.json("backend.php", {op: "Pref_Feeds", method: "getsharedurl", id: feed, is_cat: is_cat, search: search}, (reply) => {
             try {
+                /** @type {GeneratedFeedDialog} */
                 const dialog = new fox.SingleUseDialog({
                     title: __("Show as feed"),
                     regenFeedKey: function(feed, is_cat) {

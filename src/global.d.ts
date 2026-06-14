@@ -1,6 +1,9 @@
 declare var fox: {
-    // TODO - this should be made less permissive, maybe different types for different dialogs?
-    SingleUseDialog(dialog: any): void;
+    /**
+     * Create a SingleUseDialog instance.
+     * The return type is inferred from the config object passed in.
+     */
+    SingleUseDialog<T extends SingleUseDialogBase>(config: T): T;
 
     FeedTree: FeedTree;
     FeedStoreModel: FeedStoreModel;
