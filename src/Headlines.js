@@ -12,7 +12,6 @@ class Headlines {
     static _headlines_scroll_timeout = 0;
     //_observer_counters_timeout: 0,
     static headlines = [];
-    static current_first_id = 0;
     static _scroll_reset_timeout = false;
     static default_force_previous = false;
     static default_force_to_top = false;
@@ -754,7 +753,6 @@ class Headlines {
             const headlines_count = reply['headlines-info']['count'];
 
             //this.vgroup_last_feed = reply['headlines-info']['vgroup_last_feed'];
-            this.current_first_id = reply['headlines']['first_id'];
 
             console.log('received', headlines_count, 'headlines');
 
@@ -880,20 +878,14 @@ class Headlines {
 
             } else {
                 Feeds.infscroll_disabled = true;
-                const first_id_changed = reply['headlines']['first_id_changed'];
 
-                console.log("no headlines received, infscroll_disabled=", Feeds.infscroll_disabled, 'first_id_changed=', first_id_changed);
+                console.log("no headlines received, infscroll_disabled=", Feeds.infscroll_disabled);
 
                 const hsp = App.byId("headlines-spacer");
 
                 if (hsp) {
-                    if (first_id_changed) {
-                        hsp.innerHTML = "<a href='#' onclick='Feeds.reloadCurrent()'>" +
-                            __("New articles found, reload feed to continue.") + "</a>";
-                    } else {
-                        hsp.innerHTML = "<a href='#' onclick='Feeds.openNextUnread()'>" +
-                            __("Click to open next unread feed.") + "</a>";
-                    }
+                    hsp.innerHTML = "<a href='#' onclick='Feeds.openNextUnread()'>" +
+                        __("Click to open next unread feed.") + "</a>";
                 }
             }
 

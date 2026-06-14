@@ -21,7 +21,7 @@ class Handler_Public extends Handler {
         if (!$limit)
             $limit = 60;
 
-        list($override_order, $skip_first_id_check) = Feeds::_order_to_override_query($order);
+        $override_order = Feeds::_order_to_override_query($order);
 
         if (!$override_order) {
             $override_order = match (true) {
@@ -67,13 +67,10 @@ class Handler_Public extends Handler {
             }
 
         } else {
-            $qfh_ret = Feeds::_get_headlines($params, $this->request);
+            $qfh_ret = Feeds::_get_headlines($params);
         }
 
-        $result = $qfh_ret[0];
-        $feed_title = htmlspecialchars($qfh_ret[1]);
-        $feed_site_url = $qfh_ret[2];
-        /* $last_error = $qfh_ret[3]; */
+        [ 0 => $result, 1 => $feed_title, 2 => $feed_site_url ] = $qfh_ret;
 
         $feed_self_url = Config::get_self_url() .
             "/public.php?op=rss&id=$feed&key=" .

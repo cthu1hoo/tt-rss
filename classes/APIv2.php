@@ -717,18 +717,17 @@ class APIv2 extends Handler {
         $force_update = $this->request->getBool('force_update');
         $has_sandbox = $this->request->getBool('has_sandbox');
         $excerpt_length = $this->request->getInt('excerpt_length', 0);
-        $check_first_id = $this->request->getInt('check_first_id', 0);
         $include_header = $this->request->getBool('include_header');
         $search = $this->request->getString('search');
 
         $_SESSION['hasSandbox'] = $has_sandbox;
 
-        list($override_order, $skip_first_id_check) = Feeds::_order_to_override_query($this->request->getString('order_by'));
+        $override_order = Feeds::_order_to_override_query($this->request->getString('order_by'));
 
         list($headlines, $headlines_header) = API::_api_get_headlines($feed_id, $limit, $offset,
             $filter, $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
             $include_attachments, $since_id, $this->request, $search,
-            $include_nested, $sanitize_content, $force_update, $excerpt_length, $check_first_id, $skip_first_id_check);
+            $include_nested, $sanitize_content, $force_update, $excerpt_length);
 
         if ($include_header) {
             $this->ok([$headlines_header, $headlines]);

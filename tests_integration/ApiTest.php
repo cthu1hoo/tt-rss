@@ -440,7 +440,6 @@ final class ApiTest extends IntegrationTestCase {
         $headlines = $resp['content'][1];
 
         $this->assertArrayHasKey("id", $header);
-        $this->assertArrayHasKey("first_id", $header);
         $this->assertArrayHasKey("is_cat", $header);
         $this->assertEquals("-4", $header['id']);
         $this->assertFalse($header['is_cat']);

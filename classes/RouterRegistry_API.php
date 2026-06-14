@@ -3,7 +3,7 @@
  * APIRouterRegistry registers all API routes via a predefined
  * route map. Handlers are instantiated lazily on invoke().
  *
- * Generated from classes/API.php — do not edit manually.
+ * @deprecated by APIv2
  */
 class RouterRegistry_API extends RouterRegistry {
     /**

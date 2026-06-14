@@ -5,7 +5,7 @@
  * Implements the tt-rss API v23 endpoint handler. All public methods
  * output JSON responses via Response::api() with seq/status/content wrapping.
  *
- *
+ * @deprecated
  */
 #[\CsrfIgnored]
 class API extends Handler {
@@ -305,7 +305,6 @@ class API extends Handler {
      *   - force_update (bool, optional): Force feed update before fetching
      *   - has_sandbox (bool, optional): Whether client supports sandbox
      *   - excerpt_length (int, optional): Max excerpt length
-     *   - check_first_id (int, optional): Check article starting from this ID
      *   - include_header (bool, optional): Include header metadata
      *   - order_by (string, optional): Sort order
      *   - search (string, optional): Full-text search query
@@ -337,12 +336,11 @@ class API extends Handler {
             $force_update = $this->request->getBool('force_update');
             $has_sandbox = $this->request->getBool('has_sandbox');
             $excerpt_length = $this->request->getInt('excerpt_length', 0);
-            $check_first_id = $this->request->getInt('check_first_id', 0);
             $include_header = $this->request->getBool('include_header');
 
             $_SESSION['hasSandbox'] = $has_sandbox;
 
-            list($override_order, $skip_first_id_check) = Feeds::_order_to_override_query($this->request->getString('order_by'));
+            $override_order = Feeds::_order_to_override_query($this->request->getString('order_by'));
 
             /* do not rely on params below */
 
@@ -351,7 +349,7 @@ class API extends Handler {
             list($headlines, $headlines_header) = $this->_api_get_headlines($feed_id, $limit, $offset,
                 $filter, $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
                 $include_attachments, $since_id, $this->request, $search,
-                $include_nested, $sanitize_content, $force_update, $excerpt_length, $check_first_id, $skip_first_id_check);
+                $include_nested, $sanitize_content, $force_update, $excerpt_length);
 
             if ($include_header) {
                 Response::api(array($headlines_header, $headlines), self::STATUS_OK)->send();
@@ -864,8 +862,7 @@ class API extends Handler {
     public static function _api_get_headlines(int|string $feed_id, int $limit, int $offset,
                 string $filter, bool $is_cat, bool $show_excerpt, bool $show_content, ?string $view_mode, string $order,
                 bool $include_attachments, int $since_id, Request $request, string $search = "", bool $include_nested = false,
-                bool $sanitize_content = true, bool $force_update = false, int $excerpt_length = 100, ?int $check_first_id = null,
-                bool $skip_first_id_check = false): array {
+                bool $sanitize_content = true, bool $force_update = false, int $excerpt_length = 100): array {
 
             if ($force_update && is_numeric($feed_id) && $feed_id > 0 && !$is_cat) {
                 // Update the feed if required with some basic flood control
@@ -906,8 +903,6 @@ class API extends Handler {
                         "offset" => $offset,
                         "since_id" => 0,
                         "include_children" => $include_nested,
-                        "check_first_id" => $check_first_id,
-                        "skip_first_id_check" => $skip_first_id_check
                     );
 
                     $qfh_ret = $handler->get_headlines($pfeed_id, $params);
@@ -925,141 +920,123 @@ class API extends Handler {
                     "offset" => $offset,
                     "since_id" => $since_id,
                     "include_children" => $include_nested,
-                    "check_first_id" => $check_first_id,
-                    "skip_first_id_check" => $skip_first_id_check
                 );
 
-                $qfh_ret = Feeds::_get_headlines($params, $request);
+                $qfh_ret = Feeds::_get_headlines($params);
             }
 
-            $result = $qfh_ret[0];
-            $feed_title = $qfh_ret[1];
-            $first_id = $qfh_ret[6];
+            [ 0 => $result, 1 => $feed_title ] = $qfh_ret;
 
-            $headlines = array();
+            $headlines = [];
 
-            $headlines_header = array(
+            $headlines_header = [
                 'id' => $feed_id,
                 'title' => $feed_title,
-                'first_id' => $first_id,
-                'is_cat' => $is_cat);
+                'is_cat' => $is_cat
+            ];
 
-            if (!is_numeric($result)) {
-                while ($line = $result->fetch()) {
-                    $line["content_preview"] = truncate_string(strip_tags($line["content"]), $excerpt_length);
+            while ($line = $result->fetch()) {
+                $line["content_preview"] = truncate_string(strip_tags($line["content"]), $excerpt_length);
 
-                    PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_QUERY_HEADLINES,
-                        function ($result) use (&$line) {
-                            $line = $result;
-                        },
-                        $line, $excerpt_length);
+                PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_QUERY_HEADLINES,
+                    function ($result) use (&$line) {
+                        $line = $result;
+                    },
+                    $line, $excerpt_length);
 
-                    $is_updated = ($line["last_read"] == "" &&
-                        ($line["unread"] != "t" && $line["unread"] != "1"));
+                $is_updated = ($line["last_read"] == "" &&
+                    ($line["unread"] != "t" && $line["unread"] != "1"));
 
-                    $tags = explode(",", $line["tag_cache"]);
+                $tags = explode(",", $line["tag_cache"]);
 
-                    $label_cache = $line["label_cache"];
+                if ($line["num_labels"] > 0) {
+                    $label_cache = json_decode($line["label_cache"], true);
                     $labels = false;
 
-                    if ($label_cache) {
-                        $label_cache = json_decode($label_cache, true);
-
-                        if ($label_cache) {
-                            if (($label_cache["no-labels"] ?? 0) == 1)
-                                $labels = [];
-                            else
-                                $labels = $label_cache;
-                        }
-                    }
-
-                    if (!is_array($labels)) $labels = Article::_get_labels($line["id"]);
-
-                    $headline_row = array(
-                        "id" => (int)$line["id"],
-                        "guid" => $line["guid"],
-                        "unread" => self::_param_to_bool($line["unread"]),
-                        "marked" => self::_param_to_bool($line["marked"]),
-                        "published" => self::_param_to_bool($line["published"]),
-                        "updated" => (int)strtotime($line["updated"] ?? ''),
-                        "is_updated" => $is_updated,
-                        "title" => $line["title"],
-                        "link" => $line["link"],
-                        "feed_id" => $line["feed_id"] ? $line['feed_id'] : 0,
-                        "tags" => $tags,
-                    );
-
-                    $enclosures = Article::_get_enclosures($line['id']);
-
-                    if ($include_attachments)
-                        $headline_row['attachments'] = $enclosures;
-
-                    if ($show_excerpt)
-                        $headline_row["excerpt"] = $line["content_preview"];
-
-                    if ($show_content) {
-
-                        if ($sanitize_content) {
-                            $headline_row["content"] = Sanitizer::sanitize(
-                                $line["content"],
-                                self::_param_to_bool($line['hide_images']),
-                                null, $line["site_url"], null, $line["id"]);
+                    if (is_array($label_cache)) {
+                        if (!array_key_exists("no-labels", $label_cache)) {
+                            $labels = $label_cache;
                         } else {
-                            $headline_row["content"] = $line["content"];
+                            $labels = [];
                         }
+                    } else {
+                        $labels = Article::_get_labels($line['id']);
                     }
 
-                    // unify label output to ease parsing
-                    if (($labels["no-labels"] ?? 0) == 1) $labels = [];
-
-                    $headline_row["labels"] = $labels;
-
-                    $headline_row["feed_title"] = $line["feed_title"] ?? $feed_title;
-
-                    $headline_row["comments_count"] = (int)$line["num_comments"];
-                    $headline_row["comments_link"] = $line["comments"];
-
-                    $headline_row["always_display_attachments"] = self::_param_to_bool($line["always_display_enclosures"]);
-
-                    $headline_row["author"] = $line["author"];
-
-                    $headline_row["score"] = (int)$line["score"];
-                    $headline_row["note"] = $line["note"];
-                    $headline_row["lang"] = $line["lang"];
-
-                    $headline_row["site_url"] = $line["site_url"];
-
-                    if ($show_content) {
-                        $hook_object = ["headline" => &$headline_row];
-
-                        list ($flavor_image, $flavor_stream, $flavor_kind) = Article::_get_image($enclosures,
-                                                                                                                $line["content"], // unsanitized
-                                                                                                                $line["site_url"] ?? "", // could be null if archived article
-                                                                                                                $headline_row);
-
-                        $headline_row["flavor_image"] = $flavor_image;
-                        $headline_row["flavor_stream"] = $flavor_stream;
-
-                        /* optional */
-                        if ($flavor_kind)
-                            $headline_row["flavor_kind"] = $flavor_kind;
-
-                        PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_RENDER_ARTICLE_API,
-                            function ($result) use (&$headline_row) {
-                                $headline_row = $result;
-                            },
-                            $hook_object);
-
-                        $headline_row["content"] = DiskCache::rewrite_urls($headline_row['content']);
-                    }
-
-                    $headlines[] = $headline_row;
+                    $line["labels"] = $labels;
+                } else {
+                    $line["labels"] = [];
                 }
-            } else if ($result == -1) {
-                $headlines_header['first_id_changed'] = true;
+
+                $headline_row = [
+                    "id" => (int)$line["id"],
+                    "guid" => $line["guid"],
+                    "unread" => self::_param_to_bool($line["unread"]),
+                    "marked" => self::_param_to_bool($line["marked"]),
+                    "published" => self::_param_to_bool($line["published"]),
+                    "updated" => (int)strtotime($line["updated"] ?? ''),
+                    "is_updated" => $is_updated,
+                    "title" => $line["title"],
+                    "link" => $line["link"],
+                    "feed_id" => $line["feed_id"] ? $line['feed_id'] : 0,
+                    "tags" => $tags,
+                    "labels" => $line["labels"],
+                    "feed_title" => $line["feed_title"] ?? $feed_title,
+                    "comments_count" => (int)$line["num_comments"],
+                    "comments_link" => $line["comments"],
+                    "always_display_attachments" => self::_param_to_bool($line["always_display_enclosures"]),
+                    "author" => $line["author"],
+                    "score" => (int)$line["score"],
+                    "note" => $line["note"],
+                    "lang" => $line["lang"],
+                    "site_url" => $line["site_url"]
+                ];
+
+                $enclosures = Article::_get_enclosures($line['id']);
+
+                if ($include_attachments)
+                    $headline_row['attachments'] = $enclosures;
+
+                if ($show_excerpt)
+                    $headline_row["excerpt"] = $line["content_preview"];
+
+                if ($show_content) {
+                    if ($sanitize_content) {
+                        $headline_row["content"] = Sanitizer::sanitize(
+                            $line["content"],
+                            self::_param_to_bool($line['hide_images']),
+                            null, $line["site_url"], null, $line["id"]);
+                    } else {
+                        $headline_row["content"] = $line["content"];
+                    }
+
+                    $hook_object = ["headline" => &$headline_row];
+
+                    [ $flavor_image, $flavor_stream, $flavor_kind ] = Article::_get_image($enclosures,
+                                                                            $line["content"], // unsanitized
+                                                                            $line["site_url"] ?? "", // could be null if archived article
+                                                                            $headline_row);
+
+                    $headline_row["flavor_image"] = $flavor_image;
+                    $headline_row["flavor_stream"] = $flavor_stream;
+
+                    /* optional */
+                    if ($flavor_kind)
+                        $headline_row["flavor_kind"] = $flavor_kind;
+
+                    PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_RENDER_ARTICLE_API,
+                        function ($result) use (&$headline_row) {
+                            $headline_row = $result;
+                        },
+                        $hook_object);
+
+                    $headline_row["content"] = DiskCache::rewrite_urls($headline_row['content']);
+                }
+
+                $headlines[] = $headline_row;
             }
 
-            return array($headlines, $headlines_header);
+            return [$headlines, $headlines_header];
     }
 
     function unsubscribeFeed(): void {

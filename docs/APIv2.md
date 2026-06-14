@@ -394,7 +394,6 @@ List articles.
 | `force_update` | bool | false | Force update |
 | `has_sandbox` | bool | false | Has sandbox |
 | `excerpt_length` | int | 0 | Excerpt length |
-| `check_first_id` | int | 0 | Check first ID |
 | `include_header` | bool | false | Include header in response |
 
 **Response:** Array of article objects. If `include_header=true`, response is
