@@ -1342,9 +1342,6 @@ class App {
          case "qmcAddFeed":
             CommonDialogs.subscribeToFeed();
             break;
-         case "qmcDigest":
-            window.location.href = "backend.php?op=Digest";
-            break;
          case "qmcEditFeed":
             if (Feeds.activeIsCat())
                alert(__("You can't edit this kind of feed."));

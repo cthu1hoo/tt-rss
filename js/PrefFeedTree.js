@@ -43,7 +43,7 @@ define(["dojo/_base/declare","dojo/dom-construct","lib/CheckBoxTree","dojo/_base
                                 </button>
                             </footer>
                         </form>
-                    `});t.show()})},showInactiveFeeds:function(){xhr.json("backend.php",{op:"Pref_Feeds",method:"inactivefeeds"},function(e){const t=new fox.SingleUseDialog({id:"inactiveFeedsDlg",title:__("Feeds without recent updates"),getSelectedFeeds:function(){return Tables.getSelected("inactive-feeds-list")},removeSelected:function(){const o=this.getSelectedFeeds();if(o.length>0){if(confirm(__("Remove selected feeds?"))){Notify.progress("Removing selected feeds...",!0);const i={op:"Pref_Feeds",method:"remove",ids:o.toString()};xhr.post("backend.php",i,()=>{Notify.close();const d=dijit.byId("feedTree");d&&d.reload(),t.hide()})}}else alert(__("No feeds selected."))},content:`
+                    `});t.show()})},showInactiveFeeds:function(){xhr.json("backend.php",{op:"Pref_Feeds",method:"inactivefeeds"},function(e){const t=new fox.SingleUseDialog({id:"inactiveFeedsDlg",title:__("Feeds without recent updates"),getSelectedFeeds:function(){return Tables.getSelected("inactive-feeds-list")},removeSelected:function(){const o=t.getSelectedFeeds();if(o.length>0){if(confirm(__("Remove selected feeds?"))){Notify.progress("Removing selected feeds...",!0);const i={op:"Pref_Feeds",method:"remove",ids:o.toString()};xhr.post("backend.php",i,()=>{Notify.close();const d=dijit.byId("feedTree");d&&d.reload(),t.hide()})}}else alert(__("No feeds selected."))},content:`
                         <div dojoType='fox.Toolbar'>
                             <div dojoType='fox.form.DropDownButton'>
                                 <span>${__("Select")}</span>

@@ -191,11 +191,6 @@ interface EditTagsDialog extends SingleUseDialogBase {
 // PrefHelpers.js dialogs
 // ====================================================================
 
-/** Digest preview dialog — informational only */
-interface DigestPreviewDialog extends SingleUseDialogBase {
-    // No custom methods
-}
-
 /** Profile edit / management dialog */
 interface ProfileEditDialog extends SingleUseDialogBase {
     getSelectedProfiles(): string[];
