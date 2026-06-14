@@ -51,8 +51,7 @@ class Feeds extends Handler {
      * @return array{0: array<int, int>, 1: int, 2: int, 3: bool, 4: array<string, mixed>} $topmost_article_ids, $headlines_count, $feed, $disable_cache, $reply
      */
     private function _format_headlines_list(int|string $feed, string $method, string $view_mode, int $limit, bool $cat_view,
-                    int $offset, string $override_order, bool $include_children, Request $request, ?int $check_first_id = null,
-                    ?bool $skip_first_id_check = false, ? string $order_by = ''): array {
+                    int $offset, string $override_order, bool $include_children, ?string $order_by = '', ?string $search = '', ?string $search_language = ''): array {
 
         $profile = $_SESSION['profile'] ?? null;
 
@@ -88,9 +87,6 @@ class Feeds extends Handler {
                 $reply['content'] = "<div align='center'>".__('Feed not found.')."</div>";
             }
         }
-
-        $search = $request->getString("query");
-        $search_language = $request->getString("search_language");
 
         if ($search) {
             $disable_cache = true;
@@ -132,30 +128,31 @@ class Feeds extends Handler {
                 "override_order" => $override_order,
                 "offset" => $offset,
                 "include_children" => $include_children,
-                "check_first_id" => $check_first_id,
-                "skip_first_id_check" => $skip_first_id_check,
                 "order_by" => $order_by
             );
 
-            $qfh_ret = $this->_get_headlines($params, $request);
+            $qfh_ret = $this->_get_headlines($params);
         }
 
         $vfeed_group_enabled = Prefs::get(Prefs::VFEED_GROUP_BY_FEED, $_SESSION['uid'], $profile) &&
             !(in_array($feed, self::NEVER_GROUP_FEEDS) && !$cat_view);
 
-        $result = $qfh_ret[0]; // this could be either a PDO query result or a -1 if first id changed
-        $feed_title = $qfh_ret[1];
-        $feed_site_url = $qfh_ret[2];
-        $last_error = $qfh_ret[3];
-        $last_updated = TimeHelper::make_local_datetime($qfh_ret[4]);
-        $highlight_words = $qfh_ret[5];
-        $reply['first_id'] = $qfh_ret[6];
-        $reply['is_vfeed'] = $qfh_ret[7];
-        $query_error_override = $qfh_ret[8];
+        [
+            0 => $result,
+            1 => $feed_title,
+            2 => $feed_site_url,
+            3 => $last_error,
+            4 => $raw_last_updated, // We need this raw value first to use TimeHelper
+            5 => $highlight_words,
+            7 => $reply['is_vfeed'],
+            8 => $query_error_override
+        ] = $qfh_ret;
+
+        // Now run the TimeHelper on the value from index 4
+        $last_updated = TimeHelper::make_local_datetime($raw_last_updated);
 
         $reply['search_query'] = [$search, $search_language];
         $reply['vfeed_group_enabled'] = $vfeed_group_enabled;
-
 
         $plugin_menu_items = "";
         PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_HEADLINE_TOOLBAR_SELECT_MENU_ITEM2,
@@ -191,236 +188,225 @@ class Feeds extends Handler {
 
         $headlines_count = 0;
 
-        if ($result instanceof PDOStatement) {
-            while ($line = $result->fetch(PDO::FETCH_ASSOC)) {
+        while ($line = $result->fetch(PDO::FETCH_ASSOC)) {
 
-                ++$headlines_count;
+            ++$headlines_count;
 
-                if (!Prefs::get(Prefs::SHOW_CONTENT_PREVIEW, $_SESSION['uid'], $profile)) {
-                    $line["content_preview"] = "";
-                } else {
-                    $line["content_preview"] =  "&mdash; " . truncate_string(strip_tags($line["content"]), 250);
+            if (!Prefs::get(Prefs::SHOW_CONTENT_PREVIEW, $_SESSION['uid'], $profile)) {
+                $line["content_preview"] = "";
+            } else {
+                $line["content_preview"] =  "&mdash; " . truncate_string(strip_tags($line["content"]), 250);
 
-                    $max_excerpt_length = 250;
+                $max_excerpt_length = 250;
 
-                    PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_QUERY_HEADLINES,
-                        function ($result) use (&$line) {
-                            $line = $result;
-                        },
-                        $line, $max_excerpt_length);
-                }
-
-                $id = $line["id"];
-
-                // normalize archived feed
-                if ($line['feed_id'] === null) {
-                    $line['feed_id'] = Feeds::FEED_ARCHIVED;
-                    $line["feed_title"] = __("Archived articles");
-                }
-
-                $feed_id = $line["feed_id"];
-
-                if ($line["num_labels"] > 0) {
-                    $label_cache = $line["label_cache"];
-                    $labels = false;
-
-                    if ($label_cache) {
-                        $label_cache = json_decode($label_cache, true);
-
-                        if ($label_cache) {
-                            if (($label_cache["no-labels"] ?? 0) == 1)
-                                $labels = [];
-                            else
-                                $labels = $label_cache;
-                        }
-                    } else {
-                        $labels = Article::_get_labels($id);
-                    }
-
-                    $line["labels"] = $labels;
-                } else {
-                    $line["labels"] = [];
-                }
-
-                if (count($topmost_article_ids) < 3) {
-                    $topmost_article_ids[] = $id;
-                }
-
-                $line["feed_title"] = $line["feed_title"] ?? "";
-
-                $button_doc = new DOMDocument();
-
-                $line["buttons_left"] = "";
-                PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_ARTICLE_LEFT_BUTTON,
-                    function ($result, $plugin) use (&$line, &$button_doc) {
-                        if ($result && $button_doc->loadXML($result)) {
-
-                            /** @var DOMElement|null $child */
-                            $child = $button_doc->firstChild;
-
-                            if ($child) {
-                                do {
-                                    /** @var DOMElement|null $child */
-                                    $child->setAttribute('data-plugin-name', get_class($plugin));
-                                } while ($child = $child->nextSibling);
-
-                                $line["buttons_left"] .= $button_doc->saveXML($button_doc->firstChild);
-                            }
-                        } else if ($result) {
-                            user_error(get_class($plugin) .
-                                " plugin: content provided in HOOK_ARTICLE_LEFT_BUTTON is not valid XML: " .
-                                Errors::libxml_last_error() . " $result", E_USER_WARNING);
-                        }
-                    },
-                    $line);
-
-                $line["buttons"] = "";
-
-                PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_ARTICLE_BUTTON,
-                    function ($result, $plugin) use (&$line, &$button_doc) {
-                        if ($result && $button_doc->loadXML($result)) {
-
-                            /** @var DOMElement|null $child */
-                            $child = $button_doc->firstChild;
-
-                            if ($child) {
-                                do {
-                                    /** @var DOMElement|null $child */
-                                    $child->setAttribute('data-plugin-name', get_class($plugin));
-                                } while ($child = $child->nextSibling);
-
-                                $line["buttons"] .= $button_doc->saveXML($button_doc->firstChild);
-                            }
-                        } else if ($result) {
-                            user_error(get_class($plugin) .
-                                " plugin: content provided in HOOK_ARTICLE_BUTTON is not valid XML: " .
-                                Errors::libxml_last_error() . " $result", E_USER_WARNING);
-                        }
-                    },
-                    $line);
-
-                $line["content"] = Sanitizer::sanitize($line["content"],
-                    $line['hide_images'], null, $line["site_url"], $highlight_words, $line["id"]);
-
-                if (!Prefs::get(Prefs::CDM_EXPANDED, $_SESSION['uid'], $profile)) {
-                    $line["cdm_excerpt"] = "<span class='collapse'>
-                        <i class='material-icons' onclick='return Article.cdmUnsetActive(event)'
-                                title=\"" . __("Collapse article") . "\">remove_circle</i></span>";
-
-                    if (Prefs::get(Prefs::SHOW_CONTENT_PREVIEW, $_SESSION['uid'], $profile)) {
-                        $line["cdm_excerpt"] .= "<span class='excerpt'>" . $line["content_preview"] . "</span>";
-                    }
-                }
-
-                if ($line["num_enclosures"] > 0) {
-                    $line["enclosures"] = Article::_format_enclosures($id,
-                        sql_bool_to_bool($line["always_display_enclosures"]),
-                        $line["content"],
-                        sql_bool_to_bool($line["hide_images"]));
-                } else {
-                    $line["enclosures"] = [ 'formatted' => '', 'entries' => [] ];
-                }
-
-                $line["updated_long"] = TimeHelper::make_local_datetime($line["updated"]);
-                $line["updated"] = TimeHelper::make_local_datetime($line["updated"], eta_min: true);
-
-                $line['imported'] = T_sprintf("Imported at %s",
-                    TimeHelper::make_local_datetime($line['date_entered']));
-
-                if ($line["tag_cache"])
-                    $tags = explode(",", $line["tag_cache"]);
-                else
-                    $tags = [];
-
-                $line["tags"] = $tags;
-
-                //$line["tags"] = Article::_get_tags($line["id"], false, $line["tag_cache"]);
-
-                //setting feed headline background color, needs to change text color based on dark/light
-                $fav_color = $line['favicon_avg_color'] ?? false;
-
-                require_once "colors.php";
-
-                if (!isset($rgba_cache[$feed_id])) {
-                    if ($fav_color && $fav_color != 'fail') {
-                        $rgba_cache[$feed_id] = \Colors\_color_unpack($fav_color);
-                    } else {
-                        $rgba_cache[$feed_id] = \Colors\_color_unpack($this->_color_of($line['feed_title']));
-                    }
-                }
-
-                if (isset($rgba_cache[$feed_id])) {
-                    $line['feed_bg_color'] = 'rgba(' . implode(",", $rgba_cache[$feed_id]) . ',0.3)';
-                }
-
-                // 0 - WEB
-                self::render_article_content($line, 0);
-
-                PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_RENDER_ARTICLE_CDM,
-                    function ($result, $plugin) use (&$line) {
+                PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_QUERY_HEADLINES,
+                    function ($result) use (&$line) {
                         $line = $result;
                     },
-                    $line);
-
-                $line['content'] = DiskCache::rewrite_urls($line['content']);
-
-                /* we don't need those */
-
-                foreach (["date_entered", "guid", "last_published", "last_marked", "tag_cache", "favicon_avg_color",
-                                "uuid", "label_cache", "yyiw", "num_enclosures"] as $k)
-                    unset($line[$k]);
-
-                $reply['content'][] = $line;
+                    $line, $max_excerpt_length);
             }
+
+            $id = $line["id"];
+
+            // normalize archived feed
+            if ($line['feed_id'] === null) {
+                $line['feed_id'] = Feeds::FEED_ARCHIVED;
+                $line["feed_title"] = __("Archived articles");
+            }
+
+            $feed_id = $line["feed_id"];
+
+            if ($line["num_labels"] > 0) {
+                $label_cache = json_decode($line["label_cache"], true);
+                $labels = false;
+
+                if (is_array($label_cache)) {
+                    if (!array_key_exists("no-labels", $label_cache)) {
+                        $labels = $label_cache;
+                    } else {
+                        $labels = [];
+                    }
+                } else {
+                    $labels = Article::_get_labels($id);
+                }
+
+                $line["labels"] = $labels;
+            } else {
+                $line["labels"] = [];
+            }
+
+            if (count($topmost_article_ids) < 3) {
+                $topmost_article_ids[] = $id;
+            }
+
+            $line["feed_title"] = $line["feed_title"] ?? "";
+
+            $button_doc = new DOMDocument();
+
+            $line["buttons_left"] = "";
+            PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_ARTICLE_LEFT_BUTTON,
+                function ($result, $plugin) use (&$line, &$button_doc) {
+                    if ($result && $button_doc->loadXML($result)) {
+
+                        /** @var DOMElement|null $child */
+                        $child = $button_doc->firstChild;
+
+                        if ($child) {
+                            do {
+                                /** @var DOMElement|null $child */
+                                $child->setAttribute('data-plugin-name', get_class($plugin));
+                            } while ($child = $child->nextSibling);
+
+                            $line["buttons_left"] .= $button_doc->saveXML($button_doc->firstChild);
+                        }
+                    } else if ($result) {
+                        user_error(get_class($plugin) .
+                            " plugin: content provided in HOOK_ARTICLE_LEFT_BUTTON is not valid XML: " .
+                            Errors::libxml_last_error() . " $result", E_USER_WARNING);
+                    }
+                },
+                $line);
+
+            $line["buttons"] = "";
+
+            PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_ARTICLE_BUTTON,
+                function ($result, $plugin) use (&$line, &$button_doc) {
+                    if ($result && $button_doc->loadXML($result)) {
+
+                        /** @var DOMElement|null $child */
+                        $child = $button_doc->firstChild;
+
+                        if ($child) {
+                            do {
+                                /** @var DOMElement|null $child */
+                                $child->setAttribute('data-plugin-name', get_class($plugin));
+                            } while ($child = $child->nextSibling);
+
+                            $line["buttons"] .= $button_doc->saveXML($button_doc->firstChild);
+                        }
+                    } else if ($result) {
+                        user_error(get_class($plugin) .
+                            " plugin: content provided in HOOK_ARTICLE_BUTTON is not valid XML: " .
+                            Errors::libxml_last_error() . " $result", E_USER_WARNING);
+                    }
+                },
+                $line);
+
+            $line["content"] = Sanitizer::sanitize($line["content"],
+                $line['hide_images'], null, $line["site_url"], $highlight_words, $line["id"]);
+
+            if (!Prefs::get(Prefs::CDM_EXPANDED, $_SESSION['uid'], $profile)) {
+                $line["cdm_excerpt"] = "<span class='collapse'>
+                    <i class='material-icons' onclick='return Article.cdmUnsetActive(event)'
+                            title=\"" . __("Collapse article") . "\">remove_circle</i></span>";
+
+                if (Prefs::get(Prefs::SHOW_CONTENT_PREVIEW, $_SESSION['uid'], $profile)) {
+                    $line["cdm_excerpt"] .= "<span class='excerpt'>" . $line["content_preview"] . "</span>";
+                }
+            }
+
+            if ($line["num_enclosures"] > 0) {
+                $line["enclosures"] = Article::_format_enclosures($id,
+                    sql_bool_to_bool($line["always_display_enclosures"]),
+                    $line["content"],
+                    sql_bool_to_bool($line["hide_images"]));
+            } else {
+                $line["enclosures"] = [ 'formatted' => '', 'entries' => [] ];
+            }
+
+            $line["updated_long"] = TimeHelper::make_local_datetime($line["updated"]);
+            $line["updated"] = TimeHelper::make_local_datetime($line["updated"], eta_min: true);
+
+            $line['imported'] = T_sprintf("Imported at %s",
+                TimeHelper::make_local_datetime($line['date_entered']));
+
+            if ($line["tag_cache"])
+                $tags = explode(",", $line["tag_cache"]);
+            else
+                $tags = [];
+
+            $line["tags"] = $tags;
+
+            //$line["tags"] = Article::_get_tags($line["id"], false, $line["tag_cache"]);
+
+            //setting feed headline background color, needs to change text color based on dark/light
+            $fav_color = $line['favicon_avg_color'] ?? false;
+
+            require_once "colors.php";
+
+            if (!isset($rgba_cache[$feed_id])) {
+                if ($fav_color && $fav_color != 'fail') {
+                    $rgba_cache[$feed_id] = \Colors\_color_unpack($fav_color);
+                } else {
+                    $rgba_cache[$feed_id] = \Colors\_color_unpack($this->_color_of($line['feed_title']));
+                }
+            }
+
+            if (isset($rgba_cache[$feed_id])) {
+                $line['feed_bg_color'] = 'rgba(' . implode(",", $rgba_cache[$feed_id]) . ',0.3)';
+            }
+
+            // 0 - WEB
+            self::render_article_content($line, 0);
+
+            PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_RENDER_ARTICLE_CDM,
+                function ($result, $plugin) use (&$line) {
+                    $line = $result;
+                },
+                $line);
+
+            $line['content'] = DiskCache::rewrite_urls($line['content']);
+
+            /* we don't need those */
+
+            foreach (["date_entered", "guid", "last_published", "last_marked", "tag_cache", "favicon_avg_color",
+                            "uuid", "label_cache", "yyiw", "num_enclosures"] as $k)
+                unset($line[$k]);
+
+            $reply['content'][] = $line;
         }
 
         if (!$headlines_count) {
+            if ($query_error_override) {
+                $message = $query_error_override;
+            } else {
+                $message = match ($view_mode) {
+                    'unread' => __('No unread articles found to display.'),
+                    'updated' => __('No updated articles found to display.'),
+                    'marked' => __('No starred articles found to display.'),
+                    default => $feed < LABEL_BASE_INDEX ?
+                        __('No articles found to display. You can assign articles to labels manually from article header context menu (applies to all selected articles) or use a filter.')
+                        : __('No articles found to display.'),
+                };
+            }
 
-            if ($result instanceof PDOStatement) {
+            if (!$offset && $message) {
+                $reply['content'] = "<div class='whiteBox'>$message";
 
-                if ($query_error_override) {
-                    $message = $query_error_override;
-                } else {
-                    $message = match ($view_mode) {
-                        'unread' => __('No unread articles found to display.'),
-                        'updated' => __('No updated articles found to display.'),
-                        'marked' => __('No starred articles found to display.'),
-                        default => $feed < LABEL_BASE_INDEX ?
-                            __('No articles found to display. You can assign articles to labels manually from article header context menu (applies to all selected articles) or use a filter.')
-                            : __('No articles found to display.'),
-                    };
+                $reply['content'] .= "<p><span class=\"text-muted\">";
+
+                $sth = $this->pdo->prepare("SELECT SUBSTRING_FOR_DATE(MAX(last_updated), 1, 19) AS last_updated
+                    FROM ttrss_feeds WHERE owner_uid = ?");
+                $sth->execute([$_SESSION['uid']]);
+                $row = $sth->fetch();
+
+                $last_updated = TimeHelper::make_local_datetime($row['last_updated']);
+
+                $reply['content'] .= sprintf(__("Feeds last updated at %s"), $last_updated);
+
+                $num_errors = ORM::for_table('ttrss_feeds')
+                    ->where_not_equal('last_error', '')
+                    ->where('owner_uid', $_SESSION['uid'])
+                    ->where_gte('update_interval', 0)
+                    ->count('id');
+
+                if ($num_errors > 0) {
+                    $reply['content'] .= "<br/>";
+                    $reply['content'] .= "<a class=\"text-muted\" href=\"#\" onclick=\"CommonDialogs.showFeedsWithErrors(); return false\">" .
+                        __('Some feeds have update errors (click for details)') . "</a>";
                 }
+                $reply['content'] .= "</span></p></div>";
 
-                if (!$offset && $message) {
-                    $reply['content'] = "<div class='whiteBox'>$message";
-
-                    $reply['content'] .= "<p><span class=\"text-muted\">";
-
-                    $sth = $this->pdo->prepare("SELECT SUBSTRING_FOR_DATE(MAX(last_updated), 1, 19) AS last_updated
-                        FROM ttrss_feeds WHERE owner_uid = ?");
-                    $sth->execute([$_SESSION['uid']]);
-                    $row = $sth->fetch();
-
-                    $last_updated = TimeHelper::make_local_datetime($row['last_updated']);
-
-                    $reply['content'] .= sprintf(__("Feeds last updated at %s"), $last_updated);
-
-                    $num_errors = ORM::for_table('ttrss_feeds')
-                        ->where_not_equal('last_error', '')
-                        ->where('owner_uid', $_SESSION['uid'])
-                        ->where_gte('update_interval', 0)
-                        ->count('id');
-
-                    if ($num_errors > 0) {
-                        $reply['content'] .= "<br/>";
-                        $reply['content'] .= "<a class=\"text-muted\" href=\"#\" onclick=\"CommonDialogs.showFeedsWithErrors(); return false\">" .
-                            __('Some feeds have update errors (click for details)') . "</a>";
-                    }
-                    $reply['content'] .= "</span></p></div>";
-
-                }
-            } else if (is_numeric($result) && $result == -1) {
-                $reply['first_id_changed'] = true;
             }
         }
 
@@ -448,7 +434,8 @@ class Feeds extends Handler {
         $next_unread_feed = $this->request->getInt("nuf");
         $offset = $this->request->getInt("skip");
         $order_by = $this->request->getString("order_by");
-        $check_first_id = $this->request->getInt("fid");
+        $search = $this->request->getString("query");
+        $search_language = $this->request->getString("search_language");
 
         if (is_numeric($feed)) $feed = (int) $feed;
 
@@ -500,13 +487,12 @@ class Feeds extends Handler {
 
         $reply['headlines'] = [];
 
-        list($override_order, $skip_first_id_check) = self::_order_to_override_query($order_by);
+        $override_order = self::_order_to_override_query($order_by);
 
         $ret = $this->_format_headlines_list($feed, $method,
             $view_mode, $limit, $cat_view, $offset,
-            $override_order, true, $this->request,
-            $check_first_id, $skip_first_id_check,
-            $order_by);
+            $override_order, true,
+            $order_by, $search, $search_language);
 
         $headlines_count = $ret[1];
         $disable_cache = $ret[3];
@@ -1414,11 +1400,11 @@ class Feeds extends Handler {
     /**
      * @param array<string, mixed> $params
      *
-     * @return array<int, mixed> $result, $feed_title, $feed_site_url, $last_error, $last_updated, $highlight_words, $first_id, $is_vfeed, $query_error_override
+     * @return array<int, mixed> $result, $feed_title, $feed_site_url, $last_error, $last_updated, $highlight_words, $first_id (always 1), $is_vfeed, $query_error_override
      *
      * **NOTE** $firstid returned is always 1, first_id-related parameters are no longer used
      */
-    static function _get_headlines($params, Request $request): array {
+    static function _get_headlines($params): array {
         $pdo = Db::pdo();
 
         // WARNING: due to highly dynamic nature of this query its going to quote parameters
@@ -1851,7 +1837,7 @@ class Feeds extends Handler {
             $res = $pdo->query($query);
         }
 
-        return array($res, $feed_title, $feed_site_url, $last_error, $last_updated, $search_words, 1, $vfeed_query_part != "", $query_error_override);
+        return [$res, $feed_title, $feed_site_url, $last_error, $last_updated, $search_words, 1, $vfeed_query_part != "", $query_error_override];
     }
 
     /**
@@ -2336,15 +2322,14 @@ class Feeds extends Handler {
     }
 
     /**
-     * @return array{0: string, 1: bool}
+     * @return string sort override query part
      */
-    static function _order_to_override_query(string $order): array {
+    static function _order_to_override_query(string $order): string {
         $query = "";
-        $skip_first_id = false;
 
         PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_HEADLINES_CUSTOM_SORT_OVERRIDE,
-            function ($result) use (&$query, &$skip_first_id) {
-                list ($query, $skip_first_id) = $result;
+            function ($result) use (&$query) {
+                [ $query, ] = $result;
 
                 // run until first hard match
                 return !empty($query);
@@ -2352,7 +2337,7 @@ class Feeds extends Handler {
             $order);
 
         if (is_string($query) && $query !== "") {
-            return [$query, $skip_first_id];
+            return $query;
         }
 
         switch ($order) {
@@ -2361,14 +2346,13 @@ class Feeds extends Handler {
                 break;
             case "date_reverse":
                 $query = "updated";
-                $skip_first_id = true;
                 break;
             case "feed_dates":
                 $query = "updated DESC";
                 break;
         }
 
-        return [$query, $skip_first_id];
+        return $query;
     }
 
 

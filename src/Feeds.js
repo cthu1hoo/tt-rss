@@ -470,12 +470,6 @@ class Feeds {
 
         if (method) query.m = method;
 
-        if (offset > 0) {
-            if (Headlines.current_first_id) {
-                query.fid = Headlines.current_first_id;
-            }
-        }
-
         if (this._search_query) {
             query = Object.assign(query, this._search_query);
         }

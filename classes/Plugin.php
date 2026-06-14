@@ -641,7 +641,7 @@ abstract class Plugin {
 
     /** Allows overriding headline sorting (or provide custom sort methods)
      * @param string $order
-     * @return array<int, string|bool> -- (query, skip_first_id)
+     * @return array<int, string|bool> -- (query, <unused>)
      * @see PluginHost::HOOK_HEADLINES_CUSTOM_SORT_OVERRIDE
      */
     function hook_headlines_custom_sort_override($order) {

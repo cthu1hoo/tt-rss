@@ -1,4 +1,5 @@
 <?php
+/** @deprecated by APIv2 */
 class Router_API extends Router {
     function handleRequest(mixed $request) : void {
 
