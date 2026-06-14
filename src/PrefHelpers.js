@@ -171,7 +171,7 @@ const   Helpers = {
                     if (this.validate()) {
                         Notify.progress("Creating profile...", true);
 
-                        const query = {op: "Pref_Prefs", method: "addprofile", title: dialog.attr('value').newprofile};
+                        const query = {op: "Pref_Prefs", method: "addprofile", title: /** @type{Record<string, string>} */ (dialog.attr('value')).newprofile};
 
                         xhr.post("backend.php", query, () => {
                             Notify.close();

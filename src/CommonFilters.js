@@ -364,7 +364,7 @@ class   Filters {
 
                     Notify.progress("Removing filter...");
 
-                    const query = {op: "Pref_Filters", method: "remove", ids: this.attr('value').id};
+                    const query = {op: "Pref_Filters", method: "remove", ids: /** @type{Record<string, string>} */ (this.attr('value')).id};
 
                     xhr.post("backend.php", query, () => {
                         const tree = dijit.byId("filterTree");

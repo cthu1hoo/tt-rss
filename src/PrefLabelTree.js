@@ -105,9 +105,10 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/f
                     execute: function () {
                         if (this.validate()) {
 
-                            const caption = this.attr('value').caption;
-                            const fg_color = this.attr('value').fg_color;
-                            const bg_color = this.attr('value').bg_color;
+                            const val = /** @type{Record<string, string>} */ (this.attr('value'));
+                            const caption = val.caption;
+                            const fg_color = val.fg_color;
+                            const bg_color = val.bg_color;
 
                             /** @type{PrefLabelTree} */ (dijit.byId('labelTree')).setNameById(id, caption);
                             dialog.setLabelColor(id, fg_color, bg_color);
