@@ -133,7 +133,7 @@ const   Helpers = {
                     return Tables.getSelected("pref-profiles-list");
                 },
                 cloneSelected: function() {
-                    const sel_rows = this.getSelectedProfiles();
+                    const sel_rows = dialog.getSelectedProfiles();
 
                     if (sel_rows.length == 1) {
                         const new_title = prompt(__("Name for cloned profile:"));
@@ -151,7 +151,7 @@ const   Helpers = {
 
                 },
                 removeSelected: function () {
-                    const sel_rows = this.getSelectedProfiles();
+                    const sel_rows = dialog.getSelectedProfiles();
 
                     if (sel_rows.length > 0) {
                         if (confirm(__("Remove selected profiles? Active and default profiles will not be removed."))) {
@@ -238,7 +238,7 @@ const   Helpers = {
                     });
                 },
                 execute: function () {
-                    const sel_rows = this.getSelectedProfiles();
+                    const sel_rows = dialog.getSelectedProfiles();
 
                     if (sel_rows.length == 1) {
                         if (confirm(__("Activate selected profile?"))) {
@@ -463,7 +463,7 @@ const   Helpers = {
                     const dialog = new fox.SingleUseDialog({
                         title: __("OPML Import"),
                         onCancel: function () {
-                            this.execute();
+                            dialog.execute();
                         },
                         execute: function () {
                             const tree = dijit.byId('feedTree');

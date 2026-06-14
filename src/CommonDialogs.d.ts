@@ -7,19 +7,29 @@
 
 // ---- Base single-use dialog ----
 
-/** Base properties available on all SingleUseDialog instances */
+/** Base properties available on all SingleUseDialog instances.
+ * Methods below are injected at runtime by the fox.SingleUseDialog constructor.
+ * They are optional in config objects but always present on the returned instance.
+ */
 interface SingleUseDialogBase {
-    /** Show the dialog */
+    /** Dialog identifier */
+    id?: string;
+    /** Dialog title */
+    title?: string;
+    /** Dialog content (HTML string) */
+    content: string;
+    /** Show the dialog (injected at runtime) */
     show(): void;
-    /** Hide the dialog */
+    /** Hide the dialog (injected at runtime) */
     hide(): void;
-    /** Validate form fields */
+    /** Validate form fields (injected at runtime) */
     validate(): boolean;
-    /** Get/set dialog properties (e.g. attr('value'), attr('content')) */
+    /** Get/set dialog properties (injected at runtime) */
     attr<T = unknown>(name: string): T;
     attr<T = unknown>(name: string, value: T): T;
-    /** Reference to the dialog's DOM node */
+    /** Reference to the dialog's DOM node (injected at runtime) */
     domNode: Element;
+    open: boolean;
 }
 
 // ====================================================================

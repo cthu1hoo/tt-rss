@@ -496,7 +496,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                         return Tables.getSelected("inactive-feeds-list");
                     },
                     removeSelected: function () {
-                        const sel_rows = this.getSelectedFeeds();
+                        const sel_rows = dialog.getSelectedFeeds();
 
                         if (sel_rows.length > 0) {
                             if (confirm(__("Remove selected feeds?"))) {
