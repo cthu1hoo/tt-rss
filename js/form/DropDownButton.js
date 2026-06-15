@@ -1,1 +1,0 @@
-define(["dojo/_base/declare","dijit/form/DropDownButton"],function(o){return o("fox.form.DropDownButton",dijit.form.DropDownButton,{startup:function(){this.inherited(arguments),this.dropDown.autoFocus=!0},focus:function(){}})});
