@@ -1,1 +1,0 @@
-define(["dojo/_base/declare","dojo/_base/lang","dijit/form/MultiSelect"],function(t,a,e){return t("fox.form.ValidationMultiSelect",[e],{constructor:function(i){this.constraints={},this.baseClass+=" dijitValidationMultiSelect"},validate:function(i){return!(this.required&&this.attr("value").length==0)}})});

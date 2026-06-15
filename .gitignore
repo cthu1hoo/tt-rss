@@ -21,3 +21,5 @@ Thumbs.db
 /.phpstan-tmp
 /.tools/
 /doc
+/js
+/themes/*.css

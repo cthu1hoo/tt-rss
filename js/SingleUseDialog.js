@@ -1,1 +1,0 @@
-define(["dojo/_base/declare","dijit/Dialog"],function(t){return t("fox.SingleUseDialog",dijit.Dialog,{create:function(e){const i=dijit.byId(e.id);return i&&(console.warn("SingleUseDialog: destroying existing widget:",e.id,"=",i),i.destroyRecursive()),this.inherited(arguments)},onHide:function(){this.destroyRecursive()}})});
