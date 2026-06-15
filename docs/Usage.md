@@ -19,13 +19,17 @@ replicas of this docker setup in parallel - with a load balancer in front, this 
 ## Quick Start
 
 ```bash
-# 1. Copy the environment template
+# 1. Build frontend files and themes
+npm ci
+npm run build
+
+# 2. Copy the environment template
 cp .env-dist .env
 
-# 2. Edit to your liking (see Configuration below)
+# 3. Edit to your liking (see Configuration below)
 vi .env
 
-# 3. Build and launch
+# 4. Build and launch
 docker compose up -d --build
 ```
 
