@@ -725,7 +725,7 @@ interface SelectConstructor {
 // ---- Toolbar ----
 interface Toolbar extends DijitWidget {
     /** Get all form-like values from the toolbar */
-    getValues(): Record<string, unknown>;
+    getValues(): Record<string, string|number|boolean>;
     /** Set all form-like values on the toolbar */
     setValues(values: Record<string, unknown>): this;
 }

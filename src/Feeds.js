@@ -150,7 +150,7 @@ class Feeds {
    static onViewModeChanged() {
         // TODO: is this still needed?
       App.find("body").setAttribute("view-mode",
-            /** @type {Toolbar} */ (dijit.byId("toolbar-main")).getValues().view_mode);
+            String(/** @type {Toolbar} */ (dijit.byId("toolbar-main")).getValues().view_mode));
 
       return this.reloadCurrent('');
    }
@@ -437,8 +437,8 @@ class Feeds {
      * @param {boolean} hide
      */
     static hideOrShowFeeds(hide) {
-        App.findAll("body")[0].setAttribute("hide-read-feeds", !!hide);
-        App.findAll("body")[0].setAttribute("hide-read-shows-special", !!App.getInitParam("hide_read_shows_special"));
+        App.findAll("body")[0].setAttribute("hide-read-feeds", String(!!hide));
+        App.findAll("body")[0].setAttribute("hide-read-shows-special", String(!!App.getInitParam("hide_read_shows_special")));
     }
 
     static open(params) {
