@@ -748,6 +748,11 @@ class Headlines {
         );
     }
 
+    /**
+     * @param {HeadlinesResponse} reply
+     * @param {number} offset
+     * @param {boolean} append
+     */
     static onLoaded(reply, offset, append) {
         console.log("Headlines.onLoaded: offset=", offset, "append=", append);
 
@@ -770,7 +775,7 @@ class Headlines {
             console.log('received', headlines_count, 'headlines');
 
             if (!append) {
-                Feeds.infscroll_disabled = parseInt(headlines_count) != 30;
+                Feeds.infscroll_disabled = headlines_count != 30;
                 console.log('infscroll_disabled=', Feeds.infscroll_disabled);
 
                 // also called in renderAgain() after view mode switch
@@ -812,7 +817,7 @@ class Headlines {
 
                         App.byId("headlines-frame").appendChild(this.render(reply['headlines'], hl));
 
-                        this.headlines[parseInt(hl.id)] = hl;
+                        this.headlines[hl.id] = hl;
                     }
                 }
 
@@ -859,10 +864,10 @@ class Headlines {
                     for (let i = 0; i < reply['headlines']['content'].length; i++) {
                         const hl = reply['headlines']['content'][i];
 
-                        if (!this.headlines[parseInt(hl.id)]) {
+                        if (!this.headlines[hl.id]) {
                             App.byId("headlines-frame").appendChild(this.render(reply['headlines'], hl));
 
-                            this.headlines[parseInt(hl.id)] = hl;
+                            this.headlines[hl.id] = hl;
                             ++headlines_appended;
                         }
                     }

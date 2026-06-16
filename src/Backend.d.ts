@@ -1,0 +1,278 @@
+/**
+ * Type definitions for tt-rss backend API responses.
+ */
+
+// ---- Shared label type ----
+
+interface Label {
+    id: number;
+    fg_color: string;
+    bg_color: string;
+    caption: string;
+}
+
+// ---- init-params ----
+
+interface InitParams {
+    /** Show next feed after catchup (0/1) */
+    on_catchup_show_next_feed: number;
+    /** Hide read feeds (0/1) */
+    hide_read_feeds: number;
+    /** Enable feed categories (0/1) */
+    enable_feed_cats: number;
+    /** Sort feeds by unread count (0/1) */
+    feeds_sort_by_unread: number;
+    /** Confirm feed catchup (0/1) */
+    confirm_feed_catchup: number;
+    /** Auto-catchup (0/1) */
+    cdm_auto_catchup: number;
+    /** Fresh article max age in hours */
+    fresh_article_max_age: number;
+    /** Hide read shows special (0/1) */
+    hide_read_shows_special: number;
+    /** Combined display mode (0/1) */
+    combined_display_mode: number;
+    /** Debug headline IDs (0/1) */
+    debug_headline_ids: number;
+    /** Enable grid in combined display (0/1) */
+    cdm_enable_grid: number;
+    /** Safe mode flag */
+    safe_mode: boolean;
+    /** URL for fetching icons */
+    icons_url: string;
+    /** Cookie lifetime in seconds */
+    cookie_lifetime: number;
+    /** Default view mode */
+    default_view_mode: string;
+    /** Default view article limit */
+    default_view_limit: number;
+    /** Default view order-by */
+    default_view_order_by: string;
+    /** Bandwidth limit (0 = unlimited) */
+    bw_limit: number;
+    /** Whether the user is using the default password */
+    is_default_pw: boolean;
+    /** Label base index */
+    label_base_index: number;
+    /** Current theme identifier */
+    theme: string;
+    /** Comma-separated list of enabled plugin names */
+    plugins: string;
+    /** PHP platform name */
+    php_platform: string;
+    /** PHP version string */
+    php_version: string;
+    /** Self URL prefix */
+    self_url_prefix: string;
+    /** Maximum feed ID */
+    max_feed_id: number;
+    /** Total number of feeds */
+    num_feeds: number;
+    /** Hotkey definitions: array of key arrays */
+    hotkeys: string[][];
+    /** Widescreen mode (0/1) */
+    widescreen: number;
+    /** Icon indicator as data URI (base64 GIF) */
+    icon_indicator_white: string;
+    /** Icon oval as data URI (SVG) */
+    icon_oval: string;
+    /** Icon three dots as data URI (SVG) */
+    icon_three_dots: string;
+    /** Icon blank as data URI (base64 GIF) */
+    icon_blank: string;
+    /** User's labels */
+    labels: Label[];
+    /** CSRF token */
+    csrf_token: string;
+}
+
+// ---- runtime-info ----
+
+interface RuntimeInfo {
+    /** Maximum feed ID */
+    max_feed_id: number;
+    /** Total number of feeds */
+    num_feeds: number;
+    /** Whether combined display is expanded */
+    cdm_expanded: boolean;
+    /** User's labels */
+    labels: Label[];
+    /** Number of recent log events */
+    recent_log_events: number;
+}
+
+// ---- translations ----
+
+interface TranslationEntry {
+    // Structure depends on translation payload; kept open for now.
+    // @todo
+    [key: string]: unknown;
+}
+
+// ---- Toolbar ----
+
+interface Toolbar {
+    /** Site URL */
+    site_url: string;
+    /** Toolbar title */
+    title: string;
+    /** Error message */
+    error: string;
+    /** Last updated timestamp string */
+    last_updated: string;
+    /** Plugin menu items (HTML) */
+    plugin_menu_items: string;
+    /** Plugin buttons (HTML) */
+    plugin_buttons: string;
+}
+
+// ---- Enclosures ----
+
+interface Enclosure {
+    /** Enclosure ID */
+    id: number;
+    /** URL to the content */
+    content_url: string;
+    /** MIME type */
+    content_type: string;
+    /** Title */
+    title: string;
+    /** Duration (string) */
+    duration: string;
+    /** Associated post ID */
+    post_id: number;
+    /** Image height */
+    height: number;
+    /** Image width */
+    width: number;
+    /** Filename */
+    filename: string;
+}
+
+interface Enclosures {
+    /** Formatted HTML for enclosures */
+    formatted: string;
+    /** Array of enclosure entries */
+    entries: Enclosure[];
+    /** Whether enclosures can be inlined */
+    can_inline: boolean;
+    /** Whether inline text-only mode is active */
+    inline_text_only: boolean;
+}
+
+// ---- Headline ----
+
+interface Headline {
+    /** Article ID */
+    id: number;
+    /** Article title */
+    title: string;
+    /** Last updated display string */
+    updated: string;
+    /** Long-form updated timestamp */
+    updated_long: string;
+    /** Whether to always display enclosures */
+    always_display_enclosures: boolean;
+    /** Feed site URL */
+    site_url: string;
+    /** Internal note (nullable) */
+    note: string | null;
+    /** Number of comments */
+    num_comments: number;
+    /** Comments HTML */
+    comments: string;
+    /** Internal ID */
+    int_id: number;
+    /** Language code */
+    lang: string;
+    /** Whether to hide images */
+    hide_images: boolean;
+    /** Whether the article is unread */
+    unread: boolean;
+    /** Feed ID */
+    feed_id: number;
+    /** Whether the article is marked */
+    marked: boolean;
+    /** Whether the article is published */
+    published: boolean;
+    /** Article link URL */
+    link: string;
+    /** Last read timestamp */
+    last_read: string;
+    /** Feed title */
+    feed_title: string;
+    /** Article content HTML */
+    content: string;
+    /** Author */
+    author: string;
+    /** Score */
+    score: number;
+    /** Number of labels */
+    num_labels: number;
+    /** Content preview */
+    content_preview: string;
+    /** Array of label IDs */
+    labels: number[];
+    /** Left buttons HTML */
+    buttons_left: string;
+    /** Buttons HTML */
+    buttons: string;
+    /** Enclosure data */
+    enclosures: Enclosures;
+    /** Import timestamp string */
+    imported: string;
+    /** Feed background color */
+    feed_bg_color: string;
+    /** Tags (empty in current response) */
+    tags: unknown[];
+}
+
+// ---- Headlines ----
+
+interface Headlines {
+    /** Whether this is a vfeed */
+    is_vfeed: boolean;
+    /** Search query parts: [query, language] */
+    search_query: [string, string];
+    /** Whether vfeed group is enabled */
+    vfeed_group_enabled: boolean;
+    /** Toolbar information */
+    toolbar: Toolbar;
+    /** Array of headline objects */
+    content: Headline[] | string;
+    /** Category/feed ID */
+    id: number;
+    /** Whether this is a category */
+    is_cat: boolean;
+}
+
+// ---- Headlines Info ----
+
+interface HeadlinesInfo {
+    /** Number of headlines */
+    count: number;
+    /** Whether to disable caching */
+    disable_cache: boolean;
+}
+
+// ---- Headlines Response ----
+
+interface HeadlinesResponse {
+    /** Headlines data */
+    headlines: Headlines;
+    /** Headlines info */
+    'headlines-info': HeadlinesInfo;
+    /** Runtime state information */
+    'runtime-info': RuntimeInfo;
+}
+
+// ---- Top-level response ----
+
+interface SanityCheckResponse {
+    /** Initialization parameters */
+    'init-params': InitParams;
+    /** Runtime state information */
+    'runtime-info': RuntimeInfo;
+    /** Translation data */
+    translations: TranslationEntry[];
+}

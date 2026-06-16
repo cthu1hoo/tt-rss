@@ -733,6 +733,7 @@ class App {
       }
    }
 
+   /** @param {RuntimeInfo} data */
    static parseRuntimeInfo(data) {
       Object.keys(data).forEach((k) => {
          const v = data[k];
@@ -762,6 +763,9 @@ class App {
       PluginHost.run(PluginHost.HOOK_RUNTIME_INFO_LOADED, data);
    }
 
+   /**
+     * @param {SanityCheckResponse} reply
+     */
    static backendSanityCallback(reply) {
       console.log("sanity check ok");
 
@@ -773,7 +777,7 @@ class App {
          Object.keys(params).forEach((k) => {
             switch (k) {
                case "label_base_index":
-                  this.LABEL_BASE_INDEX = parseInt(params[k]);
+                  this.LABEL_BASE_INDEX = params[k];
                   break;
                case "cdm_auto_catchup":
                   {

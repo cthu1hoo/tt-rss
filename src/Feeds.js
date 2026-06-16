@@ -491,7 +491,7 @@ class Feeds {
             this.showLoading(feed, is_cat, true);
             //Notify.progress("Loading, please wait...", true);*/
 
-            xhr.json("backend.php", query, (reply) => {
+            xhr.json("backend.php", query, (/** @type{HeadlinesResponse} **/ reply) => {
                 try {
                     window.clearTimeout(this._infscroll_timeout);
                     this.showLoading(feed, is_cat, false);
