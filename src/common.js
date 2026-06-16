@@ -2,9 +2,6 @@
 
 'use strict';
 
-/* global dijit, App, dojo */
-/* eslint-disable no-new */
-
 /* eslint-disable-next-line no-unused-vars */
 function __(msg) {
     if (typeof App != "undefined") {

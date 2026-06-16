@@ -1,7 +1,5 @@
 // @ts-check
 
-/* global UtilityApp, __default_dark_theme, __default_light_theme */
-
 /* TODO: this should probably be something like night_mode.js since it does nothing specific to utility scripts */
 
 window.addEventListener("load", function() {

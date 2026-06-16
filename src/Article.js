@@ -2,9 +2,6 @@
 
 'use strict'
 
-/* eslint-disable no-new */
-/* global __, ngettext, App, Headlines, xhr, dojo, dijit, PluginHost, Notify, fox */
-
 /* eslint-disable-next-line no-unused-vars */
 class Article {
     static _scroll_reset_timeout = false;

@@ -2,8 +2,6 @@
 
 'use strict'
 
-/* global __, xhr, dijit, Notify, Tables, App, fox */
-
 const   Users = {
     reload: function(sort) {
         return new Promise((resolve, reject) => {

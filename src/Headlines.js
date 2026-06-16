@@ -2,10 +2,6 @@
 
 'use strict';
 
-/* global __, ngettext, Article, App */
-/* global dojo, dijit, PluginHost, Notify, xhr, Feeds, ElementUtils */
-/* global CommonDialogs */
-
 /* eslint-disable-next-line no-unused-vars */
 class Headlines {
     static vgroup_last_feed = undefined;

@@ -2,11 +2,6 @@
 
 'use strict';
 
-/* eslint-disable new-cap */
-/* global __, Article, Headlines, Filters, fox, ElementUtils, __default_light_theme, __default_dark_theme */
-/* global xhr, dojo, dijit, PluginHost, Notify, Feeds, Cookie */
-/* global CommonDialogs, Plugins */
-
 class Hash {
     static get() {
         return dojo.queryToObject(window.location.hash.substring(1));

@@ -2,8 +2,6 @@
 
 'use strict'
 
-/* global __, App, Headlines, xhr, dojo, dijit, fox, PluginHost, Notify, fox, ElementUtils */
-
 /* eslint-disable-next-line no-unused-vars */
 class Feeds {
     static FEED_ARCHIVED = 0;
@@ -325,7 +323,6 @@ class Feeds {
         }
 
         if (App.getInitParam("safe_mode")) {
-            /* global CommonDialogs */
             CommonDialogs.safeModeWarning();
         }
 

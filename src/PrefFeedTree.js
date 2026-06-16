@@ -1,6 +1,4 @@
 // @ts-check
-/* eslint-disable prefer-rest-params */
-/* global __, lib, dijit, define, dojo, CommonDialogs, Notify, Tables, xhr, fox, App, ElementUtils */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_base/array", "dojo/cookie"],
     function (declare, domConstruct, checkBoxTree, array, cookie) {

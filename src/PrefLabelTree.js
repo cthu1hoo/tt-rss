@@ -1,6 +1,4 @@
 // @ts-check
-/* eslint-disable prefer-rest-params */
-/* global __, define, lib, dijit, dojo, xhr, Notify, fox, App */
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/form/DropDownButton"], function (declare, domConstruct) {
     return declare("fox.PrefLabelTree", lib.CheckBoxTree, {

@@ -1,5 +1,4 @@
 // @ts-check
-/* global define, dijit */
 
 define(["dojo/_base/declare", "dijit/tree/ForestStoreModel"], function (declare) {
     return declare("fox.FeedStoreModel", dijit.tree.ForestStoreModel, {
