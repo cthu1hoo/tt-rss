@@ -1,5 +1,3 @@
-/* global Plugins, Notify, xhr, App */
-
 Plugins.Share = {
     clearKeys: function() {
         if (confirm(__("This will invalidate all previously shared article URLs. Continue?"))) {

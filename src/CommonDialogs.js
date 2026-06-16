@@ -186,7 +186,7 @@ class CommonDialogs {
                                                     select.addOption({value: '', label: __("Expand to select feed")});
 
                                                     for (const feedUrl in feeds) {
-                                                        if (feeds.hasOwnProperty(feedUrl)) {
+                                                        if (Object.hasOwn(feeds, feedUrl)) {
                                                             select.addOption({value: feedUrl, label: feeds[feedUrl]});
                                                         }
                                                     }

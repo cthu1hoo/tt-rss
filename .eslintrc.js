@@ -33,6 +33,7 @@ module.exports = {
         "Notify": "readonly",
         "PluginHost": "readonly",
         "Plugins": "readonly",
+        "require": "readonly",
         "Tables": "readonly",
         "UtilityApp": "readonly",
         "xhr": "readonly"

@@ -1,5 +1,3 @@
-/* global dijit, dojo, Plugins, xhr, __ */
-
 Plugins.Psql_Trgm = {
     showRelated: function (id) {
         const dialog = new dijit.Dialog({

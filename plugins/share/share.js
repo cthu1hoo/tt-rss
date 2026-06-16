@@ -1,5 +1,3 @@
-/* global dojo, Plugins, App, Notify, fox, xhr, __ */
-
 Plugins.Share = {
     shareArticle: function(id) {
         const dialog = new fox.SingleUseDialog({
