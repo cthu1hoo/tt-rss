@@ -289,6 +289,7 @@ class App {
    static _widescreen_mode = false;
    static _loading_progress = 0;
    static _night_mode_retry_timeout = false;
+   static _current_applied_css = null;
    static hotkey_actions = {};
    static is_prefs = false;
    static LABEL_BASE_INDEX = -1024;
@@ -380,6 +381,10 @@ class App {
       console.log("nightModeChanged: night mode changed to", is_night, "style", style);
 
       const theme_css = is_night ? this.getInitParam("dark_theme_css") : this.getInitParam("light_theme_css");
+      if (theme_css === this._current_applied_css) {
+         return; // no-op if the same CSS is already applied
+      }
+      this._current_applied_css = theme_css;
       style.textContent = theme_css;
    }
 
