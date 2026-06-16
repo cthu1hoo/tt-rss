@@ -7,6 +7,9 @@ class Hash {
         return dojo.queryToObject(window.location.hash.substring(1));
     }
 
+    /**
+     * @param {Record<string, string|number>} params
+     */
     static set(params) {
         const obj = dojo.queryToObject(window.location.hash.substring(1));
         window.location.hash = dojo.objectToQuery({...obj, ...params});
@@ -20,6 +23,9 @@ class L10N {
         return this.__((parseInt(n) > 1) ? msg2 : msg1);
     }
 
+    /**
+     * @param {string} msg
+     */
     static __(msg) {
         return this._translations[msg] ? this._translations[msg] : msg;
     }
@@ -32,6 +38,9 @@ class L10N {
 class FormFields {
     _app;
 
+    /**
+     * @param {typeof App} app
+     */
     constructor(app) {
         this._app = app;
     }
@@ -107,6 +116,10 @@ class FormFields {
 }
 
 class Scrollable {
+    /**
+     * @param {HTMLElement} elem
+     * @param {number} page_offset
+     */
     static scrollByPages(elem, page_offset) {
         if (!elem) return;
 
@@ -116,12 +129,20 @@ class Scrollable {
         this.scroll(elem, offset);
     }
 
+    /**
+     * @param {HTMLElement} elem
+     * @param {number} offset
+     */
     static scroll(elem, offset) {
         if (!elem) return;
 
         elem.scrollTop += offset;
     }
 
+    /**
+     * @param {HTMLElement} elem
+     * @param {HTMLElement} ctr
+     */
     static isChildVisible(elem, ctr) {
         if (!elem) return;
 
@@ -135,6 +156,10 @@ class Scrollable {
             etop < ctop && ebottom > ctop || ebottom > cbottom && etop < cbottom;
     }
 
+    /**
+     * @param {HTMLElement} elem
+     * @param {HTMLElement} ctr
+     */
     static fitsInContainer(elem, ctr) {
         if (!elem) return;
 
@@ -142,6 +167,10 @@ class Scrollable {
             elem.offsetTop >= ctr.scrollTop;
     }
 
+    /**
+     * @param {HTMLElement} elem
+     * @param {HTMLElement} ctr
+     */
     static scrollTo(elem, ctr, params = {}) {
         const force_to_top = params.force_to_top || false;
 
@@ -274,14 +303,27 @@ class App {
    static Scrollable = Scrollable;
    static Error = new AppError();
 
+   /**
+     * @param {string} id
+     */
    static byId(id) {
       return document.getElementById(id);
    }
 
+   /**
+     * @param {string} query
+     *
+     * @return {HTMLElement}
+     */
    static find(query) {
       return document.querySelector(query);
    }
 
+   /**
+     * @param {string} query
+     *
+     * @return {NodeListOf<HTMLElement>}
+     */
    static findAll(query) {
       return document.querySelectorAll(query);
    }
@@ -293,26 +335,47 @@ class App {
       return dijit.getEnclosingWidget(elem.closest('.dijitDialog'));
    }
 
+   /**
+     * @param {string} plugin
+     * @param {string} method
+     */
    static getPhArgs(plugin, method, args = {}) {
       return {...{op: "PluginHandler", plugin: plugin, method: method}, ...args};
    }
 
+   /**
+     * @param {number} label
+     */
    static label_to_feed_id(label) {
       return this.LABEL_BASE_INDEX - 1 - Math.abs(label);
    }
 
+   /**
+     * @param {number} feed
+     */
    static feed_to_label_id(feed) {
       return this.LABEL_BASE_INDEX - 1 + Math.abs(feed);
    }
 
+   /**
+     * @param {string} k
+     */
    static getInitParam(k) {
       return this._initParams[k];
    }
 
+   /**
+     * @param {string} k
+     * @param {string | boolean | number} v
+     */
    static setInitParam(k, v) {
       this._initParams[k] = v;
    }
 
+   /**
+     * @param {boolean} is_night
+     * @param {HTMLStyleElement} style
+     */
    static nightModeChanged(is_night, style) {
       console.log("nightModeChanged: night mode changed to", is_night, "style", style);
 
@@ -361,6 +424,12 @@ class App {
 
    }
 
+   /**
+     * @param {string} target
+     * @param {Record<string,string|number|boolean>} params
+     *
+     * @deprecated something must be done with keeping this *only* for logout
+     */
    static postCurrentWindow(target, params) {
       const form = document.createElement("form");
 
@@ -371,7 +440,7 @@ class App {
          const field = document.createElement("input");
 
          field.setAttribute("name", k);
-         field.setAttribute("value", v);
+         field.setAttribute("value", String(v));
          field.setAttribute("type", "hidden");
 
          form.appendChild(field);
@@ -384,6 +453,10 @@ class App {
       form.parentNode.removeChild(form);
    }
 
+   /**
+     * @param {string} target
+     * @param {Record<string,string|number|boolean>} params
+     */
    static postOpenWindow(target, params) {
       const w = window.open("");
 
@@ -399,7 +472,7 @@ class App {
             const field = document.createElement("input");
 
             field.setAttribute("name", k);
-            field.setAttribute("value", v);
+            field.setAttribute("value", String(v));
             field.setAttribute("type", "hidden");
 
             form.appendChild(field);
@@ -410,6 +483,9 @@ class App {
       }
    }
 
+   /**
+     * @param {string} name
+     */
    static urlParam(name) {
       try {
          const results = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.href);
@@ -657,6 +733,7 @@ class App {
       }
    }
 
+   /** @param {RuntimeInfo} data */
    static parseRuntimeInfo(data) {
       Object.keys(data).forEach((k) => {
          const v = data[k];
@@ -686,6 +763,9 @@ class App {
       PluginHost.run(PluginHost.HOOK_RUNTIME_INFO_LOADED, data);
    }
 
+   /**
+     * @param {SanityCheckResponse} reply
+     */
    static backendSanityCallback(reply) {
       console.log("sanity check ok");
 
@@ -697,7 +777,7 @@ class App {
          Object.keys(params).forEach((k) => {
             switch (k) {
                case "label_base_index":
-                  this.LABEL_BASE_INDEX = parseInt(params[k]);
+                  this.LABEL_BASE_INDEX = params[k];
                   break;
                case "cdm_auto_catchup":
                   {
@@ -1115,10 +1195,10 @@ class App {
             }
          };
          this.hotkey_actions["catchup_below"] = () => {
-            Headlines.catchupRelativeTo(1);
+            Headlines.catchupRelativeTo(true);
          };
          this.hotkey_actions["catchup_above"] = () => {
-            Headlines.catchupRelativeTo(0);
+            Headlines.catchupRelativeTo(false);
          };
          this.hotkey_actions["article_scroll_down"] = () => {
             if (this.isCombinedMode())
@@ -1241,11 +1321,6 @@ class App {
                Headlines.renderAgain();
             })
          };
-         this.hotkey_actions["feed_toggle_vgroup"] = () => {
-            xhr.post("backend.php", {op: "RPC", method: "togglepref", key: "VFEED_GROUP_BY_FEED"}, () => {
-               Feeds.reloadCurrent();
-            })
-         };
          this.hotkey_actions["catchup_all"] = () => {
             Feeds.catchupAll();
          };
@@ -1316,10 +1391,16 @@ class App {
       }
    }
 
+   /**
+     * @param {string} [tab]
+     */
    static openPreferences(tab) {
       document.location.href = "prefs.php" + (tab ? "?tab=" + tab : "");
    }
 
+   /**
+     * @param {string} opid
+     */
    static onActionSelected(opid) {
       switch (opid) {
          case "qmcPrefs":

@@ -491,23 +491,33 @@ class Article {
         }
     }
 
+    /** @return {number} active article Id */
     static getActive() {
         const row = document.querySelector("#headlines-frame > div[id*=RROW][class*=active]");
 
         if (row)
-            return row.getAttribute("data-article-id");
+            return parseInt(row.getAttribute("data-article-id"));
         else
             return 0;
     }
 
+    /**
+     * @param {number} page_offset
+     */
     static scrollByPages(page_offset) {
         App.Scrollable.scrollByPages(App.byId("content-insert"), page_offset);
     }
 
+    /**
+     * @param {number} offset
+     */
     static scroll(offset) {
         App.Scrollable.scroll(App.byId("content-insert"), offset);
     }
 
+    /**
+     * @param {number} id article id on mouse in
+     */
     static mouseIn(id) {
         this.post_under_pointer = id;
     }

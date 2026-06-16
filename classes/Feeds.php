@@ -134,9 +134,6 @@ class Feeds extends Handler {
             $qfh_ret = $this->_get_headlines($params);
         }
 
-        $vfeed_group_enabled = Prefs::get(Prefs::VFEED_GROUP_BY_FEED, $_SESSION['uid'], $profile) &&
-            !(in_array($feed, self::NEVER_GROUP_FEEDS) && !$cat_view);
-
         [
             0 => $result,
             1 => $feed_title,
@@ -152,7 +149,6 @@ class Feeds extends Handler {
         $last_updated = TimeHelper::make_local_datetime($raw_last_updated);
 
         $reply['search_query'] = [$search, $search_language];
-        $reply['vfeed_group_enabled'] = $vfeed_group_enabled;
 
         $plugin_menu_items = "";
         PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_HEADLINE_TOOLBAR_SELECT_MENU_ITEM2,
@@ -360,7 +356,7 @@ class Feeds extends Handler {
             /* we don't need those */
 
             foreach (["date_entered", "guid", "last_published", "last_marked", "tag_cache", "favicon_avg_color",
-                            "uuid", "label_cache", "yyiw", "num_enclosures"] as $k)
+                            "uuid", "label_cache", "num_enclosures"] as $k)
                 unset($line[$k]);
 
             $reply['content'][] = $line;
@@ -1679,27 +1675,7 @@ class Feeds extends Handler {
             $start_ts_query_part = "";
         }
 
-        $yyiw_qpart = "to_char(date_entered, 'IYYY-IW') AS yyiw";
-
         if (is_numeric($feed)) {
-            // proper override_order applied above
-            if ($vfeed_query_part && !$ignore_vfeed_group
-                && Prefs::get(Prefs::VFEED_GROUP_BY_FEED, $owner_uid, $profile)) {
-
-                if (!(in_array($feed, self::NEVER_GROUP_BY_DATE) && !$cat_view)) {
-                    $yyiw_desc = $order_by == "date_reverse" ? "" : "desc";
-                    $yyiw_order_qpart = "yyiw $yyiw_desc, ";
-                } else {
-                    $yyiw_order_qpart = "";
-                }
-
-                if (!$override_order) {
-                    $order_by = "$yyiw_order_qpart ttrss_feeds.title, $order_by";
-                } else {
-                    $order_by = "$yyiw_order_qpart ttrss_feeds.title, $override_order";
-                }
-            }
-
             $matview_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($_SESSION['uid'] . "_" . $feed . "_" . $cat_view . "_" . $order_by);
 
             // this is used to create matview with ordered IDs
@@ -1732,7 +1708,6 @@ class Feeds extends Handler {
 
             $matview_query = "SELECT $distinct_qpart
                         ttrss_entries.id AS id,
-                        $yyiw_qpart,
                         ".$pdo->quote(session_id())." AS view_session_id,
                         CURRENT_DATE AS view_created
                     FROM
@@ -1797,7 +1772,6 @@ class Feeds extends Handler {
             $query = "SELECT $distinct_qpart
                             ttrss_entries.id AS id,
                             date_entered,
-                            $yyiw_qpart,
                             guid,
                             ttrss_entries.title,
                             updated,

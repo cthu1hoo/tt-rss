@@ -237,7 +237,7 @@ const   Helpers = {
                 apply: function() {
                     xhr.post("backend.php", this.attr('value'), () => {
                         ElementUtils.show("css_edit_apply_msg");
-                        App.byId("user_css_style").innerText = this.attr('value');
+                        App.byId("user_css_style").innerText = String(this.attr('value'));
                     });
                 },
                 execute: function () {

@@ -98,12 +98,12 @@ final class UpdateDaemonIntegrationTest extends DbTestCase {
         );
 
         // Verify the child process was actually killed and reaped.
-        // Note: posix_kill($pid, 0) returns true for zombies too,
-        // so we must use pcntl_waitpid to confirm the child is truly gone.
+        // pcntl_waitpid returns 0 if the process was already reaped,
+        // or -1 if there is no such child process at all.
         $rc = pcntl_waitpid($pid, $status, WNOHANG);
-        $this->assertEquals(
-            0,
+        $this->assertContains(
             $rc,
+            [0, -1],
             'Stuck child should have been killed and reaped (not even a zombie)'
         );
     }

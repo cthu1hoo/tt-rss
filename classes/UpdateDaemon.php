@@ -294,8 +294,10 @@ class UpdateDaemon {
                 // 1. Kill the stuck process
                 posix_kill($pid, SIGKILL);
 
-                // 2. Immediately reap it so it does not stay a zombie
-                pcntl_waitpid($pid, $status, WNOHANG);
+                // 2. Wait for the process to become a zombie and reap it.
+                // A blocking wait is safe here since SIGKILL ensures the
+                // process will terminate very shortly.
+                pcntl_waitpid($pid, $status);
 
                 // 3. Remove it from tracking right away
                 unset($this->children[$pid]);

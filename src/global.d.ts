@@ -14,6 +14,10 @@ interface SingleUseDialogConfig {
     /** Validate form fields (injected at runtime) */
     validate?(): boolean;
     /** Get/set dialog properties (injected at runtime) */
+
+    // a simple dialog with one field may also return a primitive type i.e. string
+    attr?(name: 'value'): Record<String, number|string|boolean>;
+
     attr?<T = unknown>(name: string): T;
     attr?<T = unknown>(name: string, value: T): T;
     /** Reference to the dialog's DOM node (injected at runtime) */

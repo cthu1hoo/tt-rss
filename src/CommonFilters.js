@@ -39,7 +39,7 @@ class   Filters {
                                         test_dialog.results += result.items.length;
 
                                         loading_message.innerHTML = __("Looking for articles (%d processed, %f found)...")
-                                                .replace("%f", test_dialog.results)
+                                                .replace("%f", String(test_dialog.results))
                                                 .replace("%d", offset);
 
                                         results_list.innerHTML += result.items.reduce((current, item) => current + `<li title="${App.escapeHtml(item.rules.join('\n'))}"><span class='title'>${item.title}</span>
@@ -67,7 +67,7 @@ class   Filters {
                                         loading_message.innerHTML = __("Articles matching this filter:");
                                     } else {
                                         loading_message.innerHTML = __("Found at least %d articles matching this filter:")
-                                            .replace("%d", test_dialog.results);
+                                            .replace("%d", String(test_dialog.results));
                                     }
 
                                 } else if (!result) {

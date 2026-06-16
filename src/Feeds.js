@@ -150,7 +150,7 @@ class Feeds {
    static onViewModeChanged() {
         // TODO: is this still needed?
       App.find("body").setAttribute("view-mode",
-            /** @type {Toolbar} */ (dijit.byId("toolbar-main")).getValues().view_mode);
+            String(/** @type {Toolbar} */ (dijit.byId("toolbar-main")).getValues().view_mode));
 
       return this.reloadCurrent('');
    }
@@ -437,8 +437,8 @@ class Feeds {
      * @param {boolean} hide
      */
     static hideOrShowFeeds(hide) {
-        App.findAll("body")[0].setAttribute("hide-read-feeds", !!hide);
-        App.findAll("body")[0].setAttribute("hide-read-shows-special", !!App.getInitParam("hide_read_shows_special"));
+        App.findAll("body")[0].setAttribute("hide-read-feeds", String(!!hide));
+        App.findAll("body")[0].setAttribute("hide-read-shows-special", String(!!App.getInitParam("hide_read_shows_special")));
     }
 
     static open(params) {
@@ -491,7 +491,7 @@ class Feeds {
             this.showLoading(feed, is_cat, true);
             //Notify.progress("Loading, please wait...", true);*/
 
-            xhr.json("backend.php", query, (reply) => {
+            xhr.json("backend.php", query, (/** @type{HeadlinesResponse} **/ reply) => {
                 try {
                     window.clearTimeout(this._infscroll_timeout);
                     this.showLoading(feed, is_cat, false);
@@ -586,24 +586,6 @@ class Feeds {
      */
     static catchupCurrent(mode) {
         this.catchupFeed(this.getActive(), this.activeIsCat(), mode);
-    }
-
-    /**
-     * @param {string} id
-     */
-    static catchupFeedInGroup(id) {
-        const title = this.getName(id);
-
-        const str = __("Mark all articles in %s as read?").replace("%s", title);
-
-        if (App.getInitParam("confirm_feed_catchup") != 1 || confirm(str)) {
-
-            const rows = App.findAll("#headlines-frame > div[id*=RROW][class*=Unread][data-orig-feed-id='" + id + "']");
-
-            rows.forEach((row) => {
-                row.removeClassName("Unread");
-            })
-        }
     }
 
     /**
