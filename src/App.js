@@ -1195,10 +1195,10 @@ class App {
             }
          };
          this.hotkey_actions["catchup_below"] = () => {
-            Headlines.catchupRelativeTo(1);
+            Headlines.catchupRelativeTo(true);
          };
          this.hotkey_actions["catchup_above"] = () => {
-            Headlines.catchupRelativeTo(0);
+            Headlines.catchupRelativeTo(false);
          };
          this.hotkey_actions["article_scroll_down"] = () => {
             if (this.isCombinedMode())
@@ -1319,11 +1319,6 @@ class App {
             xhr.json("backend.php", {op: "RPC", method: "togglepref", key: "CDM_ENABLE_GRID"}, (reply) => {
                this.setInitParam("cdm_enable_grid", reply.value);
                Headlines.renderAgain();
-            })
-         };
-         this.hotkey_actions["feed_toggle_vgroup"] = () => {
-            xhr.post("backend.php", {op: "RPC", method: "togglepref", key: "VFEED_GROUP_BY_FEED"}, () => {
-               Feeds.reloadCurrent();
             })
          };
          this.hotkey_actions["catchup_all"] = () => {

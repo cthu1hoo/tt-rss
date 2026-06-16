@@ -589,24 +589,6 @@ class Feeds {
     }
 
     /**
-     * @param {string} id
-     */
-    static catchupFeedInGroup(id) {
-        const title = this.getName(id);
-
-        const str = __("Mark all articles in %s as read?").replace("%s", title);
-
-        if (App.getInitParam("confirm_feed_catchup") != 1 || confirm(str)) {
-
-            const rows = App.findAll("#headlines-frame > div[id*=RROW][class*=Unread][data-orig-feed-id='" + id + "']");
-
-            rows.forEach((row) => {
-                row.removeClassName("Unread");
-            })
-        }
-    }
-
-    /**
      * @param {string | number} feed
      * @param {boolean} is_cat
      */

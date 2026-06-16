@@ -4,7 +4,6 @@
 
 /* eslint-disable-next-line no-unused-vars */
 class Headlines {
-    static vgroup_last_feed = undefined;
     static _headlines_scroll_timeout = 0;
     //_observer_counters_timeout: 0,
     static headlines = [];
@@ -219,7 +218,7 @@ class Headlines {
 
     /**
      * @param {{ shiftKey: any; ctrlKey: any; altKey: any; }} event
-     * @param {string | number} id
+     * @param {number} id
      * @param {boolean} in_body
      */
     static click(event, id, in_body) {
@@ -317,6 +316,7 @@ class Headlines {
         return App.Scrollable.isChildVisible(elem, App.byId("headlines-frame"));
     }
 
+    /** @return {number} */
     static firstVisible() {
         const rows = App.findAll("#headlines-frame > div[id*=RROW]");
 
@@ -324,7 +324,7 @@ class Headlines {
             const row = rows[i];
 
             if (this.isChildVisible(row)) {
-                return row.getAttribute("data-article-id");
+                return parseInt(row.getAttribute("data-article-id"));
             }
         }
     }
@@ -426,11 +426,18 @@ class Headlines {
         this.setCommonClasses(this.headlines.filter((h) => h.id).length);
 
         App.findAll("#headlines-frame > div[id*=RROW]").forEach((row) => {
-            const id = row.getAttribute("data-article-id");
+            const id = parseInt(row.getAttribute("data-article-id"));
             const hl = this.headlines[id];
 
             if (hl) {
-                const new_row = this.render({}, hl);
+                const new_row = this.render({
+                    is_vfeed: false,
+                    search_query: ["", ""],
+                    toolbar: undefined,
+                    content: "",
+                    id: 0,
+                    is_cat: false
+                }, hl);
 
                 row.parentNode.replaceChild(new_row, row);
 
@@ -466,6 +473,10 @@ class Headlines {
         PluginHost.run(PluginHost.HOOK_HEADLINES_RENDERED);
     }
 
+    /**
+     * @param {Headlines} headlines
+     * @param {Headline} hl
+     */
     static render(headlines, hl) {
         let row = null;
 
@@ -474,25 +485,6 @@ class Headlines {
         if (hl.marked) row_class += " marked";
         if (hl.published) row_class += " published";
         if (hl.unread) row_class += " Unread";
-        if (headlines.vfeed_group_enabled) row_class += " vgrlf";
-
-        if (headlines.vfeed_group_enabled && hl.feed_title && this.vgroup_last_feed != hl.feed_id) {
-            const vgrhdr = `<div data-feed-id='${hl.feed_id}' class='feed-title'>
-                                    <div class="pull-right icon-feed" title="${App.escapeHtml(hl.feed_title)}"
-                                        onclick="Feeds.open({feed:${hl.feed_id}})">${Feeds.renderIcon(hl.feed_id)}</div>
-                                    <a class="title" title="${__('Open site')}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(hl.site_url)}">${hl.feed_title}</a>
-                                    <a class="catchup" title="${__('mark feed as read')}" onclick="Feeds.catchupFeedInGroup(${hl.feed_id})" href="#">
-                                        <i class="icon-done material-icons">done_all</i>
-                                    </a>
-                                </div>`
-
-            const tmp = document.createElement("div");
-            tmp.innerHTML = vgrhdr;
-
-            App.byId("headlines-frame").appendChild(tmp.firstChild);
-
-            this.vgroup_last_feed = hl.feed_id;
-        }
 
         if (App.isCombinedMode()) {
             row_class += App.getInitParam("cdm_expanded") ? " expanded" : " expandable";
@@ -635,6 +627,9 @@ class Headlines {
         }
     }
 
+    /**
+     * @param {Headlines} headlines
+     */
     static renderToolbar(headlines) {
 
         const tb = headlines['toolbar'];
@@ -770,8 +765,6 @@ class Headlines {
 
             const headlines_count = reply['headlines-info']['count'];
 
-            //this.vgroup_last_feed = reply['headlines-info']['vgroup_last_feed'];
-
             console.log('received', headlines_count, 'headlines');
 
             if (!append) {
@@ -799,7 +792,6 @@ class Headlines {
                 }
 
                 this.headlines = [];
-                this.vgroup_last_feed = undefined;
 
                 /*dojo.html.set(App.byId("toolbar-headlines"),
                     reply['headlines']['content'],
@@ -1120,7 +1112,7 @@ class Headlines {
 
         if (elem) {
             elem.innerHTML = ngettext("%d article selected",
-                "%d articles selected", count).replace("%d", count);
+                "%d articles selected", count).replace("%d", String(count));
 
             count > 0 ? ElementUtils.show(elem) : ElementUtils.hide(elem);
         }
@@ -1199,7 +1191,7 @@ class Headlines {
             str = ngettext("Delete %d selected article?", "Delete %d selected articles?", rows.length);
         }
 
-        str = str.replace("%d", rows.length);
+        str = str.replace("%d", String(rows.length));
         str = str.replace("%s", fn);
 
         if (App.getInitParam("confirm_feed_catchup") && !confirm(str)) {
@@ -1213,12 +1205,13 @@ class Headlines {
         });
     }
 
+    /** @return {number[]} article IDs */
     static getSelected() {
         const rv = [];
 
         App.findAll("#headlines-frame > div[id*=RROW][class*=Selected]").forEach(
             function (child) {
-                rv.push(child.getAttribute("data-article-id"));
+                rv.push(parseInt(child.getAttribute("data-article-id")));
             });
 
         // consider active article a honorary member of selected articles
@@ -1228,6 +1221,7 @@ class Headlines {
         return rv.uniq();
     }
 
+    /** @return {number[]} article IDs */
     static getLoaded() {
         const rv = [];
 
@@ -1235,7 +1229,7 @@ class Headlines {
 
         children.forEach(function (child) {
             if (ElementUtils.visible(child)) {
-                rv.push(child.getAttribute("data-article-id"));
+                rv.push(parseInt(child.getAttribute("data-article-id")));
             }
         });
 
@@ -1258,6 +1252,11 @@ class Headlines {
         }
     }
 
+    /**
+     * @return {number[]} article IDs
+     * @param {number} start first id
+     * @param {number} stop last id
+     */
     static getRange(start, stop) {
         if (start == stop)
             return [start];
@@ -1268,7 +1267,7 @@ class Headlines {
 
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
-            const id = row.getAttribute('data-article-id');
+            const id = parseInt(row.getAttribute('data-article-id'));
 
             if (id == start || id == stop) {
                 if (!collecting) {
@@ -1286,6 +1285,10 @@ class Headlines {
         return results;
     }
 
+    /**
+     * @param {'none' | 'all' | 'invert' | 'marked' | 'published' | 'unread'} mode
+     * @param {number} [articleId]
+     */
     static select(mode, articleId) {
         // mode = all,none,unread,invert,marked,published
         let query = "#headlines-frame > div[id*=RROW]";
@@ -1337,7 +1340,7 @@ class Headlines {
 
         let str = ngettext("Mark %d selected article in %s as read?", "Mark %d selected articles in %s as read?", rows.length);
 
-        str = str.replace("%d", rows.length);
+        str = str.replace("%d", String(rows.length));
         str = str.replace("%s", fn);
 
         if (App.getInitParam("confirm_feed_catchup") && !confirm(str)) {
@@ -1347,6 +1350,10 @@ class Headlines {
         this.selectionToggleUnread({ids: rows, cmode: 0});
     }
 
+    /**
+     * @param {boolean} below
+     * @param {number} [id]
+     */
     static catchupRelativeTo(below, id) {
 
         if (!id) id = Article.getActive();
@@ -1429,6 +1436,9 @@ class Headlines {
         }
     }
 
+    /**
+     * @param {number} id
+     */
     static scrollToArticleId(id) {
         const container = App.byId("headlines-frame");
         const row = App.byId(`RROW-${id}`);
@@ -1450,6 +1460,9 @@ class Headlines {
         }
     }
 
+    /**
+     * @param {Menu} menu
+     */
     static headlinesMenuCommon(menu) {
 
         menu.addChild(new dijit.MenuItem({
@@ -1485,8 +1498,7 @@ class Headlines {
             label: __("Toggle starred"),
             onClick: function () {
                 let ids = Headlines.getSelected();
-                // cast to string
-                const id = (this.getParent().currentTarget.getAttribute("data-article-id")) + "";
+                const id = parseInt(this.getParent().currentTarget.getAttribute("data-article-id"));
                 ids = ids.length != 0 && ids.indexOf(id) != -1 ? ids : [id];
 
                 Headlines.selectionToggleMarked(ids);
@@ -1497,8 +1509,7 @@ class Headlines {
             label: __("Toggle published"),
             onClick: function () {
                 let ids = Headlines.getSelected();
-                // cast to string
-                const id = (this.getParent().currentTarget.getAttribute("data-article-id")) + "";
+                const id = parseInt(this.getParent().currentTarget.getAttribute("data-article-id"));
                 ids = ids.length != 0 && ids.indexOf(id) != -1 ? ids : [id];
 
                 Headlines.selectionTogglePublished(ids);
@@ -1510,14 +1521,14 @@ class Headlines {
         menu.addChild(new dijit.MenuItem({
             label: __("Mark above as read"),
             onClick: function () {
-                Headlines.catchupRelativeTo(0, this.getParent().currentTarget.getAttribute("data-article-id"));
+                Headlines.catchupRelativeTo(false, parseInt(this.getParent().currentTarget.getAttribute("data-article-id")));
             }
         }));
 
         menu.addChild(new dijit.MenuItem({
             label: __("Mark below as read"),
             onClick: function () {
-                Headlines.catchupRelativeTo(1, this.getParent().currentTarget.getAttribute("data-article-id"));
+                Headlines.catchupRelativeTo(true, parseInt(this.getParent().currentTarget.getAttribute("data-article-id")));
             }
         }));
 
@@ -1541,8 +1552,7 @@ class Headlines {
                     onClick: function () {
 
                         let ids = Headlines.getSelected();
-                        // cast to string
-                        const id = (this.getParent().ownerMenu.currentTarget.getAttribute("data-article-id")) + "";
+                        const id = parseInt(this.getParent().ownerMenu.currentTarget.getAttribute("data-article-id"));
 
                         ids = ids.length != 0 && ids.indexOf(id) != -1 ? ids : [id];
 
@@ -1555,8 +1565,7 @@ class Headlines {
                     labelId: bare_id,
                     onClick: function () {
                         let ids = Headlines.getSelected();
-                        // cast to string
-                        const id = (this.getParent().ownerMenu.currentTarget.getAttribute("data-article-id")) + "";
+                        const id = parseInt(this.getParent().ownerMenu.currentTarget.getAttribute("data-article-id"));
 
                         ids = ids.length != 0 && ids.indexOf(id) != -1 ? ids : [id];
 
@@ -1638,55 +1647,6 @@ class Headlines {
                     App.postOpenWindow("backend.php", {op: "Feeds", method: "updatedebugger",
                         feed_id: this.getParent().currentTarget.getAttribute("data-feed-id"), csrf_token: App.getInitParam("csrf_token")});
                 }}));
-
-            menu.startup();
-        }
-
-        /* vgroup feed title menu */
-
-        if (!dijit.byId("headlinesFeedTitleMenu")) {
-
-            const menu = new dijit.Menu({
-                id: "headlinesFeedTitleMenu",
-                targetNodeIds: ["headlines-frame"],
-                selector: "div.cdmFeedTitle"
-            });
-
-            menu.addChild(new dijit.MenuItem({
-                label: __("Select articles in group"),
-                onClick: function (/* event */) {
-                    Headlines.select("all",
-                        "#headlines-frame > div[id*=RROW]" +
-                        "[data-orig-feed-id='" + this.getParent().currentTarget.getAttribute("data-feed-id") + "']");
-
-                }
-            }));
-
-            menu.addChild(new dijit.MenuItem({
-                label: __("Mark group as read"),
-                onClick: function () {
-                    Headlines.select("none");
-                    Headlines.select("all",
-                        "#headlines-frame > div[id*=RROW]" +
-                        "[data-orig-feed-id='" + this.getParent().currentTarget.getAttribute("data-feed-id") + "']");
-
-                    Headlines.catchupSelection();
-                }
-            }));
-
-            menu.addChild(new dijit.MenuItem({
-                label: __("Mark feed as read"),
-                onClick: function () {
-                    Feeds.catchupFeedInGroup(this.getParent().currentTarget.getAttribute("data-feed-id"));
-                }
-            }));
-
-            menu.addChild(new dijit.MenuItem({
-                label: __("Edit feed"),
-                onClick: function () {
-                    CommonDialogs.editFeed(this.getParent().currentTarget.getAttribute("data-feed-id"));
-                }
-            }));
 
             menu.startup();
         }

@@ -26,7 +26,6 @@ class Prefs {
     const CDM_EXPANDED = "CDM_EXPANDED";
     const PURGE_UNREAD_ARTICLES = "PURGE_UNREAD_ARTICLES";
     const HIDE_READ_SHOWS_SPECIAL = "HIDE_READ_SHOWS_SPECIAL";
-    const VFEED_GROUP_BY_FEED = "VFEED_GROUP_BY_FEED";
     const STRIP_IMAGES = "STRIP_IMAGES";
     const _DEFAULT_VIEW_ORDER_BY = "_DEFAULT_VIEW_ORDER_BY";
     const ENABLE_API_ACCESS = "ENABLE_API_ACCESS";
@@ -83,7 +82,6 @@ class Prefs {
         Prefs::CDM_EXPANDED => [ true, Config::T_BOOL ],
         Prefs::PURGE_UNREAD_ARTICLES => [ true, Config::T_BOOL ],
         Prefs::HIDE_READ_SHOWS_SPECIAL => [ true, Config::T_BOOL ],
-        Prefs::VFEED_GROUP_BY_FEED => [ false, Config::T_BOOL ],
         Prefs::STRIP_IMAGES => [ false, Config::T_BOOL ],
         Prefs::_DEFAULT_VIEW_ORDER_BY => [ "default", Config::T_STRING ],
         Prefs::ENABLE_API_ACCESS => [ false, Config::T_BOOL ],

@@ -225,6 +225,8 @@ interface Headline {
     feed_bg_color: string;
     /** Tags (empty in current response) */
     tags: unknown[];
+    /** formatted excerpt for combined mode */
+    cdm_excerpt?: string;
 }
 
 // ---- Headlines ----
@@ -234,8 +236,6 @@ interface Headlines {
     is_vfeed: boolean;
     /** Search query parts: [query, language] */
     search_query: [string, string];
-    /** Whether vfeed group is enabled */
-    vfeed_group_enabled: boolean;
     /** Toolbar information */
     toolbar: Toolbar;
     /** Array of headline objects */
