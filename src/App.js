@@ -631,6 +631,11 @@ class App {
    }
 
    // htmlspecialchars()-alike for headlines data-content attribute
+   /**
+     * @param {string | number} p
+     *
+     * @return {string}
+     */
    static escapeHtml(p) {
       if (typeof p == "string") {
          const map = {
@@ -643,7 +648,7 @@ class App {
 
          return p.replace(/[&<>"']/g, function(m) { return map[m]; });
       } else {
-         return p;
+         return String(p);
       }
    }
 
@@ -1181,7 +1186,7 @@ class App {
             Headlines.selectionTogglePublished();
          };
          this.hotkey_actions["toggle_unread"] = () => {
-            Headlines.selectionToggleUnread({no_error: 1});
+            Headlines.selectionToggleUnread({no_error: true});
          };
          this.hotkey_actions["edit_tags"] = () => {
             const id = Article.getActive();
