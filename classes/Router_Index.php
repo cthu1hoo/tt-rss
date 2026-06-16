@@ -123,6 +123,15 @@ class Router_Index extends Router {
             "fox/form/DropDownButton"], function (dojo, declare, ready, parser, require) {
 
             ready(function () {
+
+                if ('serviceWorker' in navigator) {
+                    window.addEventListener('load', () => {
+                        navigator.serviceWorker.register('worker.js')
+                            .then(() => console.log('Service Worker Active'))
+                            .catch((err) => console.error('Worker failed to load:', err));
+                    });
+                }
+
                 try {
                     App.init(parser, false, require);
                 } catch (e) {

@@ -113,6 +113,15 @@ class Router_Prefs extends Router {
             "fox/form/DropDownButton"], function (dojo, declare, ready, parser, require) {
 
             ready(function () {
+
+                if ('serviceWorker' in navigator) {
+                    window.addEventListener('load', () => {
+                        navigator.serviceWorker.register('worker.js')
+                            .then(() => console.log('Service Worker Active'))
+                            .catch((err) => console.error('Worker failed to load:', err));
+                    });
+                }
+
                 try {
                     App.init(parser, true, require);
                 } catch (e) {
