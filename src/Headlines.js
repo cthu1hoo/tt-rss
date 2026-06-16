@@ -943,6 +943,7 @@ class Headlines {
         toolbar.setValues({order_by: order_by});
     }
 
+    /** @param {{cmode?: 0 | 1 | 2, no_error?: boolean, ids?: number[]}} params */
     static selectionToggleUnread(params = {}) {
         const cmode = params.cmode != undefined ? params.cmode : 2;
         const no_error = params.no_error || false;
@@ -973,6 +974,9 @@ class Headlines {
         });
     }
 
+    /**
+     * @param {number[]} [ids]
+     */
     static selectionToggleMarked(ids) {
         ids = ids || this.getSelected();
 
@@ -986,6 +990,9 @@ class Headlines {
         });
     }
 
+    /**
+     * @param {number[]} [ids]
+     */
     static selectionTogglePublished(ids) {
         ids = ids || this.getSelected();
 
@@ -999,6 +1006,9 @@ class Headlines {
         });
     }
 
+    /**
+     * @param {number} id
+     */
     static toggleMark(id) {
         const row = App.byId(`RROW-${id}`);
 
@@ -1007,6 +1017,9 @@ class Headlines {
 
     }
 
+    /**
+     * @param {number} [id]
+     */
     static togglePub(id) {
         const row = App.byId(`RROW-${id}`);
 
@@ -1014,6 +1027,10 @@ class Headlines {
             row.toggleClassName("published");
     }
 
+    /**
+     * @param {'next' | 'prev'} mode
+     * @param {{no_expand?: boolean, force_previous?: boolean, force_to_top?: boolean}} params
+    */
     static move(mode, params = {}) {
         const no_expand = params.no_expand || false;
         const force_previous = params.force_previous || this.default_force_previous;
@@ -1118,6 +1135,10 @@ class Headlines {
         }
     }
 
+    /**
+     * @param {number} id
+     * @param {0 | 1 | 2} cmode
+     */
     static toggleUnread(id, cmode) {
         const row = App.byId(`RROW-${id}`);
 
@@ -1138,6 +1159,10 @@ class Headlines {
         }
     }
 
+    /**
+     * @param {number} id
+     * @param {number[]} ids
+     */
     static selectionRemoveLabel(id, ids) {
         if (!ids) ids = this.getSelected();
 
@@ -1156,6 +1181,10 @@ class Headlines {
         });
     }
 
+    /**
+     * @param {number} id
+     * @param {number[]} ids
+     */
     static selectionAssignLabel(id, ids) {
         if (!ids) ids = this.getSelected();
 
@@ -1236,6 +1265,9 @@ class Headlines {
         return rv;
     }
 
+    /**
+     * @param {DijitWidget} elem
+     */
     static onRowChecked(elem) {
         const row = elem.domNode.closest("div[id*=RROW]");
 
@@ -1290,7 +1322,6 @@ class Headlines {
      * @param {number} [articleId]
      */
     static select(mode, articleId) {
-        // mode = all,none,unread,invert,marked,published
         let query = "#headlines-frame > div[id*=RROW]";
 
         if (articleId) query += `[data-article-id="${articleId}"]`;
@@ -1485,12 +1516,11 @@ class Headlines {
             label: __("Toggle unread"),
             onClick: function () {
 
-                let ids = this.getSelected();
-                // cast to string
-                const id = (this.getParent().currentTarget.getAttribute("data-article-id")) + "";
+                let ids = Headlines.getSelected();
+                const id = parseInt(this.getParent().currentTarget.getAttribute("data-article-id"));
                 ids = ids.length != 0 && ids.indexOf(id) != -1 ? ids : [id];
 
-                Headlines.selectionToggleUnread({ids: ids, no_error: 1});
+                Headlines.selectionToggleUnread({ids: ids, no_error: true});
             }
         }));
 
@@ -1533,6 +1563,7 @@ class Headlines {
         }));
 
 
+        /** @type {Label[]} */
         const labels = App.getInitParam("labels");
 
         if (labels && labels.length) {
@@ -1588,10 +1619,16 @@ class Headlines {
         }
     }
 
+    /**
+     * @param {number} page_offset
+     */
     static scrollByPages(page_offset) {
         App.Scrollable.scrollByPages(App.byId("headlines-frame"), page_offset);
     }
 
+    /**
+     * @param {number} offset
+     */
     static scroll(offset) {
         App.Scrollable.scroll(App.byId("headlines-frame"), offset);
     }

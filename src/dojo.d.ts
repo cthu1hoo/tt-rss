@@ -375,18 +375,16 @@ interface MenuItemConstructor {
         getParent?: () => Menu;
         label?: string;
         onClick?: (this: MenuItem, event: MouseEvent) => void;
-        labelId?: string;
+        labelId?: number;
     }): Menu;
 }
 
 interface MenuItem extends DijitWidget {
     label: string;
-    labelId?: string;
+    labelId?: number;
     row_id: number;
     /** Get parent menu */
     getParent(): Menu;
-    /** Get selected items from the menu */
-    getSelected(): string[];
     /** Constructor with label and/or onClick */
     new (props: { label?: string; onClick?: (event: MouseEvent) => void }): MenuItem;
 }
