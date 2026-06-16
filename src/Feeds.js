@@ -433,6 +433,9 @@ class Feeds {
         });
     }
 
+    /**
+     * @param {boolean} hide
+     */
     static hideOrShowFeeds(hide) {
         App.findAll("body")[0].setAttribute("hide-read-feeds", !!hide);
         App.findAll("body")[0].setAttribute("hide-read-shows-special", !!App.getInitParam("hide_read_shows_special"));
