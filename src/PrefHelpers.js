@@ -2,9 +2,6 @@
 
 'use strict';
 
-/* eslint-disable no-new */
-/* global __, dijit, dojo, Tables, Notify, xhr, App, fox, ElementUtils */
-
 const   Helpers = {
     AppPasswords: {
         getSelected: function() {

@@ -2,13 +2,8 @@
 
 'use strict'
 
-/* eslint-disable new-cap */
-/* eslint-disable no-new */
-
-/* global __, dojo, dijit, Notify, App, Feeds, xhr, Tables, fox, ElementUtils */
-
 /* eslint-disable-next-line no-unused-vars */
-class   CommonDialogs {
+class CommonDialogs {
     static closeInfoBox() {
         const dialog = dijit.byId("infoBox");
         if (dialog) dialog.hide();
@@ -191,7 +186,7 @@ class   CommonDialogs {
                                                     select.addOption({value: '', label: __("Expand to select feed")});
 
                                                     for (const feedUrl in feeds) {
-                                                        if (feeds.hasOwnProperty(feedUrl)) {
+                                                        if (Object.hasOwn(feeds, feedUrl)) {
                                                             select.addOption({value: feedUrl, label: feeds[feedUrl]});
                                                         }
                                                     }

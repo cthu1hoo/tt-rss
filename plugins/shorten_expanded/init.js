@@ -1,5 +1,3 @@
-/* global Plugins, __, require, PluginHost, App, dojo */
-
 Plugins.Shorten_Expanded = {
     threshold: 1.5, // of window height
     debounce: (callback, wait) => {

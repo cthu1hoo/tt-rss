@@ -2,8 +2,6 @@
 
 'use strict'
 
-/* global __, App, Headlines, xhr, dojo, dijit, fox, PluginHost, Notify, fox, ElementUtils */
-
 /* eslint-disable-next-line no-unused-vars */
 class Feeds {
     static FEED_ARCHIVED = 0;
@@ -325,7 +323,6 @@ class Feeds {
         }
 
         if (App.getInitParam("safe_mode")) {
-            /* global CommonDialogs */
             CommonDialogs.safeModeWarning();
         }
 
@@ -436,6 +433,9 @@ class Feeds {
         });
     }
 
+    /**
+     * @param {boolean} hide
+     */
     static hideOrShowFeeds(hide) {
         App.findAll("body")[0].setAttribute("hide-read-feeds", !!hide);
         App.findAll("body")[0].setAttribute("hide-read-shows-special", !!App.getInitParam("hide_read_shows_special"));
@@ -520,6 +520,11 @@ class Feeds {
         }
     }
 
+    /**
+     * @param {string | number} feed
+     * @param {boolean} [is_cat]
+     * @param {string} [mode]
+     */
     static catchupFeed(feed, is_cat, mode) {
         is_cat = is_cat || false;
 
@@ -565,7 +570,8 @@ class Feeds {
                 const [next_feed, next_is_cat] = this.getNextUnread(feed, is_cat);
 
                 if (next_feed !== false) {
-                    this.open({feed: next_feed, is_cat: next_is_cat});
+                    /** @type {number} */ const nf = next_feed;
+                    this.open({feed: nf, is_cat: !!next_is_cat});
                 }
             } else if (feed == this.getActive() && is_cat == this.activeIsCat()) {
                 this.reloadCurrent();
@@ -575,10 +581,16 @@ class Feeds {
         });
     }
 
+    /**
+     * @param {string} [mode]
+     */
     static catchupCurrent(mode) {
         this.catchupFeed(this.getActive(), this.activeIsCat(), mode);
     }
 
+    /**
+     * @param {string} id
+     */
     static catchupFeedInGroup(id) {
         const title = this.getName(id);
 
@@ -594,6 +606,10 @@ class Feeds {
         }
     }
 
+    /**
+     * @param {string | number} feed
+     * @param {boolean} is_cat
+     */
     static getUnread(feed, is_cat) {
         try {
             /** @type {FeedTree} */
@@ -609,6 +625,9 @@ class Feeds {
         return -1;
     }
 
+    /**
+     * @param {number} feed
+     */
     static getCategory(feed) {
         try {
             /** @type {FeedTree} */
@@ -624,8 +643,12 @@ class Feeds {
         return false;
     }
 
+    /**
+     * @param {string | number} feed
+     * @param {boolean} [is_cat]
+     */
     static getName(feed, is_cat) {
-        if (isNaN(feed)) return feed; // it's a tag
+        if (typeof feed === 'string') return feed; // it's a tag
 
         /** @type {FeedTree} */
         const tree = dijit.byId("feedTree");
@@ -634,6 +657,11 @@ class Feeds {
             return tree.model.getFeedValue(feed, is_cat, 'name');
     }
 
+    /**
+     * @param {string | number} feed
+     * @param {boolean} is_cat
+     * @param {number} unread
+     */
     static setUnread(feed, is_cat, unread) {
         /** @type {FeedTree} */
         const tree = dijit.byId("feedTree");
@@ -642,6 +670,12 @@ class Feeds {
             return tree.model.setFeedUnread(feed, is_cat, unread);
     }
 
+    /**
+     * @param {string | number} feed
+     * @param {boolean} is_cat
+     * @param {string} key
+     * @param {number} value
+     */
     static setValue(feed, is_cat, key, value) {
         try {
             /** @type {FeedTree} */
@@ -655,6 +689,11 @@ class Feeds {
         }
     }
 
+    /**
+     * @param {string | number} feed
+     * @param {boolean} is_cat
+     * @param {string} key
+     */
     static getValue(feed, is_cat, key) {
         try {
             /** @type {FeedTree} */
@@ -669,6 +708,11 @@ class Feeds {
         return '';
     }
 
+    /**
+     * @param {number} feed
+     * @param {boolean} is_cat
+     * @param {string} src
+     */
     static setIcon(feed, is_cat, src) {
         /** @type {FeedTree} */
         const tree = dijit.byId("feedTree");
@@ -676,6 +720,11 @@ class Feeds {
         if (tree) return tree.setIcon(feed, is_cat, src);
     }
 
+    /**
+     * @param {number} feed
+     * @param {boolean} is_cat
+     * @param {boolean} show
+     */
     static showLoading(feed, is_cat, show) {
         /** @type {FeedTree} */
         const tree = dijit.byId("feedTree");
@@ -685,6 +734,10 @@ class Feeds {
         return false;
     }
 
+    /**
+     * @param {number} feed
+     * @param {boolean} is_cat
+     */
     static getNextFeed(feed, is_cat, unread_only = false) {
         /** @type {FeedTree} */
         const tree = dijit.byId("feedTree");
@@ -694,6 +747,10 @@ class Feeds {
         return [false, false];
     }
 
+    /**
+     * @param {number} feed
+     * @param {boolean} is_cat
+     */
     static getPreviousFeed(feed, is_cat, unread_only = false) {
         /** @type {FeedTree} */
         const tree = dijit.byId("feedTree");
@@ -703,11 +760,16 @@ class Feeds {
         return [false, false];
     }
 
+    /**
+     * @param {string | number} feed
+     * @param {boolean} is_cat
+     * @returns {[number, boolean] | [false, false]}
+     */
     static getNextUnread(feed, is_cat) {
         /** @type {FeedTree} */
         const tree = dijit.byId("feedTree");
 
-        if (tree) return tree.getNextUnread(feed, is_cat);
+        if (tree) return tree.getNextUnread(Number(feed), is_cat);
 
         return [false, false];
     }
@@ -830,6 +892,9 @@ class Feeds {
 
     }
 
+    /**
+     * @param {number} feed_id
+     */
     static renderIcon(feed_id) {
         const icon_url = App.getInitParam("icons_url") + '?' + dojo.objectToQuery({op: 'feed_icon', id: feed_id});
 

@@ -1,5 +1,4 @@
 // @ts-check
-/* global define, dojo */
 
 define(["dojo/_base/declare", "dojo/data/ItemFileWriteStore"], function (declare) {
     return declare("fox.PrefFilterStore", dojo.data.ItemFileWriteStore, {

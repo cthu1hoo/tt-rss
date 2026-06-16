@@ -2,11 +2,6 @@
 
 'use strict'
 
-/* eslint-disable no-new */
-
-/* global __, App, Article, Lists, fox */
-/* global xhr, dojo, dijit, Notify, Feeds */
-
 /* eslint-disable-next-line no-unused-vars */
 class   Filters {
     static edit(filter_id = null) { // if no id, new filter dialog

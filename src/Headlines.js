@@ -2,10 +2,6 @@
 
 'use strict';
 
-/* global __, ngettext, Article, App */
-/* global dojo, dijit, PluginHost, Notify, xhr, Feeds, ElementUtils */
-/* global CommonDialogs */
-
 /* eslint-disable-next-line no-unused-vars */
 class Headlines {
     static vgroup_last_feed = undefined;
@@ -221,6 +217,11 @@ class Headlines {
         });
     }
 
+    /**
+     * @param {{ shiftKey: any; ctrlKey: any; altKey: any; }} event
+     * @param {string | number} id
+     * @param {boolean} in_body
+     */
     static click(event, id, in_body) {
         in_body = in_body || false;
 
@@ -309,6 +310,9 @@ class Headlines {
         Feeds.open({feed: Feeds.getActive(), is_cat: Feeds.activeIsCat(), offset: offset, append: true});
     }
 
+    /**
+     * @param {HTMLElement} elem
+     */
     static isChildVisible(elem) {
         return App.Scrollable.isChildVisible(elem, App.byId("headlines-frame"));
     }
@@ -325,6 +329,9 @@ class Headlines {
         }
     }
 
+    /**
+     * @param {HTMLElement} container
+     */
     static unpackVisible(container) {
         const rows = App.findAll("#headlines-frame > div[id*=RROW][data-content].cdm");
 
@@ -385,10 +392,16 @@ class Headlines {
         }
     }
 
+    /**
+     * @param {string | number} id
+     */
     static objectById(id) {
         return this.headlines[id];
     }
 
+    /**
+     * @param {string | number} headlines_count
+     */
     static setCommonClasses(headlines_count) {
         const container = App.byId("headlines-frame");
 
@@ -397,7 +410,7 @@ class Headlines {
 
         container.addClassName(App.isCombinedMode() ? "cdm" : "normal");
         container.setAttribute("data-enable-grid", App.getInitParam("cdm_enable_grid") ? "true" : "false");
-        container.setAttribute("data-headlines-count", parseInt(headlines_count).toString());
+        container.setAttribute("data-headlines-count", parseInt(String(headlines_count)).toString());
         container.setAttribute("data-is-cdm", App.isCombinedMode() ? "true" : "false");
         container.setAttribute("data-is-cdm-expanded", App.getInitParam("cdm_expanded"));
 

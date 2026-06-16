@@ -2,11 +2,6 @@
 
 'use strict';
 
-/* eslint-disable new-cap */
-/* global __, Article, Headlines, Filters, fox, ElementUtils, __default_light_theme, __default_dark_theme */
-/* global xhr, dojo, dijit, PluginHost, Notify, Feeds, Cookie */
-/* global CommonDialogs, Plugins */
-
 class Hash {
     static get() {
         return dojo.queryToObject(window.location.hash.substring(1));
@@ -479,7 +474,7 @@ class App {
       const hotkeys_map = this.getInitParam("hotkeys");
 
       for (const seq in hotkeys_map[1]) {
-         if (hotkeys_map[1].hasOwnProperty(seq)) {
+         if (Object.hasOwn(hotkeys_map[1], seq)) {
             if (seq == sequence) {
                return hotkeys_map[1][seq];
             }

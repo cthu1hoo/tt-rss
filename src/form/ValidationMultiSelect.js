@@ -1,5 +1,3 @@
-/* global define */
-
 // only supports required for the time being
 // TODO: maybe show dojo native error message? i dunno
 define(["dojo/_base/declare", "dojo/_base/lang", "dijit/form/MultiSelect", ],
