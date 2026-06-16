@@ -397,7 +397,7 @@ class CommonDialogs {
             E_ICON_UPLOAD_FAILED: 'E_ICON_UPLOAD_FAILED',
             E_ICON_UPLOAD_SUCCESS: 'E_ICON_UPLOAD_SUCCESS',
             unsubscribe: function() {
-                if (confirm(__("Unsubscribe from %s?").replace("%s", this.feed_title))) {
+                if (confirm(__("Unsubscribe from %s?").replace("%s", dialog.feed_title))) {
                     dialog.hide();
                     CommonDialogs.unsubscribeFeed(feed_id);
                 }

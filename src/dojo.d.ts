@@ -240,6 +240,8 @@ interface ItemFileWriteStore {
 // DIJIT GLOBAL
 // ============================================================================
 
+type FormValue = string | number | boolean | Date | string[] | number[];
+
 // ---- Widget Base ----
 /** Base Dijit widget interface inferred from usage */
 interface DijitWidget {
@@ -258,6 +260,9 @@ interface DijitWidget {
      *   - 'design' (ContentPane)
      *   - 'region' (ContentPane in TabContainer)
      */
+
+    attr(name: 'value'): number|string|boolean;
+
     attr(name: string): unknown;
     attr(name: string, value: unknown): this;
 
@@ -296,7 +301,9 @@ interface DijitWidget {
     setValues(values: object): void;
 
     /** Get all form values */
-    getValues(): Record<string, unknown>;
+    getValues(): Record<string, string | number | boolean>;
+    // ^ possibly could also return more complex stuff
+    // i.e. Record<string, FormValue>;
 
     selectChild(child: DijitWidget|Element): void;
 
@@ -321,6 +328,10 @@ interface Dialog extends DijitWidget {
     /** Dialog content property */
     attr(name: 'content'): string;
     attr(name: 'content', value: string): this;
+
+    /** Specific Dialog getter: 'value' returns an object hash of form fields */
+    attr(name: 'value'): Record<string, number|string|boolean>;
+
     attr(name: string): unknown;
     attr(name: string, value: unknown): this;
     /** Fired when dialog is shown */

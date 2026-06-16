@@ -1071,6 +1071,7 @@ class Headlines {
                 const ctr = App.byId("headlines-frame");
 
                 if (row) {
+
                     const next = row.nextSibling;
 
                     // hsp has half-screen height in auto catchup mode therefore we use its first child (normally A element)
@@ -1383,7 +1384,8 @@ class Headlines {
         if (ids_to_mark.length == 0) {
             alert(__("No articles found to mark"));
         } else {
-            const msg = ngettext("Mark %d article as read?", "Mark %d articles as read?", ids_to_mark.length).replace("%d", ids_to_mark.length);
+            const msg = ngettext("Mark %d article as read?", "Mark %d articles as read?", ids_to_mark.length)
+                .replace("%d", String(ids_to_mark.length));
 
             if (App.getInitParam("confirm_feed_catchup") != 1 || confirm(msg)) {
 
