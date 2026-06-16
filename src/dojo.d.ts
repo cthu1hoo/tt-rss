@@ -329,7 +329,8 @@ interface Dialog extends DijitWidget {
     attr(name: 'content'): string;
     attr(name: 'content', value: string): this;
 
-    /** Specific Dialog getter: 'value' returns an object hash of form fields */
+    /** Specific Dialog getter: 'value' returns an object hash of form fields
+        a simple dialog with one field may also return a primitive type i.e. string */
     attr(name: 'value'): Record<string, number|string|boolean>;
 
     attr(name: string): unknown;

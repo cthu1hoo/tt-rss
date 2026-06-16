@@ -15,7 +15,7 @@ interface SingleUseDialogConfig {
     validate?(): boolean;
     /** Get/set dialog properties (injected at runtime) */
 
-    // it's really cool how this may return a form or a primitive...
+    // a simple dialog with one field may also return a primitive type i.e. string
     attr?(name: 'value'): Record<String, number|string|boolean>;
 
     attr?<T = unknown>(name: string): T;
