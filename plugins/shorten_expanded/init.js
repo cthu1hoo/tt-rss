@@ -1,6 +1,11 @@
-Plugins.Shorten_Expanded = {
-    threshold: 1.5, // of window height
-    debounce: (callback, wait) => {
+class Shorten_Expanded {
+
+    static threshold = 1.5; // of window height
+
+    /** @type{ResizeObserver|null} */
+    static observer = null;
+
+    static debounce(callback, wait) {
         let timeoutId = null;
         return (...args) => {
             window.clearTimeout(timeoutId);
@@ -8,9 +13,9 @@ Plugins.Shorten_Expanded = {
                 callback(...args);
             }, wait);
         };
-    },
-    observer: false,
-    shorten_if_needed: function(row) {
+    }
+
+    static shorten_if_needed(row) {
 
         const content = row.querySelector(".content");
         const content_inner = row.querySelector(".content-inner");
@@ -41,15 +46,18 @@ Plugins.Shorten_Expanded = {
             return true;
         }
         return false;
-    },
-    process_row: function(row) {
+    }
+
+    static process_row(row) {
 
         if (this.shorten_if_needed(row))
             return;
 
         this.observer.observe(row);
-    },
-    expand: function(id) {
+    }
+
+
+    static expand(id) {
         const row = App.byId(id);
 
         if (row) {
@@ -57,7 +65,7 @@ Plugins.Shorten_Expanded = {
             const link = row.querySelector(".expand-prompt");
 
             if (content) content.removeClassName("content-shrink-wrap");
-            if (link) Element.hide(link);
+            if (link) ElementUtils.hide(link);
         }
 
         return false;
@@ -66,7 +74,7 @@ Plugins.Shorten_Expanded = {
 
 require(['dojo/_base/kernel', 'dojo/ready'], (dojo, ready) => {
     ready(() => {
-        const self = Plugins.Shorten_Expanded;
+        const self = Shorten_Expanded;
 
         self.observer = new ResizeObserver(self.debounce((entries) => {
             entries.forEach((entry) => {
@@ -75,6 +83,8 @@ require(['dojo/_base/kernel', 'dojo/ready'], (dojo, ready) => {
                 self.shorten_if_needed(row);
             });
         }));
+
+        Plugins.Shorten_Expanded = self;
 
         PluginHost.register(PluginHost.HOOK_ARTICLE_RENDERED_CDM, function(row) {
             self.process_row(row);
