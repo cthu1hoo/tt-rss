@@ -207,6 +207,9 @@ class Config {
     /** enables sending metrics to pushgateway */
     const METRICS_PUSHGATEWAY_HOST = "METRICS_PUSHGATEWAY_HOST";
 
+    /** enables service worker for static asset pre-caching, disable if you run into worker-related issues (one example is mTLS) */
+    const SERVICE_WORKER_ENABLED = "SERVICE_WORKER_ENABLED";
+
     /** default values for all global configuration options */
     private const _DEFAULTS = [
         Config::DB_TYPE => [ "pgsql",                                   Config::T_STRING ],
@@ -270,7 +273,8 @@ class Config {
         Config::DEFAULT_DARK_THEME => [ "night.css",                Config::T_STRING],
         Config::METRICS_SECRET_TOKEN => [ "",                       Config::T_STRING],
         Config::METRICS_ENABLED => [ "true",                        Config::T_BOOL ],
-        Config::METRICS_PUSHGATEWAY_HOST => [ "",                   Config::T_STRING ]
+        Config::METRICS_PUSHGATEWAY_HOST => [ "",                   Config::T_STRING ],
+        Config::SERVICE_WORKER_ENABLED => [ "true",                 Config::T_BOOL ]
     ];
 
     private static ?Config $instance = null;

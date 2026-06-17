@@ -100,7 +100,10 @@ async function buildJS() {
 
 	const workerContent = readFileSync("src/worker.js");
 
-	let MANIFEST_ASSETS = [];
+	let MANIFEST_ASSETS = [
+        "lib/dojo/dojo.js",
+        "lib/dojo/tt-rss-layer.js"
+    ];
 
 	// Add fonts, images, precompiled split JS (mostly for AMD files)
 	try {
