@@ -124,13 +124,15 @@ class Router_Index extends Router {
 
             ready(function () {
 
-                if ('serviceWorker' in navigator) {
-                    window.addEventListener('load', () => {
-                        navigator.serviceWorker.register('worker.js')
-                            .then(() => console.log('Service Worker Active'))
-                            .catch((err) => console.error('Worker failed to load:', err));
-                    });
-                }
+                <?php if (Config::get(Config::SERVICE_WORKER_ENABLED)) { ?>
+                    if ('serviceWorker' in navigator) {
+                        window.addEventListener('load', () => {
+                            navigator.serviceWorker.register('worker.js')
+                                .then(() => console.log('Service Worker Active'))
+                                .catch((err) => console.error('Worker failed to load:', err));
+                        });
+                    }
+                <?php } ?>
 
                 try {
                     App.init(parser, false, require);
