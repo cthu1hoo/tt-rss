@@ -172,6 +172,9 @@ class Article {
         </span>`;
     }
 
+    /**
+     * @param {Enclosures} enclosures
+     */
     static renderEnclosures(enclosures) {
         return `
                 ${enclosures.formatted}
@@ -242,6 +245,9 @@ class Article {
             `
     }
 
+    /**
+     * @param {string} article article html
+     */
     static render(article) {
         App.cleanupMemory("content-insert");
 
@@ -266,6 +272,9 @@ class Article {
         }
     }
 
+    /**
+     * @param {Headline} hl
+     */
     static formatComments(hl) {
         let comments = "";
 
@@ -282,6 +291,9 @@ class Article {
         return comments;
     }
 
+    /**
+     * @param {Element} row
+     */
     static unpack(row) {
         if (row.getAttribute("data-is-packed") == "1") {
             console.log("unpacking: " + row.id);
@@ -306,6 +318,9 @@ class Article {
         }
     }
 
+    /**
+     * @param {HTMLElement} row
+     */
     static pack(row) {
         if (row.getAttribute("data-is-packed") != "1") {
             console.log("packing", row.id);
@@ -321,6 +336,10 @@ class Article {
         }
     }
 
+    /**
+     * @param {number} id
+     * @param {boolean} [no_expand]
+     */
     static view(id, no_expand) {
         this.setActive(id);
         Headlines.scrollToArticleId(id);
@@ -366,6 +385,10 @@ class Article {
         return false;
     }
 
+    /**
+     * @param {HTMLElement} elem
+     * @param {string} targetId
+     */
     static autocompleteInject(elem, targetId) {
         const target = App.byId(targetId);
 
@@ -381,6 +404,9 @@ class Article {
         target.focus();
     }
 
+    /**
+     * @param {number} id
+     */
     static editTags(id) {
         /** @type {EditTagsDialog} */
         const dialog = new fox.SingleUseDialog({
@@ -452,6 +478,10 @@ class Article {
 
     }
 
+    /**
+     * @param {number} id
+     * @param {{force_to_top?: boolean}} params
+     */
     static cdmMoveToId(id, params = {}) {
         const force_to_top = params.force_to_top || false;
 
@@ -467,6 +497,9 @@ class Article {
         }
     }
 
+    /**
+     * @param {number} id
+     */
     static setActive(id) {
         if (id != this.getActive()) {
             console.log("setActive", id, "was", this.getActive());

@@ -147,6 +147,8 @@ interface Enclosure {
     width: number;
     /** Filename */
     filename: string;
+    /** this is not returned by backend (yet?) but may be set by enclosure-processing frontend plugin (like af_img_phash) to force-collapse enclosure display */
+    collapse?: boolean;
 }
 
 interface Enclosures {
