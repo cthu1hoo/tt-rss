@@ -278,3 +278,57 @@ interface SanityCheckResponse {
     /** Translation data */
     translations: TranslationEntry[];
 }
+
+// ---- RPC Error ----
+
+interface RpcError {
+    /** Error code (e.g. "E_SUCCESS", "E_UNAUTHORIZED", "E_SCHEMA_MISMATCH") */
+    code: string;
+    /** Error-specific parameters */
+    params: Record<string, unknown>;
+}
+
+// ---- Counter Entry ----
+
+interface CounterEntry {
+    /** Feed or category ID or special reserved value */
+    id: number | 'global-unread' | 'subscribed-feeds';
+    /** "feed" or "cat" */
+    kind: string;
+    /** Unread count */
+    counter: number;
+    /** Error message (if any) */
+    error?: string;
+    /** Timestamp string */
+    ts?: string;
+    /** Updated timestamp string */
+    updated?: string;
+
+    /** These are only returned for specific feeds, Feeds::get_virt() */
+
+    /* displayed for some feeds when there are no unread articles */
+    auxcounter?: number;
+
+    /* how many starred/marked articles are there */
+    markedcounter?: number;
+
+    /* how many published articles are there */
+    publishedcounter?: number;
+}
+
+// ---- RPC Response (parsed JSON from backend.php) ----
+
+interface RpcResponse {
+    /** Error object (present on error responses) */
+    error?: RpcError;
+    /** Sequence number for request matching */
+    seq?: number;
+    /** Message type (e.g. "UPDATE_COUNTERS") */
+    message?: string;
+    /** Array of counter entries */
+    counters?: CounterEntry[];
+    /** Runtime state information */
+    'runtime-info'?: RuntimeInfo;
+    /** Array of feed IDs (for UPDATE_COUNTERS) */
+    feeds?: number[];
+}
