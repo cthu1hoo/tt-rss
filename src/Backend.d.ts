@@ -225,8 +225,8 @@ interface Headline {
     imported: string;
     /** Feed background color */
     feed_bg_color: string;
-    /** Tags (empty in current response) */
-    tags: unknown[];
+    /** Tags */
+    tags: string[];
     /** formatted excerpt for combined mode */
     cdm_excerpt?: string;
 }

@@ -1501,14 +1501,14 @@ class Headlines {
         menu.addChild(new dijit.MenuItem({
             label: __("Open original article"),
             onClick: function (/* event */) {
-                Article.openInNewWindow(this.getParent().currentTarget.getAttribute("data-article-id"));
+                Article.openInNewWindow(parseInt(this.getParent().currentTarget.getAttribute("data-article-id")));
             }
         }));
 
         menu.addChild(new dijit.MenuItem({
             label: __("Display article URL"),
             onClick: function (/* event */) {
-                Article.displayUrl(this.getParent().currentTarget.getAttribute("data-article-id"));
+                Article.displayUrl(parseInt(this.getParent().currentTarget.getAttribute("data-article-id")));
             }
         }));
 
