@@ -76,6 +76,9 @@ class Feeds {
         this._counters_prev = [];
     }
 
+    /**
+     * @param {CounterEntry[]} elems
+     */
     static parseCounters(elems) {
         PluginHost.run(PluginHost.HOOK_COUNTERS_RECEIVED, elems);
 
@@ -87,7 +90,7 @@ class Feeds {
 
             const id = elems[l].id;
             const kind = elems[l].kind;
-            const ctr = parseInt(elems[l].counter);
+            const ctr = elems[l].counter;
             const error = elems[l].error;
             const ts = elems[l].ts;
             const updated = elems[l].updated;
@@ -108,9 +111,9 @@ class Feeds {
             }*/
 
             this.setUnread(id, (kind == "cat"), ctr);
-            this.setValue(id, (kind == "cat"), 'auxcounter', parseInt(elems[l].auxcounter));
-            this.setValue(id, (kind == "cat"), 'markedcounter', parseInt(elems[l].markedcounter));
-            this.setValue(id, (kind == "cat"), 'publishedcounter', parseInt(elems[l].publishedcounter));
+            this.setValue(id, (kind == "cat"), 'auxcounter', elems[l].auxcounter);
+            this.setValue(id, (kind == "cat"), 'markedcounter', elems[l].markedcounter);
+            this.setValue(id, (kind == "cat"), 'publishedcounter', elems[l].publishedcounter);
 
             if (kind != "cat") {
                 this.setValue(id, false, 'error', error);
@@ -656,7 +659,7 @@ class Feeds {
      * @param {string | number} feed
      * @param {boolean} is_cat
      * @param {string} key
-     * @param {number} value
+     * @param {number | string} value
      */
     static setValue(feed, is_cat, key, value) {
         try {

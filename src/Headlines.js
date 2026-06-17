@@ -446,7 +446,7 @@ class Headlines {
                     Article.unpack(new_row);
 
                     if (App.isCombinedMode())
-                        Article.cdmMoveToId(id, {noscroll: true});
+                        Article.cdmMoveToId(id);
                     else
                         Article.view(id);
                 }
@@ -476,6 +476,8 @@ class Headlines {
     /**
      * @param {Headlines} headlines
      * @param {Headline} hl
+     *
+     * @return {HTMLElement}
      */
     static render(headlines, hl) {
         let row = null;
@@ -611,7 +613,7 @@ class Headlines {
 
         PluginHost.run(PluginHost.HOOK_HEADLINE_RENDERED, tmp.firstChild);
 
-        return tmp.firstChild;
+        return /** @type {HTMLElement} */ (tmp.firstChild);
     }
 
     static updateCurrentUnread() {
@@ -1499,14 +1501,14 @@ class Headlines {
         menu.addChild(new dijit.MenuItem({
             label: __("Open original article"),
             onClick: function (/* event */) {
-                Article.openInNewWindow(this.getParent().currentTarget.getAttribute("data-article-id"));
+                Article.openInNewWindow(parseInt(this.getParent().currentTarget.getAttribute("data-article-id")));
             }
         }));
 
         menu.addChild(new dijit.MenuItem({
             label: __("Display article URL"),
             onClick: function (/* event */) {
-                Article.displayUrl(this.getParent().currentTarget.getAttribute("data-article-id"));
+                Article.displayUrl(parseInt(this.getParent().currentTarget.getAttribute("data-article-id")));
             }
         }));
 

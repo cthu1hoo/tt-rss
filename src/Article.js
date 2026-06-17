@@ -6,6 +6,9 @@
 class Article {
     static _scroll_reset_timeout = false;
 
+    /**
+     * @param {number} score
+     */
     static getScoreClass(score) {
         if (score > 500) {
             return "score-high";
@@ -20,6 +23,9 @@ class Article {
         }
     }
 
+    /**
+     * @param {number} score
+     */
     static getScorePic(score) {
         if (score > 500) {
             return "trending_up";
@@ -36,19 +42,19 @@ class Article {
         const ids = Headlines.getSelected();
 
         if (ids.length > 0) {
-            const score = prompt(__("Please enter new score for selected articles:"));
+            const score = parseInt(prompt(__("Please enter new score for selected articles:")));
 
-            if (!isNaN(parseInt(score))) {
+            if (!isNaN(score)) {
                 ids.forEach((id) => {
                     const row = App.byId(`RROW-${id}`);
 
                     if (row) {
-                        row.setAttribute("data-score", score);
+                        row.setAttribute("data-score", String(score));
 
                         const pic = row.querySelector(".icon-score");
 
                         pic.innerHTML = this.getScorePic(score);
-                        pic.setAttribute("title", score);
+                        pic.setAttribute("title", String(score));
 
                         ["score-low", "score-high", "score-half-low", "score-half-high", "score-neutral"]
                             .forEach(function(scl) {
@@ -66,20 +72,22 @@ class Article {
         }
     }
 
+    /**
+     * @param {number} id
+     * @param {HTMLImageElement} pic score picture element (caller)
+     */
     static setScore(id, pic) {
-        const row = pic.closest("div[id*=RROW]");
+        const row = App.byId(`RROW-${id}`);
 
         if (row) {
             const score_old = row.getAttribute("data-score");
-            const score = prompt(__("Please enter new score for this article:"), score_old);
+            const score = parseInt(prompt(__("Please enter new score for this article:"), score_old));
 
-            if (!isNaN(parseInt(score))) {
-                row.setAttribute("data-score", score);
-
-                const pic = row.querySelector(".icon-score");
+            if (!isNaN(score)) {
+                row.setAttribute("data-score", String(score));
 
                 pic.innerHTML = this.getScorePic(score);
-                pic.setAttribute("title", score);
+                pic.setAttribute("title", String(score));
 
                 ["score-low", "score-high", "score-half-low", "score-half-high", "score-neutral"]
                     .forEach(function(scl) {
@@ -92,6 +100,9 @@ class Article {
         }
     }
 
+    /**
+     * @param {string} url
+     */
     static popupOpenUrl(url) {
         const w = window.open("");
 
@@ -99,6 +110,9 @@ class Article {
         w.location = url;
     }
 
+    /**
+     * @param {number} id
+     */
     static cdmToggleGridSpan(id) {
         const row = App.byId(`RROW-${id}`);
 
@@ -131,6 +145,9 @@ class Article {
         this.setActive(0);
     }
 
+    /**
+     * @param {number} id
+     */
     static displayUrl(id) {
         const hl = Headlines.objectById(id);
 
@@ -140,6 +157,9 @@ class Article {
             alert(__("No URL could be displayed for this article."));
     }
 
+    /**
+     * @param {number} id
+     */
     static openInNewWindow(id) {
         App.postOpenWindow("backend.php",
             { "op": "Article", "method": "redirect", "id": id, "csrf_token": App.getInitParam("csrf_token")});
@@ -147,12 +167,20 @@ class Article {
         Headlines.toggleUnread(id, 0);
     }
 
+    /**
+     * @param {number} id
+     * @param {string} note
+     */
     static renderNote(id, note) {
         return `<div class="article-note" data-note-for="${id}" style="display : ${note ? "" : "none"}">
                 ${App.FormFields.icon('note')} <div onclick class='body'>${note ? App.escapeHtml(note) : ""}</div>
             </div>`;
     }
 
+    /**
+     * @param {number} id
+     * @param {string[]} tags
+     */
     static renderTags(id, tags) {
         return `<span class="tags" title="${tags.join(", ")}" data-tags-for="${id}">
             ${tags.length > 0 ? tags.map((tag) => `
@@ -160,6 +188,10 @@ class Article {
             ).join(", ") : `${__("no tags")}`}</span>`;
     }
 
+    /**
+     * @param {number} id
+     * @param {number[]} labels label ids
+     */
     static renderLabels(id, labels) {
         return `<span class="labels" data-labels-for="${id}">
             ${labels.map((label) => `
@@ -172,6 +204,9 @@ class Article {
         </span>`;
     }
 
+    /**
+     * @param {Enclosures} enclosures
+     */
     static renderEnclosures(enclosures) {
         return `
                 ${enclosures.formatted}
@@ -242,6 +277,9 @@ class Article {
             `
     }
 
+    /**
+     * @param {string} article article html
+     */
     static render(article) {
         App.cleanupMemory("content-insert");
 
@@ -266,6 +304,9 @@ class Article {
         }
     }
 
+    /**
+     * @param {Headline} hl
+     */
     static formatComments(hl) {
         let comments = "";
 
@@ -282,6 +323,9 @@ class Article {
         return comments;
     }
 
+    /**
+     * @param {Element} row
+     */
     static unpack(row) {
         if (row.getAttribute("data-is-packed") == "1") {
             console.log("unpacking: " + row.id);
@@ -306,6 +350,9 @@ class Article {
         }
     }
 
+    /**
+     * @param {HTMLElement} row
+     */
     static pack(row) {
         if (row.getAttribute("data-is-packed") != "1") {
             console.log("packing", row.id);
@@ -321,6 +368,10 @@ class Article {
         }
     }
 
+    /**
+     * @param {number} id
+     * @param {boolean} [no_expand]
+     */
     static view(id, no_expand) {
         this.setActive(id);
         Headlines.scrollToArticleId(id);
@@ -366,6 +417,10 @@ class Article {
         return false;
     }
 
+    /**
+     * @param {HTMLElement} elem
+     * @param {string} targetId
+     */
     static autocompleteInject(elem, targetId) {
         const target = App.byId(targetId);
 
@@ -381,6 +436,9 @@ class Article {
         target.focus();
     }
 
+    /**
+     * @param {number} id
+     */
     static editTags(id) {
         /** @type {EditTagsDialog} */
         const dialog = new fox.SingleUseDialog({
@@ -452,6 +510,10 @@ class Article {
 
     }
 
+    /**
+     * @param {number} id
+     * @param {{force_to_top?: boolean}} params
+     */
     static cdmMoveToId(id, params = {}) {
         const force_to_top = params.force_to_top || false;
 
@@ -467,6 +529,9 @@ class Article {
         }
     }
 
+    /**
+     * @param {number} id
+     */
     static setActive(id) {
         if (id != this.getActive()) {
             console.log("setActive", id, "was", this.getActive());

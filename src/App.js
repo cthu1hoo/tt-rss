@@ -681,6 +681,10 @@ class App {
       return text.stripTags();
    }
 
+   /**
+     * @param {HTMLInputElement} checkbox
+     * @param {string | ChildNode} elemId
+     */
    static displayIfChecked(checkbox, elemId) {
       if (checkbox.checked) {
          ElementUtils.show(elemId);
@@ -701,6 +705,9 @@ class App {
       });
    }
 
+   /**
+     * @param {RpcResponse} reply
+     */
    static handleRpcJson(reply) {
 
       const netalert = this.find(".net-alert");
@@ -723,8 +730,7 @@ class App {
             return false;
          }
 
-         // not in preferences
-         if (typeof Feeds != "undefined") {
+         if (!App.isPrefs()) {
             if (message == "UPDATE_COUNTERS") {
                console.log("need to refresh counters for", reply.feeds);
                Feeds.requestCounters(reply.feeds);
@@ -749,7 +755,9 @@ class App {
       }
    }
 
-   /** @param {RuntimeInfo} data */
+   /**
+    * @param {RuntimeInfo} data
+    * */
    static parseRuntimeInfo(data) {
       Object.keys(data).forEach((k) => {
          const v = data[k];
@@ -843,6 +851,9 @@ class App {
       return this.is_prefs;
    }
 
+   /**
+     * @param {string} ctype content type
+     */
    static audioCanPlay(ctype) {
       const a = document.createElement('audio');
       return a.canPlayType(ctype);
@@ -929,7 +940,7 @@ class App {
       document.onkeydown = (event) => this.hotkeyHandler(event);
       document.onkeypress = (event) => this.hotkeyHandler(event);
 
-      if (this.is_prefs) {
+      if (this.isPrefs()) {
 
          this.setLoadingProgress(70);
          Notify.close();
@@ -1063,6 +1074,9 @@ class App {
       return !!this._widescreen_mode;
    }
 
+   /**
+     * @param {boolean} wide
+     */
    static setWideScreenMode(wide, quiet = false) {
 
       if (this.isCombinedMode() && !quiet) {
@@ -1119,7 +1133,7 @@ class App {
    }
 
    static initHotkeyActions() {
-      if (this.is_prefs) {
+      if (this.isPrefs()) {
 
          this.hotkey_actions["feed_subscribe"] = () => {
             CommonDialogs.subscribeToFeed();
