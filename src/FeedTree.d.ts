@@ -71,5 +71,5 @@ interface FeedTree extends Tree {
     _nextTreeItemFromIndex(start: number, unread_only: boolean): unknown;
     _prevTreeItemFromIndex(start: number, unread_only: boolean): unknown;
 
-    model: fox.FeedStoreModel;
+    model: FeedStoreModel;
 }

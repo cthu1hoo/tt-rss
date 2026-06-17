@@ -58,7 +58,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                 }
             }
         },
-        _createTreeNode: function(args) {
+        _createTreeNode: function(/** @type {{ item: FeedStoreItem; tree: Tree; }} */ args) {
             const tnode = this.inherited(arguments);
 
             const icon = dojo.doc.createElement('img');
@@ -86,19 +86,20 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             if (id.match("CAT:") && bare_id > 0) {
                 const menu = new dijit.Menu();
                 menu.row_id = bare_id;
-                menu.item = args.item;
+
+                menu._customPayload = args.item;
 
                 menu.addChild(new dijit.MenuItem({
                     label: __("Edit category"),
                     onClick: function() {
-                        /** @type{PrefFeedTree} */ (dijit.byId("feedTree")).editCategory(this.getParent().row_id, this.getParent().item);
+                        /** @type{PrefFeedTree} */ (dijit.byId("feedTree")).editCategory(this.getParent().row_id, this.getParent()._customPayload);
                     }}));
 
 
                 menu.addChild(new dijit.MenuItem({
                     label: __("Remove category"),
                     onClick: function() {
-                        /** @type{PrefFeedTree} */ (dijit.byId("feedTree")).removeCategory(this.getParent().row_id, this.getParent().item);
+                        /** @type{PrefFeedTree} */ (dijit.byId("feedTree")).removeCategory(this.getParent().row_id, this.getParent()._customPayload);
                     }}));
 
                 menu.bindDomNode(tnode.domNode);
@@ -106,7 +107,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             } else if (id.match("FEED:")) {
                 const menu = new dijit.Menu();
                 menu.row_id = bare_id;
-                menu.item = args.item;
+                menu._customPayload = args.item;
 
                 menu.addChild(new dijit.MenuItem({
                     label: __("Edit feed"),
@@ -117,7 +118,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                 menu.addChild(new dijit.MenuItem({
                     label: __("Unsubscribe"),
                     onClick: function() {
-                        CommonDialogs.unsubscribeFeed(this.getParent().row_id, this.getParent().item.name);
+                        CommonDialogs.unsubscribeFeed(this.getParent().row_id, this.getParent()._customPayload.name);
                     }}));
 
                 menu.bindDomNode(tnode.domNode);

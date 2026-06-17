@@ -363,6 +363,9 @@ interface Menu extends DijitWidget {
     ownerMenu: Menu;
     /** Initialize the menu */
     startup(): void;
+
+    // it's a a hack but overriding item itself is worse and defining i.e. FeedMenu is too much effort
+    _customPayload?: FeedStoreItem;
 }
 
 interface MenuConstructor {
@@ -376,7 +379,7 @@ interface MenuItemConstructor {
         label?: string;
         onClick?: (this: MenuItem, event: MouseEvent) => void;
         labelId?: number;
-    }): Menu;
+    }): MenuItem;
 }
 
 interface MenuItem extends DijitWidget {

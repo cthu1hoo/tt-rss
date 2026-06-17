@@ -621,7 +621,7 @@ class Headlines {
             const feed_unread = Feeds.getUnread(Feeds.getActive(), Feeds.activeIsCat());
 
             if (feed_unread > 0 && !ElementUtils.visible("feeds-holder")) {
-                App.byId("feed_current_unread").innerText = feed_unread;
+                App.byId("feed_current_unread").innerText = String(feed_unread);
                 ElementUtils.show("feed_current_unread");
             } else {
                 ElementUtils.hide("feed_current_unread");

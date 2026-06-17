@@ -41,7 +41,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
         _onContainerKeypress: function(/* Event */ /* e */) {
             return; // Stop dijit.Tree from interpreting keystrokes
         },
-        _createTreeNode: function(args) {
+        _createTreeNode: function(/** @type {{ item: FeedStoreItem; tree: Tree; }} */ args) {
             const tnode = new dijit._TreeNode(args);
 
             const iconName = args.item.icon ? String(args.item.icon[0]) : null;
