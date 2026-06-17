@@ -386,3 +386,27 @@
 
         return $ts;
     }
+
+    // php returns memory_limit as a string like "128M"
+    function php_ini_bytes(string $setting): int {
+        $value = ini_get($setting);
+
+        // If memory is unlimited, return -1 immediately
+        if ($value == '-1') {
+            return -1;
+        }
+
+        $value = trim($value);
+        // Get the last character (the modifier)
+        $last = strtolower($value[strlen($value) - 1]);
+        $bytes = (int)$value;
+
+        // Multiply based on the shorthand letter
+        switch ($last) {
+            case 'g': $bytes *= 1024; // fall-through
+            case 'm': $bytes *= 1024; // fall-through
+            case 'k': $bytes *= 1024;
+        }
+
+        return $bytes;
+    }
