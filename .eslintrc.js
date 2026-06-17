@@ -19,6 +19,7 @@ module.exports = {
         "Article": "readonly",
         "BUILD_CACHE_VERSION": "readonly",
         "BUILD_MANIFEST_ASSETS": "readonly",
+        "BUILD_VERSION": "readonly",
         "CommonDialogs": "readonly",
         "Cookie": "readonly",
         "define": "readonly",

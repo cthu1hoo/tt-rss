@@ -103,7 +103,10 @@ declare var UtilityApp: {
     init()
 }
 
-declare var Plugins: any;
+declare var Plugins: {
+    [key: string]: any;
+};
 
 declare const BUILD_CACHE_VERSION: string;
+declare const BUILD_VERSION: string;
 declare const BUILD_MANIFEST_ASSETS: [];
