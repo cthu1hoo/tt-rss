@@ -104,3 +104,6 @@ declare var UtilityApp: {
 }
 
 declare var Plugins: any;
+
+declare const BUILD_CACHE_VERSION: string;
+declare const BUILD_MANIFEST_ASSETS: [];

@@ -63,6 +63,7 @@ build:
     paths:
       - js/
       - themes/
+      - worker.js
 
 ttrss-fpm-pgsql-static:build:
   extends: .build-docker-kaniko-no-push

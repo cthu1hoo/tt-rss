@@ -52,12 +52,17 @@ async function buildJS() {
     const prefsContent = JS_FILES_PREFS.map((f) => readFileSync(f, 'utf8')).join('\n');
     const utilityContent = JS_FILES_UTILITY.map((f) => readFileSync(f, 'utf8')).join('\n');
 
+	const CACHE_VERSION = `v${Date.now()}`;
+
     await esbuild.build({
         stdin: { contents: indexContent, resolveDir: process.cwd(), loader: 'js' },
         bundle: false,
         minify: true,
         outfile: 'js/index.min.js',
         charset: 'utf8',
+		define: {
+			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+        },
     });
 
     await esbuild.build({
@@ -66,6 +71,9 @@ async function buildJS() {
         minify: true,
         outfile: 'js/prefs.min.js',
         charset: 'utf8',
+		define: {
+			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+        },
     });
 
     await esbuild.build({
@@ -74,6 +82,9 @@ async function buildJS() {
         minify: true,
         outfile: 'js/utility.min.js',
         charset: 'utf8',
+		define: {
+			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+        },
     });
 
     // this minifies the rest which is mostly Dojo modules
@@ -84,6 +95,38 @@ async function buildJS() {
         minify: true,
         charset: 'utf8',
     });
+
+	console.log('building service worker...');
+
+	const workerContent = readFileSync("src/worker.js");
+
+	let MANIFEST_ASSETS = [];
+
+	// Add fonts, images, precompiled split JS (mostly for AMD files)
+	try {
+		const { globSync } = await import('glob');
+		MANIFEST_ASSETS.push(...globSync('lib/flat-ttrss/fonts/*'));
+        MANIFEST_ASSETS.push(...globSync('vendor/mervick/material-design-icons/fonts/*'))
+		MANIFEST_ASSETS.push(...globSync('js/**/*.js'));
+		MANIFEST_ASSETS.push(...globSync('themes/**/*.css'));
+        MANIFEST_ASSETS.push(...globSync('images/*'));
+	} catch {
+		// glob not available, skip
+	}
+
+	// deduplicate
+	MANIFEST_ASSETS = [...new Set(MANIFEST_ASSETS)];
+
+	await esbuild.build({
+		stdin: { contents: workerContent, resolveDir: process.cwd(), loader: 'js' },
+		bundle: false,
+		minify: true,
+		outfile: 'worker.js',
+		define: {
+			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+            'BUILD_MANIFEST_ASSETS': JSON.stringify(MANIFEST_ASSETS),
+		}
+	});
 
     console.log('js build done.');
 }
