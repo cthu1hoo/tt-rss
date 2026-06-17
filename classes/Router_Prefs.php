@@ -235,7 +235,7 @@ class Router_Prefs extends Router {
         ?>
         </div>
         <div id="footer" dojoType="dijit.layout.ContentPane" region="bottom">
-                Tiny Tiny RSS <span>v<?= Config::getVersionAsHtml() ?></span>
+                Tiny Tiny RSS <span id="app_version">(unknown)</span>
                 &copy; 2005-<?= date('Y') ?>
             <a class="text-muted" target="_blank" href="https://fakecake.org/">Andrew Dolgov</a>
     </div>

@@ -108,4 +108,5 @@ declare var Plugins: {
 };
 
 declare const BUILD_CACHE_VERSION: string;
+declare const BUILD_VERSION: string;
 declare const BUILD_MANIFEST_ASSETS: [];

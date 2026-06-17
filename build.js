@@ -4,6 +4,7 @@ import * as esbuild from 'esbuild';
 import { readFile, writeFile } from 'fs/promises';
 
 import chokidar from 'chokidar';
+import { execSync } from 'child_process';
 import { glob } from 'glob';
 import less from 'less';
 import path from 'path';
@@ -45,6 +46,20 @@ const JS_FILES_UTILITY = [
     "src/utility.js",
 ];
 
+function getBuildVersion() {
+  try {
+    const output = execSync('git --no-pager log --pretty=%ct-%h -n1 HEAD', { encoding: 'utf8' }).trim();
+    const [ts, shortHash] = output.split('-');
+    const commitTs = parseInt(ts);
+    const date = new Date(commitTs * 1000);
+    const yy = date.getUTCFullYear().toString().slice(-2);
+    const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
+    return `v${yy}.${mm}-${shortHash}`;
+  } catch {
+    return 'v00.00-unknown';
+  }
+}
+
 async function buildJS() {
     console.log('building js...');
 
@@ -53,6 +68,7 @@ async function buildJS() {
     const utilityContent = JS_FILES_UTILITY.map((f) => readFileSync(f, 'utf8')).join('\n');
 
 	const CACHE_VERSION = `v${Date.now()}`;
+    const BUILD_VERSION = getBuildVersion();
 
     await esbuild.build({
         stdin: { contents: indexContent, resolveDir: process.cwd(), loader: 'js' },
@@ -62,6 +78,7 @@ async function buildJS() {
         charset: 'utf8',
 		define: {
 			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+            'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
         },
     });
 
@@ -73,6 +90,7 @@ async function buildJS() {
         charset: 'utf8',
 		define: {
 			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+            'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
         },
     });
 
@@ -84,6 +102,7 @@ async function buildJS() {
         charset: 'utf8',
 		define: {
 			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+            'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
         },
     });
 
@@ -128,6 +147,7 @@ async function buildJS() {
 		define: {
 			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
             'BUILD_MANIFEST_ASSETS': JSON.stringify(MANIFEST_ASSETS),
+            'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
 		}
 	});
 

@@ -304,6 +304,12 @@ class App {
    static Scrollable = Scrollable;
    static Error = new AppError();
 
+    /** @type{string} */
+    static cacheVersion = BUILD_CACHE_VERSION;
+
+    /** @type{string} */
+    static version = BUILD_VERSION;
+
    /**
      * @param {string} id
      */
@@ -854,6 +860,13 @@ class App {
       });
 
       this.is_prefs = is_prefs;
+
+      const appVersion = App.byId("app_version");
+
+      if (appVersion != null) {
+         appVersion.innerText = App.version;
+         appVersion.title = (new Date(parseInt(App.cacheVersion.replace('v', '')))).toLocaleString();
+      }
 
       this.setInitParam("default_light_theme", __default_light_theme);
       this.setInitParam("default_dark_theme", __default_dark_theme);

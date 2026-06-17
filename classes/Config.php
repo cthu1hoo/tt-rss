@@ -336,26 +336,12 @@ class Config {
         $this->reload();
     }
 
-    /** determine tt-rss version (using git)
+    /** determine tt-rss version (using git) -- used for backend code; frontend uses App.version
      *
-     * package maintainers who don't use git: if version_static.txt exists in tt-rss root
-     * directory, its contents are displayed instead of git commit-based version, this could be generated
-     * based on source git tree commit used when creating the package
      * @return array<string, mixed>|string
      */
     static function getVersion(bool $as_string = true): array|string {
         return self::get_instance()->_get_version($as_string);
-    }
-
-    // returns version showing (if possible) full timestamp of commit id
-    static function getVersionAsHtml() : string {
-        $version = self::getVersion(false);
-
-        return sprintf("<span title=\"%s\n%s\n%s\">%s</span>",
-            date("Y-m-d H:i:s", ($version['timestamp'] ?? 0)),
-                $version['commit'] ?? '',
-                $version['branch'] ?? '',
-                $version['version']);
     }
 
     /**
