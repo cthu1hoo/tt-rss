@@ -471,7 +471,12 @@ final class FunctionsTest extends TestCase {
     }
 
     public function test_get_scripts_timestamp_nonzero_when_js_exists(): void {
-        file_put_contents("js/testfile.js", "");
+        if (!is_dir("js"))
+            mkdir("js");
+
+        $ts = time();
+
+        file_put_contents("js/testfile-$ts.js", "");
 
         // If there are JS files in js/, should return a non-zero timestamp
         $ts = get_scripts_timestamp();
@@ -480,6 +485,6 @@ final class FunctionsTest extends TestCase {
             $this->assertGreaterThan(0, $ts);
         }
 
-        unlink("js/testfile.js");
+        unlink("js/testfile-$ts.js");
     }
 }
