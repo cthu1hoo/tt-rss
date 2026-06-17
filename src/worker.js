@@ -61,19 +61,27 @@ sw.addEventListener('fetch', (event) => {
         (async () => {
             const cache = await caches.open(CACHE_NAME);
 
+            // create a special barebones URL for cache comparison and refresh without any cache-busting stuff
+            const requestUrl = new URL(event.request.url);
+
+            requestUrl.search = '';
+            requestUrl.hash = '';
+
+            const cacheKey = requestUrl.href;
+
             // we can specifically ignore cache-busting ?ts=123456 etc here because we only
             // pre-cache known static assets from manifest
-            const cached = await cache.match(event.request, { ignoreSearch: true });
+            const cached = await cache.match(cacheKey, { ignoreSearch: true });
 
             if (cached) {
                 // console.log('[worker] cached: ', event.request);
 
                 // if cached, try to update: fire background network check without waiting for it (no await)
-                /* fetch(event.request)
+                fetch(event.request)
                     .then((networkResp) => {
-                        if (networkResp.ok) cache.put(event.request, networkResp.clone());
+                        if (networkResp.ok) cache.put(cacheKey, networkResp.clone());
                     })
-                    .catch((e) => console.warn('[worker] Background update failed:', e)); */
+                    .catch((e) => console.warn('[worker] Background update failed:', e));
 
                 // Return cached asset immediately
                 return cached;
