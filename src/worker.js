@@ -80,9 +80,7 @@ sw.addEventListener('fetch', (event) => {
             }
 
             // Cache miss: fetch from network
-            const networkResp = await fetch(event.request);
-
-            return networkResp;
+            return fetch(event.request);
         })()
     );
 });

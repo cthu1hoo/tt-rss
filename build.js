@@ -168,8 +168,8 @@ async function buildCSS() {
 async function build() {
     console.log('performing full build...');
 
-    await buildJS();
     await buildCSS();
+    await buildJS();
 
     console.log('build done.');
 }
