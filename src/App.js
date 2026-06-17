@@ -83,7 +83,7 @@ class FormFields {
      *
      * @param {string} value
      * @param {string} type
-     * @param {Record<string, string|number>} [attributes]
+     * @param {Record<string, string|number|boolean>} [attributes]
      * @return {string}
      */
     button_tag(value, type, attributes = {}) {
@@ -139,7 +139,7 @@ class FormFields {
      * @param {string} name
      * @param {boolean} [checked]
      * @param {string} [value]
-     * @param {Record<string, string|number>} [attributes]
+     * @param {Record<string, string|number|boolean>} [attributes]
      * @param {string} [id]
      * @return {string}
      */

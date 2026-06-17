@@ -300,7 +300,7 @@ class   Filters {
                                     name="action_param" value="${App.escapeHtml(action.action_param)}">
 
                                 ${edit_action_dialog.select_labels("action_param_label", action.action_param,
-                                    /** @type {Record<string, {caption: string}>} */ (dialog.filter_info.labels),
+                                    dialog.filter_info.labels,
                                     {},
                                     "filterDlg_actionParamLabel")}
 
