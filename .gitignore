@@ -22,4 +22,5 @@ Thumbs.db
 /.tools/
 /doc
 /js
+/worker.js
 /themes/*.css
