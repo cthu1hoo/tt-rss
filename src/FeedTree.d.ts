@@ -3,12 +3,21 @@
  * Extends dijit.Tree (Tree interface from dojo.d.ts)
  */
 
+interface FeedTreeNode extends _TreeNode {
+    unreadCounterNode: HTMLElement;
+    auxCounterNode: HTMLElement;
+    markedCounterNode: HTMLElement;
+
+    getParent(): FeedTreeNode;
+    item: FeedStoreItem;
+}
+
 interface FeedTree extends Tree {
     /** Construct a new FeedTree widget */
     new (props?: Record<string, unknown>, srcNodeRef?: Node | string): FeedTree;
     // ---- Internal state ----
     _openedNodes: Record<string, true>;
-    _itemNodesMap: Record<string, _TreeNode[]>;
+    _itemNodesMap: Record<string, FeedTreeNode[]>;
 
     // ---- Expanded state (localStorage) ----
     _saveExpandedNodes(): void;
@@ -20,38 +29,26 @@ interface FeedTree extends Tree {
 
     // ---- Tree node creation ----
     _createTreeNode(args: {
-        item: {
-            id: string[];
-            icon?: unknown[];
-            unread: number;
-            markedcounter: number;
-            publishedcounter: number;
-            auxcounter: number;
-        };
+        tree: Tree,
+        item: FeedStoreItem;
     }): _TreeNode;
 
     // ---- Lifecycle ----
     postCreate(): void;
 
     // ---- Counter / display ----
-    updateCounter(item: {
-        id: string[];
-        unread: number;
-        markedcounter: number;
-        publishedcounter: number;
-        auxcounter: number;
-    }): void;
-    getTooltip(item: { updated?: string; error?: string }): string;
-    getIconClass(item: unknown, opened: boolean): string;
-    getLabelClass(item: { unread: number }): string;
-    getRowClass(item: unknown): string;
-    getLabel(item: { name: string }): string;
+    updateCounter(item: FeedStoreItem): void;
+    getTooltip(item: FeedStoreItem): string;
+    getIconClass(item: FeedStoreItem, opened: boolean): string;
+    getLabelClass(item: FeedStoreItem): string;
+    getRowClass(item: FeedStoreItem): string;
+    getLabel(item: FeedStoreItem): string;
 
     // ---- Navigation / selection ----
-    expandParentNodes(feed: number, is_cat: boolean, list: unknown[]): void;
+    expandParentNodes(feed: number, is_cat: boolean, list: FeedStoreItem[]): void;
     findNodeParentsAndExpandThem(
         feed: number, is_cat: boolean,
-        root: unknown, parents: unknown[]
+        root: FeedStoreItem | false, parents: FeedStoreItem[]
     ): boolean;
     selectFeed(feed: number, is_cat: boolean): void;
     getFeedCategory(feed: number): number | false;
@@ -63,13 +60,15 @@ interface FeedTree extends Tree {
     collapseCat(id: number): void;
 
     // ---- Next / previous navigation ----
-    getNextUnread(feed: number, is_cat: boolean): [number, boolean];
-    getNextFeed(feed: number, is_cat: boolean, unread_only?: boolean): [number, boolean];
-    getPreviousFeed(feed: number, is_cat: boolean, unread_only?: boolean): [number, boolean];
+    getNextUnread(feed: number, is_cat: boolean): [number | false, boolean];
+    getNextFeed(feed: number, is_cat: boolean, unread_only?: boolean): [number | false, boolean];
+    getPreviousFeed(feed: number, is_cat: boolean, unread_only?: boolean): [number | false, boolean];
 
     // ---- Private helpers ----
     _nextTreeItemFromIndex(start: number, unread_only: boolean): unknown;
     _prevTreeItemFromIndex(start: number, unread_only: boolean): unknown;
+
+    getNodesByItem(item: unknown): FeedTreeNode[];
 
     model: FeedStoreModel;
 }

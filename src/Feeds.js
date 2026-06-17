@@ -748,7 +748,7 @@ class Feeds {
     /**
      * @param {string | number} feed
      * @param {boolean} is_cat
-     * @returns {[number, boolean] | [false, false]}
+     * @returns {[number | false, boolean] | [false, false]}
      */
     static getNextUnread(feed, is_cat) {
         /** @type {FeedTree} */

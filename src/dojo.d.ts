@@ -17,7 +17,7 @@
  */
 declare function define(
     deps: string[],
-    callback: (...modules: any) => unknown
+    callback: CallableFunction
 ): void;
 
 /**
@@ -27,7 +27,7 @@ declare function define(
  */
 declare function require(
     deps: string[],
-    callback: (...modules: any) => void
+    callback: CallableFunction
 ): void;
 
 // ============================================================================
@@ -207,7 +207,12 @@ interface ItemFileWriteStoreConstructor {
     new (args: { url?: string; data?: Record<string, unknown> }): ItemFileWriteStore;
 }
 
+type StorePrimitive = string | number | boolean | null;
+
 interface ItemFileWriteStore {
+    _itemsByIdentity: unknown[];
+    _arrayOfAllItems: unknown[];
+    _arrayOfTopLevelItems: unknown[];
     /** Fetch items from the store */
     getItems(query: unknown, callback: (items: unknown[]) => void): void;
     /** Get an attribute value from an item */
@@ -234,6 +239,7 @@ interface ItemFileWriteStore {
     getFeatures(): Record<string, boolean>;
     /** Get an attribute value */
     getValues(item: unknown, attr: string): unknown[];
+    getValue<T = StorePrimitive>(item: any, attribute: string, defaultValue?: T): T;
 }
 
 // ============================================================================
@@ -317,6 +323,13 @@ interface DijitWidget {
 
     /** Reload widget content */
     reload(): void;
+
+    /** Call the superclass method with the same name */
+    inherited(args: IArguments): any;
+    inherited(args: IArguments, trueArgs: any[]): any;
+
+    /** Connects a DOM element or widget event to a callback */
+    connect(target: any, method: string | Function, callback: string | Function): any
 }
 
 // ---- Dialog ----
@@ -422,7 +435,21 @@ interface Tree extends DijitWidget {
     /** Tree item */
     item: unknown;
 
+    /** Enables/disables use of cookies for state saving. True by default. */
+    persist: boolean;
+
+    /** also related to persist */
+    cookieName: string;
+
     reload(): void;
+
+    _expandNode(node: _TreeNode): void;
+    _collapseNode(node: _TreeNode): void;
+    focusNode(node: _TreeNode): void;
+
+    set(key: string, nodes: _TreeNode[]): void;
+
+    getNodesByItem(item: unknown): _TreeNode[];
 }
 
 interface TreeConstructor {
@@ -455,6 +482,8 @@ interface _TreeNode extends DijitWidget {
     iconNode?: HTMLElement;
     /** row item belongs to */
     rowNode: HTMLElement;
+
+    isExpanded: boolean;
 }
 
 interface _TreeNodeConstructor {
@@ -480,6 +509,8 @@ interface ForestStoreModel {
     isItem(item: unknown): boolean;
     /** Whether an item is a leaf */
     isLeaf(item: unknown): boolean;
+    /** Whether an item is a container (has children) */
+    mayHaveChildren(item: unknown): boolean;
 }
 
 interface ForestStoreModelConstructor {

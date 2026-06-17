@@ -15,13 +15,20 @@ declare interface FeedStoreItem {
     markedcounter?: number;
     publishedcounter?: number;
 
+    /* item may contain other items, what fun! */
+    items?: FeedStoreItem[];
+
     /* labels only */
     bg_color?: string;
     fg_color?: string;
+
+    updated?: string;
 }
 
 declare interface FeedModelStore extends ItemFileWriteStore {
     _arrayOfAllItems: FeedStoreItem[];
+    _itemsByIdentity: FeedStoreItem[];
+    _arrayOfTopLevelItems: FeedStoreItem[];
 }
 
 declare interface FeedStoreModel extends ForestStoreModel {

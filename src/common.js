@@ -179,7 +179,7 @@ Element.prototype.visible = function() {
 class ElementUtils {
     /**
      * Checks if an element is visible.
-     * @param {string|Element|ChildNode} elem - Element ID string or Element reference.
+     * @param {string|Element|ChildNode|ParentNode} elem - Element ID string or Element reference.
      * @returns {boolean}
      */
     static visible(elem) {
@@ -190,7 +190,7 @@ class ElementUtils {
 
     /**
      * Shows an element.
-     * @param {string|Element|ChildNode} elem - Element ID string or Element reference.
+     * @param {string|Element|ChildNode|ParentNode} elem - Element ID string or Element reference.
      * @returns {Element}
      */
     static show(elem) {
@@ -202,7 +202,7 @@ class ElementUtils {
 
     /**
      * Hides an element.
-     * @param {string|Element|ChildNode} elem - Element ID string or Element reference.
+     * @param {string|Element|ChildNode|ParentNode} elem - Element ID string or Element reference.
      * @returns {Element}
      */
     static hide(elem) {
@@ -214,7 +214,7 @@ class ElementUtils {
 
     /**
      * Toggles element visibility.
-     * @param {string|Element|ChildNode} elem - Element ID string or Element reference.
+     * @param {string|Element|ChildNode|ParentNode} elem - Element ID string or Element reference.
      * @returns {Element}
      */
     static toggle(elem) {
