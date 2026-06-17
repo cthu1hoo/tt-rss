@@ -332,3 +332,116 @@ interface RpcResponse {
     /** Array of feed IDs (for UPDATE_COUNTERS) */
     feeds?: number[];
 }
+
+// ---- Pref_Filters API ----
+
+/** A single filter rule */
+interface FilterRule {
+    /** Regular expression pattern */
+    reg_exp: string;
+    /** Filter type code (1=Title, 2=Content, 3=Title or Content, 4=Link, 6=Author, 7=Article Tags, etc.) */
+    filter_type: number;
+    /** Array of feed/category IDs the rule applies to */
+    feed_id: string[];
+    /** Human-readable rule description (HTML) */
+    name: string;
+}
+
+/** A single filter action */
+interface FilterAction {
+    /** Action type code (1=Delete, 2=Mark as read, 3=Set starred, 4=Assign tags, 5=Publish, 6=Modify score, 7=Assign label, 8=Do nothing, 9=Invoke plugin, 10=Ignore tags, etc.) */
+    action_id: number;
+    /** Action parameter value */
+    action_param: string;
+    /** Human-readable parameter label */
+    action_param_label: string;
+    /** Human-readable action description (HTML) */
+    name: string;
+}
+
+/** Filter metadata returned by Pref_Filters::edit */
+interface FilterInfo {
+    /** Filter ID */
+    id: number;
+    /** Whether the filter is enabled */
+    enabled: boolean;
+    /** Whether to match any rule (vs. all rules) */
+    match_any_rule: boolean;
+    /** Whether to invert matching */
+    inverse: boolean;
+    /** Filter title */
+    title: string;
+    /** Array of filter rules */
+    rules: FilterRule[];
+    /** Array of filter actions */
+    actions: FilterAction[];
+    /** Filter type lookup: { [code]: label } */
+    filter_types: Record<string, string>;
+    /** Action type lookup: { [code]: label } */
+    action_types: Record<string, string>;
+    /** Plugin actions: { "className:action": "className: description" } */
+    plugin_actions: Record<string, string>;
+    /** Available labels for assign-label action */
+    labels: Label[];
+}
+
+// ---- Pref_Users API ----
+
+interface UserEditReply {
+    /** User data object */
+    user: {
+        id: number;
+        login: string;
+        access_level: number;
+        email: string;
+        full_name: string;
+        otp_enabled: boolean;
+    };
+    /** Access level name lookup */
+    access_level_names: Record<number, string>;
+}
+
+interface UserDetailsReply {
+    /** User login */
+    login: string;
+    /** Access level number */
+    access_level: number;
+    /** Registration timestamp */
+    created: string;
+    /** Last login timestamp */
+    last_login: string;
+    /** Number of stored articles */
+    stored_articles: number;
+}
+
+// ---- Pref_Prefs Plugins API ----
+
+interface PluginInfo {
+    /** Plugin name (machine-readable) */
+    name: string;
+    /** Whether the plugin is installed locally */
+    is_local: boolean;
+    /** Whether the plugin is system-enabled (globally) */
+    system_enabled: boolean;
+    /** Whether the plugin is user-enabled */
+    user_enabled: boolean;
+    /** Whether the plugin stores data */
+    has_data: boolean;
+    /** Whether the plugin is a core system plugin */
+    is_system: boolean;
+    /** Plugin version string */
+    version: string;
+    /** Plugin author */
+    author: string;
+    /** Plugin description */
+    description: string;
+    /** URL for more information */
+    more_info: string;
+}
+
+interface PluginsListReply {
+    /** Array of available plugins */
+    plugins: PluginInfo[];
+    /** Whether the current user is an admin */
+    is_admin: boolean;
+}

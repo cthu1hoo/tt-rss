@@ -35,7 +35,13 @@ class L10N {
     }
 }
 
+/**
+ * Factory class for generating HTML form elements as strings.
+ * Each method produces a self-contained HTML tag string suitable for
+ * injection into the DOM or Dijit widget templates.
+ */
 class FormFields {
+    /** @type {typeof App} */
     _app;
 
     /**
@@ -45,17 +51,41 @@ class FormFields {
         this._app = app;
     }
 
+    /**
+     * Serialize an object of attribute key-value pairs into a
+     * HTML attribute string. Values are HTML-escaped.
+     *
+     * @param {Record<string, string|number|boolean>} attributes
+     * @return {string}
+     */
     attributes_to_string(attributes) {
         return Object.keys(attributes).map((k) =>
             `${this._app.escapeHtml(k)}="${this._app.escapeHtml(attributes[k])}"`)
             .join(" ");
     }
 
+    /**
+     * Generate a hidden <input> element.
+     *
+     * @param {string} name
+     * @param {string} value
+     * @param {Record<string, string|number>} [attributes]
+     * @param {string} [id]
+     * @return {string}
+     */
     hidden_tag(name, value, attributes = {}, id = "") {
         return `<input id="${this._app.escapeHtml(id)}" dojoType="dijit.form.TextBox" ${this.attributes_to_string(attributes)}
             style="display : none" name="${this._app.escapeHtml(name)}" value="${this._app.escapeHtml(value)}"></input>`
     }
 
+    /**
+     * Generate a <button> element with optional icon support.
+     *
+     * @param {string} value
+     * @param {string} type
+     * @param {Record<string, string|number|boolean>} [attributes]
+     * @return {string}
+     */
     button_tag(value, type, attributes = {}) {
         const icon = attributes.icon;
         delete attributes.icon;
@@ -70,18 +100,49 @@ class FormFields {
             type="${this._app.escapeHtml(type)}">${inner}</button>`
     }
 
+    /**
+     * Generate a material-icons <i> element.
+     *
+     * @param {string} icon
+     * @param {Record<string, string|number>} [attributes]
+     * @return {string}
+     */
     icon(icon, attributes = {}) {
         return `<i class="material-icons" ${this.attributes_to_string(attributes)}>${this._app.escapeHtml(icon)}</i>`;
     }
 
+    /**
+     * Generate a submit <button> with the "alt-primary" class.
+     *
+     * @param {string} value
+     * @param {Record<string, string|number>} [attributes]
+     * @return {string}
+     */
     submit_tag(value, attributes = {}) {
         return this.button_tag(value, "submit", {...{class: "alt-primary"}, ...attributes});
     }
 
+    /**
+     * Generate a button that hides the enclosing dialog.
+     *
+     * @param {string} value
+     * @param {Record<string, string|number>} [attributes]
+     * @return {string}
+     */
     cancel_dialog_tag(value, attributes = {}) {
         return this.button_tag(value, "", {...{onclick: "App.dialogOf(this).hide()"}, ...attributes});
     }
 
+    /**
+     * Generate a checkbox <input> element.
+     *
+     * @param {string} name
+     * @param {boolean} [checked]
+     * @param {string} [value]
+     * @param {Record<string, string|number|boolean>} [attributes]
+     * @param {string} [id]
+     * @return {string}
+     */
     checkbox_tag(name, checked = false, value = "", attributes = {}, id = "") {
         return `<input dojoType="dijit.form.CheckBox" type="checkbox" name="${this._app.escapeHtml(name)}"
                         ${checked ? "checked" : ""}
@@ -89,6 +150,16 @@ class FormFields {
                         ${this.attributes_to_string(attributes)} id="${this._app.escapeHtml(id)}">`
     }
 
+    /**
+     * Generate a <select> from an array of string options.
+     *
+     * @param {string} name
+     * @param {string} value       - the value to mark as selected
+     * @param {string[]} values    - array of option values
+     * @param {Record<string, string|number>} [attributes]
+     * @param {string} [id]
+     * @return {string}
+     */
     select_tag(name, value, values = [], attributes = {}, id = "") {
         return `
             <select name="${this._app.escapeHtml(name)}" dojoType="fox.form.Select" id="${this._app.escapeHtml(id)}" ${this.attributes_to_string(attributes)}>
@@ -99,6 +170,18 @@ class FormFields {
         `
     }
 
+    /**
+     * Generate a <select> from a key-value map, where keys are option
+     * values and values are option labels. Supports numeric sorting.
+     *
+     * @param {string} name
+     * @param {string | number} value       - the value to mark as selected
+     * @param {Record<string, string>} values - key-value map (key = value, value = label)
+     * @param {Record<string, string|number|boolean>} [attributes]
+     * @param {string} [id]
+     * @param {{numeric_sort?: boolean}} [params]
+     * @return {string}
+     */
     select_hash(name, value, values = {}, attributes = {}, id = "", params = {}) {
         let keys = Object.keys(values);
 
@@ -643,7 +726,7 @@ class App {
 
    // htmlspecialchars()-alike for headlines data-content attribute
    /**
-     * @param {string | number} p
+     * @param {string | number | boolean} p
      *
      * @return {string}
      */

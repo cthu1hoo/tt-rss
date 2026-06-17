@@ -136,7 +136,7 @@ interface FilterEditDialog extends SingleUseDialogBase {
     ACTION_PLUGIN: number;
     ACTION_REMOVE_TAG: number;
     PARAM_ACTIONS: number[];
-    filter_info: Record<string, unknown>;
+    filter_info: FilterInfo;
 
     test(): void;
     insertRule(parentNode: Node, replaceNode: Node | null): void;
@@ -169,7 +169,7 @@ interface FilterRuleEditDialog extends SingleUseDialogBase {
 
 /** Filter action edit dialog */
 interface FilterActionEditDialog extends SingleUseDialogBase {
-    select_labels(name: string, value: string, labels: Record<string, {caption: string}>, attributes?: Record<string, string>, id?: string): string;
+    select_labels(name: string, value: string, labels: Label[], attributes?: Record<string, string>, id?: string): string;
     toggleParam(sender: unknown): void;
 
 }

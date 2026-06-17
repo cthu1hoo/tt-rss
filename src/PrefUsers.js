@@ -2,8 +2,17 @@
 
 'use strict'
 
-const   Users = {
-    reload: function(sort) {
+/**
+ * User management UI controller.
+ * @class
+ */
+class Users {
+    /**
+     * Reload the user list from the server.
+     * @param {string} [sort] - Column to sort by (login, access_level, created, num_feeds, last_login).
+     * @returns {Promise<void>}
+     */
+    static reload(sort) {
         return new Promise((resolve, reject) => {
             const user_search = App.byId("user_search");
             const search = user_search ? user_search.value : "";
@@ -14,8 +23,12 @@ const   Users = {
                 resolve();
             }, (e) => { reject(e) });
         });
-    },
-    add: function() {
+    }
+
+    /**
+     * Prompt the user to create a new account.
+     */
+    static add() {
         const login = prompt(__("Please enter username:"), "");
 
         if (login) {
@@ -28,9 +41,14 @@ const   Users = {
             });
 
         }
-    },
-    edit: function(id) {
-        xhr.json('backend.php', {op: 'Pref_Users', method: 'edit', id: id}, (reply) => {
+    }
+
+    /**
+     * Open the user edit dialog.
+     * @param {number} id - The user ID to edit.
+     */
+    static edit(id) {
+        xhr.json('backend.php', {op: 'Pref_Users', method: 'edit', id: id}, /** @param {UserEditReply} reply */ (reply) => {
             const user = reply.user;
             const admin_disabled = (user.id == 1);
 
@@ -105,7 +123,7 @@ const   Users = {
                             <div dojoType="dijit.layout.ContentPane" title="${__('User details')}">
                                 <script type='dojo/method' event='onShow' args='evt'>
                                     if (this.domNode.querySelector('.loading')) {
-                                        xhr.post("backend.php", {op: 'Pref_Users', method: 'userdetails', id: ${user.id}}, (reply) => {
+                                        xhr.post("backend.php", {op: 'Pref_Users', method: 'userdetails', id: ${user.id}}, /** @param {UserDetailsReply} reply */ (reply) => {
                                             this.attr('content', reply);
                                         });
                                     }
@@ -129,8 +147,12 @@ const   Users = {
 
             dialog.show();
         });
-    },
-    resetSelected: function() {
+    }
+
+    /**
+     * Reset the password of the selected user.
+     */
+    static resetSelected() {
         const rows = this.getSelection();
 
         if (rows.length == 0) {
@@ -154,8 +176,12 @@ const   Users = {
             });
 
         }
-    },
-    removeSelected: function() {
+    }
+
+    /**
+     * Remove the selected users.
+     */
+    static removeSelected() {
         const sel_rows = this.getSelection();
 
         if (sel_rows.length > 0) {
@@ -175,9 +201,13 @@ const   Users = {
         } else {
             alert(__("No users selected."));
         }
-    },
-    getSelection :function() {
+    }
+
+    /**
+     * Get the currently selected row IDs from the users list.
+     * @returns {number[]}
+     */
+    static getSelection() {
         return Tables.getSelected("users-list");
     }
 }
-

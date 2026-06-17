@@ -460,7 +460,7 @@ class Lists {
      * Reads `data-row-value` first, then falls back to `data-row-id` or the element's
      * own ID with a prefix-stripping regex.
      * @param {string|Element} elem - Container element ID string or Element reference.
-     * @returns {Array<string|number>}
+     * @returns {Array<number>}
      */
     static getSelected(elem) {
         const rv = [];
@@ -540,7 +540,7 @@ class Tables {
      * Reads `data-row-value` first, then falls back to `data-row-id` or the element's
      * own ID with a prefix-stripping regex.
      * @param {string|Element} elem - Container element ID string or Element reference.
-     * @returns {Array<string|number>}
+     * @returns {Array<number>}
      */
     static getSelected(elem) {
         const rv = [];
