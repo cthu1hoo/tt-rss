@@ -255,6 +255,11 @@ interface ItemFileWriteStore {
     getValue<T = StorePrimitive>(item: any, attribute: string, defaultValue?: T): T;
 
     setValue(item: any, attribute: string, value: unknown);
+
+    _saveEverything: (
+        saveSuccess: (response: string, ioArgs: any) => void,
+        saveFail: (response: unknown, ioArgs: any) => void,
+        storeData: string) => void;
 }
 
 // ============================================================================
