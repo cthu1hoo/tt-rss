@@ -94,7 +94,8 @@ declare interface FilterStoreCheckboxModel extends CheckBoxStoreModel {
     store: ItemFileWriteStore;
 }
 
-declare interface FilterStoreItem {
+// unwrapped primitive types
+declare interface _FilterStoreItem {
     bare_id: number;
     id: string;
     checkbox: boolean;
@@ -111,3 +112,5 @@ declare interface FilterStoreItem {
     rules: string;
 }
 
+// wrapped into arrays like dojo does at runtime
+declare type FilterStoreItem = DojoInternalRecord<_FilterStoreItem>;

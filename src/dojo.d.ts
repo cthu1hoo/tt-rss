@@ -207,6 +207,19 @@ interface ItemFileWriteStoreConstructor {
     new (args: { url?: string; data?: Record<string, unknown> }): ItemFileWriteStore;
 }
 
+// Create a generic mapping type that wraps all fields into single-item arrays
+// (this is a thing in ancient dojo where all fields of data records convert into arrays)
+type DojoInternalRecord<T> = {
+    [K in keyof T]: [T[K]];
+};
+
+// same but for containers containing child items of same type
+declare type DeepDojoWrap<T> = {
+    [K in keyof T]: T[K] extends any[]
+        ? DeepDojoWrap<T[K][number]>[] // If it's a child list, convert it to a list of wrapped children
+        : [T[K]];                      // If it's a primitive field, wrap it in a single-item array
+};
+
 type StorePrimitive = string | number | boolean | null;
 
 interface ItemFileWriteStore {

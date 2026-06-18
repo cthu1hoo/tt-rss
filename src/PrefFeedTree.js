@@ -138,10 +138,12 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
         },
         // eslint-disable-next-line no-unused-vars
         getRowClass: function (item, opened) {
-            let rc = (!item.error || item.error == '') ? "dijitTreeRow" :
+            const error = String(item.error);
+
+            let rc = (!error || error == '') ? "dijitTreeRow" :
                 "dijitTreeRow Error";
 
-            if (item.updates_disabled > 0) rc += " UpdatesDisabled";
+            if (Number(item.updates_disabled) > 0) rc += " UpdatesDisabled";
 
             return rc;
         },
@@ -207,7 +209,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             });
         },
         removeCategory: function(id, item) {
-            if (confirm(__("Remove category %s? Any nested feeds would be placed into Uncategorized.").replace("%s", item.name))) {
+            if (confirm(__("Remove category %s? Any nested feeds would be placed into Uncategorized.").replace("%s", String(item.name)))) {
                 Notify.progress("Removing category...");
 
                 xhr.post("backend.php", {op: "Pref_Feeds", method: "removeCat", ids: id}, () => {
@@ -398,9 +400,10 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             if (String(item.id) == "CAT:0")
                 return;
 
-            const new_name = prompt(__('Rename category to:'), item.name);
+            const old_name = String(item.name);
+            const new_name = prompt(__('Rename category to:'), old_name);
 
-            if (new_name && new_name != item.name) {
+            if (new_name && new_name != old_name) {
 
                 Notify.progress("Loading, please wait...");
 

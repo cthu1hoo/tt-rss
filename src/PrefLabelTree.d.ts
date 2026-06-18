@@ -69,7 +69,7 @@ declare interface LabelStoreCheckboxModel extends CheckBoxStoreModel {
     store: ItemFileWriteStore;
 }
 
-declare interface LabelStoreItem {
+declare interface _LabelStoreItem {
     bare_id: number;
     id: string;
     checkbox: boolean;
@@ -78,3 +78,6 @@ declare interface LabelStoreItem {
     name: string;
     type: 'label';
 }
+
+// wrapped into arrays like dojo does at runtime
+declare type LabelStoreItem = DojoInternalRecord<_LabelStoreItem>;

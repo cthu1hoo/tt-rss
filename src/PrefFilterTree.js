@@ -137,8 +137,13 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree"], functio
                 return;
             }
 
+            if (rows.length < 2) {
+                alert(__("Need at least two selected filters to combine."));
+                return;
+            }
+
             if (confirm(__("Combine selected filters?"))) {
-                Notify.progress("Joining filters...");
+                Notify.progress("Combining filters...");
 
                 xhr.post("backend.php", {op: "Pref_Filters", method: "join", ids: rows.toString()}, () => {
                     this.reload();

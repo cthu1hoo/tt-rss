@@ -207,7 +207,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 
             // console.log("updateCounter: " + item.id[0] + " U: " + item.unread + " P: " + item.publishedcounter + " M: " + item.markedcounter);
 
-            const treeNodes = tree._itemNodesMap[item.id];
+            const treeNodes = tree._itemNodesMap[String(item.id)];
 
             if (treeNodes) {
                 const treeNode = treeNodes[0];
@@ -219,14 +219,14 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             }
         },
         getTooltip: function (item) {
-            return [item.updated, item.error].filter((x) => x && x != "").join(" - ");
+            return [item.updated, item.error].filter((x) => x && String(x) != "").join(" - ");
         },
         getIconClass: function (item, opened) {
             // eslint-disable-next-line no-nested-ternary
             return (!item || this.model.mayHaveChildren(item)) ? (opened ? "dijitFolderOpened" : "dijitFolderClosed") : "feed-icon";
         },
         getLabelClass: function (item/* , opened */) {
-            return (item.unread <= 0) ? "dijitTreeLabel" : "dijitTreeLabel Unread";
+            return (Number(item.unread) <= 0) ? "dijitTreeLabel" : "dijitTreeLabel Unread";
         },
         getRowClass: function (item/*, opened */) {
             let rc = "dijitTreeRow dijitTreeRowFlex";
@@ -238,15 +238,17 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             else
                 rc += " Is_Feed";
 
-            if (!is_cat && item.error != '') rc += " Error";
-            if (item.unread > 0) rc += " Unread";
-            if (item.auxcounter > 0) rc += " Has_Aux";
-            if (item.markedcounter > 0) rc += " Has_Marked";
-            if (item.publishedcounter > 0) rc += " Has_Published";
-            if (item.updates_disabled > 0) rc += " UpdatesDisabled";
-            if (item.bare_id >= App.LABEL_BASE_INDEX && item.bare_id < 0 && !is_cat || item.bare_id == Feeds.FEED_ARCHIVED && !is_cat) rc += " Special";
-            if (item.bare_id == Feeds.CATEGORY_SPECIAL && is_cat) rc += " AlwaysVisible";
-            if (item.bare_id < App.LABEL_BASE_INDEX) rc += " Label";
+            const bare_id = Number(item.bare_id);
+
+            if (!is_cat && String(item.error) != '') rc += " Error";
+            if (Number(item.unread) > 0) rc += " Unread";
+            if (Number(item.auxcounter) > 0) rc += " Has_Aux";
+            if (Number(item.markedcounter) > 0) rc += " Has_Marked";
+            if (Number(item.publishedcounter) > 0) rc += " Has_Published";
+            if (Number(item.updates_disabled) > 0) rc += " UpdatesDisabled";
+            if (bare_id >= App.LABEL_BASE_INDEX && bare_id < 0 && !is_cat || bare_id == Feeds.FEED_ARCHIVED && !is_cat) rc += " Special";
+            if (bare_id == Feeds.CATEGORY_SPECIAL && is_cat) rc += " AlwaysVisible";
+            if (bare_id < App.LABEL_BASE_INDEX) rc += " Label";
 
             return rc;
         },
@@ -422,7 +424,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             for (let i = start+1; i < items.length; i++) {
                 const id = String(items[i].id);
                 const box = this._itemNodesMap[id];
-                const unread = items[i].unread;
+                const unread = Number(items[i].unread);
 
                 if (box && (!unread_only || unread > 0)) {
                     const row = box[0].rowNode;
@@ -468,7 +470,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             for (let i = start-1; i > 0; i--) {
                 const id = String(items[i].id);
                 const box = this._itemNodesMap[id];
-                const unread = items[i].unread;
+                const unread = Number(items[i].unread);
 
                 if (box && (!unread_only || unread > 0)) {
                     const row = box[0].rowNode;

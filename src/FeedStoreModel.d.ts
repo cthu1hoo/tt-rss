@@ -2,7 +2,7 @@
  * Item structure used in dojo.data stores for feed/category tree nodes.
  */
 
-declare interface FeedStoreItem {
+declare interface _FeedStoreItem {
     id: string;
     bare_id: number;
     auxcounter: number;
@@ -15,12 +15,12 @@ declare interface FeedStoreItem {
     error: string;
     icon: string;
     param: string;
-    updates_disabled: number;
+    updates_disabled: 0 | 1;
     markedcounter?: number;
     publishedcounter?: number;
 
     /* item may contain other items, what fun! */
-    items?: FeedStoreItem[];
+    items?: _FeedStoreItem[];
 
     /* labels only */
     bg_color?: string;
@@ -28,6 +28,10 @@ declare interface FeedStoreItem {
 
     updated?: string;
 }
+
+// wrapped into arrays like dojo does at runtime
+declare type FeedStoreItem = DeepDojoWrap<_FeedStoreItem>;
+
 
 declare interface FeedModelStore extends ItemFileWriteStore {
     _arrayOfAllItems: FeedStoreItem[];
