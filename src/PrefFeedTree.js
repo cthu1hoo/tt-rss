@@ -15,14 +15,16 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                 this.checkErrorFeeds();
             });
 
-            dojo.connect(this, 'onClick', (item) => {
+            dojo.connect(this, 'onClick', (/** @type{FeedStoreItem} */ item) => {
                 const id = String(item.id);
-                const bare_id = id.substr(id.indexOf(':')+1);
+
+                /** @todo shouldn't this be item.bare_id? */
+                const bare_id = parseInt(id.substr(id.indexOf(':')+1));
 
                 if (id.match('FEED:')) {
                     CommonDialogs.editFeed(bare_id);
                 } else if (id.match('CAT:')) {
-                    /** @type{FeedTree} */ (dijit.byId('feedTree')).editCategory(bare_id, item);
+                    this.editCategory(bare_id, item);
                 }
             });
         },
@@ -157,12 +159,15 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             });
         },
         checkItemAcceptance: function(target, source, position) {
-            const item = (/** @type{PrefFeedTree} */ (dijit.getEnclosingWidget(target))).item;
+
+            // ...
+            const item = (/** @type{FeedStoreItem} */ ((/** @type{PrefFeedTree} */ (dijit.getEnclosingWidget(target))).item));
 
             // disable copying items
             source.copyState = function() { return false; };
 
-            let source_item = false;
+            /** @type{FeedStoreItem} */
+            let source_item = null;
 
             source.forInSelectedItems(function(node) {
                 source_item = node.data.item;
@@ -173,13 +178,17 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             const id = /** @type{string} */ (this.tree.model.store.getValue(item, 'id'));
             const source_id = /** @type{string} */ (source.tree.model.store.getValue(source_item, 'id'));
 
-            //console.log(id + " " + position + " " + source_id);
+            // console.log('dnd: ', id + " " + position + " " + source_id);
+
+            // feed may be dragged into any category and near other feeds, feeds may not be dragged into root
+            // category may be dragged into any other category (or root) except Uncategorized
+            // Uncategorized itself may not be dragged into any categories
 
             if (source_id.match("FEED:")) {
                 return ((id.match("CAT:") && position == "over") ||
                 (id.match("FEED:") && position != "over"));
             } else if (source_id.match("CAT:")) {
-                return ((id.match("CAT:") && !id.match("CAT:0")) ||
+                return ((id.match("CAT:") && !id.match("CAT:0") && !source_id.match("CAT:0")) ||
                 (id.match("root") && position == "over"));
             }
         },

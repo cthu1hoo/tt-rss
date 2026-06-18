@@ -14,51 +14,36 @@ interface PrefFilterTree extends CheckBoxTree {
      * Create a new tree node for a filter item.
      */
     _createTreeNode(args: {
-        item: {
-            id: string;
-            name: string;
-            enabled?: boolean;
-            param?: string[];
-            rules?: string;
-            feed?: string;
-            inverse?: boolean;
-            last_triggered?: string;
-            bare_id?: string;
-            bare_name?: string;
-        };
+        tree: Tree,
+        item: FilterStoreItem
     }): unknown; // returns a _TreeNode
 
     /**
      * Get the display label for a filter item.
      */
-    getLabel(item: {
-        name: string;
-        feed?: string;
-        inverse?: boolean;
-        last_triggered?: string;
-    }): string;
+    getLabel(item: FilterStoreItem): string;
 
     /**
      * Get the CSS class for the icon of a tree node.
      */
-    getIconClass(item: unknown, opened: boolean): string;
+    getIconClass(item: FilterStoreItem, opened: boolean): string;
 
     /**
      * Get the CSS class for a tree row.
      */
-    getRowClass(item: unknown, opened: boolean): string;
+    getRowClass(item: FilterStoreItem, opened: boolean): string;
 
     // ---- Click handling ----
     /**
      * Called when a tree node is clicked.
      */
-    onClick(item: { id: string }): void;
+    onClick(item: FilterStoreItem): void;
 
     // ---- Selection helpers ----
     /**
      * Get the IDs of all checked (selected) filter items.
      */
-    getSelectedFilters(): string[];
+    getSelectedFilters(): number[];
 
     // ---- Filter operations ----
     /**
@@ -95,8 +80,34 @@ interface PrefFilterTree extends CheckBoxTree {
      * Clone the selected filter(s).
      */
     cloneSelectedFilters(): boolean;
+
+    model: FilterStoreCheckboxModel;
 }
 
 interface PrefFilterTreeConstructor {
     new (props?: Record<string, unknown>): PrefFilterTree;
 }
+
+declare interface FilterStoreCheckboxModel extends CheckBoxStoreModel {
+    getCheckedItems(): FilterStoreItem[];
+
+    store: ItemFileWriteStore;
+}
+
+declare interface FilterStoreItem {
+    bare_id: number;
+    id: string;
+    checkbox: boolean;
+    enabled: boolean;
+    last_triggered: string;
+
+    /** filter name */
+    name: string;
+
+    /** concatenated actions wrapped in <li>: <li>Modify score +5</li><li>Other action</li> */
+    param: string;
+
+    /** concatenated rules wrapped in <li>: <li>some_regex|other on Article Tags in Category A</li><li>...</li> */
+    rules: string;
+}
+

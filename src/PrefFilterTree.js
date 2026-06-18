@@ -1,11 +1,13 @@
 // @ts-check
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree"], function (declare, domConstruct) {
-    return declare("fox.PrefFilterTree", lib.CheckBoxTree, {
+
+    /** @type {Partial<PrefFilterTree> & ThisType<PrefFilterTree>} */
+    const proto = {
         postCreate: function() {
             this.inherited(arguments);
 
-            /** @type{PrefFilterTree} */ (dijit.byId('filterTree')).hideOrShowFilterRules(
+            this.hideOrShowFilterRules(
                 Boolean(parseInt(localStorage.getItem("ttrss:hide-filter-rules")))
             );
 
@@ -22,21 +24,21 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree"], functio
             const tnode = this.inherited(arguments);
 
             const enabled = this.model.store.getValue(args.item, 'enabled');
-            let param = this.model.store.getValue(args.item, 'param');
-            const rules = this.model.store.getValue(args.item, 'rules');
+            const param = /** @type{string} */ (this.model.store.getValue(args.item, 'param'));
+            const rules = /** @type{string} */ (this.model.store.getValue(args.item, 'rules'));
 
             if (param) {
-                param = dojo.doc.createElement('ul');
-                param.className = (enabled != false) ? 'actions_summary' : 'actions_summary filterDisabled';
-                param.innerHTML = args.item.param[0];
-                domConstruct.place(param, tnode.rowNode, 'first');
+                const paramSpan = dojo.doc.createElement('ul');
+                paramSpan.className = (enabled != false) ? 'actions_summary' : 'actions_summary filterDisabled';
+                paramSpan.innerHTML = args.item.param[0];
+                domConstruct.place(paramSpan, tnode.rowNode, 'first');
             }
 
             if (rules) {
-                param = dojo.doc.createElement('ul');
-                param.className = 'filterRules';
-                param.innerHTML = rules;
-                domConstruct.place(param, tnode.rowNode, 'next');
+                const paramUl = dojo.doc.createElement('ul');
+                paramUl.className = 'filterRules';
+                paramUl.innerHTML = rules;
+                domConstruct.place(paramUl, tnode.rowNode, 'next');
             }
 
             /* if (this.model.store.getValue(args.item, 'id') != 'root') {
@@ -198,7 +200,9 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree"], functio
 
             return false;
         },
-});
+    };
+
+    return declare("fox.PrefFilterTree", lib.CheckBoxTree, proto);
 });
 
 
