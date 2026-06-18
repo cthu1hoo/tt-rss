@@ -393,6 +393,62 @@ class App {
     /** @type{string} */
     static version = BUILD_VERSION;
 
+    static async getActiveCacheName(timeoutMs = 1000) {
+        const registration = await navigator.serviceWorker.ready;
+        const worker = registration.active;
+
+        // Fast exit if no worker is active
+        if (!worker) return null;
+
+        return new Promise((resolve, reject) => {
+            const channel = new MessageChannel();
+            let timeoutId = null;
+
+            channel.port1.onmessage = (event) => {
+                clearTimeout(timeoutId); // Clean up the timeout
+                resolve(event.data?.cacheName || null);
+            };
+
+            // 1. Set a timeout so it never gets stuck forever
+            timeoutId = setTimeout(() => {
+                channel.port1.onmessage = null; // Clean up listener
+                console.warn('Service worker did not respond to GET_CACHE_NAME');
+                resolve(null);
+            }, timeoutMs);
+
+            // 2. Send the message and transfer the port
+            worker.postMessage({ type: 'GET_CACHE_NAME' }, [channel.port2]);
+        });
+    }
+
+    static async getActiveCacheVersion(timeoutMs = 1000) {
+        const registration = await navigator.serviceWorker.ready;
+        const worker = registration.active;
+
+        // Fast exit if no worker is active
+        if (!worker) return null;
+
+        return new Promise((resolve, reject) => {
+            const channel = new MessageChannel();
+            let timeoutId = null;
+
+            channel.port1.onmessage = (event) => {
+                clearTimeout(timeoutId); // Clean up the timeout
+                resolve(event.data?.cacheName || null);
+            };
+
+            // 1. Set a timeout so it never gets stuck forever
+            timeoutId = setTimeout(() => {
+                channel.port1.onmessage = null; // Clean up listener
+                console.warn('Service worker did not respond to GET_CACHE_VERSION');
+                resolve(null);
+            }, timeoutMs);
+
+            // 2. Send the message and transfer the port
+            worker.postMessage({ type: 'GET_CACHE_VERSION' }, [channel.port2]);
+        });
+    }
+
    /**
      * @param {string} id
      */
@@ -969,6 +1025,7 @@ class App {
 
       parser.parse();
 
+      console.log('cache version, current:', this.cacheVersion, 'worker:', await this.getActiveCacheVersion());
       console.log('is_prefs', this.is_prefs);
 
       if (!this.checkBrowserFeatures())
