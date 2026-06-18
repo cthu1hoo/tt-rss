@@ -325,10 +325,6 @@ class Feeds {
             dialog.show();
         }
 
-        if (App.getInitParam("safe_mode")) {
-            CommonDialogs.safeModeWarning();
-        }
-
         dojo.connect(dijit.byId("main-catchup-dropdown"), 'onItemClick',
             (item) => this.catchupCurrent(item.option.value)
         );

@@ -310,7 +310,6 @@ class RPC extends Handler {
             $params[strtolower($param)] = (int) Prefs::get($param, $_SESSION['uid'], $profile);
         }
 
-        $params["safe_mode"] = !empty($_SESSION["safe_mode"]);
         $params["icons_url"] = Config::get_self_url() . '/public.php';
         $params["cookie_lifetime"] = Config::get(Config::SESSION_COOKIE_LIFETIME);
         $params["default_view_mode"] = Prefs::get(Prefs::_DEFAULT_VIEW_MODE, $_SESSION['uid'], $profile);

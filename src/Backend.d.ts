@@ -36,8 +36,6 @@ interface InitParams {
     debug_headline_ids: number;
     /** Enable grid in combined display (0/1) */
     cdm_enable_grid: number;
-    /** Safe mode flag */
-    safe_mode: boolean;
     /** URL for fetching icons */
     icons_url: string;
     /** Cookie lifetime in seconds */

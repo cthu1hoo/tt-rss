@@ -85,7 +85,7 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                                 <div class="content">
                                     <form dojoType="dijit.form.Form" action="public.php?return=<?= $return ?>" method="post" class="otpform">
 
-                                        <?php foreach (["login", "password", "bw_limit", "safe_mode", "remember_me", "profile"] as $key) {
+                                        <?php foreach (["login", "password", "bw_limit", "remember_me", "profile"] as $key) {
                                             print \Controls\hidden_tag($key, $_POST[$key] ?? "");
                                         } ?>
 

@@ -1172,10 +1172,6 @@ class App {
             this.updateRuntimeInfo();
          }, 60 * 1000)
 
-      if (this.getInitParam("safe_mode") && this.isPrefs()) {
-         CommonDialogs.safeModeWarning();
-      }
-
       console.log("second stage ok");
 
    }
