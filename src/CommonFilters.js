@@ -4,7 +4,7 @@
 
 /* eslint-disable-next-line no-unused-vars */
 class   Filters {
-    static edit(filter_id = null) { // if no id, new filter dialog
+    static edit(/** @type{number} */ filter_id = null) { // if no id, new filter dialog
 
         /** @type {FilterEditDialog} */
         const dialog = new fox.SingleUseDialog({
@@ -420,7 +420,7 @@ class   Filters {
                     <form onsubmit='return false'>
 
                         ${App.FormFields.hidden_tag("op", "Pref_Filters")}
-                        ${App.FormFields.hidden_tag("id", filter_id)}
+                        ${App.FormFields.hidden_tag("id", String(filter_id))}
                         ${App.FormFields.hidden_tag("method", filter_id ? "editSave" : "add")}
                         ${App.FormFields.hidden_tag("csrf_token", App.getInitParam('csrf_token'))}
 

@@ -1,3 +1,44 @@
+/**
+ * Item structure used in dojo.data stores for feed/category tree nodes.
+ */
+
+declare interface _FeedStoreItem {
+    id: string;
+    bare_id: number;
+    auxcounter: number;
+    name: string;
+
+    // only if checkbox tree (PrefFeedTree)
+    checkbox?: boolean;
+
+    unread: number;
+    error: string;
+    icon: string;
+    param: string;
+    updates_disabled: 0 | 1;
+    markedcounter?: number;
+    publishedcounter?: number;
+
+    /* item may contain other items, what fun! */
+    items?: _FeedStoreItem[];
+
+    /* labels only */
+    bg_color?: string;
+    fg_color?: string;
+
+    updated?: string;
+}
+
+// wrapped into arrays like dojo does at runtime
+declare type FeedStoreItem = DeepDojoWrap<_FeedStoreItem>;
+
+
+declare interface FeedModelStore extends ItemFileWriteStore {
+    _arrayOfAllItems: FeedStoreItem[];
+    _itemsByIdentity: FeedStoreItem[];
+    _arrayOfTopLevelItems: FeedStoreItem[];
+}
+
 declare interface FeedStoreModel extends ForestStoreModel {
   /** Construct a new FeedTree widget */
   new (props?: Record<string, unknown>, srcNodeRef?: Node | string): FeedStoreModel;
@@ -5,12 +46,12 @@ declare interface FeedStoreModel extends ForestStoreModel {
   /**
    * Get items belonging to a category by its id.
    */
-  getItemsInCategory(id: string): any[] | undefined;
+  getItemsInCategory(id: string): FeedStoreItem[] | undefined;
 
   /**
    * Get a tree item (feed or category) by its identity id.
    */
-  getItemById(id: string): any | undefined;
+  getItemById(id: string): FeedStoreItem | undefined;
 
   /**
    * Get a value from a feed or category item.
@@ -61,4 +102,6 @@ declare interface FeedStoreModel extends ForestStoreModel {
    * Check whether the store contains categories.
    */
   hasCats(): boolean;
+
+  store: FeedModelStore;
 }

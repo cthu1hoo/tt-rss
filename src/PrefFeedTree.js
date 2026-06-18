@@ -2,7 +2,9 @@
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_base/array", "dojo/cookie"],
     function (declare, domConstruct, checkBoxTree, array, cookie) {
-    return declare("fox.PrefFeedTree", lib.CheckBoxTree, {
+
+    /** @type {Partial<PrefFeedTree> & ThisType<PrefFeedTree>} */
+    const proto = {
         postCreate: function() {
             this.inherited(arguments);
 
@@ -13,14 +15,16 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                 this.checkErrorFeeds();
             });
 
-            dojo.connect(this, 'onClick', (item) => {
+            dojo.connect(this, 'onClick', (/** @type{FeedStoreItem} */ item) => {
                 const id = String(item.id);
-                const bare_id = id.substr(id.indexOf(':')+1);
+
+                /** @todo shouldn't this be item.bare_id? */
+                const bare_id = parseInt(id.substr(id.indexOf(':')+1));
 
                 if (id.match('FEED:')) {
                     CommonDialogs.editFeed(bare_id);
                 } else if (id.match('CAT:')) {
-                    /** @type{FeedTree} */ (dijit.byId('feedTree')).editCategory(bare_id, item);
+                    this.editCategory(bare_id, item);
                 }
             });
         },
@@ -70,14 +74,14 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             icon.className = 'icon';
             domConstruct.place(icon, tnode.iconNode, 'only');
 
-            let param = this.model.store.getValue(args.item, 'param');
+            const param = this.model.store.getValue(args.item, 'param');
 
             if (param) {
-                param = dojo.doc.createElement('span');
-                param.className = 'feedParam';
-                param.innerHTML = args.item.param[0];
+                const paramSpan = dojo.doc.createElement('span');
+                paramSpan.className = 'feedParam';
+                paramSpan.innerHTML = args.item.param[0];
                 //domConstruct.place(param, tnode.labelNode, 'after');
-                domConstruct.place(param, tnode.rowNode, 'first');
+                domConstruct.place(paramSpan, tnode.rowNode, 'first');
             }
 
             const id = args.item.id[0];
@@ -86,19 +90,20 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             if (id.match("CAT:") && bare_id > 0) {
                 const menu = new dijit.Menu();
                 menu.row_id = bare_id;
-                menu.item = args.item;
+
+                menu._customPayload = args.item;
 
                 menu.addChild(new dijit.MenuItem({
                     label: __("Edit category"),
                     onClick: function() {
-                        /** @type{PrefFeedTree} */ (dijit.byId("feedTree")).editCategory(this.getParent().row_id, this.getParent().item);
+                        /** @type{PrefFeedTree} */ (dijit.byId("feedTree")).editCategory(this.getParent().row_id, this.getParent()._customPayload);
                     }}));
 
 
                 menu.addChild(new dijit.MenuItem({
                     label: __("Remove category"),
                     onClick: function() {
-                        /** @type{PrefFeedTree} */ (dijit.byId("feedTree")).removeCategory(this.getParent().row_id, this.getParent().item);
+                        /** @type{PrefFeedTree} */ (dijit.byId("feedTree")).removeCategory(this.getParent().row_id, this.getParent()._customPayload);
                     }}));
 
                 menu.bindDomNode(tnode.domNode);
@@ -106,7 +111,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             } else if (id.match("FEED:")) {
                 const menu = new dijit.Menu();
                 menu.row_id = bare_id;
-                menu.item = args.item;
+                menu._customPayload = args.item;
 
                 menu.addChild(new dijit.MenuItem({
                     label: __("Edit feed"),
@@ -117,7 +122,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                 menu.addChild(new dijit.MenuItem({
                     label: __("Unsubscribe"),
                     onClick: function() {
-                        CommonDialogs.unsubscribeFeed(this.getParent().row_id, this.getParent().item.name);
+                        CommonDialogs.unsubscribeFeed(this.getParent().row_id, this.getParent()._customPayload.name);
                     }}));
 
                 menu.bindDomNode(tnode.domNode);
@@ -133,10 +138,12 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
         },
         // eslint-disable-next-line no-unused-vars
         getRowClass: function (item, opened) {
-            let rc = (!item.error || item.error == '') ? "dijitTreeRow" :
+            const error = String(item.error);
+
+            let rc = (!error || error == '') ? "dijitTreeRow" :
                 "dijitTreeRow Error";
 
-            if (item.updates_disabled > 0) rc += " UpdatesDisabled";
+            if (Number(item.updates_disabled) > 0) rc += " UpdatesDisabled";
 
             return rc;
         },
@@ -154,12 +161,15 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             });
         },
         checkItemAcceptance: function(target, source, position) {
-            const item = /** @type{Tree} */ (dijit.getEnclosingWidget(target)).item;
+
+            // ...
+            const item = (/** @type{FeedStoreItem} */ ((/** @type{PrefFeedTree} */ (dijit.getEnclosingWidget(target))).item));
 
             // disable copying items
             source.copyState = function() { return false; };
 
-            let source_item = false;
+            /** @type{FeedStoreItem} */
+            let source_item = null;
 
             source.forInSelectedItems(function(node) {
                 source_item = node.data.item;
@@ -167,16 +177,20 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
 
             if (!source_item || !item) return false;
 
-            const id = this.tree.model.store.getValue(item, 'id');
-            const source_id = source.tree.model.store.getValue(source_item, 'id');
+            const id = /** @type{string} */ (this.tree.model.store.getValue(item, 'id'));
+            const source_id = /** @type{string} */ (source.tree.model.store.getValue(source_item, 'id'));
 
-            //console.log(id + " " + position + " " + source_id);
+            // console.log('dnd: ', id + " " + position + " " + source_id);
+
+            // feed may be dragged into any category and near other feeds, feeds may not be dragged into root
+            // category may be dragged into any other category (or root) except Uncategorized
+            // Uncategorized itself may not be dragged into any categories
 
             if (source_id.match("FEED:")) {
                 return ((id.match("CAT:") && position == "over") ||
                 (id.match("FEED:") && position != "over"));
             } else if (source_id.match("CAT:")) {
-                return ((id.match("CAT:") && !id.match("CAT:0")) ||
+                return ((id.match("CAT:") && !id.match("CAT:0") && !source_id.match("CAT:0")) ||
                 (id.match("root") && position == "over"));
             }
         },
@@ -195,7 +209,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             });
         },
         removeCategory: function(id, item) {
-            if (confirm(__("Remove category %s? Any nested feeds would be placed into Uncategorized.").replace("%s", item.name))) {
+            if (confirm(__("Remove category %s? Any nested feeds would be placed into Uncategorized.").replace("%s", String(item.name)))) {
                 Notify.progress("Removing category...");
 
                 xhr.post("backend.php", {op: "Pref_Feeds", method: "removeCat", ids: id}, () => {
@@ -386,9 +400,10 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             if (String(item.id) == "CAT:0")
                 return;
 
-            const new_name = prompt(__('Rename category to:'), item.name);
+            const old_name = String(item.name);
+            const new_name = prompt(__('Rename category to:'), old_name);
 
-            if (new_name && new_name != item.name) {
+            if (new_name && new_name != old_name) {
 
                 Notify.progress("Loading, please wait...");
 
@@ -567,6 +582,8 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             });
 
         }
-    });
+    };
+
+    return declare("fox.PrefFeedTree", lib.CheckBoxTree, proto);
 });
 

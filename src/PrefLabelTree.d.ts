@@ -14,37 +14,31 @@ interface PrefLabelTree extends CheckBoxTree {
      * Create a new tree node for a label item.
      */
     _createTreeNode(args: {
-        item: {
-            id: string;
-            name: string;
-            type?: string;
-            bg_color?: string;
-            fg_color?: string;
-            bare_id?: string;
-        };
+        tree: Tree,
+        item: LabelStoreItem;
     }): unknown; // returns a _TreeNode
 
     /**
      * Get the CSS class for the icon of a tree node.
      */
-    getIconClass(item: unknown, opened: boolean): string;
+    getIconClass(item: LabelStoreItem, opened: boolean): string;
 
     // ---- Label CRUD ----
     /**
      * Set the name of a label by its ID.
      */
-    setNameById(id: string, name: string): void;
+    setNameById(id: number, name: string): void;
 
     /**
      * Open the edit dialog for a label.
      */
-    editLabel(id: string): void;
+    editLabel(id: number): void;
 
     // ---- Selection helpers ----
     /**
      * Get the IDs of all checked (selected) label items.
      */
-    getSelectedLabels(): string[];
+    getSelectedLabels(): number[];
 
     // ---- Label operations ----
     /**
@@ -61,8 +55,29 @@ interface PrefLabelTree extends CheckBoxTree {
      * Reload the label tree from the server.
      */
     reload(): void;
+
+    model: LabelStoreCheckboxModel;
 }
 
 interface PrefLabelTreeConstructor {
     new (props?: Record<string, unknown>): PrefLabelTree;
 }
+
+declare interface LabelStoreCheckboxModel extends CheckBoxStoreModel {
+    getCheckedItems(): LabelStoreItem[];
+
+    store: ItemFileWriteStore;
+}
+
+declare interface _LabelStoreItem {
+    bare_id: number;
+    id: string;
+    checkbox: boolean;
+    fg_color: string;
+    bg_color: string;
+    name: string;
+    type: 'label';
+}
+
+// wrapped into arrays like dojo does at runtime
+declare type LabelStoreItem = DojoInternalRecord<_LabelStoreItem>;

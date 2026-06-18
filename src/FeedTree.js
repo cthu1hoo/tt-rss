@@ -1,9 +1,12 @@
 // @ts-check
 
 define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/cookie", "dijit/Tree", "dijit/Menu"], function (declare, domConstruct, array, cookie) {
-    return declare("fox.FeedTree", dijit.Tree, {
+
+    /** @type {Partial<FeedTree> & ThisType<FeedTree>} */
+    const proto = {
         // save state in localStorage instead of cookies
         // reference: https://stackoverflow.com/a/27968996
+
         _saveExpandedNodes: function(){
             if (this.persist && this.cookieName){
                 const ary = [];
@@ -204,26 +207,26 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 
             // console.log("updateCounter: " + item.id[0] + " U: " + item.unread + " P: " + item.publishedcounter + " M: " + item.markedcounter);
 
-            let treeNode = tree._itemNodesMap[item.id];
+            const treeNodes = tree._itemNodesMap[String(item.id)];
 
-            if (treeNode) {
-                treeNode = treeNode[0];
+            if (treeNodes) {
+                const treeNode = treeNodes[0];
 
-                treeNode.unreadCounterNode.innerHTML = item.unread;
-                treeNode.auxCounterNode.innerHTML = item.auxcounter;
-                treeNode.markedCounterNode.innerHTML = item.markedcounter;
-                treeNode.publishedCounterNode.innerHTML = item.publishedcounter;
+                treeNode.unreadCounterNode.innerHTML = String(item.unread);
+                treeNode.auxCounterNode.innerHTML = String(item.auxcounter);
+                treeNode.markedCounterNode.innerHTML = String(item.markedcounter);
+                treeNode.publishedCounterNode.innerHTML = String(item.publishedcounter);
             }
         },
         getTooltip: function (item) {
-            return [item.updated, item.error].filter((x) => x && x != "").join(" - ");
+            return [item.updated, item.error].filter((x) => x && String(x) != "").join(" - ");
         },
         getIconClass: function (item, opened) {
             // eslint-disable-next-line no-nested-ternary
             return (!item || this.model.mayHaveChildren(item)) ? (opened ? "dijitFolderOpened" : "dijitFolderClosed") : "feed-icon";
         },
         getLabelClass: function (item/* , opened */) {
-            return (item.unread <= 0) ? "dijitTreeLabel" : "dijitTreeLabel Unread";
+            return (Number(item.unread) <= 0) ? "dijitTreeLabel" : "dijitTreeLabel Unread";
         },
         getRowClass: function (item/*, opened */) {
             let rc = "dijitTreeRow dijitTreeRowFlex";
@@ -235,15 +238,17 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             else
                 rc += " Is_Feed";
 
-            if (!is_cat && item.error != '') rc += " Error";
-            if (item.unread > 0) rc += " Unread";
-            if (item.auxcounter > 0) rc += " Has_Aux";
-            if (item.markedcounter > 0) rc += " Has_Marked";
-            if (item.publishedcounter > 0) rc += " Has_Published";
-            if (item.updates_disabled > 0) rc += " UpdatesDisabled";
-            if (item.bare_id >= App.LABEL_BASE_INDEX && item.bare_id < 0 && !is_cat || item.bare_id == Feeds.FEED_ARCHIVED && !is_cat) rc += " Special";
-            if (item.bare_id == Feeds.CATEGORY_SPECIAL && is_cat) rc += " AlwaysVisible";
-            if (item.bare_id < App.LABEL_BASE_INDEX) rc += " Label";
+            const bare_id = Number(item.bare_id);
+
+            if (!is_cat && String(item.error) != '') rc += " Error";
+            if (Number(item.unread) > 0) rc += " Unread";
+            if (Number(item.auxcounter) > 0) rc += " Has_Aux";
+            if (Number(item.markedcounter) > 0) rc += " Has_Marked";
+            if (Number(item.publishedcounter) > 0) rc += " Has_Published";
+            if (Number(item.updates_disabled) > 0) rc += " UpdatesDisabled";
+            if (bare_id >= App.LABEL_BASE_INDEX && bare_id < 0 && !is_cat || bare_id == Feeds.FEED_ARCHIVED && !is_cat) rc += " Special";
+            if (bare_id == Feeds.CATEGORY_SPECIAL && is_cat) rc += " AlwaysVisible";
+            if (bare_id < App.LABEL_BASE_INDEX) rc += " Label";
 
             return rc;
         },
@@ -263,11 +268,11 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             try {
                 for (let i = 0; i < list.length; i++) {
                     const id = String(list[i].id);
-                    let item = this._itemNodesMap[id];
+                    const item = this._itemNodesMap[id];
 
                     if (item) {
-                        item = item[0];
-                        this._expandNode(item);
+                        const node = item[0];
+                        this._expandNode(node);
                     }
                 }
             } catch (e) {
@@ -310,7 +315,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             }
         },
         selectFeed: function(feed, is_cat) {
-            this.findNodeParentsAndExpandThem(feed, is_cat, false, false);
+            this.findNodeParentsAndExpandThem(feed, is_cat, false, []);
 
             let treeNode;
 
@@ -356,7 +361,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
                 treeNode = treeNode[0];
 
                 // could be <i material>
-                const icon = treeNode.iconNode.querySelector('img.icon');
+                const icon = /** @type{HTMLImageElement} */ (treeNode.iconNode.querySelector('img.icon'));
 
                 if (icon) {
                     icon.src = src;
@@ -419,7 +424,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             for (let i = start+1; i < items.length; i++) {
                 const id = String(items[i].id);
                 const box = this._itemNodesMap[id];
-                const unread = parseInt(items[i].unread);
+                const unread = Number(items[i].unread);
 
                 if (box && (!unread_only || unread > 0)) {
                     const row = box[0].rowNode;
@@ -454,7 +459,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 
                 if (item)
                     return [this.model.store.getValue(item, 'bare_id'),
-                        !this.model.store.getValue(item, 'id').match('FEED:')];
+                        !(/** @type {string} */ (this.model.store.getValue(item, 'id'))).match('FEED:')];
             }
 
             return [false, false];
@@ -465,7 +470,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             for (let i = start-1; i > 0; i--) {
                 const id = String(items[i].id);
                 const box = this._itemNodesMap[id];
-                const unread = parseInt(items[i].unread);
+                const unread = Number(items[i].unread);
 
                 if (box && (!unread_only || unread > 0)) {
                     const row = box[0].rowNode;
@@ -499,7 +504,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
 
                 if (item)
                     return [this.model.store.getValue(item, 'bare_id'),
-                        !this.model.store.getValue(item, 'id').match('FEED:')];
+                        !(/** @type {string} */ (this.model.store.getValue(item, 'id'))).match('FEED:')];
             }
 
             return [false, false];
@@ -514,6 +519,8 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
                 return false;
             }
         },
-    });
+    }
+
+    return declare("fox.FeedTree", dijit.Tree, proto);
 });
 

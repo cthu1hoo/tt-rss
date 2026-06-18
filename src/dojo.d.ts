@@ -17,7 +17,7 @@
  */
 declare function define(
     deps: string[],
-    callback: (...modules: any) => unknown
+    callback: {} | CallableFunction
 ): void;
 
 /**
@@ -27,7 +27,7 @@ declare function define(
  */
 declare function require(
     deps: string[],
-    callback: (...modules: any) => void
+    callback: {} | CallableFunction
 ): void;
 
 // ============================================================================
@@ -207,7 +207,25 @@ interface ItemFileWriteStoreConstructor {
     new (args: { url?: string; data?: Record<string, unknown> }): ItemFileWriteStore;
 }
 
+// Create a generic mapping type that wraps all fields into single-item arrays
+// (this is a thing in ancient dojo where all fields of data records convert into arrays)
+type DojoInternalRecord<T> = {
+    [K in keyof T]: [T[K]];
+};
+
+// same but for containers containing child items of same type
+declare type DeepDojoWrap<T> = {
+    [K in keyof T]: T[K] extends any[]
+        ? DeepDojoWrap<T[K][number]>[] // If it's a child list, convert it to a list of wrapped children
+        : [T[K]];                      // If it's a primitive field, wrap it in a single-item array
+};
+
+type StorePrimitive = string | number | boolean | null;
+
 interface ItemFileWriteStore {
+    _itemsByIdentity: unknown[];
+    _arrayOfAllItems: unknown[];
+    _arrayOfTopLevelItems: unknown[];
     /** Fetch items from the store */
     getItems(query: unknown, callback: (items: unknown[]) => void): void;
     /** Get an attribute value from an item */
@@ -234,6 +252,9 @@ interface ItemFileWriteStore {
     getFeatures(): Record<string, boolean>;
     /** Get an attribute value */
     getValues(item: unknown, attr: string): unknown[];
+    getValue<T = StorePrimitive>(item: any, attribute: string, defaultValue?: T): T;
+
+    setValue(item: any, attribute: string, value: unknown);
 }
 
 // ============================================================================
@@ -317,6 +338,13 @@ interface DijitWidget {
 
     /** Reload widget content */
     reload(): void;
+
+    /** Call the superclass method with the same name */
+    inherited(args: IArguments): any;
+    inherited(args: IArguments, trueArgs: any[]): any;
+
+    /** Connects a DOM element or widget event to a callback */
+    connect(target: any, method: string | Function, callback: string | Function): any
 }
 
 // ---- Dialog ----
@@ -363,6 +391,9 @@ interface Menu extends DijitWidget {
     ownerMenu: Menu;
     /** Initialize the menu */
     startup(): void;
+
+    // it's a a hack but overriding item itself is worse and defining i.e. FeedMenu is too much effort
+    _customPayload?: FeedStoreItem;
 }
 
 interface MenuConstructor {
@@ -376,7 +407,7 @@ interface MenuItemConstructor {
         label?: string;
         onClick?: (this: MenuItem, event: MouseEvent) => void;
         labelId?: number;
-    }): Menu;
+    }): MenuItem;
 }
 
 interface MenuItem extends DijitWidget {
@@ -405,13 +436,45 @@ interface PopupMenuItemConstructor {
 }
 
 // ---- Tree ----
+interface DndSource {
+    /** The actual dijit/Tree instance controlling this source */
+    tree: Tree;
+    /** The state of the item being moved ("Moved", "Copied", or empty) */
+    sourceState: "Moved" | "Copied" | "";
+    /** Returns an array of the Tree Node widgets currently being dragged */
+    getSelectedTreeNodes(): TreeNodeWidget[];
+
+    /**
+     * Determines whether items should be copied or moved.
+     * Clobbered to always return false to completely disable copying.
+     */
+    copyState?(keyPressed?: boolean): boolean;
+
+        /**
+     * Iterates over all currently selected/dragged items.
+     * @param callback Function executed for each item.
+     * @param scope Optional execution context object.
+     */
+    forInSelectedItems(
+        callback: (item: DndContainerItem, id: string, map: any) => void,
+        scope?: any
+    ): void;
+
+    /**
+     * Dojo's built-in framework method to call the parent class implementation.
+     * In this case, it calls the original onDndDrop logic.
+     */
+    inherited(args: IArguments): any;
+}
+
+interface DndContainerItem {
+    /** The raw drag-and-drop data type array (e.g., ["treeNode"]) */
+    type: string[];
+    /** The actual runtime data payload */
+    data: TreeNodeWidget;
+}
+
 interface Tree extends DijitWidget {
-    /** Custom method: edit a category by ID and item */
-    editCategory(bareId: string | number, item: unknown): void;
-    /** Custom method: remove a category */
-    removeCategory(bareId: string | number, item: unknown): void;
-    /** Custom method: collapse a category */
-    collapseCat(bareId: string | number): void;
     /** Tree model */
     model: ForestStoreModel;
     /** Tree store */
@@ -419,7 +482,37 @@ interface Tree extends DijitWidget {
     /** Tree item */
     item: unknown;
 
+    /** Enables/disables use of cookies for state saving. True by default. */
+    persist: boolean;
+
+    /** also related to persist */
+    cookieName: string;
+
     reload(): void;
+
+    _expandNode(node: _TreeNode): void;
+    _collapseNode(node: _TreeNode): void;
+    focusNode(node: _TreeNode): void;
+
+    set(key: string, nodes: _TreeNode[]): void;
+
+    getNodesByItem(item: unknown): _TreeNode[];
+
+    // ---- Drag & drop ----
+    onDndDrop(
+        this: DndSource,
+        source: DndSource,
+        nodes: HTMLElement[],
+        copy: boolean): void;
+
+    checkItemAcceptance(
+        this: DndSource,
+        /** The DOM element of the row being hovered over */
+        target: HTMLElement,
+        /** The DnD source manager sending the items */
+        source: DndSource,
+        position: "before" | "after" | "over" | "append"
+    ): boolean;
 }
 
 interface TreeConstructor {
@@ -452,6 +545,11 @@ interface _TreeNode extends DijitWidget {
     iconNode?: HTMLElement;
     /** row item belongs to */
     rowNode: HTMLElement;
+
+    isExpanded: boolean;
+
+    /** True if this node can contain child nodes */
+    isFolder: boolean;
 }
 
 interface _TreeNodeConstructor {
@@ -477,6 +575,8 @@ interface ForestStoreModel {
     isItem(item: unknown): boolean;
     /** Whether an item is a leaf */
     isLeaf(item: unknown): boolean;
+    /** Whether an item is a container (has children) */
+    mayHaveChildren(item: unknown): boolean;
 }
 
 interface ForestStoreModelConstructor {
