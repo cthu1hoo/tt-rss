@@ -2,6 +2,10 @@
 
 'use strict'
 
+/**
+ * @typedef {HTMLFormElement & {action_id: HTMLSelectElement, action_param: HTMLInputElement, action_param_label: HTMLInputElement, action_param_plugin: HTMLInputElement}} FilterActionForm
+ */
+
 /* eslint-disable-next-line no-unused-vars */
 class   Filters {
     static edit(/** @type{number} */ filter_id = null) { // if no id, new filter dialog
@@ -120,9 +124,9 @@ class   Filters {
                         dojo.parser.parse(li);
 
                         if (replaceNode) {
-                            parentNode.replaceChild(li, replaceNode);
+                            parentNode.replaceChild(/** @type{Node & HTMLLIElement} */ (li), replaceNode);
                         } else {
-                            parentNode.appendChild(li);
+                            parentNode.appendChild(/** @type{Node & HTMLLIElement} */ (li));
                         }
                     } catch (e) {
                         App.Error.report(e);
@@ -130,11 +134,11 @@ class   Filters {
                 });
             },
             insertAction: function(parentNode, replaceNode) {
-                const form = document.forms["filter_new_action_form"];
+                const form = /** @type {FilterActionForm} */ (document.forms["filter_new_action_form"]);
 
-                if (form.action_id.value == 7) {
+                if (form.action_id.value == String(this.ACTION_LABEL)) {
                     form.action_param.value = form.action_param_label.value;
-                } else if (form.action_id.value == 9) {
+                } else if (form.action_id.value == String(this.ACTION_PLUGIN)) {
                     form.action_param.value = form.action_param_plugin.value;
                 }
 
@@ -152,9 +156,9 @@ class   Filters {
                         dojo.parser.parse(li);
 
                         if (replaceNode) {
-                            parentNode.replaceChild(li, replaceNode);
+                            parentNode.replaceChild(/** @type{Node & HTMLLIElement} */ (li), replaceNode);
                         } else {
-                            parentNode.appendChild(li);
+                            parentNode.appendChild(/** @type{Node & HTMLLIElement} */ (li));
                         }
 
                     } catch (e) {
@@ -247,7 +251,7 @@ class   Filters {
                         return App.FormFields.select_tag(name, value, values, attributes, id);
                     },
                     toggleParam: function(sender) {
-                        const action = parseInt(sender.value);
+                        const action = /** @type{AllowedFilterActions} */ (parseInt(sender.value));
 
                         dijit.byId("filterDlg_actionParam").domNode.hide();
                         dijit.byId("filterDlg_actionParamLabel").domNode.hide();
@@ -343,14 +347,14 @@ class   Filters {
                 const li = elem.closest('li');
                 const rule = li.querySelector('input[name="rule[]"]').value;
 
-                dialog.editRule(li, rule);
+                dialog.editRule(/** @type{Node & HTMLLIElement} */ (li), rule);
             },
             onActionClicked: function (elem) {
 
                 const li = elem.closest('li');
                 const action = li.querySelector('input[name="action[]"]').value;
 
-                dialog.editAction(li, action);
+                dialog.editAction(/** @type{Node & HTMLLIElement} */ (li), action);
             },
             removeFilter: function () {
                 const msg = __("Remove filter?");

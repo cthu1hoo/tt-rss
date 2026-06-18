@@ -129,13 +129,16 @@ interface HotkeyHelpDialog extends SingleUseDialogBase {
 // ====================================================================
 
 /** Filter edit dialog (main filter editor) */
+
+type AllowedFilterActions = 4 | 6 | 7 | 9 | 10;
+
 interface FilterEditDialog extends SingleUseDialogBase {
-    ACTION_TAG: number;
-    ACTION_SCORE: number;
-    ACTION_LABEL: number;
-    ACTION_PLUGIN: number;
-    ACTION_REMOVE_TAG: number;
-    PARAM_ACTIONS: number[];
+    ACTION_TAG: 4;
+    ACTION_SCORE: 6;
+    ACTION_LABEL: 7;
+    ACTION_PLUGIN: 9;
+    ACTION_REMOVE_TAG: 10;
+    PARAM_ACTIONS: AllowedFilterActions[];
     filter_info: FilterInfo;
 
     test(): void;
@@ -143,10 +146,10 @@ interface FilterEditDialog extends SingleUseDialogBase {
     insertAction(parentNode: Node, replaceNode: Node | null): void;
     editRule(replaceNode: Node | null, ruleStr?: string): void;
     editAction(replaceNode: Node | null, actionStr?: string): void;
-    selectRules(select: string): void;
-    selectActions(select: string): void;
-    onRuleClicked(elem: EventTarget): void;
-    onActionClicked(elem: EventTarget): void;
+    selectRules(select: boolean): void;
+    selectActions(select: boolean): void;
+    onRuleClicked(elem: Element): void;
+    onActionClicked(elem: Element): void;
     removeFilter(): void;
     addAction(): void;
     addRule(): void;
