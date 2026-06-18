@@ -7,7 +7,7 @@ class   Filters {
     static edit(/** @type{number} */ filter_id = null) { // if no id, new filter dialog
 
         /** @type {FilterEditDialog} */
-        const dialog = new fox.SingleUseDialog({
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<FilterEditDialog> & SingleUseDialogConfig & ThisType<FilterEditDialog>} */ ({
             id: "filterEditDlg",
             title: filter_id ? __("Edit filter") : __("Create new filter"),
             ACTION_TAG: 4,
@@ -19,12 +19,13 @@ class   Filters {
             filter_info: {},
             test: function() {
                 /** @type {FilterTestDialog} */
-                const test_dialog = new fox.SingleUseDialog({
+                const test_dialog = new fox.SingleUseDialog(/** @type {Partial<FilterTestDialog> & SingleUseDialogConfig & ThisType<FilterTestDialog>} */ ({
                     title: "Test Filter",
                     results: 0,
                     limit: 100,
                     max_offset: 10000,
                     getTestResults: function (params, offset) {
+
                         params.method = 'testFilterDo';
                         params.offset = offset;
                         params.limit = test_dialog.limit;
@@ -40,7 +41,7 @@ class   Filters {
 
                                         loading_message.innerHTML = __("Looking for articles (%d processed, %f found)...")
                                                 .replace("%f", String(test_dialog.results))
-                                                .replace("%d", offset);
+                                                .replace("%d", String(offset));
 
                                         results_list.innerHTML += result.items.reduce((current, item) => current + `<li title="${App.escapeHtml(item.rules.join('\n'))}"><span class='title'>${item.title}</span>
                                                 &mdash; <span class='feed'>${item.feed_title}</span>, <span class='date'>${item.date}</span>
@@ -94,7 +95,7 @@ class   Filters {
                             <button dojoType='dijit.form.Button' type='submit' class='alt-primary'>${__('Close this window')}</button>
                         </footer>
                     `
-                });
+                }));
 
                 const tmph = dojo.connect(test_dialog, "onShow", null, function (/* e */) {
                     dojo.disconnect(tmph);
@@ -400,7 +401,7 @@ class   Filters {
                 }
             },
             content: __("Loading, please wait...")
-        });
+        }));
 
         const tmph = dojo.connect(dialog, 'onShow', function () {
             dojo.disconnect(tmph);

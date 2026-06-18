@@ -159,7 +159,7 @@ interface FilterTestDialog extends SingleUseDialogBase {
     results: number;
     limit: number;
     max_offset: number;
-    getTestResults(params: Record<string, unknown>, offset: number): void;
+    getTestResults(params: Record<'method'|'offset'|'limit', string|number>, offset: number): void;
 }
 
 /** Filter rule edit dialog */
