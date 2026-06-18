@@ -12,12 +12,12 @@ import path from 'path';
 
 // top level theme files
 const LESS_FILES = [
-  'themes/compact.less',
-  'themes/compact_night.less',
-  'themes/light.less',
-  'themes/light-high-contrast.less',
-  'themes/night_blue.less',
-  'themes/night.less',
+    'themes/compact.less',
+    'themes/compact_night.less',
+    'themes/light.less',
+    'themes/light-high-contrast.less',
+    'themes/night_blue.less',
+    'themes/night.less',
 ];
 
 const JS_FILES_INDEX = [
@@ -47,7 +47,7 @@ const JS_FILES_UTILITY = [
 ];
 
 function getBuildVersion() {
-  try {
+try {
     const output = execSync('git --no-pager log --pretty=%ct-%h -n1 HEAD', { encoding: 'utf8' }).trim();
     const [ts, shortHash] = output.split('-');
     const commitTs = parseInt(ts);
@@ -55,9 +55,9 @@ function getBuildVersion() {
     const yy = date.getUTCFullYear().toString().slice(-2);
     const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
     return `v${yy}.${mm}-${shortHash}`;
-  } catch {
+} catch {
     return 'v00.00-unknown';
-  }
+}
 }
 
 async function buildJS() {
@@ -67,7 +67,7 @@ async function buildJS() {
     const prefsContent = JS_FILES_PREFS.map((f) => readFileSync(f, 'utf8')).join('\n');
     const utilityContent = JS_FILES_UTILITY.map((f) => readFileSync(f, 'utf8')).join('\n');
 
-	const CACHE_VERSION = `v${Date.now()}`;
+    const CACHE_VERSION = `v${Date.now()}`;
     const BUILD_VERSION = getBuildVersion();
 
     await esbuild.build({
@@ -76,8 +76,8 @@ async function buildJS() {
         minify: true,
         outfile: 'js/index.min.js',
         charset: 'utf8',
-		define: {
-			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+        define: {
+            'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
             'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
         },
     });
@@ -88,8 +88,8 @@ async function buildJS() {
         minify: true,
         outfile: 'js/prefs.min.js',
         charset: 'utf8',
-		define: {
-			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+        define: {
+            'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
             'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
         },
     });
@@ -100,8 +100,8 @@ async function buildJS() {
         minify: true,
         outfile: 'js/utility.min.js',
         charset: 'utf8',
-		define: {
-			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+        define: {
+            'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
             'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
         },
     });
@@ -117,11 +117,11 @@ async function buildJS() {
 
     console.log('creating timestamped js files...');
 
-	// remove stale timestamped files from previous builds
-	const oldVersioned = globSync('js/*_v[0-9]*');
-	for (const f of oldVersioned) {
-		try { unlinkSync(f); } catch { /* ignore */ }
-	}
+    // remove stale timestamped files from previous builds
+    const oldVersioned = globSync('js/*_v[0-9]*');
+    for (const f of oldVersioned) {
+        try { unlinkSync(f); } catch { /* ignore */ }
+    }
 
     // also create suffixed filenames for our worker to determine proper replica (a pseudo-atomic build)
     const builtFiles = globSync('js/**/*.js');
@@ -130,36 +130,36 @@ async function buildJS() {
         copyFileSync(file, newFileName);
     }
 
-	console.log('building service worker...');
+    console.log('building service worker...');
 
-	const workerContent = readFileSync("src/worker.js");
+    const workerContent = readFileSync("src/worker.js");
 
-	let MANIFEST_ASSETS = [
+    let MANIFEST_ASSETS = [
         "lib/dojo/dojo.js",
         "lib/dojo/tt-rss-layer.js"
     ];
 
-	// Add fonts, images, precompiled split JS (mostly for AMD files)
+    // Add fonts, images, precompiled split JS (mostly for AMD files)
     MANIFEST_ASSETS.push(...globSync('lib/flat-ttrss/fonts/*'));
     MANIFEST_ASSETS.push(...globSync('vendor/mervick/material-design-icons/fonts/*'))
     MANIFEST_ASSETS.push(...globSync('js/**/*.js').map((f) => `${f}_${CACHE_VERSION}`)); // pseudo-atomic
     MANIFEST_ASSETS.push(...globSync('themes/**/*.css'));
     MANIFEST_ASSETS.push(...globSync('images/*'));
 
-	// deduplicate
-	MANIFEST_ASSETS = [...new Set(MANIFEST_ASSETS)];
+    // deduplicate
+    MANIFEST_ASSETS = [...new Set(MANIFEST_ASSETS)];
 
-	await esbuild.build({
-		stdin: { contents: workerContent, resolveDir: process.cwd(), loader: 'js' },
-		bundle: false,
-		minify: true,
-		outfile: 'worker.js',
-		define: {
-			'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
+    await esbuild.build({
+        stdin: { contents: workerContent, resolveDir: process.cwd(), loader: 'js' },
+        bundle: false,
+        minify: true,
+        outfile: 'worker.js',
+        define: {
+            'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),
             'BUILD_MANIFEST_ASSETS': JSON.stringify(MANIFEST_ASSETS),
             'BUILD_VERSION': JSON.stringify(BUILD_VERSION),
-		}
-	});
+        }
+    });
 
     console.log('js build done.');
 }
