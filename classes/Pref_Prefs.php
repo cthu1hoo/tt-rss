@@ -820,31 +820,6 @@ class Pref_Prefs extends Handler {
                         Helpers.Plugins.reload();
                     </script>
 
-                    <!-- <?php
-                        if (!empty($_SESSION["safe_mode"])) {
-                            print_error("You have logged in using safe mode, no user plugins will be actually enabled until you login again.");
-                        }
-
-                        $feed_handler_whitelist = [ "Af_Comics" ];
-
-                        $feed_handlers = [
-                            ...PluginHost::getInstance()->get_hooks(PluginHost::HOOK_FEED_FETCHED),
-                            ...PluginHost::getInstance()->get_hooks(PluginHost::HOOK_FEED_PARSED),
-                            ...PluginHost::getInstance()->get_hooks(PluginHost::HOOK_FETCH_FEED),
-                        ];
-
-                        $feed_handlers = array_filter($feed_handlers,
-                            fn($plugin) => in_array(get_class($plugin), $feed_handler_whitelist) === false);
-
-                        if (count($feed_handlers) > 0) {
-                            print_error(
-                                T_sprintf("The following plugins use per-feed content hooks. This may cause excessive data usage and origin server load resulting in a ban of your instance: <b>%s</b>" ,
-                                    implode(", ", array_map(fn($plugin) => get_class($plugin), $feed_handlers))
-                                ) . " (<a href='#' target='_blank'>".__("More info...")."</a>)"
-                            );
-                        }
-                    ?> -->
-
                     <ul id="prefs-plugin-list" class="prefs-plugin-list list-unstyled">
                         <li class='text-center'><?= __("Loading, please wait...") ?></li>
                     </ul>

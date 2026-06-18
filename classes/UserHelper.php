@@ -166,7 +166,7 @@ class UserHelper {
 
         if (!$pluginhost) $pluginhost = PluginHost::getInstance();
 
-        if ($owner_uid && Config::get_schema_version() >= 100 && empty($_SESSION["safe_mode"])) {
+        if ($owner_uid && Config::get_schema_version() >= 100) {
             $profile = isset($_SESSION['uid']) && $owner_uid == $_SESSION['uid'] && isset($_SESSION['profile']) ? $_SESSION['profile'] : null;
             $plugins = Prefs::get(Prefs::_ENABLED_PLUGINS, $owner_uid, $profile);
 

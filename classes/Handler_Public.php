@@ -311,7 +311,6 @@ class Handler_Public extends Handler {
             $login = $post->getString('login');
             $password = $post->getString('password');
             $remember_me = $post->getBool('remember_me');
-            $safe_mode = $post->getBool('safe_mode');
 
             if (session_status() != PHP_SESSION_ACTIVE) {
                 if ($remember_me) {
@@ -328,7 +327,6 @@ class Handler_Public extends Handler {
 
                 $_SESSION["ref_schema_version"] = Config::get_schema_version();
                 $_SESSION["bw_limit"] = $post->getBool('bw_limit');
-                $_SESSION["safe_mode"] = $safe_mode;
 
                 if (!empty($post->getString('profile'))) {
                     $profile = $post->getInt('profile');

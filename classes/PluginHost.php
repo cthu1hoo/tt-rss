@@ -523,32 +523,17 @@ class PluginHost {
                 }
             }
 
+            try {
+                require_once $file;
+            } catch (Error $err) {
+                user_error($err, E_USER_WARNING);
+                continue;
+            } catch (\Throwable $e) {
+                user_error($e, E_USER_WARNING);
+                continue;
+            }
+
             if (!isset($this->plugins[$class])) {
-                // WIP hack
-                // we can't catch incompatible method signatures via Throwable
-                // this also enables global tt-rss safe mode in case there are more plugins like this
-                if (!getenv('TTRSS_XDEBUG_ENABLED') && ($_SESSION["plugin_blacklist"][$class] ?? 0)) {
-
-                    // only report once per-plugin per-session
-                    if ($_SESSION["plugin_blacklist"][$class] < 2) {
-                        user_error("Plugin $class has caused a PHP fatal error so it won't be loaded again in this session.", E_USER_WARNING);
-                        $_SESSION["plugin_blacklist"][$class] = 2;
-                    }
-
-                    $_SESSION["safe_mode"] = 1;
-                    continue;
-                }
-
-                try {
-                    $_SESSION["plugin_blacklist"][$class] = 1;
-                    require_once $file;
-                    unset($_SESSION["plugin_blacklist"][$class]);
-
-                } catch (Error $err) {
-                    user_error($err, E_USER_WARNING);
-                    continue;
-                }
-
                 if (class_exists($class) && is_subclass_of($class, "Plugin")) {
                     $plugin = new $class($this);
                     $plugin_api = $plugin->api_version();
