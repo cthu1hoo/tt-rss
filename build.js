@@ -108,7 +108,7 @@ async function buildJS() {
 
     // this minifies the rest which is mostly Dojo modules
     await esbuild.build({
-        entryPoints: await glob('src/**/*.js', {"ignore": JS_FILES_INDEX.concat(JS_FILES_PREFS).concat(JS_FILES_UTILITY) }),
+        entryPoints: await glob('src/**/*.js', {"ignore": JS_FILES_INDEX.concat(JS_FILES_PREFS).concat(JS_FILES_UTILITY).concat('src/worker.js') }),
         outdir: 'js',
         bundle: false,
         minify: true,
