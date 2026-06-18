@@ -2,12 +2,16 @@
 
 'use strict'
 
+/**
+ * @typedef {HTMLFormElement & {action_id: HTMLSelectElement, action_param: HTMLInputElement, action_param_label: HTMLInputElement, action_param_plugin: HTMLInputElement}} FilterActionForm
+ */
+
 /* eslint-disable-next-line no-unused-vars */
 class   Filters {
     static edit(/** @type{number} */ filter_id = null) { // if no id, new filter dialog
 
         /** @type {FilterEditDialog} */
-        const dialog = new fox.SingleUseDialog({
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<FilterEditDialog> & SingleUseDialogConfig & ThisType<FilterEditDialog>} */ ({
             id: "filterEditDlg",
             title: filter_id ? __("Edit filter") : __("Create new filter"),
             ACTION_TAG: 4,
@@ -19,17 +23,18 @@ class   Filters {
             filter_info: {},
             test: function() {
                 /** @type {FilterTestDialog} */
-                const test_dialog = new fox.SingleUseDialog({
+                const test_dialog = new fox.SingleUseDialog(/** @type {Partial<FilterTestDialog> & SingleUseDialogConfig & ThisType<FilterTestDialog>} */ ({
                     title: "Test Filter",
                     results: 0,
                     limit: 100,
                     max_offset: 10000,
                     getTestResults: function (params, offset) {
+
                         params.method = 'testFilterDo';
                         params.offset = offset;
                         params.limit = test_dialog.limit;
 
-                        xhr.json("backend.php", params, (result) => {
+                        xhr.json("backend.php", params, (/** @type {TestFilterResponse} */ result) => {
                             try {
                                 if (result && test_dialog && test_dialog.open) {
                                     const loading_message = test_dialog.domNode.querySelector(".loading-message");
@@ -40,7 +45,7 @@ class   Filters {
 
                                         loading_message.innerHTML = __("Looking for articles (%d processed, %f found)...")
                                                 .replace("%f", String(test_dialog.results))
-                                                .replace("%d", offset);
+                                                .replace("%d", String(offset));
 
                                         results_list.innerHTML += result.items.reduce((current, item) => current + `<li title="${App.escapeHtml(item.rules.join('\n'))}"><span class='title'>${item.title}</span>
                                                 &mdash; <span class='feed'>${item.feed_title}</span>, <span class='date'>${item.date}</span>
@@ -94,7 +99,7 @@ class   Filters {
                             <button dojoType='dijit.form.Button' type='submit' class='alt-primary'>${__('Close this window')}</button>
                         </footer>
                     `
-                });
+                }));
 
                 const tmph = dojo.connect(test_dialog, "onShow", null, function (/* e */) {
                     dojo.disconnect(tmph);
@@ -107,7 +112,7 @@ class   Filters {
             insertRule: function(parentNode, replaceNode) {
                 const rule = dojo.formToJson("filter_new_rule_form");
 
-                xhr.post("backend.php", {op: "Pref_Filters", method: "printrulename", rule: rule}, (reply) => {
+                xhr.post("backend.php", {op: "Pref_Filters", method: "printrulename", rule: rule}, (/** @type {string} */ reply) => {
                     try {
                         const li = document.createElement('li');
                         li.addClassName("rule");
@@ -119,9 +124,9 @@ class   Filters {
                         dojo.parser.parse(li);
 
                         if (replaceNode) {
-                            parentNode.replaceChild(li, replaceNode);
+                            parentNode.replaceChild(/** @type{Node & HTMLLIElement} */ (li), replaceNode);
                         } else {
-                            parentNode.appendChild(li);
+                            parentNode.appendChild(/** @type{Node & HTMLLIElement} */ (li));
                         }
                     } catch (e) {
                         App.Error.report(e);
@@ -129,17 +134,17 @@ class   Filters {
                 });
             },
             insertAction: function(parentNode, replaceNode) {
-                const form = document.forms["filter_new_action_form"];
+                const form = /** @type {FilterActionForm} */ (document.forms["filter_new_action_form"]);
 
-                if (form.action_id.value == 7) {
+                if (form.action_id.value == String(this.ACTION_LABEL)) {
                     form.action_param.value = form.action_param_label.value;
-                } else if (form.action_id.value == 9) {
+                } else if (form.action_id.value == String(this.ACTION_PLUGIN)) {
                     form.action_param.value = form.action_param_plugin.value;
                 }
 
                 const action = dojo.formToJson(form);
 
-                xhr.post("backend.php", { op: "Pref_Filters", method: "printactionname", action: action }, (reply) => {
+                xhr.post("backend.php", { op: "Pref_Filters", method: "printactionname", action: action }, (/** @type {string} */ reply) => {
                     try {
                         const li = document.createElement('li');
                         li.addClassName("action");
@@ -151,9 +156,9 @@ class   Filters {
                         dojo.parser.parse(li);
 
                         if (replaceNode) {
-                            parentNode.replaceChild(li, replaceNode);
+                            parentNode.replaceChild(/** @type{Node & HTMLLIElement} */ (li), replaceNode);
                         } else {
-                            parentNode.appendChild(li);
+                            parentNode.appendChild(/** @type{Node & HTMLLIElement} */ (li));
                         }
 
                     } catch (e) {
@@ -193,7 +198,7 @@ class   Filters {
 
                     console.log(rule, dialog.filter_info);
 
-                    xhr.json("backend.php", {op: "Pref_Filters", method: "editrule", ids: rule.feed_id.join(",")}, function (editrule) {
+                    xhr.json("backend.php", {op: "Pref_Filters", method: "editrule", ids: rule.feed_id.join(",")}, function (/** @type {EditRuleResponse} */ editrule) {
                         edit_rule_dialog.attr('content',
                             `
                             <form name="filter_new_rule_form" id="filter_new_rule_form" onsubmit="return false">
@@ -246,7 +251,7 @@ class   Filters {
                         return App.FormFields.select_tag(name, value, values, attributes, id);
                     },
                     toggleParam: function(sender) {
-                        const action = parseInt(sender.value);
+                        const action = /** @type{AllowedFilterActions} */ (parseInt(sender.value));
 
                         dijit.byId("filterDlg_actionParam").domNode.hide();
                         dijit.byId("filterDlg_actionParamLabel").domNode.hide();
@@ -342,14 +347,14 @@ class   Filters {
                 const li = elem.closest('li');
                 const rule = li.querySelector('input[name="rule[]"]').value;
 
-                dialog.editRule(li, rule);
+                dialog.editRule(/** @type{Node & HTMLLIElement} */ (li), rule);
             },
             onActionClicked: function (elem) {
 
                 const li = elem.closest('li');
                 const action = li.querySelector('input[name="action[]"]').value;
 
-                dialog.editAction(li, action);
+                dialog.editAction(/** @type{Node & HTMLLIElement} */ (li), action);
             },
             removeFilter: function () {
                 const msg = __("Remove filter?");
@@ -400,12 +405,12 @@ class   Filters {
                 }
             },
             content: __("Loading, please wait...")
-        });
+        }));
 
         const tmph = dojo.connect(dialog, 'onShow', function () {
             dojo.disconnect(tmph);
 
-            xhr.json("backend.php", {op: "Pref_Filters", method: "edit", id: filter_id}, function (filter) {
+            xhr.json("backend.php", {op: "Pref_Filters", method: "edit", id: filter_id}, function (/** @type {FilterInfo} */ filter) {
 
                 dialog.filter_info = filter;
 

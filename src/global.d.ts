@@ -6,7 +6,7 @@ interface SingleUseDialogConfig {
     /** Dialog title */
     title?: string;
     /** Dialog content (HTML string) */
-    content: string;
+    content?: string;
     /** Show the dialog (injected at runtime) */
     show?(): void;
     /** Hide the dialog (injected at runtime) */

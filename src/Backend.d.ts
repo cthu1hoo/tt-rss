@@ -333,7 +333,37 @@ interface RpcResponse {
     feeds?: number[];
 }
 
+// ---- Pref_Filters::testFilterDo ----
+
+/** A single article matched during filter testing */
+interface TestFilterItem {
+    /** Article title */
+    title: string;
+    /** Feed title */
+    feed_title: string;
+    /** Date string (truncated) */
+    date: string;
+    /** Highlighted content preview */
+    content_preview: string;
+    /** Human-readable matched rule descriptions */
+    rules: string[];
+}
+
+/** Response from Pref_Filters::testFilterDo */
+interface TestFilterResponse {
+    /** Number of articles before filtering */
+    pre_filtering_count: number;
+    /** Articles that matched the filter rules */
+    items: TestFilterItem[];
+}
+
 // ---- Pref_Filters API ----
+
+/** Response from Pref_Filters::editrule */
+interface EditRuleResponse {
+    /** HTML for the feed/category multi-select dropdown */
+    multiselect: string;
+}
 
 /** A single filter rule */
 interface FilterRule {
