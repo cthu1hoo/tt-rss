@@ -29,7 +29,7 @@ class   Filters {
                         params.offset = offset;
                         params.limit = test_dialog.limit;
 
-                        xhr.json("backend.php", params, (result) => {
+                        xhr.json("backend.php", params, (/** @type {TestFilterResponse} */ result) => {
                             try {
                                 if (result && test_dialog && test_dialog.open) {
                                     const loading_message = test_dialog.domNode.querySelector(".loading-message");
@@ -107,7 +107,7 @@ class   Filters {
             insertRule: function(parentNode, replaceNode) {
                 const rule = dojo.formToJson("filter_new_rule_form");
 
-                xhr.post("backend.php", {op: "Pref_Filters", method: "printrulename", rule: rule}, (reply) => {
+                xhr.post("backend.php", {op: "Pref_Filters", method: "printrulename", rule: rule}, (/** @type {string} */ reply) => {
                     try {
                         const li = document.createElement('li');
                         li.addClassName("rule");
@@ -139,7 +139,7 @@ class   Filters {
 
                 const action = dojo.formToJson(form);
 
-                xhr.post("backend.php", { op: "Pref_Filters", method: "printactionname", action: action }, (reply) => {
+                xhr.post("backend.php", { op: "Pref_Filters", method: "printactionname", action: action }, (/** @type {string} */ reply) => {
                     try {
                         const li = document.createElement('li');
                         li.addClassName("action");
@@ -193,7 +193,7 @@ class   Filters {
 
                     console.log(rule, dialog.filter_info);
 
-                    xhr.json("backend.php", {op: "Pref_Filters", method: "editrule", ids: rule.feed_id.join(",")}, function (editrule) {
+                    xhr.json("backend.php", {op: "Pref_Filters", method: "editrule", ids: rule.feed_id.join(",")}, function (/** @type {EditRuleResponse} */ editrule) {
                         edit_rule_dialog.attr('content',
                             `
                             <form name="filter_new_rule_form" id="filter_new_rule_form" onsubmit="return false">
@@ -405,7 +405,7 @@ class   Filters {
         const tmph = dojo.connect(dialog, 'onShow', function () {
             dojo.disconnect(tmph);
 
-            xhr.json("backend.php", {op: "Pref_Filters", method: "edit", id: filter_id}, function (filter) {
+            xhr.json("backend.php", {op: "Pref_Filters", method: "edit", id: filter_id}, function (/** @type {FilterInfo} */ filter) {
 
                 dialog.filter_info = filter;
 
