@@ -79,7 +79,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                 paramSpan.className = 'feedParam';
                 paramSpan.innerHTML = args.item.param[0];
                 //domConstruct.place(param, tnode.labelNode, 'after');
-                domConstruct.place(param, tnode.rowNode, 'first');
+                domConstruct.place(paramSpan, tnode.rowNode, 'first');
             }
 
             const id = args.item.id[0];

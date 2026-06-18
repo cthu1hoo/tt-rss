@@ -1,7 +1,9 @@
 // @ts-check
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/form/DropDownButton"], function (declare, domConstruct) {
-    return declare("fox.PrefLabelTree", lib.CheckBoxTree, {
+
+    /** @type {Partial<PrefLabelTree> & ThisType<PrefLabelTree>} */
+    const proto = {
         setNameById: function (id, name) {
             const item = this.model.store._itemsByIdentity['LABEL:' + id];
 
@@ -131,7 +133,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/f
                                 value="${App.escapeHtml(reply.caption)}">
                         </section>
 
-                        ${App.FormFields.hidden_tag('id', id)}
+                        ${App.FormFields.hidden_tag('id', String(id))}
                         ${App.FormFields.hidden_tag('op', 'Pref_Labels')}
                         ${App.FormFields.hidden_tag('method', 'save')}
 
@@ -225,7 +227,9 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/f
 
             return false;
         }
-});
+    };
+
+    return declare("fox.PrefLabelTree", lib.CheckBoxTree, proto);
 
 });
 

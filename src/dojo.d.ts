@@ -17,7 +17,7 @@
  */
 declare function define(
     deps: string[],
-    callback: CallableFunction
+    callback: {} | CallableFunction
 ): void;
 
 /**
@@ -27,7 +27,7 @@ declare function define(
  */
 declare function require(
     deps: string[],
-    callback: CallableFunction
+    callback: {} | CallableFunction
 ): void;
 
 // ============================================================================
@@ -240,6 +240,8 @@ interface ItemFileWriteStore {
     /** Get an attribute value */
     getValues(item: unknown, attr: string): unknown[];
     getValue<T = StorePrimitive>(item: any, attribute: string, defaultValue?: T): T;
+
+    setValue(item: any, attribute: string, value: unknown);
 }
 
 // ============================================================================

@@ -7,7 +7,10 @@ declare interface FeedStoreItem {
     bare_id: number;
     auxcounter: number;
     name: string;
-    checkbox: boolean;
+
+    // only if checkbox tree (PrefFeedTree)
+    checkbox?: boolean;
+
     unread: number;
     error: string;
     icon: string;

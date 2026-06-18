@@ -62,6 +62,6 @@ interface PrefFeedTreeConstructor {
 // it's actually instantiated directly as lib.CheckBoxStoreModel so types should also need to be generated
 // for that one at some point
 // extending FeedStoreModel is technically wrong but it does operate on the same underlying data objects
-declare interface FeedStoreCheckboxModel extends FeedStoreModel {
+declare interface FeedStoreCheckboxModel extends FeedStoreModel, CheckBoxStoreModel {
     getCheckedItems(): FeedStoreItem[];
 }
