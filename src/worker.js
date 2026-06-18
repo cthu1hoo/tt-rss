@@ -62,6 +62,16 @@ sw.addEventListener('install', (event) => {
     );
 });
 
+sw.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'GET_CACHE_NAME') {
+        // Respond directly to the specific frontend window/tab that asked
+        event.ports[0].postMessage({ cacheName: CACHE_NAME });
+    } else if (event.data && event.data.type === 'GET_CACHE_VERSION') {
+        // Respond directly to the specific frontend window/tab that asked
+        event.ports[0].postMessage({ cacheName: CACHE_VERSION });
+    }
+});
+
 // Activate: clean up old caches and take control of all pages
 sw.addEventListener('activate', (event) => {
     console.log('[worker] activate');
