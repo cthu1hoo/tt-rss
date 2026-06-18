@@ -11,9 +11,9 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree"], functio
                 Boolean(parseInt(localStorage.getItem("ttrss:hide-filter-rules")))
             );
 
-            dojo.connect(this, 'onClick', (item) => {
+            dojo.connect(this, 'onClick', (/** @type{FilterStoreItem} */ item) => {
                 const id = String(item.id);
-                const bare_id = id.substr(id.indexOf(':')+1);
+                const bare_id = parseInt(id.substr(id.indexOf(':')+1));
 
                 if (id.match('FILTER:')) {
                     Filters.edit(bare_id);
