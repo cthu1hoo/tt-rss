@@ -19,21 +19,24 @@ sw.addEventListener('install', (event) => {
             try {
                 // 1. Fetch all assets concurrently with version parameters
                 const fetchPromises = MANIFEST_ASSETS.map(async (url) => {
-                    const cleanUrlStr = new URL(url, location.href).toString();
+                    const cleanUrl = new URL(url, location.href);
 
+                    // normalize = strip CACHE_VERSION suffix from pathname
+                    cleanUrl.pathname = cleanUrl.pathname.replace("_" + CACHE_VERSION, "");
+
+                    // this is our original URL from manifest (with suffix if set)
                     const networkUrl = new URL(url, location.href);
-                    networkUrl.searchParams.append("version", CACHE_VERSION);
 
                     const response = await fetch(networkUrl.toString(), { cache: 'reload' });
 
                     // Emulate cache.addAll behavior: fail if any status is not 200-299
                     if (!response.ok) {
-                        throw new Error(`Failed to fetch ${cleanUrlStr} (Status: ${response.status})`);
+                        throw new Error(`Failed to fetch ${cleanUrl} (Status: ${response.status})`);
                     }
 
                     return {
-                        cleanUrlStr,
-                        response
+                        cleanUrlStr: cleanUrl.toString(),
+                        response: response.clone()
                     };
                 });
 
@@ -51,6 +54,9 @@ sw.addEventListener('install', (event) => {
             } catch (err) {
                 console.error('[worker] Critical precache failed! Critical asset missing:', err);
                 // Do NOT call skipWaiting(). Let this installation fail so the old worker stays safe.
+
+                // we need to tell the browser the install failed so it throws away this worker, otherwise it gets stuck in waiting
+                throw err;
             }
         })()
     );

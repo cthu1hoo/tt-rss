@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 
 import * as esbuild from 'esbuild';
+import { copyFileSync, readFileSync } from 'fs';
+import { glob, globSync } from 'glob';
 import { readFile, writeFile } from 'fs/promises';
 
 import chokidar from 'chokidar';
 import { execSync } from 'child_process';
-import { glob } from 'glob';
 import less from 'less';
 import path from 'path';
-import { readFileSync } from 'fs';
 
 // top level theme files
 const LESS_FILES = [
@@ -115,6 +115,15 @@ async function buildJS() {
         charset: 'utf8',
     });
 
+    console.log('creating timestamped js files...');
+
+    // also create suffixed filenames for our worker to determine proper replica (a pseudo-atomic build)
+    const builtFiles = globSync('js/**/*.js');
+    for (const file of builtFiles) {
+        const newFileName = `${file}_${CACHE_VERSION}`;
+        copyFileSync(file, newFileName);
+    }
+
 	console.log('building service worker...');
 
 	const workerContent = readFileSync("src/worker.js");
@@ -125,16 +134,11 @@ async function buildJS() {
     ];
 
 	// Add fonts, images, precompiled split JS (mostly for AMD files)
-	try {
-		const { globSync } = await import('glob');
-		MANIFEST_ASSETS.push(...globSync('lib/flat-ttrss/fonts/*'));
-        MANIFEST_ASSETS.push(...globSync('vendor/mervick/material-design-icons/fonts/*'))
-		MANIFEST_ASSETS.push(...globSync('js/**/*.js'));
-		MANIFEST_ASSETS.push(...globSync('themes/**/*.css'));
-        MANIFEST_ASSETS.push(...globSync('images/*'));
-	} catch {
-		// glob not available, skip
-	}
+    MANIFEST_ASSETS.push(...globSync('lib/flat-ttrss/fonts/*'));
+    MANIFEST_ASSETS.push(...globSync('vendor/mervick/material-design-icons/fonts/*'))
+    MANIFEST_ASSETS.push(...globSync('js/**/*.js').map((f) => `${f}_${CACHE_VERSION}`)); // pseudo-atomic
+    MANIFEST_ASSETS.push(...globSync('themes/**/*.css'));
+    MANIFEST_ASSETS.push(...globSync('images/*'));
 
 	// deduplicate
 	MANIFEST_ASSETS = [...new Set(MANIFEST_ASSETS)];
