@@ -1,8 +1,9 @@
 // @ts-check
 
 define(["dojo/_base/declare", "dojo/data/ItemFileWriteStore"], function (declare) {
-    return declare("fox.PrefFilterStore", dojo.data.ItemFileWriteStore, {
 
+    /** @type {Partial<ItemFileWriteStore> & ThisType<ItemFileWriteStore>} */
+    const proto = {
         _saveEverything: function (saveCompleteCallback, saveFailedCallback, newFileContentString) {
 
             dojo.xhrPost({
@@ -15,8 +16,9 @@ define(["dojo/_base/declare", "dojo/data/ItemFileWriteStore"], function (declare
                 load: saveCompleteCallback
             });
         },
+    };
 
-    });
+    return declare("fox.PrefFilterStore", dojo.data.ItemFileWriteStore, proto);
 });
 
 

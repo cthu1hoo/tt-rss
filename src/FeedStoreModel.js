@@ -1,7 +1,9 @@
 // @ts-check
 
 define(["dojo/_base/declare", "dijit/tree/ForestStoreModel"], function (declare) {
-    return declare("fox.FeedStoreModel", dijit.tree.ForestStoreModel, {
+
+    /** @type {Partial<FeedStoreModel> & ThisType<FeedStoreModel>} */
+    const proto = {
         getItemsInCategory: function (id) {
             if (!this.store._itemsByIdentity) return undefined;
 
@@ -37,7 +39,7 @@ define(["dojo/_base/declare", "dijit/tree/ForestStoreModel"], function (declare)
             return (isNaN(unread)) ? -1 : unread;
         },
         setFeedUnread: function (feed, is_cat, unread) {
-            return this.setFeedValue(feed, is_cat, 'unread', parseInt(unread));
+            return this.setFeedValue(feed, is_cat, 'unread', unread);
         },
         setFeedValue: function (feed, is_cat, key, value) {
             if (!value) value = '';
@@ -59,8 +61,9 @@ define(["dojo/_base/declare", "dijit/tree/ForestStoreModel"], function (declare)
             else
                 return false;
         },
+    };
 
-    });
+    return declare("fox.FeedStoreModel", dijit.tree.ForestStoreModel, proto);
 });
 
 
