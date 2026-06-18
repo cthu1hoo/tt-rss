@@ -48,21 +48,6 @@ interface PrefFilterTree extends CheckBoxTree {
      */
     getRowClass(item: unknown, opened: boolean): string;
 
-    // ---- Drag & drop ----
-    /**
-     * Check whether a drag-and-drop position is accepted.
-     */
-    checkItemAcceptance(
-        target: Node,
-        source: unknown,
-        position: string
-    ): boolean;
-
-    /**
-     * Called after a drag-and-drop operation completes.
-     */
-    onDndDrop(): void;
-
     // ---- Click handling ----
     /**
      * Called when a tree node is clicked.

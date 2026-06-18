@@ -2,7 +2,9 @@
 
 define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_base/array", "dojo/cookie"],
     function (declare, domConstruct, checkBoxTree, array, cookie) {
-    return declare("fox.PrefFeedTree", lib.CheckBoxTree, {
+
+    /** @type {Partial<PrefFeedTree> & ThisType<PrefFeedTree>} */
+    const proto = {
         postCreate: function() {
             this.inherited(arguments);
 
@@ -58,7 +60,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
                 }
             }
         },
-        _createTreeNode: function(/** @type {{ item: FeedStoreItem; tree: Tree; }} */ args) {
+        _createTreeNode: function(args) {
             const tnode = this.inherited(arguments);
 
             const icon = dojo.doc.createElement('img');
@@ -70,12 +72,12 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             icon.className = 'icon';
             domConstruct.place(icon, tnode.iconNode, 'only');
 
-            let param = this.model.store.getValue(args.item, 'param');
+            const param = this.model.store.getValue(args.item, 'param');
 
             if (param) {
-                param = dojo.doc.createElement('span');
-                param.className = 'feedParam';
-                param.innerHTML = args.item.param[0];
+                const paramSpan = dojo.doc.createElement('span');
+                paramSpan.className = 'feedParam';
+                paramSpan.innerHTML = args.item.param[0];
                 //domConstruct.place(param, tnode.labelNode, 'after');
                 domConstruct.place(param, tnode.rowNode, 'first');
             }
@@ -155,7 +157,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             });
         },
         checkItemAcceptance: function(target, source, position) {
-            const item = /** @type{Tree} */ (dijit.getEnclosingWidget(target)).item;
+            const item = (/** @type{PrefFeedTree} */ (dijit.getEnclosingWidget(target))).item;
 
             // disable copying items
             source.copyState = function() { return false; };
@@ -168,8 +170,8 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
 
             if (!source_item || !item) return false;
 
-            const id = this.tree.model.store.getValue(item, 'id');
-            const source_id = source.tree.model.store.getValue(source_item, 'id');
+            const id = /** @type{string} */ (this.tree.model.store.getValue(item, 'id'));
+            const source_id = /** @type{string} */ (source.tree.model.store.getValue(source_item, 'id'));
 
             //console.log(id + " " + position + " " + source_id);
 
@@ -568,6 +570,8 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
             });
 
         }
-    });
+    };
+
+    return declare("fox.PrefFeedTree", lib.CheckBoxTree, proto);
 });
 

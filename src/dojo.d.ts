@@ -421,13 +421,45 @@ interface PopupMenuItemConstructor {
 }
 
 // ---- Tree ----
+interface DndSource {
+    /** The actual dijit/Tree instance controlling this source */
+    tree: Tree;
+    /** The state of the item being moved ("Moved", "Copied", or empty) */
+    sourceState: "Moved" | "Copied" | "";
+    /** Returns an array of the Tree Node widgets currently being dragged */
+    getSelectedTreeNodes(): TreeNodeWidget[];
+
+    /**
+     * Determines whether items should be copied or moved.
+     * Clobbered to always return false to completely disable copying.
+     */
+    copyState?(keyPressed?: boolean): boolean;
+
+        /**
+     * Iterates over all currently selected/dragged items.
+     * @param callback Function executed for each item.
+     * @param scope Optional execution context object.
+     */
+    forInSelectedItems(
+        callback: (item: DndContainerItem, id: string, map: any) => void,
+        scope?: any
+    ): void;
+
+    /**
+     * Dojo's built-in framework method to call the parent class implementation.
+     * In this case, it calls the original onDndDrop logic.
+     */
+    inherited(args: IArguments): any;
+}
+
+interface DndContainerItem {
+    /** The raw drag-and-drop data type array (e.g., ["treeNode"]) */
+    type: string[];
+    /** The actual runtime data payload */
+    data: TreeNodeWidget;
+}
+
 interface Tree extends DijitWidget {
-    /** Custom method: edit a category by ID and item */
-    editCategory(bareId: string | number, item: unknown): void;
-    /** Custom method: remove a category */
-    removeCategory(bareId: string | number, item: unknown): void;
-    /** Custom method: collapse a category */
-    collapseCat(bareId: string | number): void;
     /** Tree model */
     model: ForestStoreModel;
     /** Tree store */
@@ -450,6 +482,22 @@ interface Tree extends DijitWidget {
     set(key: string, nodes: _TreeNode[]): void;
 
     getNodesByItem(item: unknown): _TreeNode[];
+
+    // ---- Drag & drop ----
+    onDndDrop(
+        this: DndSource,
+        source: DndSource,
+        nodes: HTMLElement[],
+        copy: boolean): void;
+
+    checkItemAcceptance(
+        this: DndSource,
+        /** The DOM element of the row being hovered over */
+        target: HTMLElement,
+        /** The DnD source manager sending the items */
+        source: DndSource,
+        position: "before" | "after" | "over" | "append"
+    ): boolean;
 }
 
 interface TreeConstructor {
@@ -484,6 +532,9 @@ interface _TreeNode extends DijitWidget {
     rowNode: HTMLElement;
 
     isExpanded: boolean;
+
+    /** True if this node can contain child nodes */
+    isFolder: boolean;
 }
 
 interface _TreeNodeConstructor {

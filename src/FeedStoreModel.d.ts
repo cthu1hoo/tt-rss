@@ -1,6 +1,7 @@
 /**
  * Item structure used in dojo.data stores for feed/category tree nodes.
  */
+
 declare interface FeedStoreItem {
     id: string;
     bare_id: number;

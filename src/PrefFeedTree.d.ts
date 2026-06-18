@@ -17,19 +17,12 @@ interface PrefFeedTree extends Tree {
 
     // ---- Node / tree rendering ----
     _createTreeNode(args: {
-        item: Record<string, unknown>;
-    }): unknown; // returns a _TreeNode
+        tree: Tree,
+        item: FeedStoreItem;
+    }): FeedTreeNode; // returns a _TreeNode
 
-    getRowClass(item: unknown, opened: boolean): string;
-    getIconClass(item: unknown, opened: boolean): string;
-
-    // ---- Drag & drop ----
-    onDndDrop(): void;
-    checkItemAcceptance(
-        target: Node,
-        source: unknown,
-        position: string
-    ): boolean;
+    getRowClass(item: FeedStoreItem, opened: boolean): string;
+    getIconClass(item: FeedStoreItem, opened: boolean): string;
 
     // ---- Category CRUD ----
     editCategory(id: number, item: FeedStoreItem): void;
@@ -40,6 +33,7 @@ interface PrefFeedTree extends Tree {
     editSelectedFeed(): void;
     editMultiple(): void;
     removeSelectedFeeds(): boolean;
+    removeSelectedCategories(): void;
     resetFeedOrder(): void;
     resetCatOrder(): void;
 
@@ -57,8 +51,17 @@ interface PrefFeedTree extends Tree {
 
     // ---- State persistence ----
     _saveExpandedNodes(): void;
+
+    model: FeedStoreCheckboxModel;
 }
 
 interface PrefFeedTreeConstructor {
     new (props?: Record<string, unknown>): PrefFeedTree;
+}
+
+// it's actually instantiated directly as lib.CheckBoxStoreModel so types should also need to be generated
+// for that one at some point
+// extending FeedStoreModel is technically wrong but it does operate on the same underlying data objects
+declare interface FeedStoreCheckboxModel extends FeedStoreModel {
+    getCheckedItems(): FeedStoreItem[];
 }

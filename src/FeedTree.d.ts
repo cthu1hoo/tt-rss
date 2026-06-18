@@ -51,13 +51,21 @@ interface FeedTree extends Tree {
         root: FeedStoreItem | false, parents: FeedStoreItem[]
     ): boolean;
     selectFeed(feed: number, is_cat: boolean): void;
-    getFeedCategory(feed: number): number | false;
 
     // ---- Feed operations ----
     setIcon(feed: number, is_cat: boolean, src: string): boolean;
     showLoading(feed: number, is_cat: boolean, show: boolean): boolean;
     hasCats(): boolean;
     collapseCat(id: number): void;
+
+    /** Custom method: edit a category by ID and item */
+    editCategory(bareId: string | number, item: unknown): void;
+    /** Custom method: remove a category */
+    removeCategory(bareId: string | number, item: unknown): void;
+    /** Custom method: collapse a category */
+    collapseCat(bareId: string | number): void;
+    /** get category id of feed */
+    getFeedCategory(feed: number): number | false;
 
     // ---- Next / previous navigation ----
     getNextUnread(feed: number, is_cat: boolean): [number | false, boolean];
