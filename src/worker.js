@@ -8,7 +8,7 @@ const CACHE_VERSION = BUILD_CACHE_VERSION;
 const CACHE_NAME = CACHE_PREFIX + "-" + CACHE_VERSION;
 const MANIFEST_ASSETS = BUILD_MANIFEST_ASSETS;
 
-// Install: precache all assets from manifest
+// Install: precache all assets from manifest using CACHE_VERSION for cache-busting
 sw.addEventListener('install', (event) => {
     event.waitUntil(
         (async () => {
@@ -16,16 +16,38 @@ sw.addEventListener('install', (event) => {
 
             const cache = await caches.open(CACHE_NAME);
 
-            // 1. Map assets to Request objects that bypass old service worker caches
-            const requests = MANIFEST_ASSETS.map((url) => new Request(url, { cache: 'reload' }));
-
             try {
-                // 2. Atomic install: fills cache entirely, or fails completely if one file is missing
-                await cache.addAll(requests);
-                console.log('[worker] all assets cached successfully');
+                // 1. Fetch all assets concurrently with version parameters
+                const fetchPromises = MANIFEST_ASSETS.map(async (url) => {
+                    const cleanUrlStr = new URL(url, location.href).toString();
 
-                // Only skip waiting if the entire cache was successfully built
+                    const networkUrl = new URL(url, location.href);
+                    networkUrl.searchParams.append("version", CACHE_VERSION);
+
+                    const response = await fetch(networkUrl.toString(), { cache: 'reload' });
+
+                    // Emulate cache.addAll behavior: fail if any status is not 200-299
+                    if (!response.ok) {
+                        throw new Error(`Failed to fetch ${cleanUrlStr} (Status: ${response.status})`);
+                    }
+
+                    return {
+                        cleanUrlStr,
+                        response
+                    };
+                });
+
+                // Atomic check: Wait for ALL downloads to finish successfully, if something fails we'll abort and keep the older worker active
+                const results = await Promise.all(fetchPromises);
+
+                // 2. Write everything to the cache concurrently using clean keys without ?version=...
+                const savePromises = results.map((item) => cache.put(item.cleanUrlStr, item.response));
+                await Promise.all(savePromises);
+
+                console.log('[worker] all assets cached successfully');
+                // Only skip waiting if the entire process completed without errors
                 sw.skipWaiting();
+
             } catch (err) {
                 console.error('[worker] Critical precache failed! Critical asset missing:', err);
                 // Do NOT call skipWaiting(). Let this installation fail so the old worker stays safe.
