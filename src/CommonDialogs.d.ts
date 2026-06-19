@@ -37,11 +37,6 @@ interface SingleUseDialogBase {
 // CommonDialogs.js dialogs
 // ====================================================================
 
-/** Safe mode warning — informational only */
-interface SafeModeWarningDialog extends SingleUseDialogBase {
-    // No custom methods
-}
-
 /** Subscribe to feed dialog */
 interface SubscribeToFeedDialog extends SingleUseDialogBase {
     show_error(msg: string, additional_info?: string): void;
