@@ -9,29 +9,12 @@ class CommonDialogs {
         if (dialog) dialog.hide();
     }
 
-    static safeModeWarning() {
-        /** @type {SafeModeWarningDialog} */
-        const dialog = new fox.SingleUseDialog({
-            title: __("Safe mode"),
-            content: `<div class='alert alert-info'>
-                    ${__('Tiny Tiny RSS is running in safe mode. All themes and plugins are disabled. You will need to log out and back in to disable it.')}
-                </div>
-                <footer class='text-center'>
-                    <button dojoType='dijit.form.Button' type='submit' class='alt-primary'>
-                        ${__('Close this window')}
-                    </button>
-                </footer>`
-        });
-
-        dialog.show();
-    }
-
     static subscribeToFeed() {
         xhr.json("backend.php",
                 {op: "Feeds", method: "subscribeToFeed"},
                 (reply) => {
                     /** @type {SubscribeToFeedDialog} */
-                    const dialog = new fox.SingleUseDialog({
+                    const dialog = new fox.SingleUseDialog(/** @type {Partial<SubscribeToFeedDialog> & SingleUseDialogConfig & ThisType<SubscribeToFeedDialog>} */ ({
                         title: __("Subscribe to feed"),
                         content: `
                             <form onsubmit='return false'>
@@ -135,7 +118,7 @@ class CommonDialogs {
                                 ElementUtils.show("feed_add_spinner");
                                 ElementUtils.hide("fadd_error_message");
 
-                                xhr.json("backend.php", this.attr('value'), (reply) => {
+                                xhr.json("backend.php", this.attr('value'), (/** @type{AddFeedResponse} */ reply) => {
                                     try {
 
                                         if (!reply) {
@@ -151,7 +134,7 @@ class CommonDialogs {
 
                                         console.log(rc);
 
-                                        switch (parseInt(rc['code'])) {
+                                        switch (rc.code) {
                                             case 0:
                                                 dialog.show_error(__("You are already subscribed to this feed."));
                                                 break;
@@ -215,7 +198,7 @@ class CommonDialogs {
                                 });
                             }
                         },
-                    });
+                    }));
 
                     dialog.show();
                 });
@@ -223,64 +206,70 @@ class CommonDialogs {
 
     static showFeedsWithErrors() {
 
-        xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (reply) => {
+        /** @type {ErrorFeedsDialog} */
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<ErrorFeedsDialog> & SingleUseDialogConfig & ThisType<ErrorFeedsDialog>} */ ({
+            id: "errorFeedsDlg",
+            title: __("Feeds with update errors"),
+            getSelectedFeeds: function () {
+                return Tables.getSelected("error-feeds-list");
+            },
+            removeSelected: function () {
+                const sel_rows = dialog.getSelectedFeeds();
 
-            /** @type {ErrorFeedsDialog} */
-            const dialog = new fox.SingleUseDialog({
-                id: "errorFeedsDlg",
-                title: __("Feeds with update errors"),
-                getSelectedFeeds: function () {
-                    return Tables.getSelected("error-feeds-list");
-                },
-                removeSelected: function () {
-                    const sel_rows = dialog.getSelectedFeeds();
+                if (sel_rows.length > 0) {
+                    if (confirm(__("Remove selected feeds?"))) {
+                        Notify.progress("Removing selected feeds...", true);
 
-                    if (sel_rows.length > 0) {
-                        if (confirm(__("Remove selected feeds?"))) {
-                            Notify.progress("Removing selected feeds...", true);
+                        const query = {
+                            op: "Pref_Feeds", method: "remove",
+                            ids: sel_rows.toString()
+                        };
 
-                            const query = {
-                                op: "Pref_Feeds", method: "remove",
-                                ids: sel_rows.toString()
-                            };
+                        xhr.post("backend.php", query, () => {
+                            Notify.close();
+                            dialog.hide();
 
-                            xhr.post("backend.php", query, () => {
-                                Notify.close();
-                                dialog.hide();
+                            if (App.isPrefs())
+                                /** @type {FeedTree} */ (dijit.byId("feedTree")).reload();
+                            else
+                                Feeds.reload();
 
-                                if (App.isPrefs())
-                                    /** @type {FeedTree} */ (dijit.byId("feedTree")).reload();
-                                else
-                                    Feeds.reload();
+                        });
+                    }
 
+                } else {
+                    alert(__("No feeds selected."));
+                }
+            },
+            debugSelected: function() {
+                const sel_rows = dialog.getSelectedFeeds();
+
+                if (sel_rows.length > 0) {
+                    if (confirm(__("Debug selected feeds?"))) {
+                        Notify.progress("Opening debugger for selected feeds...", true);
+
+                        for (let i = 0; i < sel_rows.length; i++) {
+                            App.postOpenWindow("backend.php", {
+                                op: "Feeds",
+                                method: "updatedebugger",
+                                feed_id: sel_rows[i],
+                                csrf_token: App.getInitParam("csrf_token"),
                             });
                         }
-
-                    } else {
-                        alert(__("No feeds selected."));
                     }
-                },
-                debugSelected: function() {
-                    const sel_rows = dialog.getSelectedFeeds();
+                } else {
+                    alert(__("No feeds selected."));
+                }
+            },
+            content: __("Loading, please wait...")
+        }));
 
-                    if (sel_rows.length > 0) {
-                        if (confirm(__("Debug selected feeds?"))) {
-                            Notify.progress("Opening debugger for selected feeds...", true);
+        const tmph = dojo.connect(dialog, 'onShow', function () {
+            dojo.disconnect(tmph);
 
-                            for (let i = 0; i < sel_rows.length; i++) {
-                                App.postOpenWindow("backend.php", {
-                                    op: "Feeds",
-                                    method: "updatedebugger",
-                                    feed_id: sel_rows[i],
-                                    csrf_token: App.getInitParam("csrf_token"),
-                                });
-                            }
-                        }
-                    } else {
-                        alert(__("No feeds selected."));
-                    }
-                },
-                content: `
+            xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (/** @type{FeedsWithErrorsResponse} */ reply) => {
+                dialog.attr('content',
+                `
                     <div dojoType="fox.Toolbar">
                         <div dojoType="fox.form.DropDownButton">
                             <span>${__('Select')}</span>
@@ -327,10 +316,12 @@ class CommonDialogs {
                         </button>
                     </footer>
                 `
+                );
             });
+        });
 
-            dialog.show();
-        })
+        dialog.show();
+
     }
 
     static addLabel() {
@@ -388,7 +379,7 @@ class CommonDialogs {
         console.log("editFeed", query);
 
         /** @type {EditFeedDialog} */
-        const dialog = new fox.SingleUseDialog({
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<EditFeedDialog> & SingleUseDialogConfig & ThisType<EditFeedDialog>} */({
             id: "feedEditDlg",
             title: __("Edit feed"),
             feed_title: "",
@@ -504,12 +495,12 @@ class CommonDialogs {
                 return false;
             },
             content: __("Loading, please wait...")
-        });
+        }));
 
         const tmph = dojo.connect(dialog, 'onShow', function () {
             dojo.disconnect(tmph);
 
-            xhr.json("backend.php", {op: "Pref_Feeds", method: "editfeed", id: feed_id}, (reply) => {
+            xhr.json("backend.php", {op: "Pref_Feeds", method: "editfeed", id: feed_id}, (/** @type{EditFeedResponse} */ reply) => {
                 const feed = reply.feed;
                 const is_readonly = reply.user.access_level == App.UserAccessLevels.ACCESS_LEVEL_READONLY;
 
@@ -656,68 +647,78 @@ class CommonDialogs {
         dialog.show();
     }
 
+    /**
+     * @param {number} feed
+     * @param {boolean} is_cat
+     */
     static generatedFeed(feed, is_cat, search = "") {
 
-        Notify.progress("Loading, please wait...", true);
+        /** @type {GeneratedFeedDialog} */
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<GeneratedFeedDialog> & SingleUseDialogConfig & ThisType<GeneratedFeedDialog>} */({
+            id: "generatedFeedDlg",
+            title: __("Show as feed"),
+            feed: feed,
+            is_cat: is_cat,
+            search: search,
+            regenFeedKey: function() {
+                if (confirm(__("Generate new syndication address for this feed?"))) {
 
-        xhr.json("backend.php", {op: "Pref_Feeds", method: "getsharedurl", id: feed, is_cat: is_cat, search: search}, (reply) => {
-            try {
-                /** @type {GeneratedFeedDialog} */
-                const dialog = new fox.SingleUseDialog({
-                    title: __("Show as feed"),
-                    regenFeedKey: function(feed, is_cat) {
-                        if (confirm(__("Generate new syndication address for this feed?"))) {
+                    Notify.progress("Trying to change address...", true);
 
-                            Notify.progress("Trying to change address...", true);
+                    const query = {op: "Pref_Feeds", method: "regenFeedKey", id: this.feed, is_cat: this.is_cat};
 
-                            const query = {op: "Pref_Feeds", method: "regenFeedKey", id: feed, is_cat: is_cat};
+                    xhr.json("backend.php", query, (reply) => {
+                        const new_link = reply.link;
+                        const target = /** @type {HTMLAnchorElement} */ (this.domNode.querySelector(".generated_url"));
 
-                            xhr.json("backend.php", query, (reply) => {
-                                const new_link = reply.link;
-                                const target = /** @type {HTMLAnchorElement} */ (this.domNode.querySelector(".generated_url"));
+                        if (new_link && target) {
+                            target.innerHTML = target.innerHTML.replace(/&amp;key=.*$/,
+                                "&amp;key=" + new_link);
 
-                                if (new_link && target) {
-                                    target.innerHTML = target.innerHTML.replace(/&amp;key=.*$/,
-                                        "&amp;key=" + new_link);
+                            target.href = target.href.replace(/&key=.*$/,
+                                "&key=" + new_link);
 
-                                    target.href = target.href.replace(/&key=.*$/,
-                                        "&key=" + new_link);
+                            Notify.close();
 
-                                    Notify.close();
-
-                                } else {
-                                    Notify.error("Could not change feed URL.");
-                                }
-                            });
+                        } else {
+                            Notify.error("Could not change feed URL.");
                         }
-                        return false;
-                    },
-                    content: `
-                        <header>${__("%s can be accessed via the following secret URL:").replace("%s", App.escapeHtml(reply.title))}</header>
-                        <section>
-                            <div class='panel text-center'>
-                                <a class='generated_url' href="${App.escapeHtml(reply.link)}" target='_blank'>${App.escapeHtml(reply.link)}</a>
-                            </div>
-                        </section>
-                        <footer>
-                            <button dojoType='dijit.form.Button' onclick="return App.dialogOf(this).regenFeedKey('${feed}', '${is_cat}')">
-                                ${App.FormFields.icon("refresh")}
-                                ${__('Generate new URL')}
-                            </button>
-                            <button dojoType='dijit.form.Button' class='alt-primary' type='submit'>
-                                ${__('Close this window')}
-                            </button>
-                        </footer>
-                    `
-                });
+                    });
+                }
+                return false;
+            },
+            content: __("Loading, please wait...")
+        }));
 
-                dialog.show();
+        const tmph = dojo.connect(dialog, 'onShow', function () {
+            dojo.disconnect(tmph);
+
+            Notify.progress("Loading, please wait...", true);
+
+            xhr.json("backend.php", {op: "Pref_Feeds", method: "getsharedurl", id: feed, is_cat: is_cat, search: search}, (/** @type{{title: string, link: string}} */ reply) => {
+                dialog.attr('content',
+                `
+                    <header>${__("%s can be accessed via the following secret URL:").replace("%s", App.escapeHtml(reply.title))}</header>
+                    <section>
+                        <div class='panel text-center'>
+                            <a class='generated_url' href="${App.escapeHtml(reply.link)}" target='_blank'>${App.escapeHtml(reply.link)}</a>
+                        </div>
+                    </section>
+                    <footer>
+                        <button dojoType='dijit.form.Button' onclick="return App.dialogOf(this).regenFeedKey()">
+                            ${App.FormFields.icon("refresh")}
+                            ${__('Generate new URL')}
+                        </button>
+                        <button dojoType='dijit.form.Button' class='alt-primary' type='submit'>
+                            ${__('Close this window')}
+                        </button>
+                    </footer>
+                `);
 
                 Notify.close();
-
-            } catch (e) {
-                App.Error.report(e);
-            }
+            });
         });
+
+        dialog.show();
     }
 }

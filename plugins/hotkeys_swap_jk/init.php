@@ -3,7 +3,7 @@ class Hotkeys_Swap_JK extends Plugin {
 
     function about() {
         return array(null,
-            "Swap j and k hotkeys (for vi brethren)",
+            "Swap j and k hotkeys (legacy behavior)",
             "fox");
     }
 
@@ -13,10 +13,10 @@ class Hotkeys_Swap_JK extends Plugin {
 
     function hook_hotkey_map($hotkeys) {
 
-        $hotkeys["j"] = "next_feed";
-        $hotkeys["J"] = "next_unread_feed";
-        $hotkeys["k"] = "prev_feed";
-        $hotkeys["K"] = "prev_unread_feed";
+        $hotkeys["k"] = "next_feed";
+        $hotkeys["K"] = "next_unread_feed";
+        $hotkeys["j"] = "prev_feed";
+        $hotkeys["J"] = "prev_unread_feed";
 
         return $hotkeys;
     }

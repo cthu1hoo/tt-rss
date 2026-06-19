@@ -37,11 +37,6 @@ interface SingleUseDialogBase {
 // CommonDialogs.js dialogs
 // ====================================================================
 
-/** Safe mode warning — informational only */
-interface SafeModeWarningDialog extends SingleUseDialogBase {
-    // No custom methods
-}
-
 /** Subscribe to feed dialog */
 interface SubscribeToFeedDialog extends SingleUseDialogBase {
     show_error(msg: string, additional_info?: string): void;
@@ -49,7 +44,7 @@ interface SubscribeToFeedDialog extends SingleUseDialogBase {
 
 /** Feeds with update errors dialog */
 interface ErrorFeedsDialog extends SingleUseDialogBase {
-    getSelectedFeeds(): string[];
+    getSelectedFeeds(): number[];
     removeSelected(): void;
     debugSelected(): void;
 }
@@ -61,15 +56,21 @@ interface EditFeedDialog extends SingleUseDialogBase {
     removeIcon(feed_id: number): boolean;
 
     feed_title: string;
-    E_ICON_FILE_TOO_LARGE: string;
-    E_ICON_RENAME_FAILED: string;
-    E_ICON_UPLOAD_FAILED: string;
-    E_ICON_UPLOAD_SUCCESS: string;
+    E_ICON_FILE_TOO_LARGE: 'E_ICON_FILE_TOO_LARGE';
+    E_ICON_RENAME_FAILED: 'E_ICON_RENAME_FAILED';
+    E_ICON_UPLOAD_FAILED: 'E_ICON_UPLOAD_FAILED';
+    E_ICON_UPLOAD_SUCCESS: 'E_ICON_UPLOAD_SUCCESS';
 }
 
 /** Generated feed URL dialog */
 interface GeneratedFeedDialog extends SingleUseDialogBase {
-    regenFeedKey(feed: string | number, is_cat: string | boolean): boolean;
+    /** Feed ID */
+    feed: number;
+    /** Whether it's a category */
+    is_cat: boolean;
+    /** Search query */
+    search?: string;
+    regenFeedKey(): boolean;
 }
 
 // ====================================================================
