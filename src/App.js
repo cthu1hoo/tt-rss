@@ -364,7 +364,6 @@ class AppError {
 
 class App {
     static _initParams = [];
-    static _rpc_seq = 0;
     static hotkey_prefix = 0;
     static hotkey_prefix_pressed = false;
     static hotkey_prefix_timeout = 0;
@@ -645,15 +644,6 @@ class App {
         }
     }
 
-    static next_seq() {
-        this._rpc_seq += 1;
-        return this._rpc_seq;
-    }
-
-    static get_seq() {
-        return this._rpc_seq;
-    }
-
     static setLoadingProgress(p) {
         this._loading_progress += p;
 
@@ -853,7 +843,6 @@ class App {
 
         if (reply) {
             const error = reply['error'];
-            const seq = reply['seq'];
             const message = reply['message'];
             const counters = reply['counters'];
             const runtime_info = reply['runtime-info'];
@@ -861,11 +850,6 @@ class App {
             if (error && error.code && error.code != AppError.E_SUCCESS) {
                 console.warn("handleRpcJson: fatal error", error);
                 this.Error.fatal(error.code, error.params);
-                return false;
-            }
-
-            if (seq && this.get_seq() != seq) {
-                console.warn("handleRpcJson: sequence mismatch: ", seq, '!=', this.get_seq());
                 return false;
             }
 
