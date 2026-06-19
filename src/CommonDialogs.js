@@ -206,64 +206,70 @@ class CommonDialogs {
 
     static showFeedsWithErrors() {
 
-        xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (/** @type{FeedsWithErrorsResponse} */ reply) => {
+        /** @type {ErrorFeedsDialog} */
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<ErrorFeedsDialog> & SingleUseDialogConfig & ThisType<ErrorFeedsDialog>} */ ({
+            id: "errorFeedsDlg",
+            title: __("Feeds with update errors"),
+            getSelectedFeeds: function () {
+                return Tables.getSelected("error-feeds-list");
+            },
+            removeSelected: function () {
+                const sel_rows = dialog.getSelectedFeeds();
 
-            /** @type {ErrorFeedsDialog} */
-            const dialog = new fox.SingleUseDialog(/** @type {Partial<ErrorFeedsDialog> & SingleUseDialogConfig & ThisType<ErrorFeedsDialog>} */ ({
-                id: "errorFeedsDlg",
-                title: __("Feeds with update errors"),
-                getSelectedFeeds: function () {
-                    return Tables.getSelected("error-feeds-list");
-                },
-                removeSelected: function () {
-                    const sel_rows = dialog.getSelectedFeeds();
+                if (sel_rows.length > 0) {
+                    if (confirm(__("Remove selected feeds?"))) {
+                        Notify.progress("Removing selected feeds...", true);
 
-                    if (sel_rows.length > 0) {
-                        if (confirm(__("Remove selected feeds?"))) {
-                            Notify.progress("Removing selected feeds...", true);
+                        const query = {
+                            op: "Pref_Feeds", method: "remove",
+                            ids: sel_rows.toString()
+                        };
 
-                            const query = {
-                                op: "Pref_Feeds", method: "remove",
-                                ids: sel_rows.toString()
-                            };
+                        xhr.post("backend.php", query, () => {
+                            Notify.close();
+                            dialog.hide();
 
-                            xhr.post("backend.php", query, () => {
-                                Notify.close();
-                                dialog.hide();
+                            if (App.isPrefs())
+                                /** @type {FeedTree} */ (dijit.byId("feedTree")).reload();
+                            else
+                                Feeds.reload();
 
-                                if (App.isPrefs())
-                                    /** @type {FeedTree} */ (dijit.byId("feedTree")).reload();
-                                else
-                                    Feeds.reload();
+                        });
+                    }
 
+                } else {
+                    alert(__("No feeds selected."));
+                }
+            },
+            debugSelected: function() {
+                const sel_rows = dialog.getSelectedFeeds();
+
+                if (sel_rows.length > 0) {
+                    if (confirm(__("Debug selected feeds?"))) {
+                        Notify.progress("Opening debugger for selected feeds...", true);
+
+                        for (let i = 0; i < sel_rows.length; i++) {
+                            App.postOpenWindow("backend.php", {
+                                op: "Feeds",
+                                method: "updatedebugger",
+                                feed_id: sel_rows[i],
+                                csrf_token: App.getInitParam("csrf_token"),
                             });
                         }
-
-                    } else {
-                        alert(__("No feeds selected."));
                     }
-                },
-                debugSelected: function() {
-                    const sel_rows = dialog.getSelectedFeeds();
+                } else {
+                    alert(__("No feeds selected."));
+                }
+            },
+            content: __("Loading, please wait...")
+        }));
 
-                    if (sel_rows.length > 0) {
-                        if (confirm(__("Debug selected feeds?"))) {
-                            Notify.progress("Opening debugger for selected feeds...", true);
+        const tmph = dojo.connect(dialog, 'onShow', function () {
+            dojo.disconnect(tmph);
 
-                            for (let i = 0; i < sel_rows.length; i++) {
-                                App.postOpenWindow("backend.php", {
-                                    op: "Feeds",
-                                    method: "updatedebugger",
-                                    feed_id: sel_rows[i],
-                                    csrf_token: App.getInitParam("csrf_token"),
-                                });
-                            }
-                        }
-                    } else {
-                        alert(__("No feeds selected."));
-                    }
-                },
-                content: `
+            xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (/** @type{FeedsWithErrorsResponse} */ reply) => {
+                dialog.attr('content',
+                `
                     <div dojoType="fox.Toolbar">
                         <div dojoType="fox.form.DropDownButton">
                             <span>${__('Select')}</span>
@@ -310,10 +316,12 @@ class CommonDialogs {
                         </button>
                     </footer>
                 `
-            }));
+                );
+            });
+        });
 
-            dialog.show();
-        })
+        dialog.show();
+
     }
 
     static addLabel() {
