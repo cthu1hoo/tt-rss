@@ -209,8 +209,7 @@ class Feeds {
                               "feed_ids[]": feed_ids,
                               "feed_id_count": feed_ids ? feed_ids.length : -1,
                               "label_ids[]": label_ids,
-                              "label_id_count": label_ids ? label_ids.length : -1,
-                              seq: App.next_seq()});
+                              "label_id_count": label_ids ? label_ids.length : -1});
     }
 
     static reload() {

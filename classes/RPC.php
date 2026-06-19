@@ -102,8 +102,6 @@ class RPC extends Handler {
     }
 
     function getAllCounters(): void {
-        @$seq = $this->request->getInt('seq');
-
         $feed_id_count = $this->request->getInt('feed_id_count', -1);
         $label_id_count = $this->request->getInt('label_id_count', -1);
 
@@ -128,7 +126,6 @@ class RPC extends Handler {
 
         Response::json([
             'counters' => $counters,
-            'seq' => $seq
         ])->send();
     }
 
