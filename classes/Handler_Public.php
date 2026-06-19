@@ -2,10 +2,7 @@
 #[\CsrfIgnored]
 class Handler_Public extends Handler {
 
-    /**
-     * @param string $feed may be a feed ID or tag
-     */
-    private function generate_syndicated_feed(int $owner_uid, string $feed, bool $is_cat,
+    private function generate_syndicated_feed(int $owner_uid, int $feed, bool $is_cat,
         int $limit, int $offset, string $search, string $view_mode = "",
         string $format = 'atom', string $order = "", string $orig_guid = "", string $start_ts = ""): void {
 
@@ -45,7 +42,7 @@ class Handler_Public extends Handler {
             "start_ts" => $start_ts
         );
 
-        if (!$is_cat && is_numeric($feed) && $feed < PLUGIN_FEED_BASE_INDEX && $feed > LABEL_BASE_INDEX) {
+        if (!$is_cat && $feed < PLUGIN_FEED_BASE_INDEX && $feed > LABEL_BASE_INDEX) {
             // TODO: _ENABLED_PLUGINS is profile-specific, so use of the default profile's plugins here should
             // be called out in the docs, and/or access key stuff (see 'rss()') should also consider the profile
             $user_plugins = Prefs::get(Prefs::_ENABLED_PLUGINS, $owner_uid);
@@ -72,12 +69,12 @@ class Handler_Public extends Handler {
 
         [ 0 => $result, 1 => $feed_title, 2 => $feed_site_url ] = $qfh_ret;
 
-        $feed_self_url = Config::get_self_url() .
+        $feed_self_url = Config::getSelfUrl() .
             "/public.php?op=rss&id=$feed&key=" .
             Feeds::_get_access_key($feed, false, $owner_uid);
 
         if (!$feed_site_url)
-            $feed_site_url = Config::get_self_url();
+            $feed_site_url = Config::getSelfUrl();
 
         if ($format == 'atom') {
             $tpl = new Templator();
@@ -270,7 +267,7 @@ class Handler_Public extends Handler {
     }
 
     function rss(): void {
-        $feed = $this->request->getString('id');
+        $feed = $this->request->getInt('id');
         $key = $this->request->getString('key');
         $is_cat = self::_param_to_bool($this->request->getBool('is_cat'));
         $limit = $this->request->getInt('limit');

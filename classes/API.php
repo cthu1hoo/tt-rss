@@ -171,7 +171,7 @@ class API extends Handler {
      * @return void
      */
     function getUnread(): void {
-        $feed_id = $this->request->getString('feed_id');
+        $feed_id = $this->request->getInt('feed_id');
         $is_cat = $this->request->getBool('is_cat');
 
         if ($feed_id) {
@@ -290,7 +290,7 @@ class API extends Handler {
      * Get articles (headlines) from feeds or categories.
      *
      * Request parameters:
-     *   - feed_id (string|int): Feed or category ID
+     *   - feed_id (int): Feed or category ID
      *   - limit (int, optional): Max articles to return (default: 200)
      *   - skip (int, optional): Number of articles to skip (offset)
      *   - filter (string, optional): Article filter pattern
@@ -315,9 +315,9 @@ class API extends Handler {
      * @return void
      */
     function getHeadlines(): void {
-        $feed_id = $this->request->getString('feed_id');
+        $feed_id = $this->request->getInt('feed_id');
 
-        if (!empty($feed_id) || is_numeric($feed_id)) {
+        if (!empty($feed_id)) {
             $limit = $this->request->getInt('limit', 0);
 
             if (!$limit || $limit >= 200) $limit = 200;
@@ -570,7 +570,7 @@ class API extends Handler {
      * Mark articles as read for a feed or category.
      *
      * Request parameters:
-     *   - feed_id (string): Feed or category ID
+     *   - feed_id (integer): Feed or category ID
      *   - is_cat (bool, optional): Treat feed_id as category
      *   - mode (string, optional): Time filter (all, 1day, 1week, 2week; default: all)
      *   - search_query (string, optional): Filter by search query
@@ -582,7 +582,7 @@ class API extends Handler {
      * @return void
      */
     function catchupFeed(): void {
-        $feed_id = $this->request->getString('feed_id');
+        $feed_id = $this->request->getInt('feed_id');
         $is_cat = $this->request->getBool('is_cat');
         $mode = $this->request->getString('mode', 'all');
         $search_query = $this->request->getString('search_query');

@@ -205,7 +205,7 @@ class RPC extends Handler {
     }
 
     function catchupFeed(): void {
-        $feed_id = $this->request->getString('feed_id');
+        $feed_id = $this->request->getInt('feed_id');
         $is_cat = $this->request->getBool('is_cat');
         $mode = $this->request->getString('mode');
         $search_query = $this->request->getString('search_query');

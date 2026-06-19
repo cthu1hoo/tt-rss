@@ -49,8 +49,10 @@ class Feeds extends Handler {
 
     /**
      * @return array{0: array<int, int>, 1: int, 2: int, 3: bool, 4: array<string, mixed>} $topmost_article_ids, $headlines_count, $feed, $disable_cache, $reply
+     *
+     * @param string $method not used / @deprecated
      */
-    private function _format_headlines_list(int|string $feed, string $method, string $view_mode, int $limit, bool $cat_view,
+    private function _format_headlines_list(int $feed, string $method, string $view_mode, int $limit, bool $cat_view,
                     int $offset, string $override_order, bool $include_children, ?string $order_by = '', ?string $search = '', ?string $search_language = ''): array {
 
         $profile = $_SESSION['profile'] ?? null;
@@ -62,24 +64,8 @@ class Feeds extends Handler {
         $topmost_article_ids = [];
 
         if (!$offset) $offset = 0;
-        if ($method == "undefined") $method = "";
 
-        $method_split = explode(":", $method);
-
-        if ($method == "ForceUpdate" && $feed > 0 && is_numeric($feed)) {
-            $sth = $this->pdo->prepare("UPDATE ttrss_feeds
-                            SET last_updated = '1970-01-01'
-                            WHERE id = ?");
-            $sth->execute([$feed]);
-        }
-
-        if ($method_split[0] == "MarkAllReadGR")  {
-            $this->_catchup($method_split[1], false, $_SESSION['uid']);
-        }
-
-        // FIXME: might break tag display?
-
-        if (is_numeric($feed) && $feed > 0 && !$cat_view) {
+        if ($feed > 0 && !$cat_view) {
             $sth = $this->pdo->prepare("SELECT id FROM ttrss_feeds WHERE id = ? LIMIT 1");
             $sth->execute([$feed]);
 
@@ -94,7 +80,7 @@ class Feeds extends Handler {
 
         $qfh_ret = [];
 
-        if (!$cat_view && is_numeric($feed) && $feed < PLUGIN_FEED_BASE_INDEX && $feed > LABEL_BASE_INDEX) {
+        if (!$cat_view && $feed < PLUGIN_FEED_BASE_INDEX && $feed > LABEL_BASE_INDEX) {
             $handler = PluginHost::getInstance()->get_feed_handler(
                 PluginHost::feed_to_pfeed_id($feed));
 
@@ -422,8 +408,7 @@ class Feeds extends Handler {
 
         $reply = array();
 
-        $feed = $this->request->getString("feed");
-        $method = $this->request->getString("m");
+        $feed = (int) $this->request->getString("feed");
         $view_mode = $this->request->getString("view_mode");
         $limit = 30;
         $cat_view = $this->request->getBool("cat");
@@ -432,8 +417,6 @@ class Feeds extends Handler {
         $order_by = $this->request->getString("order_by");
         $search = $this->request->getString("query");
         $search_language = $this->request->getString("search_language");
-
-        if (is_numeric($feed)) $feed = (int) $feed;
 
         $sth = false;
         if ($feed < LABEL_BASE_INDEX) {
@@ -444,13 +427,13 @@ class Feeds extends Handler {
                             id = ? AND owner_uid = ?");
             $sth->execute([$label_feed, $_SESSION['uid']]);
 
-        } else if (!$cat_view && is_numeric($feed) && $feed > 0) {
+        } else if (!$cat_view && $feed > 0) {
 
             $sth = $this->pdo->prepare("SELECT id FROM ttrss_feeds WHERE
                             id = ? AND owner_uid = ?");
             $sth->execute([$feed, $_SESSION['uid']]);
 
-        } else if ($cat_view && is_numeric($feed) && $feed > 0) {
+        } else if ($cat_view && $feed > 0) {
 
             $sth = $this->pdo->prepare("SELECT id FROM ttrss_feed_categories WHERE
                             id = ? AND owner_uid = ?");
@@ -475,7 +458,7 @@ class Feeds extends Handler {
             $_SESSION["last_login_update"] = time();
         }
 
-        if (!$cat_view && is_numeric($feed) && $feed > 0) {
+        if (!$cat_view && $feed > 0) {
             $sth = $this->pdo->prepare("UPDATE ttrss_feeds SET last_viewed = NOW()
                             WHERE id = ? AND owner_uid = ?");
             $sth->execute([$feed, $_SESSION['uid']]);
@@ -485,7 +468,7 @@ class Feeds extends Handler {
 
         $override_order = self::_order_to_override_query($order_by);
 
-        $ret = $this->_format_headlines_list($feed, $method,
+        $ret = $this->_format_headlines_list($feed, "",
             $view_mode, $limit, $cat_view, $offset,
             $override_order, true,
             $order_by, $search, $search_language);
@@ -726,7 +709,7 @@ class Feeds extends Handler {
      *
      * @return int amount of articles marked as read
      */
-    static function _catchup(string $feed_id_or_tag_name, bool $cat_view, int $owner_uid, string $mode = 'all', ?array $search = null): int {
+    static function _catchup(int $feed_id, bool $cat_view, int $owner_uid, string $mode = 'all', ?array $search = null): int {
         $rowcount = 0;
 
         $profile = isset($_SESSION['uid']) && $owner_uid == $_SESSION['uid'] && isset($_SESSION['profile']) ? $_SESSION['profile'] : null;
@@ -758,123 +741,108 @@ class Feeds extends Handler {
             default => 'true',
         };
 
-        if (is_numeric($feed_id_or_tag_name)) {
-            $feed_id = (int) $feed_id_or_tag_name;
+        if ($cat_view) {
 
-            if ($cat_view) {
+            if ($feed_id >= 0) {
 
-                if ($feed_id >= 0) {
+                if ($feed_id == Feeds::CATEGORY_UNCATEGORIZED) {
+                    $cat_qpart = "cat_id IS NULL";
+                } else {
+                    $children = self::_get_child_cats($feed_id, $owner_uid);
+                    $children[] = $feed_id;
+                    $children = array_map("intval", $children);
 
-                    if ($feed_id == Feeds::CATEGORY_UNCATEGORIZED) {
-                        $cat_qpart = "cat_id IS NULL";
-                    } else {
-                        $children = self::_get_child_cats($feed_id, $owner_uid);
-                        $children[] = $feed_id;
-                        $children = array_map("intval", $children);
+                    $children = join(",", $children);
 
-                        $children = join(",", $children);
-
-                        $cat_qpart = "cat_id IN ($children)";
-                    }
-
-                    $sth = $pdo->prepare("UPDATE ttrss_user_entries
-                        SET unread = false, last_read = NOW() WHERE ref_id IN
-                            (SELECT id FROM
-                                (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
-                                    AND owner_uid = ? AND unread = true AND feed_id IN
-                                        (SELECT id FROM ttrss_feeds WHERE $cat_qpart) AND $date_qpart AND $search_qpart) as tmp)");
-                    $sth->execute([$owner_uid]);
-                    $rowcount = $sth->rowCount();
-
-                } else if ($feed_id == Feeds::CATEGORY_LABELS) {
-
-                    $sth = $pdo->prepare("UPDATE ttrss_user_entries
-                        SET unread = false,last_read = NOW() WHERE (SELECT COUNT(*)
-                            FROM ttrss_user_labels2, ttrss_entries WHERE article_id = ref_id AND id = ref_id AND $date_qpart AND $search_qpart) > 0
-                            AND unread = true AND owner_uid = ?");
-                    $sth->execute([$owner_uid]);
-                    $rowcount = $sth->rowCount();
-
+                    $cat_qpart = "cat_id IN ($children)";
                 }
-
-            } else if ($feed_id > 0) {
 
                 $sth = $pdo->prepare("UPDATE ttrss_user_entries
                     SET unread = false, last_read = NOW() WHERE ref_id IN
                         (SELECT id FROM
                             (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
-                                AND owner_uid = ? AND unread = true AND feed_id = ? AND $date_qpart AND $search_qpart) as tmp)");
-                $sth->execute([$owner_uid, $feed_id]);
+                                AND owner_uid = ? AND unread = true AND feed_id IN
+                                    (SELECT id FROM ttrss_feeds WHERE $cat_qpart) AND $date_qpart AND $search_qpart) as tmp)");
+                $sth->execute([$owner_uid]);
                 $rowcount = $sth->rowCount();
 
-            } else if ($feed_id < 0 && $feed_id > LABEL_BASE_INDEX) { // special, like starred
-
-                if ($feed_id == Feeds::FEED_STARRED) {
-                    $sth = $pdo->prepare("UPDATE ttrss_user_entries
-                        SET unread = false, last_read = NOW() WHERE ref_id IN
-                            (SELECT id FROM
-                                (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
-                                    AND owner_uid = ? AND unread = true AND marked = true AND $date_qpart AND $search_qpart) as tmp)");
-                    $sth->execute([$owner_uid]);
-                    $rowcount = $sth->rowCount();
-                }
-
-                if ($feed_id == Feeds::FEED_PUBLISHED) {
-                    $sth = $pdo->prepare("UPDATE ttrss_user_entries
-                        SET unread = false, last_read = NOW() WHERE ref_id IN
-                            (SELECT id FROM
-                                (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
-                                    AND owner_uid = ? AND unread = true AND published = true AND $date_qpart AND $search_qpart) as tmp)");
-                    $sth->execute([$owner_uid]);
-                    $rowcount = $sth->rowCount();
-                }
-
-                if ($feed_id == Feeds::FEED_FRESH) {
-
-                    $intl = (int) Prefs::get(Prefs::FRESH_ARTICLE_MAX_AGE, $owner_uid, $profile);
-
-                    $sth = $pdo->prepare("UPDATE ttrss_user_entries
-                        SET unread = false, last_read = NOW() WHERE ref_id IN
-                            (SELECT id FROM
-                                (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
-                                    AND owner_uid = ? AND score >= 0 AND unread = true AND date_entered > NOW() - INTERVAL '$intl hour'
-                                    AND $date_qpart AND $search_qpart) as tmp)");
-                    $sth->execute([$owner_uid]);
-                    $rowcount = $sth->rowCount();
-                }
-
-                if ($feed_id == Feeds::FEED_ALL) {
-                    $sth = $pdo->prepare("UPDATE ttrss_user_entries
-                        SET unread = false, last_read = NOW() WHERE ref_id IN
-                            (SELECT id FROM
-                                (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
-                                    AND owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
-                    $sth->execute([$owner_uid]);
-                    $rowcount = $sth->rowCount();
-                }
-            } else if ($feed_id < LABEL_BASE_INDEX) { // label
-
-                $label_id = Labels::feed_to_label_id($feed_id);
+            } else if ($feed_id == Feeds::CATEGORY_LABELS) {
 
                 $sth = $pdo->prepare("UPDATE ttrss_user_entries
-                    SET unread = false, last_read = NOW() WHERE ref_id IN
-                        (SELECT id FROM
-                            (SELECT DISTINCT ttrss_entries.id FROM ttrss_entries, ttrss_user_entries, ttrss_user_labels2 WHERE ref_id = id
-                                AND label_id = ? AND ref_id = article_id
-                                AND owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
-                $sth->execute([$label_id, $owner_uid]);
+                    SET unread = false,last_read = NOW() WHERE (SELECT COUNT(*)
+                        FROM ttrss_user_labels2, ttrss_entries WHERE article_id = ref_id AND id = ref_id AND $date_qpart AND $search_qpart) > 0
+                        AND unread = true AND owner_uid = ?");
+                $sth->execute([$owner_uid]);
                 $rowcount = $sth->rowCount();
+
             }
-        } else { // tag
-            $tag_name = $feed_id_or_tag_name;
+
+        } else if ($feed_id > 0) {
 
             $sth = $pdo->prepare("UPDATE ttrss_user_entries
                 SET unread = false, last_read = NOW() WHERE ref_id IN
                     (SELECT id FROM
-                        (SELECT DISTINCT ttrss_entries.id FROM ttrss_entries, ttrss_user_entries, ttrss_tags WHERE ref_id = ttrss_entries.id
-                            AND post_int_id = int_id AND tag_name = ?
-                            AND ttrss_user_entries.owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
-            $sth->execute([$tag_name, $owner_uid]);
+                        (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
+                            AND owner_uid = ? AND unread = true AND feed_id = ? AND $date_qpart AND $search_qpart) as tmp)");
+            $sth->execute([$owner_uid, $feed_id]);
+            $rowcount = $sth->rowCount();
+
+        } else if ($feed_id < 0 && $feed_id > LABEL_BASE_INDEX) { // special, like starred
+
+            if ($feed_id == Feeds::FEED_STARRED) {
+                $sth = $pdo->prepare("UPDATE ttrss_user_entries
+                    SET unread = false, last_read = NOW() WHERE ref_id IN
+                        (SELECT id FROM
+                            (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
+                                AND owner_uid = ? AND unread = true AND marked = true AND $date_qpart AND $search_qpart) as tmp)");
+                $sth->execute([$owner_uid]);
+                $rowcount = $sth->rowCount();
+            }
+
+            if ($feed_id == Feeds::FEED_PUBLISHED) {
+                $sth = $pdo->prepare("UPDATE ttrss_user_entries
+                    SET unread = false, last_read = NOW() WHERE ref_id IN
+                        (SELECT id FROM
+                            (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
+                                AND owner_uid = ? AND unread = true AND published = true AND $date_qpart AND $search_qpart) as tmp)");
+                $sth->execute([$owner_uid]);
+                $rowcount = $sth->rowCount();
+            }
+
+            if ($feed_id == Feeds::FEED_FRESH) {
+
+                $intl = (int) Prefs::get(Prefs::FRESH_ARTICLE_MAX_AGE, $owner_uid, $profile);
+
+                $sth = $pdo->prepare("UPDATE ttrss_user_entries
+                    SET unread = false, last_read = NOW() WHERE ref_id IN
+                        (SELECT id FROM
+                            (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
+                                AND owner_uid = ? AND score >= 0 AND unread = true AND date_entered > NOW() - INTERVAL '$intl hour'
+                                AND $date_qpart AND $search_qpart) as tmp)");
+                $sth->execute([$owner_uid]);
+                $rowcount = $sth->rowCount();
+            }
+
+            if ($feed_id == Feeds::FEED_ALL) {
+                $sth = $pdo->prepare("UPDATE ttrss_user_entries
+                    SET unread = false, last_read = NOW() WHERE ref_id IN
+                        (SELECT id FROM
+                            (SELECT DISTINCT id FROM ttrss_entries, ttrss_user_entries WHERE ref_id = id
+                                AND owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
+                $sth->execute([$owner_uid]);
+                $rowcount = $sth->rowCount();
+            }
+        } else if ($feed_id < LABEL_BASE_INDEX) { // label
+
+            $label_id = Labels::feed_to_label_id($feed_id);
+
+            $sth = $pdo->prepare("UPDATE ttrss_user_entries
+                SET unread = false, last_read = NOW() WHERE ref_id IN
+                    (SELECT id FROM
+                        (SELECT DISTINCT ttrss_entries.id FROM ttrss_entries, ttrss_user_entries, ttrss_user_labels2 WHERE ref_id = id
+                            AND label_id = ? AND ref_id = article_id
+                            AND owner_uid = ? AND unread = true AND $date_qpart AND $search_qpart) as tmp)");
+            $sth->execute([$label_id, $owner_uid]);
             $rowcount = $sth->rowCount();
         }
 
@@ -904,26 +872,12 @@ class Feeds extends Handler {
 
         if ($is_cat) {
             return self::_get_cat_unread($n_feed, $owner_uid);
-        } else if (is_numeric($feed) && $feed < PLUGIN_FEED_BASE_INDEX && $feed > LABEL_BASE_INDEX) { // virtual Feed
+        } else if ($feed < PLUGIN_FEED_BASE_INDEX && $feed > LABEL_BASE_INDEX) { // virtual Feed
             $feed_id = PluginHost::feed_to_pfeed_id($feed);
             $handler = PluginHost::getInstance()->get_feed_handler($feed_id);
             return $handler ? $handler->get_unread($feed_id) : 0;
         } else if ($n_feed == Feeds::FEED_RECENTLY_READ) {
             return 0;
-        // tags
-        } else if ($feed != "0" && $n_feed == 0) {
-
-            $sth = $pdo->prepare("SELECT SUM((SELECT COUNT(int_id)
-                FROM ttrss_user_entries,ttrss_entries WHERE int_id = post_int_id
-                    AND ref_id = id AND $unread_qpart)) AS count FROM ttrss_tags
-                WHERE owner_uid = ? AND tag_name = ?");
-
-            $sth->execute([$owner_uid, $feed]);
-            $row = $sth->fetch();
-
-            // Handle 'SUM()' returning null if there are no results
-            return $row["count"] ?? 0;
-
         } else if ($n_feed == Feeds::FEED_STARRED) {
             $match_part = "marked = true";
         } else if ($n_feed == Feeds::FEED_PUBLISHED) {
@@ -1394,7 +1348,22 @@ class Feeds extends Handler {
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array{
+     *     feed: int,
+     *     view_mode: string,
+     *     limit?: int,
+     *     cat_view?: bool,
+     *     search?: string|false,
+     *     search_language?: string,
+     *     override_order?: bool|string,
+     *     offset?: int,
+     *     owner_uid?: int,
+     *     since_id?: int,
+     *     include_children?: bool,
+     *     override_strategy?: string|false,
+     *     override_vfeed?: bool|string,
+     *     start_ts?: int|string|false
+     * } $params
      *
      * @return array<int, mixed> $result, $feed_title, $feed_site_url, $last_error, $last_updated, $highlight_words, $first_id (always 1), $is_vfeed, $query_error_override
      *
@@ -1406,7 +1375,7 @@ class Feeds extends Handler {
         // WARNING: due to highly dynamic nature of this query its going to quote parameters
         // right before adding them to SQL part
 
-        $feed = $params["feed"];
+        $feed = (int) $params["feed"];
         $limit = $params["limit"] ?? 30;
         $view_mode = $params["view_mode"];
         $cat_view = $params["cat_view"] ?? false;
@@ -1418,7 +1387,6 @@ class Feeds extends Handler {
         $profile = isset($_SESSION["uid"]) && $owner_uid == $_SESSION["uid"] && isset($_SESSION["profile"]) ? $_SESSION["profile"] : null;
         $since_id = $params["since_id"] ?? 0;
         $include_children = $params["include_children"] ?? false;
-        $ignore_vfeed_group = $params["ignore_vfeed_group"] ?? false;
         $override_strategy = $params["override_strategy"] ?? false;
         $override_vfeed = $params["override_vfeed"] ?? false;
         $start_ts = $params["start_ts"] ?? false;
@@ -1464,8 +1432,9 @@ class Feeds extends Handler {
             $search_query_part = "";
         }
 
+        /** @todo is this still needed and/or used anywhere? */
         if ($since_id) {
-            $since_id_part = "ttrss_entries.id > ".$pdo->quote($since_id)." AND ";
+            $since_id_part = "ttrss_entries.id > ".(int)$since_id." AND ";
         } else {
             $since_id_part = "";
         }
@@ -1513,31 +1482,21 @@ class Feeds extends Handler {
 
         $vfeed_query_part = "";
 
-        /* tags */
-        if (!is_numeric($feed)) {
-            $query_strategy_part = "true";
-            $vfeed_query_part = "(SELECT title FROM ttrss_feeds WHERE
-                    id = feed_id) as feed_title,";
-        } else if ($feed > 0) {
+        if ($feed > 0) {
 
             if ($cat_view) {
 
-                if ($feed > 0) {
-                    if ($include_children) {
-                        # sub-cats
-                        $subcats = self::_get_child_cats($feed, $owner_uid);
-                        $subcats[] = $feed;
-                        $subcats = array_map("intval", $subcats);
+                if ($include_children) {
+                    # sub-cats
+                    $subcats = self::_get_child_cats($feed, $owner_uid);
+                    $subcats[] = $feed;
+                    $subcats = array_map("intval", $subcats);
 
-                        $query_strategy_part = "cat_id IN (".
-                            implode(",", $subcats).")";
-
-                    } else {
-                        $query_strategy_part = "cat_id = " . $pdo->quote((string)$feed);
-                    }
+                    $query_strategy_part = "cat_id IN (".
+                        implode(",", $subcats).")";
 
                 } else {
-                    $query_strategy_part = "cat_id IS NULL";
+                    $query_strategy_part = "cat_id = " . $pdo->quote((string)$feed);
                 }
 
                 $vfeed_query_part = "ttrss_feeds.title AS feed_title,";
@@ -1548,7 +1507,7 @@ class Feeds extends Handler {
         } else if ($feed == Feeds::FEED_ARCHIVED && !$cat_view) { // archive virtual feed
             $query_strategy_part = "feed_id IS NULL";
             $allow_archived = true;
-        } else if ($feed == Feeds::CATEGORY_UNCATEGORIZED && $cat_view) { // uncategorized
+        } else if ($feed == Feeds::CATEGORY_UNCATEGORIZED) { // uncategorized
             $query_strategy_part = "cat_id IS NULL AND feed_id IS NOT NULL";
             $vfeed_query_part = "ttrss_feeds.title AS feed_title,";
         } else if ($feed == -1) { // starred virtual feed, Feeds::FEED_STARRED or Feeds::CATEGORY_SPECIAL
@@ -1640,7 +1599,7 @@ class Feeds extends Handler {
             if ($cat_view) {
                 $feed_title = self::_get_cat_title($feed, $owner_uid);
             } else {
-                if (is_numeric($feed) && $feed > 0) {
+                if ($feed > 0) {
                     $ssth = $pdo->prepare("SELECT title,site_url,last_error,last_updated
                             FROM ttrss_feeds WHERE id = ? AND owner_uid = ?");
                     $ssth->execute([$feed, $owner_uid]);
@@ -1675,141 +1634,88 @@ class Feeds extends Handler {
             $start_ts_query_part = "";
         }
 
-        if (is_numeric($feed)) {
-            $matview_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($_SESSION['uid'] . "_" . $feed . "_" . $cat_view . "_" . $order_by);
+        $matview_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($_SESSION['uid'] . "_" . $feed . "_" . $cat_view . "_" . $order_by);
 
-            // this is used to create matview with ordered IDs
-            $from_qpart_matview = "{$ext_tables_part}ttrss_entries
-                LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
-                LEFT JOIN ttrss_feeds ON (ttrss_feeds.id = feed_id)";
+        // this is used to create matview with ordered IDs
+        $from_qpart_matview = "{$ext_tables_part}ttrss_entries
+            LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
+            LEFT JOIN ttrss_feeds ON (ttrss_feeds.id = feed_id)";
 
-            // this is used to join additional tables when paginating over matview
-            $from_qpart_query = "$matview_name mv LEFT JOIN ttrss_entries ON (mv.id = ttrss_entries.id)
-                LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
-                LEFT JOIN ttrss_feeds ON (ttrss_feeds.id = feed_id)";
+        // this is used to join additional tables when paginating over matview
+        $from_qpart_query = "$matview_name mv LEFT JOIN ttrss_entries ON (mv.id = ttrss_entries.id)
+            LEFT JOIN ttrss_user_entries ON (ref_id = ttrss_entries.id)
+            LEFT JOIN ttrss_feeds ON (ttrss_feeds.id = feed_id)";
 
-            // used when creating matview
-            if (!$allow_archived) {
-                $disallow_archived_qpart = "ttrss_user_entries.feed_id = ttrss_feeds.id AND";
-            } else {
-                $disallow_archived_qpart = "";
-            }
-
-            if ($vfeed_query_part) $vfeed_query_part .= "favicon_avg_color,";
-
-            $distinct_columns = str_replace("desc", "", strtolower($order_by));
-            $distinct_qpart = "DISTINCT ON (id, $distinct_columns)";
-
-            // except for Labels category
-            if (Prefs::get(Prefs::HEADLINES_NO_DISTINCT, $owner_uid, $profile)
-                && !($feed == Feeds::CATEGORY_LABELS && $cat_view)) {
-                $distinct_qpart = "";
-            }
-
-            $matview_query = "SELECT $distinct_qpart
-                        ttrss_entries.id AS id,
-                        ".$pdo->quote(session_id())." AS view_session_id,
-                        CURRENT_DATE AS view_created
-                    FROM
-                        $from_qpart_matview
-                    WHERE
-                        $disallow_archived_qpart
-                        ttrss_user_entries.owner_uid = {$pdo->quote($owner_uid)} AND
-                        $search_query_part
-                        $start_ts_query_part
-                        $view_query_part
-                        $since_id_part
-                        $query_strategy_part";
-
-            $query = "SELECT $distinct_qpart
-                        mv.id,
-                        date_entered,
-                        guid,
-                        ttrss_entries.title,
-                        updated,
-                        label_cache,
-                        tag_cache,
-                        always_display_enclosures,
-                        site_url,
-                        note,
-                        num_comments,
-                        comments,
-                        int_id,
-                        uuid,
-                        lang,
-                        hide_images,
-                        unread,feed_id,marked,published,link,last_read,
-                        last_marked, last_published,
-                        $vfeed_query_part
-                        $content_query_part
-                        author,score,
-                        (SELECT count(label_id) FROM ttrss_user_labels2 WHERE article_id = ttrss_entries.id) AS num_labels,
-                        (SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures
-                    FROM
-                        $from_qpart_query ORDER BY $order_by";
-
-            if ($offset == 0) {
-                $pdo->beginTransaction();
-                $pdo->query("DROP MATERIALIZED VIEW IF EXISTS $matview_name");
-                $pdo->query("CREATE MATERIALIZED VIEW $matview_name AS $matview_query");
-                $pdo->commit();
-            } else {
-                $pdo->query("CREATE MATERIALIZED VIEW IF NOT EXISTS $matview_name AS $matview_query");
-            }
-
-            $res = $pdo->query("$query $limit_query_part $offset_query_part");
-
+        // used when creating matview
+        if (!$allow_archived) {
+            $disallow_archived_qpart = "ttrss_user_entries.feed_id = ttrss_feeds.id AND";
         } else {
-            // browsing by tag
-
-            if (Prefs::get(Prefs::HEADLINES_NO_DISTINCT, $owner_uid, $profile)) {
-                $distinct_qpart = "";
-            } else {
-                $distinct_columns = str_replace("desc", "", strtolower($order_by));
-                $distinct_qpart = "DISTINCT ON (id, $distinct_columns)";
-            }
-
-            $query = "SELECT $distinct_qpart
-                            ttrss_entries.id AS id,
-                            date_entered,
-                            guid,
-                            ttrss_entries.title,
-                            updated,
-                            label_cache,
-                            tag_cache,
-                            always_display_enclosures,
-                            site_url,
-                            note,
-                            num_comments,
-                            comments,
-                            int_id,
-                            uuid,
-                            lang,
-                            hide_images,
-                            unread,feed_id,marked,published,link,last_read,
-                            last_marked, last_published,
-                            $since_id_part
-                            $vfeed_query_part
-                            $content_query_part
-                            author, score,
-                            (SELECT count(label_id) FROM ttrss_user_labels2 WHERE article_id = ttrss_entries.id) AS num_labels,
-                            (SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures
-                        FROM ttrss_entries,
-                            ttrss_user_entries LEFT JOIN ttrss_feeds ON (ttrss_feeds.id = ttrss_user_entries.feed_id),
-                            ttrss_tags
-                        WHERE
-                            ref_id = ttrss_entries.id AND
-                            ttrss_user_entries.owner_uid = ".$pdo->quote($owner_uid)." AND
-                            post_int_id = int_id AND
-                            tag_name = ".$pdo->quote($feed)." AND
-                            $view_query_part
-                            $search_query_part
-                            $start_ts_query_part
-                            $query_strategy_part ORDER BY $order_by
-                            $limit_query_part $offset_query_part";
-
-            $res = $pdo->query($query);
+            $disallow_archived_qpart = "";
         }
+
+        if ($vfeed_query_part) $vfeed_query_part .= "favicon_avg_color,";
+
+        $distinct_columns = str_replace("desc", "", strtolower($order_by));
+        $distinct_qpart = "DISTINCT ON (id, $distinct_columns)";
+
+        // except for Labels category
+        if (Prefs::get(Prefs::HEADLINES_NO_DISTINCT, $owner_uid, $profile)
+            && !($feed == Feeds::CATEGORY_LABELS && $cat_view)) {
+            $distinct_qpart = "";
+        }
+
+        $matview_query = "SELECT $distinct_qpart
+                    ttrss_entries.id AS id,
+                    ".$pdo->quote(session_id())." AS view_session_id,
+                    CURRENT_DATE AS view_created
+                FROM
+                    $from_qpart_matview
+                WHERE
+                    $disallow_archived_qpart
+                    ttrss_user_entries.owner_uid = {$pdo->quote($owner_uid)} AND
+                    $search_query_part
+                    $start_ts_query_part
+                    $view_query_part
+                    $since_id_part
+                    $query_strategy_part";
+
+        $query = "SELECT $distinct_qpart
+                    mv.id,
+                    date_entered,
+                    guid,
+                    ttrss_entries.title,
+                    updated,
+                    label_cache,
+                    tag_cache,
+                    always_display_enclosures,
+                    site_url,
+                    note,
+                    num_comments,
+                    comments,
+                    int_id,
+                    uuid,
+                    lang,
+                    hide_images,
+                    unread,feed_id,marked,published,link,last_read,
+                    last_marked, last_published,
+                    $vfeed_query_part
+                    $content_query_part
+                    author,score,
+                    (SELECT count(label_id) FROM ttrss_user_labels2 WHERE article_id = ttrss_entries.id) AS num_labels,
+                    (SELECT count(id) FROM ttrss_enclosures WHERE post_id = ttrss_entries.id) AS num_enclosures
+                FROM
+                    $from_qpart_query ORDER BY $order_by";
+
+        if ($offset == 0) {
+            $pdo->beginTransaction();
+            $pdo->query("DROP MATERIALIZED VIEW IF EXISTS $matview_name");
+            $pdo->query("CREATE MATERIALIZED VIEW $matview_name AS $matview_query");
+            $pdo->commit();
+        } else {
+            $pdo->query("CREATE MATERIALIZED VIEW IF NOT EXISTS $matview_name AS $matview_query");
+        }
+
+        $res = $pdo->query("$query $limit_query_part $offset_query_part");
 
         return [$res, $feed_title, $feed_site_url, $last_error, $last_updated, $search_words, 1, $vfeed_query_part != "", $query_error_override];
     }
@@ -1993,11 +1899,9 @@ class Feeds extends Handler {
     }
 
     /**
-     * @param string $feed_id may be a feed ID or tag
-     *
      * @see Handler_Public#generate_syndicated_feed()
      */
-    static function _update_access_key(string $feed_id, bool $is_cat, int $owner_uid): ?string {
+    static function _update_access_key(int $feed_id, bool $is_cat, int $owner_uid): ?string {
         ORM::for_table('ttrss_access_keys')
             ->where('owner_uid', $owner_uid)
             ->where('feed_id', $feed_id)
@@ -2008,11 +1912,9 @@ class Feeds extends Handler {
     }
 
     /**
-     * @param string $feed_id may be a feed ID or tag
-     *
      * @see Handler_Public#generate_syndicated_feed()
      */
-    static function _get_access_key(string $feed_id, bool $is_cat, int $owner_uid): ?string {
+    static function _get_access_key(int $feed_id, bool $is_cat, int $owner_uid): ?string {
         $key = ORM::for_table('ttrss_access_keys')
             ->where('owner_uid', $owner_uid)
             ->where('feed_id', $feed_id)

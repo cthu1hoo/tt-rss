@@ -493,7 +493,7 @@ class APIv2 extends Handler {
         }
 
         $res = Feeds::_catchup(
-            $feed_id, false, $_SESSION["uid"],
+            (int)$feed_id, false, $_SESSION["uid"],
             $mode, [$search_query, $search_lang]
         );
 
