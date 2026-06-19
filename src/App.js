@@ -504,15 +504,15 @@ class App {
     }
 
     /**
-      * @param {string} k
+      * @param {keyof InitParams | keyof RuntimeInfo | keyof DarkLightThemeParams } k
       */
     static getInitParam(k) {
         return this._initParams[k];
     }
 
     /**
-      * @param {string} k
-      * @param {string | boolean | number} v
+      * @param {keyof InitParams | keyof RuntimeInfo | keyof DarkLightThemeParams } k
+      * @param {string | boolean | number | Label[]} v
       */
     static setInitParam(k, v) {
         this._initParams[k] = v;
@@ -895,10 +895,12 @@ class App {
     }
 
     /**
-     * @param {RuntimeInfo} data
+     * @param {RuntimeInfo} data -- this gets added to _initParams and is accessible by getInitParam()
      * */
     static parseRuntimeInfo(data) {
-        Object.keys(data).forEach((k) => {
+        const keys = /** @type {(keyof RuntimeInfo)[]} */ (Object.keys(data));
+
+        keys.forEach((k) => {
             const v = data[k];
 
             console.log("RI:", k, "=>", v);
@@ -907,7 +909,7 @@ class App {
                 const alert = this.find(".log-alert");
 
                 if (alert) {
-                    v > 0 ? alert.show() : alert.hide();
+                    Number(v) > 0 ? alert.show() : alert.hide();
                 }
             }
 
@@ -937,7 +939,9 @@ class App {
         if (params) {
             console.log('reading init-params...');
 
-            Object.keys(params).forEach((k) => {
+            const keys = /** @type {(keyof RuntimeInfo | keyof InitParams)[]} */ (Object.keys(params));
+
+            keys.forEach((k) => {
                 switch (k) {
                     case "label_base_index":
                         this.LABEL_BASE_INDEX = params[k];
@@ -1092,20 +1096,6 @@ class App {
 
                 if (tab) {
                     dijit.byId("pref-tabs").selectChild(tab);
-
-                    const method = this.urlParam("method");
-
-                    if (method) {
-                        switch (method) {
-                            case "editfeed":
-                                window.setTimeout(() => {
-                                    CommonDialogs.editFeed(this.urlParam('methodparam'))
-                                }, 100);
-                                break;
-                            default:
-                                console.warn("initSecondStage, unknown method:", method);
-                        }
-                    }
                 }
             } else {
                 const tab_id = localStorage.getItem("ttrss:prefs-tab");

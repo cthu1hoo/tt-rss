@@ -305,10 +305,12 @@ class RPC extends Handler {
             Prefs::ENABLE_FEED_CATS, Prefs::FEEDS_SORT_BY_UNREAD,
             Prefs::CONFIRM_FEED_CATCHUP,  Prefs::CDM_AUTO_CATCHUP,
             Prefs::FRESH_ARTICLE_MAX_AGE, Prefs::HIDE_READ_SHOWS_SPECIAL,
-            Prefs::COMBINED_DISPLAY_MODE, Prefs::DEBUG_HEADLINE_IDS, Prefs::CDM_ENABLE_GRID] as $param) {
+            Prefs::COMBINED_DISPLAY_MODE, Prefs::DEBUG_HEADLINE_IDS, Prefs::CDM_ENABLE_GRID, Prefs::DEFAULT_SEARCH_LANGUAGE] as $param) {
 
-            $params[strtolower($param)] = (int) Prefs::get($param, $_SESSION['uid'], $profile);
+            $params[strtolower($param)] = Prefs::get($param, $_SESSION['uid'], $profile);
         }
+
+        $params["all_languages"] = Pref_Feeds::get_ts_languages();
 
         $params["icons_url"] = Config::get_self_url() . '/public.php';
         $params["cookie_lifetime"] = Config::get(Config::SESSION_COOKIE_LIFETIME);

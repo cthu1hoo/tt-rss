@@ -534,7 +534,7 @@ class   Filters {
                     const selectedText = App.getSelectedText();
 
                     if (selectedText != "") {
-                        const feed_id = Feeds.activeIsCat() ? 'CAT:' + parseInt(Feeds.getActive()) :
+                        const feed_id = Feeds.activeIsCat() ? 'CAT:' + Feeds.getActive() :
                             Feeds.getActive();
                         const rule = {reg_exp: selectedText, feed_id: [feed_id], filter_type: 1};
 
@@ -550,7 +550,7 @@ class   Filters {
                             if (title || Feeds.getActive() || Feeds.activeIsCat()) {
                                 console.log(title + " " + Feeds.getActive());
 
-                                const feed_id = Feeds.activeIsCat() ? 'CAT:' + parseInt(Feeds.getActive()) :
+                                const feed_id = Feeds.activeIsCat() ? 'CAT:' + Feeds.getActive() :
                                     Feeds.getActive();
                                 const rule = {reg_exp: title, feed_id: [feed_id], filter_type: 1};
 

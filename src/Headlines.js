@@ -921,7 +921,7 @@ class Headlines {
                 "</div>");
         }
 
-        Feeds.infscroll_in_progress = 0;
+        Feeds.infscroll_in_progress = false;
 
         // this is used to auto-catchup articles if needed after infscroll request has finished,
         // unpack visible articles, fill buffer more, etc
@@ -1663,13 +1663,13 @@ class Headlines {
             menu.addChild(new dijit.MenuItem({
                 label: __("Mark as read"),
                 onClick: function() {
-                    Feeds.catchupFeed(this.getParent().currentTarget.getAttribute("data-feed-id"));
+                    Feeds.catchupFeed(Number(this.getParent().currentTarget.getAttribute("data-feed-id")));
                 }}));
 
             menu.addChild(new dijit.MenuItem({
                 label: __("Edit feed"),
                 onClick: function() {
-                    CommonDialogs.editFeed(this.getParent().currentTarget.getAttribute("data-feed-id"));
+                    CommonDialogs.editFeed(Number(this.getParent().currentTarget.getAttribute("data-feed-id")));
                 }}));
 
             menu.addChild(new dijit.MenuItem({

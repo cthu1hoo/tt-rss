@@ -18,7 +18,10 @@ class Feeds {
     static CATEGORY_ALL_EXCEPT_VIRTUAL = -3;
     static CATEGORY_ALL = -4;
 
+    /** @type{number} */
     static _default_feed_id = -3;
+
+    /** @type{number} */
     static counters_last_request = 0;
 
     /** @type{number} */
@@ -33,12 +36,22 @@ class Feeds {
     /** @type{boolean} */
     static infscroll_disabled = false;
 
+    /** @type{number} */
     static _infscroll_timeout = -1;
-    static _filter_query = ""; // TODO: figure out the UI for this
+
+    /** @type{string} - this is used by Feeds.filter() and 'Search feeds...' action (qmcFilterFeeds) */
+    static _filter_query = "";
+
+    /** @type{{query?: string, search_language?: string}} */
     static _search_query = {};
+
+    /** @type{string[]} -- we really should construct this similar to _search_query even though headlines reply has it different */
     static _last_search_query = [];
+
+    /** @type{number} */
     static _viewfeed_wait_timeout = -1;
 
+    /** @type{IntersectionObserver} */
     static _feeds_holder_observer = new IntersectionObserver(
         (entries/*, observer*/) => {
              entries.forEach((entry) => {
@@ -53,6 +66,7 @@ class Feeds {
         {threshold: [0, 1], root: document.querySelector("body")}
     );
 
+    /** @type{CounterEntry[]} */
     static _counters_prev = [];
 
     static counterEquals(a, b) {
@@ -778,6 +792,22 @@ class Feeds {
         return [false, false];
     }
 
+    /**
+     * @todo this should be search() and the next one should be openSearchDialog()
+     *
+     * @param {string} query
+     * @param {string} [language]
+     */
+    static searchWithQuery(query, language) {
+
+        if (!language)
+            language = App.getInitParam("default_search_language");
+
+        Feeds._search_query = {query: query, search_language: language};
+        Feeds.reloadCurrent();
+    }
+
+    /** @todo rename to openSearchDialog() and update usages */
     static search() {
         xhr.json("backend.php",
                      {op: "Feeds", method: "search"},
@@ -852,9 +882,10 @@ class Feeds {
 
     }
 
+    /** despite the name this filters *feed list* for feeds matching specific search */
     static filter() {
         /** @type {FilterDialog} */
-        const dialog = new fox.SingleUseDialog({
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<FilterDialog> & SingleUseDialogConfig & ThisType<FilterDialog>} */({
              content: `
                  <form onsubmit='return false'>
                      <section>
@@ -881,7 +912,7 @@ class Feeds {
                      this.reload();
                  }
              },
-        });
+        }));
 
         const tmph = dojo.connect(dialog, 'onShow', () => {
              dojo.disconnect(tmph);
