@@ -6,13 +6,25 @@
 class Headlines {
     static _headlines_scroll_timeout = 0;
     //_observer_counters_timeout: 0,
+
+    /** @type{Headline[]} */
     static headlines = [];
+
     static _scroll_reset_timeout = false;
     static default_force_previous = false;
     static default_force_to_top = false;
     static default_move_on_expand = true;
     static line_scroll_offset = 120; /* px */
+
+    /** connector for the headlines-select-articles-dropdown */
     static _headlinesSelectClickHandle;
+
+    /**
+     * @typedef {{id: number, new: Headline, old: Headline, row: HTMLElement}} HeadlineMutation
+     *   A diff entry produced by the row observer mutation callback.
+     *   `new` and `old` are the same Headline object reference (mutated in-place);
+     *   `old` captures the snapshot taken before the DOM change was reconciled.
+     */
 
     static sticky_header_observer = new IntersectionObserver(
         (entries, observer) => {
@@ -55,12 +67,13 @@ class Headlines {
     );
 
     static row_observer = new MutationObserver((mutations) => {
+        /** @type {HeadlineMutation[]} */
         const modified = [];
 
         mutations.forEach((m) => {
             if (m.type == 'attributes' && ['class', 'data-score'].indexOf(m.attributeName) != -1) {
 
-                const row = m.target;
+                const row = /** @type {HTMLElement} */ (m.target);
                 const id = row.getAttribute("data-article-id");
 
                 if (this.headlines[id]) {
@@ -94,7 +107,11 @@ class Headlines {
         });
     });
 
+    /**
+     * @param {HeadlineMutation[]} modified
+     */
     static syncModified(modified) {
+        /** @type {{tmark: number[], tpub: number[], read: number[], unread: number[], select: HTMLElement[], deselect: HTMLElement[], activate: HTMLElement[], deactivate: HTMLElement[], rescore: Record<string, number[]>}} */
         const ops = {
             tmark: [],
             tpub: [],

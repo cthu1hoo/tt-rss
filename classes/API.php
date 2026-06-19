@@ -293,7 +293,6 @@ class API extends Handler {
      *   - feed_id (int): Feed or category ID
      *   - limit (int, optional): Max articles to return (default: 200)
      *   - skip (int, optional): Number of articles to skip (offset)
-     *   - filter (string, optional): Article filter pattern
      *   - is_cat (bool, optional): Treat feed_id as category
      *   - show_excerpt (bool, optional): Include article excerpt
      *   - show_content (bool, optional): Include full article content
@@ -302,7 +301,6 @@ class API extends Handler {
      *   - since_id (int, optional): Only return articles newer than this ID
      *   - include_nested (bool, optional): Include child category articles
      *   - sanitize (bool, optional): Sanitize HTML content (default: true)
-     *   - force_update (bool, optional): Force feed update before fetching
      *   - has_sandbox (bool, optional): Whether client supports sandbox
      *   - excerpt_length (int, optional): Max excerpt length
      *   - include_header (bool, optional): Include header metadata
@@ -323,7 +321,6 @@ class API extends Handler {
             if (!$limit || $limit >= 200) $limit = 200;
 
             $offset = $this->request->getInt('skip', 0);
-            $filter = $this->request->getString('filter');
             $is_cat = $this->request->getBool('is_cat');
             $show_excerpt = $this->request->getBool('show_excerpt');
             $show_content = $this->request->getBool('show_content');
@@ -333,7 +330,6 @@ class API extends Handler {
             $since_id = $this->request->getInt('since_id', 0);
             $include_nested = $this->request->getBool('include_nested');
             $sanitize_content = $this->request->getBool('sanitize', true);
-            $force_update = $this->request->getBool('force_update');
             $has_sandbox = $this->request->getBool('has_sandbox');
             $excerpt_length = $this->request->getInt('excerpt_length', 0);
             $include_header = $this->request->getBool('include_header');
@@ -346,10 +342,10 @@ class API extends Handler {
 
             $search = $this->request->getString('search');
 
-            list($headlines, $headlines_header) = $this->_api_get_headlines($feed_id, $limit, $offset,
-                $filter, $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
-                $include_attachments, $since_id, $this->request, $search,
-                $include_nested, $sanitize_content, $force_update, $excerpt_length);
+            list($headlines, $headlines_header) = API::_api_get_headlines($feed_id, $limit, $offset,
+                $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
+                $include_attachments, $since_id, $search,
+                $include_nested, $sanitize_content, $excerpt_length);
 
             if ($include_header) {
                 Response::api(array($headlines_header, $headlines), self::STATUS_OK)->send();
@@ -859,35 +855,14 @@ class API extends Handler {
      *
      * @todo when APIv1 is removed, migrate to APIv2
      */
-    public static function _api_get_headlines(int|string $feed_id, int $limit, int $offset,
-                string $filter, bool $is_cat, bool $show_excerpt, bool $show_content, ?string $view_mode, string $order,
-                bool $include_attachments, int $since_id, Request $request, string $search = "", bool $include_nested = false,
-                bool $sanitize_content = true, bool $force_update = false, int $excerpt_length = 100): array {
-
-            if ($force_update && is_numeric($feed_id) && $feed_id > 0 && !$is_cat) {
-                // Update the feed if required with some basic flood control
-
-                $feed = ORM::for_table('ttrss_feeds')
-                    ->select_many('id', 'cache_images')
-                    ->select_expr('SUBSTRING_FOR_DATE(last_updated,1,19)', 'last_updated')
-                    ->find_one($feed_id);
-
-                if ($feed) {
-                    $last_updated = strtotime($feed->last_updated ?? '');
-                    $cache_images = self::_param_to_bool($feed->cache_images);
-
-                    if (!$cache_images && time() - $last_updated > 120) {
-                        RSSUtils::update_rss_feed($feed_id, true);
-                    } else {
-                        $feed->last_updated = '1970-01-01';
-                        $feed->save();
-                    }
-                }
-            }
+    public static function _api_get_headlines(int $feed_id, int $limit, int $offset,
+                bool $is_cat, bool $show_excerpt, bool $show_content, ?string $view_mode, string $order,
+                bool $include_attachments, int $since_id, string $search, bool $include_nested,
+                bool $sanitize_content, int $excerpt_length): array {
 
             $qfh_ret = [];
 
-            if (!$is_cat && is_numeric($feed_id) && $feed_id < PLUGIN_FEED_BASE_INDEX && $feed_id > LABEL_BASE_INDEX) {
+            if (!$is_cat && $feed_id < PLUGIN_FEED_BASE_INDEX && $feed_id > LABEL_BASE_INDEX) {
                 $pfeed_id = PluginHost::feed_to_pfeed_id($feed_id);
 
                 $handler = PluginHost::getInstance()->get_feed_handler($pfeed_id);
