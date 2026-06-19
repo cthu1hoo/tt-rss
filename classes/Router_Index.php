@@ -128,7 +128,20 @@ class Router_Index extends Router {
                     if ('serviceWorker' in navigator) {
                         window.addEventListener('load', () => {
                             navigator.serviceWorker.register('worker.js')
-                                .then(() => console.log('Service Worker Active'))
+                                .then((registration) => {
+                                    console.log("service worker registered", registration)
+
+                                    setInterval(() => {
+                                        registration.update();
+                                        console.log('checking for service worker updates...');
+                                    }, 1000 * 60 * 60); // hourly
+
+                                    navigator.serviceWorker.addEventListener('controllerchange', () => {
+                                        console.log('new service worker activated in background');
+
+                                        App.byId("updates-available").show();
+                                    });
+                                })
                                 .catch((err) => console.error('Worker failed to load:', err));
                         });
                     }
@@ -242,7 +255,7 @@ class Router_Index extends Router {
                  title="<?= __("Recent entries found in event log.") ?>">warning</i>
 
             <i id="updates-available" class="material-icons icon-new-version" style="display : none; order: 5"
-               title="<?= __('Updates are available from Git.') ?>">new_releases</i>
+               title="<?= __('New version available, click to reload page.') ?>">new_releases</i>
 
                 <!-- order 10: headlines toolbar -->
 

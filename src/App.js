@@ -1167,6 +1167,10 @@ class App {
             PluginHost.run(PluginHost.HOOK_INIT_COMPLETE, null);
         }
 
+        App.byId("updates-available").onclick = function() {
+            window.location.reload();
+        };
+
         if (!this.getInitParam("bw_limit"))
             window.setInterval(() => {
                 this.updateRuntimeInfo();
