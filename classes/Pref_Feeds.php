@@ -1261,7 +1261,7 @@ class Pref_Feeds extends Handler {
     }
 
     function regenFeedKey(): void {
-        $feed_id = $this->request->getString('id');
+        $feed_id = $this->request->getInt('id');
         $is_cat = $this->request->getBool('is_cat');
 
         $new_key = Feeds::_update_access_key($feed_id, $is_cat, $_SESSION["uid"]);
@@ -1270,7 +1270,7 @@ class Pref_Feeds extends Handler {
     }
 
     function getSharedURL(): void {
-        $feed_id = $this->request->getString('id');
+        $feed_id = $this->request->getInt('id');
         $is_cat = $this->request->getBool('is_cat');
         $search = $this->request->getString('search');
 

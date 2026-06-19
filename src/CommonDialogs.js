@@ -370,6 +370,9 @@ class CommonDialogs {
         return false;
     }
 
+    /**
+     * @param {number} feed_id
+     */
     static editFeed(feed_id) {
         if (feed_id <= 0)
             return alert(__("You can't edit this kind of feed."));
@@ -404,7 +407,7 @@ class CommonDialogs {
 
                     const fd = new FormData();
                     fd.append('icon_file', icon_file)
-                    fd.append('feed_id', feed_id);
+                    fd.append('feed_id', String(feed_id));
                     fd.append('op', 'Pref_Feeds');
                     fd.append('method', 'uploadIcon');
                     fd.append('csrf_token', App.getInitParam("csrf_token"));
@@ -521,7 +524,7 @@ class CommonDialogs {
                     <div dojoType="dijit.layout.TabContainer" style="height : 450px">
                         <div dojoType="dijit.layout.ContentPane" title="${__('General')}">
 
-                            ${App.FormFields.hidden_tag("id", feed_id)}
+                            ${App.FormFields.hidden_tag("id", String(feed_id))}
                             ${App.FormFields.hidden_tag("op", "Pref_Feeds")}
                             ${App.FormFields.hidden_tag("method", "editSave")}
 
