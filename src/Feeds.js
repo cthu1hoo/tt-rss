@@ -792,23 +792,28 @@ class Feeds {
         return [false, false];
     }
 
-    /**
-     * @todo this should be search() and the next one should be openSearchDialog()
-     *
-     * @param {string} query
-     * @param {string} [language]
-     */
-    static searchWithQuery(query, language) {
-
-        if (!language)
-            language = App.getInitParam("default_search_language");
-
-        Feeds._search_query = {query: query, search_language: language};
-        Feeds.reloadCurrent();
+    /** this basically double-quotes the tag and invokes search (because of inline markup quoting issues and tags possibly containing spaces) */
+    static searchTag(tag) {
+        this.search(`tag:"${tag}"`);
     }
 
-    /** @todo rename to openSearchDialog() and update usages */
-    static search() {
+    /**
+     * opens search dialog if query is not given
+     *
+     * @param {string} [query]
+     * @param {string} [language]
+    */
+    static search(query, language) {
+        if (query) {
+            if (!language)
+                language = App.getInitParam("default_search_language");
+
+            Feeds._search_query = {query: query, search_language: language};
+            Feeds.reloadCurrent();
+
+            return;
+        }
+
         xhr.json("backend.php",
                      {op: "Feeds", method: "search"},
                      (reply) => {

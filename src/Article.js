@@ -184,7 +184,7 @@ class Article {
     static renderTags(id, tags) {
         return `<span class="tags" title="${tags.join(", ")}" data-tags-for="${id}">
             ${tags.length > 0 ? tags.map((tag) => `
-                <a href="#" onclick="Feeds.open({feed: '${tag.trim()}'})" class="tag">${tag}</a>`
+                <a href="#" onclick="Feeds.searchTag('${tag.trim()}')" class="tag">${tag}</a>`
             ).join(", ") : `${__("no tags")}`}</span>`;
     }
 
