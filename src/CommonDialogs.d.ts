@@ -44,7 +44,7 @@ interface SubscribeToFeedDialog extends SingleUseDialogBase {
 
 /** Feeds with update errors dialog */
 interface ErrorFeedsDialog extends SingleUseDialogBase {
-    getSelectedFeeds(): string[];
+    getSelectedFeeds(): number[];
     removeSelected(): void;
     debugSelected(): void;
 }

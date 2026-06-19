@@ -14,7 +14,7 @@ class CommonDialogs {
                 {op: "Feeds", method: "subscribeToFeed"},
                 (reply) => {
                     /** @type {SubscribeToFeedDialog} */
-                    const dialog = new fox.SingleUseDialog({
+                    const dialog = new fox.SingleUseDialog(/** @type {Partial<SubscribeToFeedDialog> & SingleUseDialogConfig & ThisType<SubscribeToFeedDialog>} */ ({
                         title: __("Subscribe to feed"),
                         content: `
                             <form onsubmit='return false'>
@@ -118,7 +118,7 @@ class CommonDialogs {
                                 ElementUtils.show("feed_add_spinner");
                                 ElementUtils.hide("fadd_error_message");
 
-                                xhr.json("backend.php", this.attr('value'), (reply) => {
+                                xhr.json("backend.php", this.attr('value'), (/** @type{AddFeedResponse} */ reply) => {
                                     try {
 
                                         if (!reply) {
@@ -134,7 +134,7 @@ class CommonDialogs {
 
                                         console.log(rc);
 
-                                        switch (parseInt(rc['code'])) {
+                                        switch (rc.code) {
                                             case 0:
                                                 dialog.show_error(__("You are already subscribed to this feed."));
                                                 break;
@@ -198,7 +198,7 @@ class CommonDialogs {
                                 });
                             }
                         },
-                    });
+                    }));
 
                     dialog.show();
                 });
@@ -206,10 +206,10 @@ class CommonDialogs {
 
     static showFeedsWithErrors() {
 
-        xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (reply) => {
+        xhr.json("backend.php", {op: "Pref_Feeds", method: "feedsWithErrors"}, (/** @type{FeedsWithErrorsResponse} */ reply) => {
 
             /** @type {ErrorFeedsDialog} */
-            const dialog = new fox.SingleUseDialog({
+            const dialog = new fox.SingleUseDialog(/** @type {Partial<ErrorFeedsDialog> & SingleUseDialogConfig & ThisType<ErrorFeedsDialog>} */ ({
                 id: "errorFeedsDlg",
                 title: __("Feeds with update errors"),
                 getSelectedFeeds: function () {
@@ -310,7 +310,7 @@ class CommonDialogs {
                         </button>
                     </footer>
                 `
-            });
+            }));
 
             dialog.show();
         })

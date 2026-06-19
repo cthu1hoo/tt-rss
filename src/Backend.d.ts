@@ -442,6 +442,59 @@ interface UserDetailsReply {
     stored_articles: number;
 }
 
+// ---- Feeds::add() ----
+
+/**
+ * Response from Feeds::add()
+ *
+ * Code meanings:
+ *  0 - Feed already exists
+ *  1 - Feed added successfully
+ *  2 - Invalid URL
+ *  3 - URL content is HTML, no feeds available
+ *  4 - URL content is HTML with multiple feeds (call extractfeedurls)
+ *  5 - Couldn't download the URL content
+ *  6 - Feed parsing failure (invalid content)
+ *  7 - Error creating feed database entry
+ *  8 - Permission denied (readonly access)
+ */
+interface AddFeedResult {
+    /** Status code (0-8) */
+    code: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+    /** Feed ID (present when code is 0 or 1) */
+    feed_id?: number;
+    /** Discovered feed URLs (present when code is 4) */
+    feeds?: string[];
+    /** Optional error/message string (present for codes 3, 5, 6) */
+    message?: string;
+}
+
+interface AddFeedResponse {
+    result: AddFeedResult;
+}
+
+// ---- Pref_Feeds::feedsWithErrors() ----
+
+/** A feed entry returned by feedsWithErrors() */
+interface FeedWithError {
+    /** Feed ID */
+    id: number;
+    /** Feed title */
+    title: string;
+    /** Feed URL */
+    feed_url: string;
+    /** Last error message (non-empty) */
+    last_error: string;
+    /** Associated site URL */
+    site_url: string;
+}
+
+/**
+ * Response from Pref_Feeds::feedsWithErrors()
+ * Plain array of feeds that have a non-empty last_error.
+ */
+type FeedsWithErrorsResponse = FeedWithError[];
+
 // ---- Pref_Prefs Plugins API ----
 
 interface PluginInfo {
