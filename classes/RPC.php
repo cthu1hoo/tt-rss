@@ -494,10 +494,10 @@ class RPC extends Handler {
      */
     static function get_hotkeys_map() {
         $hotkeys = array(
-            "k" => "next_feed",
-            "K" => "next_unread_feed",
-            "j" => "prev_feed",
-            "J" => "prev_unread_feed",
+            "j" => "next_feed",
+            "J" => "next_unread_feed",
+            "k" => "prev_feed",
+            "K" => "prev_unread_feed",
             "n" => "next_article_noscroll",
             "p" => "prev_article_noscroll",
             "N" => "article_page_down",
