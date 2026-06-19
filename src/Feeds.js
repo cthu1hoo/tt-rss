@@ -21,7 +21,7 @@ class Feeds {
     static _default_feed_id = -3;
     static counters_last_request = 0;
 
-    /** @type{string | number} */
+    /** @type{number} */
     static _active_feed_id = undefined;
 
     /** @type{boolean} */
@@ -236,7 +236,7 @@ class Feeds {
                  onClick: (item/*, node*/) => {
                      const id = String(item.id);
                      const is_cat = Boolean(id.match("^CAT:"));
-                     const feed = id.substr(id.indexOf(":") + 1);
+                     const feed = Number(id.substr(id.indexOf(":") + 1));
                      this.open({feed: feed, is_cat: is_cat});
                      return false;
                  },
@@ -396,7 +396,7 @@ class Feeds {
     }
 
     /**
-    * @param {string | number} id
+    * @param {number} id
     * @param {boolean} is_cat
     */
     static setActive(id, is_cat) {
@@ -454,7 +454,7 @@ class Feeds {
     }
 
     /**
-    * @param {{ feed: number | string; is_cat?: boolean; delayed?: boolean; method?: string; offset?: number; append?: boolean; }} params (feed may be string = tag or number)
+    * @param {{ feed: number; is_cat?: boolean; delayed?: boolean; method?: string; offset?: number; append?: boolean; }} params (feed may be string = tag or number)
     */
     static open(params) {
         const feed = params.feed;
@@ -469,12 +469,12 @@ class Feeds {
              if (this.infscroll_in_progress)
                  return;
 
-             this.infscroll_in_progress = 1;
+             this.infscroll_in_progress = true;
 
              window.clearTimeout(this._infscroll_timeout);
              this._infscroll_timeout = window.setTimeout(() => {
                  console.log('infscroll request timed out, aborting');
-                 this.infscroll_in_progress = 0;
+                 this.infscroll_in_progress = false;
 
                  // call scroll handler to maybe repeat infscroll request
                  Headlines.scrollHandler();
@@ -492,8 +492,6 @@ class Feeds {
 
         if (offset != 0) {
              query.skip = offset;
-        } else if (!is_cat && feed == this.getActive() && !params.method) {
-             query.m = "ForceUpdate";
         }
 
         query.cat = is_cat;
@@ -541,7 +539,7 @@ class Feeds {
     }
 
     /**
-     * @param {string | number} feed
+     * @param {number} feed
      * @param {boolean} [is_cat]
      * @param {string} [mode]
      */
@@ -609,7 +607,7 @@ class Feeds {
     }
 
     /**
-     * @param {string | number} feed
+     * @param {number} feed
      * @param {boolean} is_cat
      */
     static getUnread(feed, is_cat) {
@@ -646,7 +644,7 @@ class Feeds {
     }
 
     /**
-     * @param {string | number} feed
+     * @param {number} feed
      * @param {boolean} [is_cat]
      */
     static getName(feed, is_cat) {
@@ -660,7 +658,7 @@ class Feeds {
     }
 
     /**
-     * @param {string | number} feed
+     * @param {number} feed
      * @param {boolean} is_cat
      * @param {number} unread
      */
@@ -673,7 +671,7 @@ class Feeds {
     }
 
     /**
-     * @param {string | number} feed
+     * @param {number} feed
      * @param {boolean} is_cat
      * @param {string} key
      * @param {number | string} value
@@ -692,7 +690,7 @@ class Feeds {
     }
 
     /**
-     * @param {string | number} feed
+     * @param {number} feed
      * @param {boolean} is_cat
      * @param {string} key
      */
@@ -767,7 +765,7 @@ class Feeds {
     }
 
     /**
-     * @param {string | number} feed
+     * @param {number} feed
      * @param {boolean} is_cat
      * @returns {[number | false, boolean] | [false, false]}
      */

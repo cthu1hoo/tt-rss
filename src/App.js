@@ -1451,7 +1451,7 @@ class App {
                 CommonDialogs.subscribeToFeed();
             };
             this.hotkey_actions["feed_debug_update"] = () => {
-                if (!Feeds.activeIsCat() && parseInt(Feeds.getActive()) > 0) {
+                if (!Feeds.activeIsCat() && Feeds.getActive() > 0) {
 
                     this.postOpenWindow("backend.php", {op: "Feeds", method: "updatedebugger",
                         feed_id: Feeds.getActive(), csrf_token: App.getInitParam("csrf_token")});
