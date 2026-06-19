@@ -50,6 +50,7 @@ All global config options are set via environment variables prefixed with `TTRSS
 | `TTRSS_ENCRYPTION_KEY` | (empty) | string | 32-byte hex key for transparently encrypting sensitive data (sessions, feed passwords); generate with `update.php --gen-encryption-key` |
 | `TTRSS_DEFAULT_LIGHT_THEME` | `light.css` | string | Default light theme path |
 | `TTRSS_DEFAULT_DARK_THEME` | `night.css` | string | Default dark (night) theme path |
+| `TTRSS_SERVICE_WORKER_ENABLED` | `true` | bool | Enable service worker for static asset pre-caching (disable if you encounter worker-related issues, e.g. mTLS) |
 
 ### SMTP
 
@@ -64,7 +65,7 @@ All global config options are set via environment variables prefixed with `TTRSS
 |----------|---------|------|-------------|
 | `TTRSS_DAEMON_MAX_CHILD_RUNTIME` | `300` | int | Max seconds a child update task may run before termination |
 | `TTRSS_DAEMON_MAX_JOBS` | `5` | int | Max concurrent forked update jobs |
-| `TTRSS_DAEMON_LOG_LEVEL` | `normal` | int | Log level for the update daemon |
+| `TTRSS_DAEMON_LOG_LEVEL` | `0` | int | Log level for the update daemon (`0` = normal, higher = more verbose) |
 | `TTRSS_DAEMON_UPDATE_LOGIN_LIMIT` | `30` | int | Skip feed updates for users who haven't logged in for this many days |
 | `TTRSS_DAEMON_FEED_LIMIT` | `50` | int | Number of feeds to update per batch |
 | `TTRSS_DAEMON_SLEEP_INTERVAL` | `5` | int | Default sleep interval between feed updates (seconds) |
@@ -85,7 +86,7 @@ All global config options are set via environment variables prefixed with `TTRSS
 |----------|---------|------|-------------|
 | `TTRSS_MAX_CACHE_FILE_SIZE` | `67108864` (64 MiB) | int | Skip caching files larger than this (bytes) |
 | `TTRSS_MAX_DOWNLOAD_FILE_SIZE` | `16777216` (16 MiB) | int | Skip downloading files larger than this (bytes) |
-| `TTRSS_MAX_FAVICON_FILE_SIZE` | `1048576` (1 MiB) | Max file size for downloaded favicons (bytes) |
+| `TTRSS_MAX_FAVICON_FILE_SIZE` | `1048576` (1 MiB) | int | Max file size for downloaded favicons (bytes) |
 | `TTRSS_CACHE_MAX_DAYS` | `7` | int | Max age in days for automatically cached temporary files |
 | `TTRSS_MAX_CONDITIONAL_INTERVAL` | `43200` (12h) | int | Max interval between forced unconditional updates for non-compliant servers (seconds) |
 
@@ -94,7 +95,7 @@ All global config options are set via environment variables prefixed with `TTRSS
 | Variable | Default | Type | Description |
 |----------|---------|------|-------------|
 | `TTRSS_HTTP_PROXY` | (empty) | string | HTTP proxy URL for outgoing requests |
-| `TTRSS_HTTP_USER_AGENT` | `Tiny Tiny RSS/%s` | string | HTTP user agent string (changing not recommended) |
+| `TTRSS_HTTP_USER_AGENT` | `Tiny Tiny RSS/%s (https://codeberg.org/cthulhoo/tt-rss)` | string | HTTP user agent string (changing not recommended) |
 | `TTRSS_HTTP_429_THROTTLE_INTERVAL` | `3600` | int | Base delay (seconds) when server returns HTTP 429; actual delay ranges from base to base×2 |
 | `TTRSS_AUTH_MIN_INTERVAL` | `5` | int | Minimum seconds required between authentication attempts |
 

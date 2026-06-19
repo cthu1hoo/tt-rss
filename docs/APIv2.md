@@ -57,7 +57,7 @@ all non-public endpoints.
 
 Authenticates and starts a session. No auth required.
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Field    | Type   | Required | Description |
 |---|---|---|---|
@@ -71,6 +71,11 @@ Authenticates and starts a session. No auth required.
   "success": true,
   "data": {
     "session_id": "abc123",
+    "config": {
+      "custom_sort_types": {},
+      "icons_url": "https://example.com/tt-rss/public.php",
+      "num_feeds": 42
+    },
     "api_level": 23
   },
   "error": null
@@ -140,11 +145,36 @@ a valid `X-Session-ID` header.
 
 ## Parameter resolution
 
+### General rules
+
 - **GET requests:** parameters come from the query string.
 - **POST/PATCH/DELETE requests that use `fromBody()`:** body readers accept JSON
   or form-encoded body, falling back: JSON → urlencoded.
 - **POST/PATCH/DELETE requests without `fromBody()`:** parameters come from
   the unified request object (query string + body).
+
+### Array parameters with form-encoded POST
+
+When sending array parameters (e.g. `ids`, `article_ids`) via form-encoded POST
+bodies, use PHP-compatible array syntax:
+
+```
+ids[]=1&ids[]=2&ids[]=3
+```
+
+or
+
+```
+ids[0]=1&ids[1]=2&ids[2]=3
+```
+
+Both forms are parsed into `["1", "2", "3"]` by PHP's `parse_str()`.
+
+When using JSON bodies, pass a standard JSON array:
+
+```json
+{"ids": [1, 2, 3]}
+```
 
 ## Resources
 
@@ -229,7 +259,7 @@ Update feed properties. Only fields present in the request are updated.
 
 **Path parameter:** `id` — Feed ID (required).
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Param | Type | Description |
 |---|---|---|
@@ -270,7 +300,7 @@ Mark articles as read for a feed.
 
 **Path parameter:** `id` — Feed ID (required).
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Param | Type | Default | Description |
 |---|---|---|---|
@@ -341,7 +371,7 @@ Update a category.
 
 **Path parameter:** `id` — Category ID (required).
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Param | Type | Description |
 |---|---|---|
@@ -381,7 +411,6 @@ List articles.
 | `is_cat` | bool | false | If `feed_id` refers to a category |
 | `limit` | int | 200 | Max articles (capped at 200) |
 | `offset` | int | 0 | Skip N articles |
-| `filter` | string | — | Article filter pattern |
 | `view_mode` | string | — | `all_articles`, `unread`, `adaptive`, `marked`, `updated` |
 | `since_id` | int | 0 | Articles newer than ID |
 | `search` | string | — | Full-text search |
@@ -391,7 +420,6 @@ List articles.
 | `show_excerpt` | bool | false | Show article excerpt |
 | `show_content` | bool | false | Show full article content |
 | `order_by` | string | — | Sort order |
-| `force_update` | bool | false | Force update |
 | `has_sandbox` | bool | false | Has sandbox |
 | `excerpt_length` | int | 0 | Excerpt length |
 | `include_header` | bool | false | Include header in response |
@@ -469,7 +497,7 @@ Each article object contains:
 
 Batch update article flags. Only present keys are applied.
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Param | Type | Required | Description |
 |---|---|---|---|
@@ -497,7 +525,7 @@ Toggle a single article flag.
 | `id` | Article ID (required) |
 | `{flag}` | One of: `unread`, `marked`, `published` |
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Param | Type | Description |
 |---|---|---|
@@ -511,7 +539,7 @@ Set article note.
 
 **Path parameter:** `id` — Article ID (required).
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Param | Type | Description |
 |---|---|---|
@@ -525,7 +553,7 @@ Set article score.
 
 **Path parameter:** `id` — Article ID (required).
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Param | Type | Description |
 |---|---|---|
@@ -562,7 +590,7 @@ Assign a label to articles.
 
 **Path parameter:** `id` — Label ID in feed format (negative int, required).
 
-**Body** (form-encoded POST):
+**Parameters** (query string + body):
 
 | Param | Type | Description |
 |---|---|---|
@@ -576,7 +604,7 @@ Remove a label from articles.
 
 **Path parameter:** `id` — Label ID in feed format (negative int, required).
 
-**Body** (form-encoded POST):
+**Body** (JSON or form-encoded POST, fallback: JSON → urlencoded):
 
 | Param | Type | Description |
 |---|---|---|

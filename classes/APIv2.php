@@ -279,8 +279,6 @@ class APIv2 extends Handler {
      * int   $limit          Max feeds to return (default 0 = no limit)
      * int   $offset         Offset for pagination (default 0)
      * bool  $include_nested Include nested subcategories
-     * @todo feedsList passes $this->request to API::_api_get_feeds() which may
-     *       read additional parameters not documented here.
      */
     private function feedsList(): void {
         $cat_id = $this->request->getString('cat_id');
@@ -691,8 +689,6 @@ class APIv2 extends Handler {
      * bool   $show_excerpt        Show article excerpt
      * bool   $show_content        Show full article content
      * string $order_by            Sort order
-     * @todo articlesList passes $this->request to API::_api_get_headlines() which may
-     *       read additional parameters not documented here.
      */
     private function articlesList(string $method, ?string $id, ?string $sub): void {
 
