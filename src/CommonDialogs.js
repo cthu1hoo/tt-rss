@@ -379,7 +379,7 @@ class CommonDialogs {
         console.log("editFeed", query);
 
         /** @type {EditFeedDialog} */
-        const dialog = new fox.SingleUseDialog({
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<EditFeedDialog> & SingleUseDialogConfig & ThisType<EditFeedDialog>} */({
             id: "feedEditDlg",
             title: __("Edit feed"),
             feed_title: "",
@@ -495,12 +495,12 @@ class CommonDialogs {
                 return false;
             },
             content: __("Loading, please wait...")
-        });
+        }));
 
         const tmph = dojo.connect(dialog, 'onShow', function () {
             dojo.disconnect(tmph);
 
-            xhr.json("backend.php", {op: "Pref_Feeds", method: "editfeed", id: feed_id}, (reply) => {
+            xhr.json("backend.php", {op: "Pref_Feeds", method: "editfeed", id: feed_id}, (/** @type{EditFeedResponse} */ reply) => {
                 const feed = reply.feed;
                 const is_readonly = reply.user.access_level == App.UserAccessLevels.ACCESS_LEVEL_READONLY;
 

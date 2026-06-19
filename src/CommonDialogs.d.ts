@@ -56,10 +56,10 @@ interface EditFeedDialog extends SingleUseDialogBase {
     removeIcon(feed_id: number): boolean;
 
     feed_title: string;
-    E_ICON_FILE_TOO_LARGE: string;
-    E_ICON_RENAME_FAILED: string;
-    E_ICON_UPLOAD_FAILED: string;
-    E_ICON_UPLOAD_SUCCESS: string;
+    E_ICON_FILE_TOO_LARGE: 'E_ICON_FILE_TOO_LARGE';
+    E_ICON_RENAME_FAILED: 'E_ICON_RENAME_FAILED';
+    E_ICON_UPLOAD_FAILED: 'E_ICON_UPLOAD_FAILED';
+    E_ICON_UPLOAD_SUCCESS: 'E_ICON_UPLOAD_SUCCESS';
 }
 
 /** Generated feed URL dialog */

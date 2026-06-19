@@ -495,6 +495,173 @@ interface FeedWithError {
  */
 type FeedsWithErrorsResponse = FeedWithError[];
 
+// ---- Pref_Feeds::editfeed() ----
+
+/**
+ * Feed row returned by Pref_Feeds::editfeed().
+ * Mirrors the ttrss_feeds table columns plus computed fields.
+ */
+interface FeedRow {
+    /** Feed ID */
+    id: number;
+    /** Owner user ID */
+    owner_uid: number;
+    /** Feed title */
+    title: string;
+    /** Associated category ID (nullable) */
+    cat_id: number | null;
+    /** Feed URL */
+    feed_url: string;
+    /** Icon URL */
+    icon_url: string;
+    /** Update interval code (0 = default) */
+    update_interval: number;
+    /** Purge interval code (0 = default) */
+    purge_interval: number;
+    /** Last update timestamp (nullable) */
+    last_updated: string | null;
+    /** Last unconditional update timestamp (nullable) */
+    last_unconditional: string | null;
+    /** Last error message */
+    last_error: string;
+    /** Last modified metadata */
+    last_modified: string;
+    /** Favicon average color (nullable) */
+    favicon_avg_color: string | null;
+    /** Whether favicon is custom */
+    favicon_is_custom: boolean | null;
+    /** Feed site URL */
+    site_url: string;
+    /** Basic auth login (nullable) */
+    auth_login: string;
+    /** Parent feed ID (nullable, for virtual feeds) */
+    parent_feed: number | null;
+    /** Whether feed is private */
+    private: boolean;
+    /** Basic auth password (decrypted) */
+    auth_pass: string;
+    /** Whether feed is hidden */
+    hidden: boolean;
+    /** Whether to include in digest */
+    include_in_digest: boolean;
+    /** Whether content is RTL */
+    rtl_content: boolean;
+    /** Whether to cache images */
+    cache_images: boolean;
+    /** Whether to hide images */
+    hide_images: boolean;
+    /** Whether to cache content */
+    cache_content: boolean;
+    /** Last viewed timestamp (nullable) */
+    last_viewed: string | null;
+    /** Last update started timestamp (nullable) */
+    last_update_started: string | null;
+    /** Last successful update timestamp (nullable) */
+    last_successful_update: string | null;
+    /** Update method code */
+    update_method: number;
+    /** Whether to always display enclosures */
+    always_display_enclosures: boolean;
+    /** Feed order ID */
+    order_id: number;
+    /** Whether to mark unread on update */
+    mark_unread_on_update: boolean;
+    /** Whether to update on checksum change */
+    update_on_checksum_change: boolean;
+    /** Whether to strip images */
+    strip_images: boolean;
+    /** View settings string */
+    view_settings: string;
+    /** PubSub state code */
+    pubsub_state: number;
+    /** Last favicon check timestamp (nullable) */
+    favicon_last_checked: string | null;
+    /** Feed language code */
+    feed_language: string;
+    /** Whether auth_pass is encrypted */
+    auth_pass_encrypted: boolean;
+    /** Computed icon: false if no icon, otherwise icon URL string */
+    icon: false | string;
+}
+
+/** Category dropdown settings from editfeed() */
+interface EditFeedCats {
+    /** Whether feed categories are enabled */
+    enabled: boolean;
+    /** HTML for the category select dropdown */
+    select: string;
+}
+
+/** Language options from editfeed() */
+interface EditFeedLang {
+    /** Whether language selection is enabled */
+    enabled: boolean;
+    /** Default language */
+    default: string;
+    /** list of languages */
+    all: string[];
+}
+
+/** Update/purge interval options from editfeed() */
+interface EditFeedIntervals {
+    /** Update intervals and labels i.e. 7 => 1 week old */
+    update: Record<number, string>;
+    /** Purge interval options */
+    purge: Record<number, string>;
+}
+
+/**
+ * Response from Pref_Feeds::editfeed()
+ *
+ * Success response (200):
+ *   { feed, cats, plugin_data, force_purge, intervals, user, lang }
+ *
+ * Error response (404):
+ *   { error: string }
+ */
+
+/** forbidden to login */
+type ACCESS_LEVEL_DISABLED         = -2;
+
+/** can't subscribe to new feeds, feeds are not updated */
+type ACCESS_LEVEL_READONLY     = -1;
+
+/** no restrictions, regular user */
+type ACCESS_LEVEL_USER             = 0;
+
+/** not used, same as regular user */
+type ACCESS_LEVEL_POWERUSER        = 5;
+
+/** has administrator permissions */
+type ACCESS_LEVEL_ADMIN            = 10;
+
+/** used by self::user_modify() to keep current access level */
+type ACCESS_LEVEL_KEEP_CURRENT = -1024;
+
+type ACCESS_LEVELS = ACCESS_LEVEL_DISABLED | ACCESS_LEVEL_READONLY | ACCESS_LEVEL_USER | ACCESS_LEVEL_POWERUSER | ACCESS_LEVEL_ADMIN | ACCESS_LEVEL_KEEP_CURRENT;
+
+interface EditFeedResponse {
+    /** Feed data with computed icon field */
+    feed: FeedRow;
+    /** Category dropdown settings */
+    cats: EditFeedCats;
+    /** Plugin hook output (HTML) */
+    plugin_data: string;
+    /** Force purge interval (0 = disabled) */
+    force_purge: number;
+    /** Update and purge interval options */
+    intervals: EditFeedIntervals;
+    /** User permissions */
+    user: {
+        /** User access level */
+        access_level: ACCESS_LEVELS;
+    };
+    /** Language selection options */
+    lang: EditFeedLang;
+    /** Error message (present on 404) */
+    error?: string;
+}
+
 // ---- Pref_Prefs Plugins API ----
 
 interface PluginInfo {
