@@ -245,6 +245,10 @@ interface Headline {
     tags: string[];
     /** formatted excerpt for combined mode */
     cdm_excerpt?: string;
+    /** Whether the article is selected (client-only, synced via DOM class) */
+    selected: boolean;
+    /** Whether the article is the active/expanded article (client-only, synced via DOM class) */
+    active: boolean;
 }
 
 // ---- Headlines ----

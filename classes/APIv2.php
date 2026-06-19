@@ -682,7 +682,6 @@ class APIv2 extends Handler {
      * bool   $is_cat              If feed_id refers to the category
      * int    $limit               Max articles (default 200, capped)
      * int    $offset              Skip N articles (default 0)
-     * string $filter              Article filter pattern
      * string $view_mode           "all_articles", "unread", "adaptive", "marked", "updated"
      * int    $since_id            Articles newer than ID (default 0)
      * string $search              Full-text search
@@ -704,7 +703,6 @@ class APIv2 extends Handler {
 
         $limit = min(200, $this->request->getInt('limit', 200));
         $offset = $this->request->getInt('offset', 0);
-        $filter = $this->request->getString('filter');
         $is_cat = $this->request->getBool('is_cat');
         $show_excerpt = $this->request->getBool('show_excerpt');
         $show_content = $this->request->getBool('show_content');
@@ -714,7 +712,6 @@ class APIv2 extends Handler {
         $since_id = $this->request->getInt('since_id', 0);
         $include_nested = $this->request->getBool('include_nested');
         $sanitize_content = $this->request->getBool('sanitize', true);
-        $force_update = $this->request->getBool('force_update');
         $has_sandbox = $this->request->getBool('has_sandbox');
         $excerpt_length = $this->request->getInt('excerpt_length', 0);
         $include_header = $this->request->getBool('include_header');
@@ -725,9 +722,9 @@ class APIv2 extends Handler {
         $override_order = Feeds::_order_to_override_query($this->request->getString('order_by'));
 
         list($headlines, $headlines_header) = API::_api_get_headlines($feed_id, $limit, $offset,
-            $filter, $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
-            $include_attachments, $since_id, $this->request, $search,
-            $include_nested, $sanitize_content, $force_update, $excerpt_length);
+            $is_cat, $show_excerpt, $show_content, $view_mode, $override_order,
+            $include_attachments, $since_id, $search,
+            $include_nested, $sanitize_content, $excerpt_length);
 
         if ($include_header) {
             $this->ok([$headlines_header, $headlines]);
