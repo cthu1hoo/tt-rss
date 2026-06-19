@@ -49,10 +49,8 @@ class Feeds extends Handler {
 
     /**
      * @return array{0: array<int, int>, 1: int, 2: int, 3: bool, 4: array<string, mixed>} $topmost_article_ids, $headlines_count, $feed, $disable_cache, $reply
-     *
-     * @param string $method not used / @deprecated
      */
-    private function _format_headlines_list(int $feed, string $method, string $view_mode, int $limit, bool $cat_view,
+    private function _format_headlines_list(int $feed, string $view_mode, int $limit, bool $cat_view,
                     int $offset, string $override_order, bool $include_children, ?string $order_by = '', ?string $search = '', ?string $search_language = ''): array {
 
         $profile = $_SESSION['profile'] ?? null;
@@ -468,7 +466,7 @@ class Feeds extends Handler {
 
         $override_order = self::_order_to_override_query($order_by);
 
-        $ret = $this->_format_headlines_list($feed, "",
+        $ret = $this->_format_headlines_list($feed,
             $view_mode, $limit, $cat_view, $offset,
             $override_order, true,
             $order_by, $search, $search_language);
