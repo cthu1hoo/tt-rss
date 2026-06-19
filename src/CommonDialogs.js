@@ -647,68 +647,78 @@ class CommonDialogs {
         dialog.show();
     }
 
+    /**
+     * @param {number} feed
+     * @param {boolean} is_cat
+     */
     static generatedFeed(feed, is_cat, search = "") {
 
-        Notify.progress("Loading, please wait...", true);
+        /** @type {GeneratedFeedDialog} */
+        const dialog = new fox.SingleUseDialog(/** @type {Partial<GeneratedFeedDialog> & SingleUseDialogConfig & ThisType<GeneratedFeedDialog>} */({
+            id: "generatedFeedDlg",
+            title: __("Show as feed"),
+            feed: feed,
+            is_cat: is_cat,
+            search: search,
+            regenFeedKey: function() {
+                if (confirm(__("Generate new syndication address for this feed?"))) {
 
-        xhr.json("backend.php", {op: "Pref_Feeds", method: "getsharedurl", id: feed, is_cat: is_cat, search: search}, (reply) => {
-            try {
-                /** @type {GeneratedFeedDialog} */
-                const dialog = new fox.SingleUseDialog({
-                    title: __("Show as feed"),
-                    regenFeedKey: function(feed, is_cat) {
-                        if (confirm(__("Generate new syndication address for this feed?"))) {
+                    Notify.progress("Trying to change address...", true);
 
-                            Notify.progress("Trying to change address...", true);
+                    const query = {op: "Pref_Feeds", method: "regenFeedKey", id: this.feed, is_cat: this.is_cat};
 
-                            const query = {op: "Pref_Feeds", method: "regenFeedKey", id: feed, is_cat: is_cat};
+                    xhr.json("backend.php", query, (reply) => {
+                        const new_link = reply.link;
+                        const target = /** @type {HTMLAnchorElement} */ (this.domNode.querySelector(".generated_url"));
 
-                            xhr.json("backend.php", query, (reply) => {
-                                const new_link = reply.link;
-                                const target = /** @type {HTMLAnchorElement} */ (this.domNode.querySelector(".generated_url"));
+                        if (new_link && target) {
+                            target.innerHTML = target.innerHTML.replace(/&amp;key=.*$/,
+                                "&amp;key=" + new_link);
 
-                                if (new_link && target) {
-                                    target.innerHTML = target.innerHTML.replace(/&amp;key=.*$/,
-                                        "&amp;key=" + new_link);
+                            target.href = target.href.replace(/&key=.*$/,
+                                "&key=" + new_link);
 
-                                    target.href = target.href.replace(/&key=.*$/,
-                                        "&key=" + new_link);
+                            Notify.close();
 
-                                    Notify.close();
-
-                                } else {
-                                    Notify.error("Could not change feed URL.");
-                                }
-                            });
+                        } else {
+                            Notify.error("Could not change feed URL.");
                         }
-                        return false;
-                    },
-                    content: `
-                        <header>${__("%s can be accessed via the following secret URL:").replace("%s", App.escapeHtml(reply.title))}</header>
-                        <section>
-                            <div class='panel text-center'>
-                                <a class='generated_url' href="${App.escapeHtml(reply.link)}" target='_blank'>${App.escapeHtml(reply.link)}</a>
-                            </div>
-                        </section>
-                        <footer>
-                            <button dojoType='dijit.form.Button' onclick="return App.dialogOf(this).regenFeedKey('${feed}', '${is_cat}')">
-                                ${App.FormFields.icon("refresh")}
-                                ${__('Generate new URL')}
-                            </button>
-                            <button dojoType='dijit.form.Button' class='alt-primary' type='submit'>
-                                ${__('Close this window')}
-                            </button>
-                        </footer>
-                    `
-                });
+                    });
+                }
+                return false;
+            },
+            content: __("Loading, please wait...")
+        }));
 
-                dialog.show();
+        const tmph = dojo.connect(dialog, 'onShow', function () {
+            dojo.disconnect(tmph);
+
+            Notify.progress("Loading, please wait...", true);
+
+            xhr.json("backend.php", {op: "Pref_Feeds", method: "getsharedurl", id: feed, is_cat: is_cat, search: search}, (/** @type{{title: string, link: string}} */ reply) => {
+                dialog.attr('content',
+                `
+                    <header>${__("%s can be accessed via the following secret URL:").replace("%s", App.escapeHtml(reply.title))}</header>
+                    <section>
+                        <div class='panel text-center'>
+                            <a class='generated_url' href="${App.escapeHtml(reply.link)}" target='_blank'>${App.escapeHtml(reply.link)}</a>
+                        </div>
+                    </section>
+                    <footer>
+                        <button dojoType='dijit.form.Button' onclick="return App.dialogOf(this).regenFeedKey()">
+                            ${App.FormFields.icon("refresh")}
+                            ${__('Generate new URL')}
+                        </button>
+                        <button dojoType='dijit.form.Button' class='alt-primary' type='submit'>
+                            ${__('Close this window')}
+                        </button>
+                    </footer>
+                `);
 
                 Notify.close();
-
-            } catch (e) {
-                App.Error.report(e);
-            }
+            });
         });
+
+        dialog.show();
     }
 }

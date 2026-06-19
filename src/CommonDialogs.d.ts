@@ -64,7 +64,13 @@ interface EditFeedDialog extends SingleUseDialogBase {
 
 /** Generated feed URL dialog */
 interface GeneratedFeedDialog extends SingleUseDialogBase {
-    regenFeedKey(feed: string | number, is_cat: string | boolean): boolean;
+    /** Feed ID */
+    feed: number;
+    /** Whether it's a category */
+    is_cat: boolean;
+    /** Search query */
+    search?: string;
+    regenFeedKey(): boolean;
 }
 
 // ====================================================================

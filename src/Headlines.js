@@ -635,7 +635,8 @@ class Headlines {
     static renderToolbar(headlines) {
 
         const tb = headlines['toolbar'];
-        const search_query = Feeds._search_query ? Feeds._search_query.query : "";
+        // @todo this should use a getter instead of a private variable
+        const search_query = Feeds._search_query?.query ? Feeds._search_query.query : "";
         const target = dijit.byId('toolbar-headlines');
 
         // TODO: is this needed? destroyDescendants() below might take care of it (?)
