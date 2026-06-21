@@ -7,7 +7,6 @@ This is my personal tree, not to be confused with the (as of 2026 and beyond) [o
 
 It comes with multiple improvements and several important caveats.
 ## Improvements
-
 ### Backend
 
   - [RESTful API v2](docs/APIv2.md) - now with proper REST endpoints and better response payload structure;
@@ -23,20 +22,20 @@ It comes with multiple improvements and several important caveats.
   - [Prometheus metrics](docs/Metrics.md) for requests (using APCu) and background processes (requires PushGateway);
   - 1500+ functional and integration tests (~30% code coverage), new platform for integration tests using synthetic seed data;
 
-## Security
-
-  - Session management via `X-Session-ID` header in RESTful API v2;
-  - Handler access control using method/class annotations instead of relying on binary before() checks;
-  - Plugins: similar switch to method annotations for exposing methods;
-  - Rootless containers (app, updater, nginx), application code baked into the image, and read-only at runtime;
-  - Password hashing upgraded to modern PHP practices i.e. password_hash()/password_verify();
-
 ### Frontend
 
   - Major frontend entities (App, Article, etc.) refactored into static ES6 singleton classes;
   - Added tsc build pipeline, type definitions for Dojo 1.x, bespoke tt-rss models, etc; enabled TS checks for source files;
   - Improved auto dark/light mode with zero page reloads;
   - Replaced ancient gulp with much more flexible/modern esbuild-based pipeline with some pseudo-bundling and minification;
+
+### Security
+
+  - Session management via `X-Session-ID` header in RESTful API v2;
+  - Handler access control using method/class annotations instead of relying on binary before() checks;
+  - Plugins: similar switch to method annotations for exposing methods;
+  - Rootless containers (app, updater, nginx), application code baked into the image, and read-only at runtime;
+  - Password hashing upgraded to modern PHP practices i.e. password_hash()/password_verify();
 
 ## Caveats
 
