@@ -63,7 +63,7 @@ class UserHelper {
      * Hash a password using PHP's built-in password_hash().
      * Returns the hash string suitable for storage in pwd_hash column.
      */
-    static function hash_new_password(string $pass): false|string {
+    static function hash_new_password(string $pass): string {
         return password_hash($pass, PASSWORD_DEFAULT);
     }
 
