@@ -10,23 +10,26 @@ It comes with multiple improvements and several important caveats.
 
 ### Backend
 
-  - [RESTful API v2](docs/APIv2.md) - now with proper REST endpoints, session management via `X-Session-ID` header, and better response
-    payload structure;
+  - [RESTful API v2](docs/APIv2.md) - now with proper REST endpoints and better response payload structure;
   - New feed updater maintaining per-feed worker pool with PG-based advisory locking, replacing ye olde sequential updater with its
     timestamp-based hacks and lockfiles;
   - Materialized views for headlines for pagination consistency during lazy-load instead of fragile limit/offset over live data -
     this has been nagging me ever since it was suggested on the old forums;
   - Distributed tracing for PDO, Guzzle, hooks, and handlers; this time done properly through OpenTelemetry auto instrumentation;
   - Many under-the-hood architectural improvements like replacing print() and direct access to superglobals with Request/Response class
-    wrappers, Handler access control using method/class annotations instead of relying on binary before() checks, mapping exceptions
-    to fitting HTTP status codes, static Router/Registry pattern instead of previous unobservable dynamic system relying entirely on
-    reflection, etc.;
-  - Plugins: similar switch to method annotations for exposing methods;
+    wrappers, mapping exceptions to fitting HTTP status codes, static Router/Registry pattern instead of previous unobservable dynamic
+    system relying entirely on reflection, etc.;
   - Improved backend responsiveness, especially if using `cache_s3`;
   - [Prometheus metrics](docs/Metrics.md) for requests (using APCu) and background processes (requires PushGateway);
   - 1500+ functional and integration tests (~30% code coverage), new platform for integration tests using synthetic seed data;
-  - Containers (app, updater, nginx) are rootless, application code is baked into the image, and is read-only at runtime;
-  - Password hashing upgraded to modern PHP approach i.e. password_hash()/password_verify();
+
+## Security
+
+  - Session management via `X-Session-ID` header in RESTful API v2;
+  - Handler access control using method/class annotations instead of relying on binary before() checks;
+  - Plugins: similar switch to method annotations for exposing methods;
+  - Rootless containers (app, updater, nginx), application code baked into the image, and read-only at runtime;
+  - Password hashing upgraded to modern PHP practices i.e. password_hash()/password_verify();
 
 ### Frontend
 
