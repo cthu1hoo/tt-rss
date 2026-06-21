@@ -29,9 +29,8 @@ abstract class Auth_Base extends Plugin implements IAuthModule {
 
                 $user = ORM::for_table('ttrss_users')->create();
 
-                $user->salt = UserHelper::get_salt();
                 $user->login = mb_strtolower($login);
-                $user->pwd_hash = UserHelper::hash_password($password, $user->salt);
+                $user->pwd_hash = UserHelper::hash_new_password($password);
                 $user->access_level = 0;
                 $user->created = Db::NOW();
                 $user->save();

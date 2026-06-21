@@ -26,6 +26,7 @@ It comes with multiple improvements and several important caveats.
   - [Prometheus metrics](docs/Metrics.md) for requests (using APCu) and background processes (requires PushGateway);
   - 1500+ functional and integration tests (~30% code coverage), new platform for integration tests using synthetic seed data;
   - Containers (app, updater, nginx) are rootless, application code is baked into the image, and is read-only at runtime;
+  - Password hashing upgraded to modern PHP approach i.e. password_hash()/password_verify();
 
 ### Frontend
 

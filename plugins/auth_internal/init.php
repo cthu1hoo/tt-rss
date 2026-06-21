@@ -174,33 +174,54 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 
         $user = ORM::for_table('ttrss_users')->find_one($owner_uid);
 
-        if ($user) {
-            $salt = $user['salt'] ?? "";
-            $login = $user['login'];
-            $pwd_hash = $user['pwd_hash'];
+        if (!$user) {
+            return false;
+        }
 
-            list ($pwd_algo, $raw_hash) = explode(":", $pwd_hash, 2);
+        $pwd_hash = $user['pwd_hash'];
+        $login = $user['login'];
 
-            // check app password only if service is specified
-            if ($service && Config::get_schema_version() > 138) {
-                return $this->check_app_password($login, $password, $service);
-            }
+        // check app password only if service is specified
+        if ($service && Config::get_schema_version() > 138) {
+            return $this->check_app_password($login, $password, $service);
+        }
 
-            $test_hash = UserHelper::hash_password($password, $salt, $pwd_algo);
-
-            if (hash_equals($pwd_hash, $test_hash)) {
-                if ($pwd_algo != UserHelper::HASH_ALGOS[0]) {
-                    Logger::log(E_USER_NOTICE, "Upgrading password of user $login to " . UserHelper::HASH_ALGOS[0]);
-
-                    $new_hash = UserHelper::hash_password($password, $salt, UserHelper::HASH_ALGOS[0]);
-
+        // New password_hash() format
+        if (UserHelper::is_password_hash_format($pwd_hash)) {
+            if (password_verify($password, $pwd_hash)) {
+                if (password_needs_rehash($pwd_hash, PASSWORD_DEFAULT)) {
+                    $new_hash = password_hash($password, PASSWORD_DEFAULT);
                     if ($new_hash) {
-                        $usth = $this->pdo->prepare("UPDATE ttrss_users SET pwd_hash = ? WHERE id = ?");
-                        $usth->execute([$new_hash, $owner_uid]);
+                        $this->pdo->prepare("UPDATE ttrss_users SET pwd_hash = ? WHERE id = ?")
+                                 ->execute([$new_hash, $owner_uid]);
                     }
                 }
                 return $owner_uid;
             }
+            return false;
+        }
+
+        // Legacy format: verify with old method, then upgrade
+        $salt = $user['salt'] ?? '';
+        if (!str_contains($pwd_hash, ':')) {
+            return false;
+        }
+        list($pwd_algo, $raw_hash) = explode(':', $pwd_hash, 2);
+
+        if (!in_array($pwd_algo, UserHelper::HASH_ALGOS)) {
+            return false;
+        }
+
+        $test_hash = UserHelper::hash_password($password, $salt, $pwd_algo);
+
+        if (hash_equals($pwd_hash, $test_hash)) {
+            $new_hash = UserHelper::hash_new_password($password);
+            if ($new_hash) {
+                Logger::log(E_USER_NOTICE, "Upgrading password of user $login to password_hash() format");
+                $this->pdo->prepare("UPDATE ttrss_users SET pwd_hash = ? WHERE id = ?")
+                         ->execute([$new_hash, $owner_uid]);
+            }
+            return $owner_uid;
         }
 
         return false;
@@ -210,12 +231,10 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 
         if ($this->check_password($owner_uid, $old_password)) {
 
-            $new_salt = UserHelper::get_salt();
-            $new_password_hash = UserHelper::hash_password($new_password, $new_salt, UserHelper::HASH_ALGOS[0]);
+            $new_password_hash = UserHelper::hash_new_password($new_password);
 
             $user = ORM::for_table('ttrss_users')->find_one($owner_uid);
 
-            $user->salt = $new_salt;
             $user->pwd_hash = $new_password_hash;
             $user->save();
 
@@ -264,7 +283,29 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
         $sth->execute([$login, $service]);
 
         while ($row = $sth->fetch()) {
-            list ($pwd_algo, $raw_hash, $salt) = explode(":", $row["pwd_hash"]);
+            $app_pwd_hash = $row["pwd_hash"];
+
+            // New password_hash() format
+            if (UserHelper::is_password_hash_format($app_pwd_hash)) {
+                if (password_verify($password, $app_pwd_hash)) {
+                    $pass = ORM::for_table('ttrss_app_passwords')->find_one($row["id"]);
+                    $pass->last_used = Db::NOW();
+
+                    if (password_needs_rehash($app_pwd_hash, PASSWORD_DEFAULT)) {
+                        $new_hash = password_hash($password, PASSWORD_DEFAULT);
+                        if ($new_hash) {
+                            $pass->pwd_hash = $new_hash;
+                        }
+                    }
+
+                    $pass->save();
+                    return $row['uid'];
+                }
+                continue;
+            }
+
+            // Legacy format
+            list($pwd_algo, $raw_hash, $salt) = explode(":", $app_pwd_hash, 3);
 
             $test_hash = UserHelper::hash_password($password, $salt, $pwd_algo);
 
@@ -272,19 +313,14 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                 $pass = ORM::for_table('ttrss_app_passwords')->find_one($row["id"]);
                 $pass->last_used = Db::NOW();
 
-                if ($pwd_algo != UserHelper::HASH_ALGOS[0]) {
-                    // upgrade password to current algo
-                    Logger::log(E_USER_NOTICE, "Upgrading app password of user $login to " . UserHelper::HASH_ALGOS[0]);
-
-                    $new_hash = UserHelper::hash_password($password, $salt);
-
-                    if ($new_hash) {
-                        $pass->pwd_hash = "$new_hash:$salt";
-                    }
+                // Upgrade to password_hash() format
+                $new_hash = UserHelper::hash_new_password($password);
+                if ($new_hash) {
+                    Logger::log(E_USER_NOTICE, "Upgrading app password of user $login to password_hash() format");
+                    $pass->pwd_hash = $new_hash;
                 }
 
                 $pass->save();
-
                 return $row['uid'];
             }
         }

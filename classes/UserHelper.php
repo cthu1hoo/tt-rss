@@ -51,6 +51,23 @@ class UserHelper {
     const ACCESS_LEVEL_KEEP_CURRENT = -1024;
 
     /**
+     * Detect if a hash string is in PHP's password_hash() format.
+     * Legacy tt-rss hashes start with algorithm names (SSHA-512, SHA1X, etc.).
+     * password_hash() output always starts with '$'.
+     */
+    static function is_password_hash_format(string $hash): bool {
+        return str_starts_with($hash, '$');
+    }
+
+    /**
+     * Hash a password using PHP's built-in password_hash().
+     * Returns the hash string suitable for storage in pwd_hash column.
+     */
+    static function hash_new_password(string $pass): string {
+        return password_hash($pass, PASSWORD_DEFAULT);
+    }
+
+    /**
      * @param int $level integer loglevel value
      * @return UserHelper::ACCESS_LEVEL_* if valid, warn and return ACCESS_LEVEL_KEEP_CURRENT otherwise
      */
@@ -273,6 +290,10 @@ class UserHelper {
         session_commit();
     }
 
+    /**
+     * @deprecated No longer needed — password_hash() embeds its own salt.
+     * Kept for backwards compatibility with external auth plugins.
+     */
     static function get_salt(): string {
         return substr(bin2hex(get_random_bytes(125)), 0, 250);
     }
@@ -286,13 +307,11 @@ class UserHelper {
 
             $login = $user->login;
 
-            $new_salt = self::get_salt();
             $tmp_user_pwd = $new_password ? $new_password : make_password();
 
-            $pwd_hash = self::hash_password($tmp_user_pwd, $new_salt, self::HASH_ALGOS[0]);
+            $pwd_hash = self::hash_new_password($tmp_user_pwd);
 
             $user->pwd_hash = $pwd_hash;
-            $user->salt = $new_salt;
             $user->save();
 
             $message = T_sprintf("Changed password of user %s to %s", "<strong>$login</strong>", "<strong>$tmp_user_pwd</strong>");
@@ -454,6 +473,8 @@ class UserHelper {
      * @param string $algo should be one of UserHelper::HASH_ALGO_*
      *
      * @return false|string False if the password couldn't be hashed, otherwise the hash string.
+     *
+     * @deprecated should only be used to check legacy hashes before upgrading to new format (password_hash/password_verify)
      */
     static function hash_password(string $pass, string $salt, string $algo = self::HASH_ALGOS[0]): false|string {
         $pass_hash = match ($algo) {
@@ -486,9 +507,8 @@ class UserHelper {
 
             $user = ORM::for_table('ttrss_users')->create();
 
-            $user->salt = self::get_salt();
             $user->login = mb_strtolower($login);
-            $user->pwd_hash = self::hash_password($password, $user->salt);
+            $user->pwd_hash = self::hash_new_password($password);
             $user->access_level = $access_level;
             $user->created = Db::NOW();
 
@@ -511,11 +531,9 @@ class UserHelper {
 
         if ($user) {
             if ($new_password != '') {
-                $new_salt = self::get_salt();
-                $pwd_hash = self::hash_password($new_password, $new_salt, self::HASH_ALGOS[0]);
+                $pwd_hash = self::hash_new_password($new_password);
 
                 $user->pwd_hash = $pwd_hash;
-                $user->salt = $new_salt;
             }
 
             if ($access_level != self::ACCESS_LEVEL_KEEP_CURRENT) {
