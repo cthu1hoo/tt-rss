@@ -139,9 +139,8 @@ class Pref_Users extends Handler {
 
                 $user = ORM::for_table('ttrss_users')->create();
 
-                $user->salt = UserHelper::get_salt();
                 $user->login = mb_strtolower($login);
-                $user->pwd_hash = UserHelper::hash_password($new_password, $user->salt);
+                $user->pwd_hash = UserHelper::hash_new_password($new_password);
                 $user->access_level = 0;
                 $user->created = Db::NOW();
                 $user->save();

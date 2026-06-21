@@ -1146,8 +1146,7 @@ class Pref_Prefs extends Handler {
     function generateAppPassword(): void {
         $title = $this->request->getString('title');
         $new_password = make_password(16);
-        $new_salt = UserHelper::get_salt();
-        $new_password_hash = UserHelper::hash_password($new_password, $new_salt, UserHelper::HASH_ALGOS[0]);
+        $new_password_hash = UserHelper::hash_new_password($new_password);
 
         print_warning(T_sprintf("Generated password <strong>%s</strong> for %s. Please remember it for future reference.", $new_password, $title));
 
@@ -1155,7 +1154,7 @@ class Pref_Prefs extends Handler {
 
         $password->title = $title;
         $password->owner_uid = $_SESSION['uid'];
-        $password->pwd_hash = "$new_password_hash:$new_salt";
+        $password->pwd_hash = $new_password_hash;
         $password->service = Auth_Base::AUTH_SERVICE_API;
         $password->created = Db::NOW();
 
