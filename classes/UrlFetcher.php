@@ -231,6 +231,14 @@ class UrlFetcher {
         } catch (GuzzleException $ex) {
             $this->fetch_last_error = $ex->getMessage();
 
+            // check if Guzzle wrapped \LengthException which it apparently might do if using curl
+            $previous = $ex->getPrevious();
+
+            if ($previous instanceof \LengthException) {
+                $this->fetch_last_error = $previous->getMessage();
+                return $this->make_result(null, []);
+            }
+
             if ($ex instanceof RequestException) {
                 if ($ex instanceof GuzzleHttp\Exception\BadResponseException) {
                     // 4xx or 5xx
