@@ -358,13 +358,13 @@ final class UrlHelperTest extends TestCase {
         $fetcher = $this->make_fetcher($mock);
 
         // Server says Content-Length exceeds our max even before downloading.
-        // The on_headers callback throws LengthException, which Guzzle wraps;
-        // the catch block for GuzzleException sets the error message.
+        // The on_headers callback throws LengthException, which is caught by the
+        // nested \LengthException handler (inside the GuzzleException wrapper).
         $mock->append(new Response(200, ['Content-Length' => '999999999'], 'body'));
         [$body, $result] = $fetcher->fetchInstance(['url' => 'https://www.example.com', 'max_size' => 100]);
         $this->assertNull($body);
-        // Guzzle wraps the LengthException from on_headers
-        $this->assertStringContainsString('on_headers', $result->error);
+
+        $this->assertStringContainsString('Content-Length', $result->error);
         $mock->reset();
     }
 
