@@ -36,8 +36,8 @@ class Router_Backend extends Router {
             $request['subop'] :
             $request["method"] ?? false;
 
-        $op = (string)clean($op);
-        $method = (string)clean($method);
+        $op = (string)trim($op);
+        $method = (string)trim($method);
 
         $registry = new RouterRegistry_Backend();
 

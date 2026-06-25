@@ -9,7 +9,7 @@ class Router_Public extends Router {
 
         if (!init_plugins()) return;
 
-        $method = (string)clean($_REQUEST["op"] ?? "index");
+        $method = (string)trim($_REQUEST["op"] ?? "index");
 
         // shortcut syntax for public (exposed) methods (?op=plugin--pmethod&...params)
         $plugin = null;

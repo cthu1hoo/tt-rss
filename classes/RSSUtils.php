@@ -226,8 +226,8 @@ class RSSUtils {
 
                     if ($rss->init()) {
                         $basic_info = [
-                            'title' => mb_substr(clean($rss->get_title()), 0, 199),
-                            'site_url' => mb_substr(UrlHelper::rewrite_relative($feed->feed_url, clean($rss->get_link())), 0, 245),
+                            'title' => mb_substr($rss->get_title(), 0, 199),
+                            'site_url' => mb_substr(UrlHelper::rewrite_relative($feed->feed_url, $rss->get_link()), 0, 245),
                         ];
                     } else {
                         Debug::log(sprintf("unable to parse feed for basic info: %s", $rss->error()), Debug::LOG_VERBOSE);
@@ -611,7 +611,7 @@ class RSSUtils {
             // this is a fallback, in case RSSUtils::update_basic_info() fails.
             // TODO: is this necessary? remove unless it is.
             if (empty($feed_obj->site_url)) {
-                $feed_obj->site_url = mb_substr(UrlHelper::rewrite_relative($feed_obj->feed_url, clean($rss->get_link())), 0, 245);
+                $feed_obj->site_url = mb_substr(UrlHelper::rewrite_relative($feed_obj->feed_url, $rss->get_link()), 0, 245);
                 $feed_obj->save();
             }
 
@@ -713,8 +713,8 @@ class RSSUtils {
                     break;
                 }
 
-                $entry_guid = strip_tags($item->get_id());
-                if (!$entry_guid) $entry_guid = strip_tags($item->get_link());
+                $entry_guid = $item->get_id();
+                if (!$entry_guid) $entry_guid = $item->get_link();
                 if (!$entry_guid) $entry_guid = self::make_guid_from_title($item->get_title());
 
                 if (!$entry_guid) {
@@ -732,9 +732,9 @@ class RSSUtils {
                 Debug::log(sprintf("orig date: %s (%s)", $item->get_date(), date("Y-m-d H:i:s", $item->get_date())),
                     Debug::LOG_VERBOSE);
 
-                $entry_title = strip_tags($item->get_title());
+                $entry_title = $item->get_title();
 
-                $entry_link = UrlHelper::rewrite_relative($feed_obj->site_url, clean($item->get_link()), "a", "href");
+                $entry_link = UrlHelper::rewrite_relative($feed_obj->site_url, $item->get_link(), "a", "href");
 
                 $entry_language = mb_substr(trim($item->get_language()), 0, 2);
 
@@ -753,10 +753,10 @@ class RSSUtils {
                     print "\n";
                 }
 
-                $entry_comments = mb_substr(strip_tags($item->get_comments_url()), 0, 245);
+                $entry_comments = mb_substr($item->get_comments_url(), 0, 245);
                 $num_comments = $item->get_comments_count();
 
-                $entry_author = strip_tags($item->get_author());
+                $entry_author = $item->get_author();
                 $entry_guid = mb_substr($entry_guid, 0, 245);
 
                 Debug::log("author $entry_author", Debug::LOG_VERBOSE);
@@ -1025,9 +1025,9 @@ class RSSUtils {
                 }
 
                 $entry_tags = $article["tags"];
-                $entry_title = strip_tags($article["title"]);
-                $entry_author = mb_substr(strip_tags($article["author"]), 0, 245);
-                $entry_link = strip_tags($article["link"]);
+                $entry_title = $article["title"];
+                $entry_author = mb_substr($article["author"], 0, 245);
+                $entry_link = $article["link"];
                 $entry_content = $article["content"]; // escaped below
                 $entry_force_catchup = $article["force_catchup"];
                 $article_labels = $article["labels"];
@@ -1774,10 +1774,10 @@ class RSSUtils {
             while ($row = $sth->fetch()) {
                 Logger::log(E_USER_NOTICE,
                     sprintf("Auto disabling feed %d (%s, UID: %d) because it failed to update for %d days.",
-                        $row["id"], clean($row["title"]), $row["owner_uid"], Config::get(Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT)));
+                        $row["id"], htmlspecialchars($row["title"]), $row["owner_uid"], Config::get(Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT)));
 
                 Debug::log(sprintf("Auto-disabling feed %d (%s) (failed to update for %d days).", $row["id"],
-                    clean($row["title"]), Config::get(Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT)));
+                    htmlspecialchars($row["title"]), Config::get(Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT)));
             }
 
             $sth = $pdo->prepare("UPDATE ttrss_feeds SET update_interval = -1 WHERE $failing_feeds_qpart");

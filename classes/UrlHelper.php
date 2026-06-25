@@ -146,7 +146,7 @@ class UrlHelper {
      */
     static function validate(string $url, bool $extended_filtering = false): false|string {
 
-        $url = clean($url);
+        $url = trim($url);
 
         # fix protocol-relative URLs
         if (str_starts_with($url, "//"))

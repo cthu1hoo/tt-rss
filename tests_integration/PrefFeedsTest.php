@@ -519,24 +519,6 @@ final class PrefFeedsTest extends HandlerTestCase {
         }
     }
 
-    public function test_batcheditsave_updates_auth_login_with_special_chars(): void {
-        // clean() applies trim(strip_tags()) — HTML tags should be stripped.
-        $this->setPostData([
-            "op"         => "Pref_Feeds",
-            "method"     => "batcheditsave",
-            "ids"        => [1, 3],
-            "auth_login" => "<script>alert(1)</script>safeuser",
-        ]);
-
-        $handler = new Pref_Feeds($_REQUEST);
-        $handler->batchEditSave();
-
-        foreach ([1, 3] as $id) {
-            $feed = $this->getFeed($id);
-            $this->assertEquals("alert(1)safeuser", $feed["auth_login"]);
-        }
-    }
-
     public function test_batcheditsave_updates_cat_id_to_null(): void {
         // Feed 1 is in category 1. Move it to NULL (uncategorized).
         $this->setPostData([

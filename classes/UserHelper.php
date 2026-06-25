@@ -498,7 +498,7 @@ class UserHelper {
      * @return bool true if user has been created
      */
     static function user_add(string $login, string $password, int $access_level) : bool {
-        $login = clean($login);
+        $login = trim($login);
 
         if ($login &&
             $password &&

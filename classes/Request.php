@@ -2,7 +2,7 @@
 /**
  * Typed parameter extraction wrapper around PHP superglobals.
  *
- * Provides clean, type-safe access to request parameters, replacing the
+ * Provides trimmed, type-safe access to request parameters, replacing the
  * repetitive clean($_REQUEST['key'] ?? default) pattern throughout handlers.
  *
  * Usage:
@@ -117,7 +117,7 @@ class Request {
     }
 
     /**
-     * Get a sanitized string value.
+     * Get a trimmed string value.
      *
      * @param string $key
      * @param string $default
@@ -128,11 +128,11 @@ class Request {
         if ($value === null) {
             return $default;
         }
-        return clean((string)$value);
+        return trim((string)$value);
     }
 
     /**
-     * Get a sanitized integer value.
+     * Get a trimmed and cast-to-int value.
      *
      * @param string $key
      * @param int $default
@@ -143,11 +143,11 @@ class Request {
         if ($value === null) {
             return $default;
         }
-        return (int) clean((string)$value);
+        return (int) trim((string)$value);
     }
 
     /**
-     * Get a sanitized float value.
+     * Get a trimmed and cast-to-float value.
      *
      * @param string $key
      * @param float $default
@@ -158,11 +158,11 @@ class Request {
         if ($value === null) {
             return $default;
         }
-        return (float) clean((string)$value);
+        return (float) trim((string)$value);
     }
 
     /**
-     * Get a sanitized boolean value.
+     * Get a boolean value.
      *
      * Treats the following as true: "1", "true", "t", "on", non-zero integers,
      * non-empty strings. All other values are treated as false.
@@ -180,10 +180,9 @@ class Request {
     }
 
     /**
-     * Get a sanitized array value.
+     * Get an array value.
      *
      * If the value is a comma-separated string, it will be split into an array.
-     * Each element is trimmed and HTML tags are stripped.
      *
      * @param string $key
      * @param array<int|string, mixed> $default
@@ -196,11 +195,11 @@ class Request {
         }
 
         if (is_array($value)) {
-            return clean($value);
+            return array_map('trim', $value);
         }
 
         // Handle comma-separated string values
-        $cleaned = clean((string)$value);
+        $cleaned = trim((string)$value);
         if ($cleaned === '') {
             return [];
         }
@@ -275,8 +274,6 @@ class Request {
      * @return bool
      */
     public static function _to_bool(mixed $value): bool {
-        $value = clean($value);
-
         if (is_bool($value)) {
             return $value;
         }
@@ -290,7 +287,7 @@ class Request {
         }
 
         if (is_string($value)) {
-            $lower = strtolower($value);
+            $lower = strtolower(trim($value));
             return in_array($lower, ['1', 'true', 't', 'on'], true);
         }
 

@@ -510,7 +510,7 @@ class PluginHost {
 
         foreach ($plugins as $class) {
             $class = trim($class);
-            $class_file = strtolower(basename(clean($class)));
+            $class_file = strtolower(basename(trim($class)));
 
             // try system plugin directory first
             $file = Config::getSelfDir() . "/plugins/$class_file/init.php";
@@ -637,7 +637,7 @@ class PluginHost {
             $sth->execute([$this->owner_uid]);
 
             while ($line = $sth->fetch()) {
-                $this->storage[$line["name"]] = unserialize($line["content"]);
+                $this->storage[$line["name"]] = unserialize($line["content"], ['allowed_classes' => false]);
             }
 
             $this->data_loaded = true;
