@@ -188,6 +188,8 @@
 
     /**
      * This is used for user http parameters unless HTML code is actually needed.
+     *
+     * @deprecated strip_tags() is not good enough as a protection mechanism
      */
     function clean(mixed $param): mixed {
         if (is_array($param)) {

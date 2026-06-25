@@ -205,11 +205,11 @@ class FeedParser {
     }
 
     function get_link() : string {
-        return clean($this->link ?? '');
+        return $this->link ?? '';
     }
 
     function get_title() : string {
-        return clean($this->title ?? '');
+        return $this->title ?? '';
     }
 
     /** @return array<FeedItem> */
@@ -228,7 +228,7 @@ class FeedParser {
             /** @var DOMElement $link */
             foreach ($links as $link) {
                 if (!$rel || $link->hasAttribute('rel') && $link->getAttribute('rel') == $rel) {
-                    $rv[] = clean(trim($link->getAttribute('href')));
+                    $rv[] = trim($link->getAttribute('href'));
                 }
             }
             break;
@@ -238,7 +238,7 @@ class FeedParser {
             /** @var DOMElement $link */
             foreach ($links as $link) {
                 if (!$rel || $link->hasAttribute('rel') && $link->getAttribute('rel') == $rel) {
-                    $rv[] = clean(trim($link->getAttribute('href')));
+                    $rv[] = trim($link->getAttribute('href'));
                 }
             }
             break;

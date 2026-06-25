@@ -8,7 +8,7 @@ class FeedItem_Atom extends FeedItem_Common {
         if ($id) {
             return $id->nodeValue;
         } else {
-            return clean($this->get_link());
+            return $this->get_link();
         }
     }
 
@@ -50,9 +50,9 @@ class FeedItem_Atom extends FeedItem_Common {
                 $base = $this->xpath->evaluate("string(ancestor-or-self::*[@xml:base][1]/@xml:base)", $link);
 
                 if ($base)
-                    return UrlHelper::rewrite_relative($base, clean(trim($link->getAttribute("href"))));
+                    return UrlHelper::rewrite_relative($base, trim($link->getAttribute("href")));
                 else
-                    return clean(trim($link->getAttribute("href")));
+                    return trim($link->getAttribute("href"));
             }
         }
 
@@ -61,7 +61,7 @@ class FeedItem_Atom extends FeedItem_Common {
 
     function get_title(): string {
         $title = $this->elem->getElementsByTagName("title")->item(0);
-        return $title ? clean(trim($title->nodeValue)) : '';
+        return $title ? trim($title->nodeValue) : '';
     }
 
     /**
@@ -186,9 +186,9 @@ class FeedItem_Atom extends FeedItem_Common {
 
                 if ($link->getAttribute("rel") == "enclosure") {
                     $enc = new FeedEnclosure();
-                    $enc->type = clean($link->getAttribute('type'));
-                    $enc->length = clean($link->getAttribute('length'));
-                    $enc->link = clean($link->getAttribute('href'));
+                    $enc->type = $link->getAttribute('type');
+                    $enc->length = $link->getAttribute('length');
+                    $enc->link = $link->getAttribute('href');
 
                     if (!empty($base)) {
                         $enc->link = UrlHelper::rewrite_relative($base, $enc->link);
@@ -208,13 +208,13 @@ class FeedItem_Atom extends FeedItem_Common {
         $lang = $this->elem->getAttributeNS(self::NS_XML, "lang");
 
         if (!empty($lang)) {
-            return clean($lang);
+            return $lang;
         } else {
             // Fall back to the language declared on the feed, if any.
             /** @var DOMElement|DOMNode $child */
             foreach ($this->doc->childNodes as $child) {
                 if (method_exists($child, "getAttributeNS")) {
-                    return clean($child->getAttributeNS(self::NS_XML, "lang"));
+                    return $child->getAttributeNS(self::NS_XML, "lang");
                 }
             }
         }

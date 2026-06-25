@@ -31,21 +31,21 @@ abstract class FeedItem_Common extends FeedItem {
         if ($author) {
             $name = $author->getElementsByTagName("name")->item(0);
 
-            if ($name) return clean($name->nodeValue);
+            if ($name) return $name->nodeValue;
 
             $email = $author->getElementsByTagName("email")->item(0);
 
-            if ($email) return clean($email->nodeValue);
+            if ($email) return $email->nodeValue;
 
             if ($author->nodeValue)
-                return clean($author->nodeValue);
+                return $author->nodeValue;
         }
 
         $author_elems = $this->xpath->query("dc:creator", $this->elem);
         $authors = [];
 
         foreach ($author_elems as $author) {
-            $authors[] = clean($author->nodeValue);
+            $authors[] = $author->nodeValue;
         }
 
         return implode(", ", $authors);
@@ -57,14 +57,14 @@ abstract class FeedItem_Common extends FeedItem {
         $com_url = $this->xpath->query("comments", $this->elem)->item(0);
 
         if ($com_url)
-            return clean($com_url->nodeValue);
+            return $com_url->nodeValue;
 
         //Atom Threading Extension (RFC 4685) stuff. Could be used in RSS feeds, so it's in common.
         //'text/html' for type is too restrictive?
         $com_url = $this->xpath->query("atom:link[@rel='replies' and contains(@type,'text/html')]/@href", $this->elem)->item(0);
 
         if ($com_url)
-            return clean($com_url->nodeValue);
+            return $com_url->nodeValue;
 
         return '';
     }
@@ -75,7 +75,7 @@ abstract class FeedItem_Common extends FeedItem {
         $comments = $this->xpath->query($query, $this->elem)->item(0);
 
         if ($comments && is_numeric($comments->nodeValue)) {
-            return (int) clean($comments->nodeValue);
+            return (int) $comments->nodeValue;
         }
 
         return 0;
@@ -95,19 +95,19 @@ abstract class FeedItem_Common extends FeedItem {
         /** @var DOMElement $enclosure */
         foreach ($enclosures as $enclosure) {
             $enc = new FeedEnclosure();
-            $enc->type = clean($enclosure->getAttribute('type'));
-            $enc->link = clean($enclosure->getAttribute('url'));
-            $enc->length = clean($enclosure->getAttribute('length'));
-            $enc->height = clean($enclosure->getAttribute('height'));
-            $enc->width = clean($enclosure->getAttribute('width'));
+            $enc->type = $enclosure->getAttribute('type');
+            $enc->link = $enclosure->getAttribute('url');
+            $enc->length = $enclosure->getAttribute('length');
+            $enc->height = $enclosure->getAttribute('height');
+            $enc->width = $enclosure->getAttribute('width');
 
-            $medium = clean($enclosure->getAttribute("medium"));
+            $medium = $enclosure->getAttribute("medium");
             if (!$enc->type && $medium) {
                 $enc->type = strtolower("$medium/generic");
             }
 
             $desc = $this->xpath->query("media:description", $enclosure)->item(0);
-            if ($desc) $enc->title = clean($desc->nodeValue);
+            if ($desc) $enc->title = $desc->nodeValue;
 
             $encs[] = $enc;
         }
@@ -120,23 +120,23 @@ abstract class FeedItem_Common extends FeedItem {
 
             if ($content) {
                 $enc = new FeedEnclosure();
-                $enc->type = clean($content->getAttribute('type'));
-                $enc->link = clean($content->getAttribute('url'));
-                $enc->length = clean($content->getAttribute('length'));
-                $enc->height = clean($content->getAttribute('height'));
-                $enc->width = clean($content->getAttribute('width'));
+                $enc->type = $content->getAttribute('type');
+                $enc->link = $content->getAttribute('url');
+                $enc->length = $content->getAttribute('length');
+                $enc->height = $content->getAttribute('height');
+                $enc->width = $content->getAttribute('width');
 
-                $medium = clean($content->getAttribute("medium"));
+                $medium = $content->getAttribute("medium");
                 if (!$enc->type && $medium) {
                     $enc->type = strtolower("$medium/generic");
                 }
 
                 $desc = $this->xpath->query("media:description", $content)->item(0);
                 if ($desc) {
-                    $enc->title = clean($desc->nodeValue);
+                    $enc->title = $desc->nodeValue;
                 } else {
                     $desc = $this->xpath->query("media:description", $enclosure)->item(0);
-                    if ($desc) $enc->title = clean($desc->nodeValue);
+                    if ($desc) $enc->title = $desc->nodeValue;
                 }
 
                 $encs[] = $enc;
@@ -149,9 +149,9 @@ abstract class FeedItem_Common extends FeedItem {
         foreach ($enclosures as $enclosure) {
             $enc = new FeedEnclosure();
             $enc->type = 'image/generic';
-            $enc->link = clean($enclosure->getAttribute('url'));
-            $enc->height = clean($enclosure->getAttribute('height'));
-            $enc->width = clean($enclosure->getAttribute('width'));
+            $enc->link = $enclosure->getAttribute('url');
+            $enc->height = $enclosure->getAttribute('height');
+            $enc->width = $enclosure->getAttribute('width');
 
             $encs[] = $enc;
         }
@@ -188,7 +188,7 @@ abstract class FeedItem_Common extends FeedItem {
         }
 
         $tmp = array_map(function($srccat) {
-            $cat = clean(trim(mb_strtolower($srccat)));
+            $cat = trim(mb_strtolower($srccat));
 
             // we don't support numeric tags
             if (is_numeric($cat))
