@@ -686,7 +686,6 @@ final class FeedItemAtomTest extends TestCase {
         /** @var \FeedItem_Atom $item */
         $item = $items[0];
         // XML parser decodes &amp;amp; to &amp; and &lt; to <, &gt; to >
-        // clean() then applies htmlspecialchars, encoding & and < and >
         $this->assertStringContainsString("Entity", $item->get_title());
         $this->assertStringContainsString("amp", $item->get_title());
     }
