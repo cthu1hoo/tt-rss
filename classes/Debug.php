@@ -101,13 +101,6 @@ class Debug {
             $ts = "$ts/" . posix_getpid();
         }
 
-        $orig_message = $message;
-
-        if ($message === self::SEPARATOR) {
-            $message = self::$enable_html ? "<hr/>" :
-                "=================================================================================================================================";
-        }
-
         if (self::$logfile) {
             $fp = fopen(self::$logfile, 'a+');
 
@@ -147,14 +140,18 @@ class Debug {
         }
 
         if (self::$enable_html) {
-            if ($orig_message === self::SEPARATOR) {
-                print "$message\n";
+            if ($message === self::SEPARATOR) {
+                print "<hr/>";
             } else {
                 print "<span class='log-timestamp'>$ts</span> <span class='log-message'>" .
                     htmlspecialchars($message) . "</span>\n";
             }
         } else {
-            print "[$ts] $message\n";
+            if ($message === self::SEPARATOR) {
+                print "=================================================================================================================================\n";
+            } else {
+                print "[$ts] $message\n";
+            }
         }
 
         return true;
