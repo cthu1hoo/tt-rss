@@ -6,6 +6,8 @@ class Debug {
     const LOG_EXTENDED = 2;
 
     const SEPARATOR = "<-{log-separator}->";
+    const SEPARATOR_TEXT = "==============================================================================\n";
+    const SEPARATOR_HTML = "<hr/>\n";
 
     const ALL_LOG_LEVELS = [
         Debug::LOG_DISABLED,
@@ -101,12 +103,7 @@ class Debug {
             $ts = "$ts/" . posix_getpid();
         }
 
-        $orig_message = $message;
-
-        if ($message === self::SEPARATOR) {
-            $message = self::$enable_html ? "<hr/>" :
-                "=================================================================================================================================";
-        }
+        $is_separator = $message === self::SEPARATOR;
 
         if (self::$logfile) {
             $fp = fopen(self::$logfile, 'a+');
@@ -130,7 +127,7 @@ class Debug {
                         }
                     }
 
-                    fputs($fp, "[$ts] $message\n");
+                    fputs($fp, "[$ts] " . ($is_separator ? self::SEPARATOR_TEXT : $message . "\n"));
 
                     if (function_exists("flock")) {
                         flock($fp, LOCK_UN);
@@ -147,13 +144,14 @@ class Debug {
         }
 
         if (self::$enable_html) {
-            if ($orig_message === self::SEPARATOR) {
-                print "$message\n";
-            } else {
-                print "<span class='log-timestamp'>$ts</span> <span class='log-message'>$message</span>\n";
-            }
+            print "<span class='log-timestamp'>$ts</span> " . ($is_separator
+                ? self::SEPARATOR_HTML
+                : "<span class='log-message'>" .
+                    htmlspecialchars($message) . "</span>\n");
         } else {
-            print "[$ts] $message\n";
+            print "[$ts] " . ($is_separator
+                ? self::SEPARATOR_TEXT
+                : $message . "\n");
         }
 
         return true;
