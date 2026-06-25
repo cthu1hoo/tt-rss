@@ -103,6 +103,8 @@ class Debug {
             $ts = "$ts/" . posix_getpid();
         }
 
+        $is_separator = $message === self::SEPARATOR;
+
         if (self::$logfile) {
             $fp = fopen(self::$logfile, 'a+');
 
@@ -125,11 +127,7 @@ class Debug {
                         }
                     }
 
-                    if ($message === self::SEPARATOR) {
-                        fputs($fp, self::SEPARATOR_TEXT . "\n");
-                    } else {
-                        fputs($fp, "[$ts] $message\n");
-                    }
+                    fputs($fp, $is_separator ? self::SEPARATOR_TEXT . "\n" : "[$ts] $message\n");
 
                     if (function_exists("flock")) {
                         flock($fp, LOCK_UN);
@@ -146,18 +144,14 @@ class Debug {
         }
 
         if (self::$enable_html) {
-            if ($message === self::SEPARATOR) {
-                print self::SEPARATOR_HTML;
-            } else {
-                print "<span class='log-timestamp'>$ts</span> <span class='log-message'>" .
+            print $is_separator
+                ? self::SEPARATOR_HTML
+                : "<span class='log-timestamp'>$ts</span> <span class='log-message'>" .
                     htmlspecialchars($message) . "</span>\n";
-            }
         } else {
-            if ($message === self::SEPARATOR) {
-                print self::SEPARATOR_TEXT . "\n";
-            } else {
-                print "[$ts] $message\n";
-            }
+            print $is_separator
+                ? self::SEPARATOR_TEXT . "\n"
+                : "[$ts] $message\n";
         }
 
         return true;
