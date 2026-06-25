@@ -219,7 +219,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "dojo/_base/array", "dojo/co
             }
         },
         getTooltip: function (item) {
-            return [item.updated, item.error].filter((x) => x && String(x) != "").join(" - ");
+            return [item.updated, item.error].filter((x) => x && String(x) != "").map((x) => App.escapeHtml(String(x))).join(" - ");
         },
         getIconClass: function (item, opened) {
             // eslint-disable-next-line no-nested-ternary

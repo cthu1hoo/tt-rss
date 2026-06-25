@@ -182,9 +182,9 @@ class Article {
      * @param {string[]} tags
      */
     static renderTags(id, tags) {
-        return `<span class="tags" title="${tags.join(", ")}" data-tags-for="${id}">
+        return `<span class="tags" title="${App.escapeHtml(tags.join(", "))}" data-tags-for="${id}">
             ${tags.length > 0 ? tags.map((tag) => `
-                <a href="#" onclick="Feeds.searchTag('${tag.trim()}')" class="tag">${tag}</a>`
+                <a href="#" onclick="Feeds.searchTag('${App.escapeHtml(tag.trim())}')" class="tag">${App.escapeHtml(tag)}</a>`
             ).join(", ") : `${__("no tags")}`}</span>`;
     }
 
@@ -269,7 +269,7 @@ class Article {
                     ${enclosures.entries.map((enc) => `
                             <div onclick='Article.popupOpenUrl("${App.escapeHtml(enc.content_url)}")'
                                 title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}" dojoType="dijit.MenuItem">
-                                    ${enc.title ? enc.title : enc.filename}
+                                    ${App.escapeHtml(enc.title ? enc.title : enc.filename)}
                             </div>
                         `).join("")}
                     </div>
@@ -389,12 +389,12 @@ class Article {
                             <div class="title"><a target="_blank" rel="noopener noreferrer"
                                 title="${App.escapeHtml(hl.title)}"
                                 href="${App.escapeHtml(hl.link)}">${hl.title}</a></div>
-                            <div class="date">${hl.updated_long}</div>
+                            <div class="date">${App.escapeHtml(hl.updated_long)}</div>
                         </div>
                         <div class="row">
                             <div class="buttons left">${hl.buttons_left}</div>
                             <div class="comments">${comments}</div>
-                            <div class="author">${hl.author}</div>
+                            <div class="author">${App.escapeHtml(hl.author)}</div>
                             <i class="material-icons">label_outline</i>
                             ${this.renderTags(hl.id, hl.tags)}
                             &nbsp;<a title="${__("Edit tags for this article")}" href="#"
