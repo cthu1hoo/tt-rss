@@ -268,13 +268,13 @@ class Pref_Filters extends Handler {
                         }
                     }
 
-                    $where = implode(", ", $feeds_fmt);
+                    $where = implode(", ", array_map("htmlspecialchars", $feeds_fmt));
 
             } else {
                 $where = $rule->cat_filter ?
-                        Feeds::_get_cat_title($rule->cat_id ?? 0, $_SESSION['uid']) :
+                        htmlspecialchars(Feeds::_get_cat_title($rule->cat_id ?? 0, $_SESSION['uid'])) :
                     ($rule->feed_id ?
-                        Feeds::_get_title($rule->feed_id, $_SESSION['uid']) : __("All feeds"));
+                        htmlspecialchars(Feeds::_get_title($rule->feed_id, $_SESSION['uid'])) : __("All feeds"));
             }
 
             $inverse_class = $rule->inverse ? "inverse" : "";
@@ -468,7 +468,7 @@ class Pref_Filters extends Handler {
             }
         }
 
-        $feed = implode(", ", $feeds_fmt);
+        $feed = implode(", ", array_map("htmlspecialchars", $feeds_fmt));
 
         $sth = $this->pdo->prepare("SELECT description FROM ttrss_filter_types
             WHERE id = ?");
@@ -520,7 +520,7 @@ class Pref_Filters extends Handler {
                 }
             }
         } else if (in_array($action["action_id"], self::PARAM_ACTIONS)) {
-            $title .= ": " . $action["action_param"];
+            $title .= ": " . htmlspecialchars($action["action_param"]);
         }
 
         return $title;
