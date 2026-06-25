@@ -542,11 +542,11 @@ class Headlines {
                             <a class="feed vfeedMenuAttach" style="background-color: ${hl.feed_bg_color}" data-feed-id="${hl.feed_id}"
                                 title="${__('Open site')}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(hl.site_url)}">${App.escapeHtml(hl.feed_title)}</a>
 
-                            <span class="updated" title="${hl.imported}">${hl.updated}</span>
+                            <span class="updated" title="${App.escapeHtml(hl.imported)}">${App.escapeHtml(hl.updated)}</span>
 
                             <div class="right">
                                 <i class="material-icons icon-grid-span" title="${__("Span all columns")}" onclick="Article.cdmToggleGridSpan(${hl.id})">fullscreen</i>
-                                <i class="material-icons icon-score" title="${hl.score}" onclick="Article.setScore(${hl.id}, this)">${Article.getScorePic(hl.score)}</i>
+                                <i class="material-icons icon-score" title="${App.escapeHtml(hl.score)}" onclick="Article.setScore(${hl.id}, this)">${Article.getScorePic(hl.score)}</i>
 
                                 <span class="icon-feed" title="${App.escapeHtml(hl.feed_title)}" onclick="Feeds.open({feed:${hl.feed_id}})">
                                     ${Feeds.renderIcon(hl.feed_id)}
@@ -611,11 +611,11 @@ class Headlines {
             <span class="feed vfeedMenuAttach" data-feed-id="${hl.feed_id}">
                 <a title="${__('Open site')}" style="background : ${hl.feed_bg_color}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(hl.site_url)}">${App.escapeHtml(hl.feed_title)}</a>
             </span>
-            <div title="${hl.imported}">
-                <span class="updated">${hl.updated}</span>
+            <div title="${App.escapeHtml(hl.imported)}">
+                <span class="updated">${App.escapeHtml(hl.updated)}</span>
             </div>
             <div class="right">
-                <i class="material-icons icon-score" title="${hl.score}" onclick="Article.setScore(${hl.id}, this)">${Article.getScorePic(hl.score)}</i>
+                <i class="material-icons icon-score" title="${App.escapeHtml(hl.score)}" onclick="Article.setScore(${hl.id}, this)">${Article.getScorePic(hl.score)}</i>
                 <span onclick="Feeds.open({feed:${hl.feed_id}})" class="icon-feed" title="${App.escapeHtml(hl.feed_title)}">${Feeds.renderIcon(hl.feed_id)}</span>
             </div>
             </div>

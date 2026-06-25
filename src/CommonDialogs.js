@@ -105,7 +105,7 @@ class CommonDialogs {
                         show_error: function (msg, additional_info) {
                             const elem = App.byId("fadd_error_message");
 
-                            elem.innerHTML = `${msg}${additional_info ? `<br><br><h4>${__('Additional information')}</h4>${additional_info}` : ''}`;
+                            elem.innerHTML = `${App.escapeHtml(msg)}${additional_info ? `<br><br><h4>${__('Additional information')}</h4>${App.escapeHtml(additional_info)}` : ''}`;
 
                             ElementUtils.show(elem);
                         },
@@ -152,7 +152,7 @@ class CommonDialogs {
                                                 dialog.show_error(__("Specified URL seems to be invalid."));
                                                 break;
                                             case 3:
-                                                dialog.show_error(__("Specified URL doesn't seem to contain any feeds."), App.escapeHtml(rc['message']));
+                                                dialog.show_error(__("Specified URL doesn't seem to contain any feeds."), rc['message']);
                                                 break;
                                             case 4:
                                                 {
@@ -178,10 +178,10 @@ class CommonDialogs {
                                                 }
                                                 break;
                                             case 5:
-                                                dialog.show_error(__("Couldn't download the specified URL."), App.escapeHtml(rc['message']));
+                                                dialog.show_error(__("Couldn't download the specified URL."), rc['message']);
                                                 break;
                                             case 6:
-                                                dialog.show_error(__("Invalid content."), App.escapeHtml(rc['message']));
+                                                dialog.show_error(__("Invalid content."), rc['message']);
                                                 break;
                                             case 7:
                                                 dialog.show_error(__("Error while creating feed database entry."));
