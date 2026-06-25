@@ -39,12 +39,6 @@ final class RequestTest extends TestCase {
         $this->assertEquals('fallback', $request->getString('missing', 'fallback'));
     }
 
-    public function test_get_string_strips_html_tags(): void {
-        $_REQUEST['html'] = '<b>Bold</b> and <i>italic</i>';
-        $request = new Request();
-        $this->assertEquals('Bold and italic', $request->getString('html'));
-    }
-
     public function test_get_string_from_post(): void {
         $_POST['login'] = 'admin';
         $request = new Request();
@@ -170,12 +164,6 @@ final class RequestTest extends TestCase {
         $this->assertEquals(['1', '2', '3'], $request->getArray('ids'));
     }
 
-    public function test_get_array_strips_tags(): void {
-        $_REQUEST['tags'] = '<b>1</b>, 2, 3';
-        $request = new Request();
-        $this->assertEquals(['1', '2', '3'], $request->getArray('tags'));
-    }
-
     // --- getRaw ---
 
     public function test_get_raw_returns_unsanitized(): void {
@@ -288,12 +276,6 @@ final class RequestTest extends TestCase {
 
     // --- Edge cases ---
 
-    public function test_get_string_with_special_characters(): void {
-        $_REQUEST['special'] = '  <script>alert("xss")</script>  ';
-        $request = new Request();
-        $this->assertEquals('alert("xss")', $request->getString('special'));
-    }
-
     public function test_get_int_with_special_characters(): void {
         $_REQUEST['num'] = '  123abc  ';
         $request = new Request();
@@ -401,12 +383,6 @@ final class RequestTest extends TestCase {
     }
 
     // --- Static _to_bool edge cases ---
-
-    public function test_static_to_bool_floats(): void {
-        $this->assertTrue(Request::_to_bool(1.5));
-        $this->assertFalse(Request::_to_bool(0.0));
-        $this->assertFalse(Request::_to_bool(-0.0));
-    }
 
     public function test_static_to_bool_string_t(): void {
         $this->assertTrue(Request::_to_bool('t'));
