@@ -648,11 +648,8 @@ class Config {
             echo "Please fix errors indicated by the following messages:\n\n";
 
             foreach ($errors as $error) {
-                echo " * " . strip_tags($error)."\n";
+                echo " * $error\n";
             }
-
-            echo "\nYou might want to check the tt-rss wiki or forums for more information.\n";
-            echo "Please search the forums before creating a new topic for your question.\n";
 
             exit(1);
         }

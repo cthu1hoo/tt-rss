@@ -248,14 +248,14 @@ class HelpersProfiles {
                                             <td>
                                                 ${profile.id > 0 ?
                                                     `<span dojoType='dijit.InlineEditBox' width='300px' autoSave='false'
-                                                        profile-id='${profile.id}'>${profile.title}
+                                                        profile-id='${profile.id}'>${App.escapeHtml(profile.title)}
                                                             <script type='dojo/method' event='onChange' args='value'>
                                                                 xhr.post("backend.php",
                                                                     {op: 'Pref_Prefs', method: 'saveprofile', value: value, id: this.attr('profile-id')}, () => {
                                                                         //
                                                                     });
                                                             </script>
-                                                    </span>` : `${profile.title}`}
+                                                    </span>` : `${App.escapeHtml(profile.title)}`}
                                                 ${profile.active ? __("(active)") : ""}
                                                 ${profile.initialized ? "" : __("(empty)")}
                                             </td>
@@ -485,9 +485,9 @@ class HelpersPlugins {
                             <label class="checkbox ${plugin.is_system ? "system text-info" : ""}">
                                 ${App.FormFields.checkbox_tag("plugins[]", plugin.user_enabled || plugin.system_enabled, plugin.name,
                                     {disabled: plugin.is_system})}</div>
-                                <span class='name'>${plugin.name}:</span>
+                                <span class='name'>${App.escapeHtml(plugin.name)}:</span>
                                 <span class="description ${plugin.is_system ? "text-info" : ""}">
-                                    ${plugin.description}
+                                    ${App.escapeHtml(plugin.description)}
                                 </span>
                             </label>
                             <div class='actions'>

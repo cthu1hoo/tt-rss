@@ -150,7 +150,7 @@ class Feeds extends Handler {
 
         $reply['toolbar'] = [
             'site_url' => $feed_site_url,
-            'title' => strip_tags($feed_title),
+            'title' => $feed_title,
             'error' => $last_error,
             'last_updated' => $last_updated,
             'plugin_menu_items' => $plugin_menu_items,

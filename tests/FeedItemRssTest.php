@@ -623,7 +623,7 @@ final class FeedItemRssTest extends TestCase {
         $items = $parser->get_items();
         /** @var \FeedItem_RSS $item */
         $item = $items[0];
-        // clean() trims whitespace around GUID values
+        // trim() trims whitespace around GUID values
         $this->assertEquals("urn:uuid:whitespace", $item->get_id());
     }
 

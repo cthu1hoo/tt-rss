@@ -499,7 +499,7 @@ class Article {
 
                     xhr.json("backend.php", {op: 'Article', method: 'completeTags', search: last_tag}, (data) => {
                         App.byId("tags_choices").innerHTML = `${data.map((tag) =>
-                            `<a href="#" onclick="Article.autocompleteInject(this, 'tags_str')">${tag}</a>` )
+                            `<a href="#" onclick="Article.autocompleteInject(this, 'tags_str')">${App.escapeHtml(tag)}</a>` )
                                 .join(', ')}`
                     });
                 };

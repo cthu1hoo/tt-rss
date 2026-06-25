@@ -533,14 +533,14 @@ class Headlines {
                             <span onclick="return Headlines.click(event, ${hl.id});" data-article-id="${hl.id}" class="titleWrap hlMenuAttach">
                                 ${App.getInitParam("debug_headline_ids") ? `<span class="text-muted small">A: ${hl.id} F: ${hl.feed_id}</span>` : ""}
                                 <a class="title" title="${App.escapeHtml(hl.title)}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(hl.link)}">
-                                    ${hl.title}</a>
-                                <span class="author">${hl.author}</span>
+                                    ${App.escapeHtml(hl.title)}</a>
+                                <span class="author">${App.escapeHtml(hl.author)}</span>
                                 ${Article.renderLabels(hl.id, hl.labels)}
                                 ${hl.cdm_excerpt ? hl.cdm_excerpt : ""}
                             </span>
 
                             <a class="feed vfeedMenuAttach" style="background-color: ${hl.feed_bg_color}" data-feed-id="${hl.feed_id}"
-                                title="${__('Open site')}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(hl.site_url)}">${hl.feed_title}</a>
+                                title="${__('Open site')}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(hl.site_url)}">${App.escapeHtml(hl.feed_title)}</a>
 
                             <span class="updated" title="${hl.imported}">${hl.updated}</span>
 
@@ -603,13 +603,13 @@ class Headlines {
             <div onclick="return Headlines.click(event, ${hl.id})" class="title">
                 ${App.getInitParam("debug_headline_ids") ? `<span class="text-muted small">A: ${hl.id} F: ${hl.feed_id}</span>` : ""}
                 <span data-article-id="${hl.id}" class="hl-content hlMenuAttach">
-                    <a class="title" href="${App.escapeHtml(hl.link)}">${hl.title} <span class="preview">${hl.content_preview}</span></a>
-                    <span class="author">${hl.author}</span>
+                    <a class="title" href="${App.escapeHtml(hl.link)}">${App.escapeHtml(hl.title)} <span class="preview">${App.escapeHtml(hl.content_preview)}</span></a>
+                    <span class="author">${App.escapeHtml(hl.author)}</span>
                     ${Article.renderLabels(hl.id, hl.labels)}
                 </span>
             </div>
             <span class="feed vfeedMenuAttach" data-feed-id="${hl.feed_id}">
-                <a title="${__('Open site')}" style="background : ${hl.feed_bg_color}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(hl.site_url)}">${hl.feed_title}</a>
+                <a title="${__('Open site')}" style="background : ${hl.feed_bg_color}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(hl.site_url)}">${App.escapeHtml(hl.feed_title)}</a>
             </span>
             <div title="${hl.imported}">
                 <span class="updated">${hl.updated}</span>
@@ -671,10 +671,10 @@ class Headlines {
                         <i class='icon-syndicate material-icons'>rss_feed</i>
                     </a>
                     ${tb.site_url ?
-                        `<a class="feed_title" target="_blank" href="${App.escapeHtml(tb.site_url)}" title="${tb.last_updated}">${tb.title}</a>` :
-                            `${search_query ? `<a href="#" onclick="Feeds.search(); return false" class="feed_title" title="${App.escapeHtml(search_query)}">${tb.title}</a>
+                        `<a class="feed_title" target="_blank" href="${App.escapeHtml(tb.site_url)}" title="${App.escapeHtml(tb.last_updated)}">${App.escapeHtml(tb.title)}</a>` :
+                            `${search_query ? `<a href="#" onclick="Feeds.search(); return false" class="feed_title" title="${App.escapeHtml(search_query)}">${App.escapeHtml(tb.title)}</a>
                             <span class="cancel_search">(<a href="#" onclick="Feeds.cancelSearch(); return false">${__("Cancel search")}</a>)</span>` :
-                                `<span class="feed_title">${tb.title}</span>`}`}
+                                `<span class="feed_title">${App.escapeHtml(tb.title)}</span>`}`}
                     ${tb.error ? `<i title="${App.escapeHtml(tb.error)}" class='material-icons icon-error'>error</i>` : ''}
                     <span id='feed_current_unread' style='display: none'></span>
                 </span>
