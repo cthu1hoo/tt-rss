@@ -127,7 +127,7 @@ class Debug {
                         }
                     }
 
-                    fputs($fp, $is_separator ? self::SEPARATOR_TEXT : "[$ts] $message\n");
+                    fputs($fp, "[$ts] " . ($is_separator ? self::SEPARATOR_TEXT : $message . "\n"));
 
                     if (function_exists("flock")) {
                         flock($fp, LOCK_UN);
@@ -144,14 +144,14 @@ class Debug {
         }
 
         if (self::$enable_html) {
-            print $is_separator
+            print "<span class='log-timestamp'>$ts</span> " . ($is_separator
                 ? self::SEPARATOR_HTML
-                : "<span class='log-timestamp'>$ts</span> <span class='log-message'>" .
-                    htmlspecialchars($message) . "</span>\n";
+                : "<span class='log-message'>" .
+                    htmlspecialchars($message) . "</span>\n");
         } else {
-            print $is_separator
+            print "[$ts] " . ($is_separator
                 ? self::SEPARATOR_TEXT
-                : "[$ts] $message\n";
+                : $message . "\n");
         }
 
         return true;
