@@ -128,7 +128,7 @@ class Request {
         if ($value === null) {
             return $default;
         }
-        return clean((string)$value);
+        return trim((string)$value);
     }
 
     /**
@@ -143,7 +143,7 @@ class Request {
         if ($value === null) {
             return $default;
         }
-        return (int) clean((string)$value);
+        return (int) trim((string)$value);
     }
 
     /**
@@ -158,7 +158,7 @@ class Request {
         if ($value === null) {
             return $default;
         }
-        return (float) clean((string)$value);
+        return (float) trim((string)$value);
     }
 
     /**
@@ -196,11 +196,11 @@ class Request {
         }
 
         if (is_array($value)) {
-            return clean($value);
+            return trim($value);
         }
 
         // Handle comma-separated string values
-        $cleaned = clean((string)$value);
+        $cleaned = trim((string)$value);
         if ($cleaned === '') {
             return [];
         }
@@ -275,7 +275,7 @@ class Request {
      * @return bool
      */
     public static function _to_bool(mixed $value): bool {
-        $value = clean($value);
+        $value = trim($value);
 
         if (is_bool($value)) {
             return $value;
