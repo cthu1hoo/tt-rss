@@ -6,8 +6,8 @@ class Debug {
     const LOG_EXTENDED = 2;
 
     const SEPARATOR = "<-{log-separator}->";
-    const SEPARATOR_TEXT = "=================================================================================================================================";
-    const SEPARATOR_HTML = "<hr/>";
+    const SEPARATOR_TEXT = "==============================================================================\n";
+    const SEPARATOR_HTML = "<hr/>\n";
 
     const ALL_LOG_LEVELS = [
         Debug::LOG_DISABLED,
@@ -127,7 +127,7 @@ class Debug {
                         }
                     }
 
-                    fputs($fp, $is_separator ? self::SEPARATOR_TEXT . "\n" : "[$ts] $message\n");
+                    fputs($fp, $is_separator ? self::SEPARATOR_TEXT : "[$ts] $message\n");
 
                     if (function_exists("flock")) {
                         flock($fp, LOCK_UN);
@@ -150,7 +150,7 @@ class Debug {
                     htmlspecialchars($message) . "</span>\n";
         } else {
             print $is_separator
-                ? self::SEPARATOR_TEXT . "\n"
+                ? self::SEPARATOR_TEXT
                 : "[$ts] $message\n";
         }
 
