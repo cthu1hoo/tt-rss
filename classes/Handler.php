@@ -23,7 +23,7 @@ class Handler implements IHandler {
      * @param mixed $p
      */
     public static function _param_to_bool($p): bool {
-        $p = clean($p);
+        $p = trim($p);
         return $p && ($p !== "f" && $p !== "false");
     }
 }

@@ -1774,10 +1774,10 @@ class RSSUtils {
             while ($row = $sth->fetch()) {
                 Logger::log(E_USER_NOTICE,
                     sprintf("Auto disabling feed %d (%s, UID: %d) because it failed to update for %d days.",
-                        $row["id"], clean($row["title"]), $row["owner_uid"], Config::get(Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT)));
+                        $row["id"], htmlspecialchars($row["title"]), $row["owner_uid"], Config::get(Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT)));
 
                 Debug::log(sprintf("Auto-disabling feed %d (%s) (failed to update for %d days).", $row["id"],
-                    clean($row["title"]), Config::get(Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT)));
+                    htmlspecialchars($row["title"]), Config::get(Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT)));
             }
 
             $sth = $pdo->prepare("UPDATE ttrss_feeds SET update_interval = -1 WHERE $failing_feeds_qpart");

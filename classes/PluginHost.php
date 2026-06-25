@@ -510,7 +510,7 @@ class PluginHost {
 
         foreach ($plugins as $class) {
             $class = trim($class);
-            $class_file = strtolower(basename(clean($class)));
+            $class_file = strtolower(basename(trim($class)));
 
             // try system plugin directory first
             $file = Config::getSelfDir() . "/plugins/$class_file/init.php";

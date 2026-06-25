@@ -35,9 +35,6 @@ class Pref_Filters extends Handler {
     function savefilterorder(): void {
         $data = json_decode($this->request->fromPost()->getString('payload'), true);
 
-        #file_put_contents("/tmp/saveorder.json", clean($_POST['payload']));
-        #$data = json_decode(file_get_contents("/tmp/saveorder.json"), true);
-
         if (!is_array($data) || !array_key_exists('items', $data))
             return;
 
@@ -676,7 +673,7 @@ class Pref_Filters extends Handler {
         if (isset($props['src_filter_id'])) {
             // Direct call from clone() — $props is a full props array
             $src_filter_id = $props['src_filter_id'];
-            $title = clean($props['title']);
+            $title = trim($props['title']);
             $enabled = $props['enabled'];
             $match_any_rule = $props['match_any_rule'];
             $inverse = $props['inverse'];

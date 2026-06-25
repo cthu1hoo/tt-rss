@@ -1006,7 +1006,7 @@ class Feeds extends Handler {
             Logger::log(E_USER_NOTICE, "An attempt to subscribe to '{$url}' failed (User: '{$user->login}'; ID: {$user->id}).",
                 truncate_string($error_message, 500, '…'));
 
-            return array("code" => 5, "message" => truncate_string(clean($error_message), 250, '…'));
+            return array("code" => 5, "message" => truncate_string(htmlspecialchars($error_message), 250, '…'));
         }
 
         if (str_contains($fetch_result->contentType, "html") && self::_is_html($contents)) {
@@ -1016,7 +1016,7 @@ class Feeds extends Handler {
                 Logger::log(E_USER_NOTICE, "An attempt to subscribe to '{$url}' failed due to content being HTML without detected feed URLs (User: '{$user->login}'; ID: {$user->id}).",
                     truncate_string($contents, 500, '…'));
 
-                return array("code" => 3, "message" => truncate_string(clean($contents), 250, '…'));
+                return array("code" => 3, "message" => truncate_string(htmlspecialchars($contents), 250, '…'));
             } else if (count($feedUrls) > 1) {
                 return array("code" => 4, "feeds" => $feedUrls);
             }
@@ -1027,7 +1027,7 @@ class Feeds extends Handler {
         // Don't allow subscribing if the content is invalid
         $fp = new FeedParser($contents);
         if ($fp->error() || $fp->get_type() === FeedParser::FEED_UNKNOWN)
-            return ['code' => 6, 'message' => truncate_string(clean($contents), 250, '…')];
+            return ['code' => 6, 'message' => truncate_string(htmlspecialchars($contents), 250, '…')];
 
         $feed = ORM::for_table('ttrss_feeds')
             ->where('feed_url', $url)

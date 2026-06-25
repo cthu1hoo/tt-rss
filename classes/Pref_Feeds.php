@@ -434,13 +434,8 @@ class Pref_Feeds extends Handler {
     function savefeedorder(): void {
         $data = json_decode($_POST['payload'], true);
 
-        #file_put_contents("/tmp/saveorder.json", clean($_POST['payload']));
-        #$data = json_decode(file_get_contents("/tmp/saveorder.json"), true);
-
         if (!is_array($data['items']))
             $data['items'] = json_decode($data['items'], true);
-
-#       print_r($data['items']);
 
         if (is_array($data) && is_array($data['items'])) {
 #           $cat_order_id = 0;
@@ -788,7 +783,7 @@ class Pref_Feeds extends Handler {
             // (requires tests for editfeeds/batchEditSave before migration)
             foreach (array_keys($_POST) as $k) {
                 if ($k != "op" && $k != "method" && $k != "ids") {
-                    $feed_data[$k] = clean($_POST[$k]);
+                    $feed_data[$k] = trim($_POST[$k]);
                 }
             }
 
