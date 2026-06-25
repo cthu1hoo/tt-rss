@@ -6,6 +6,8 @@ class Debug {
     const LOG_EXTENDED = 2;
 
     const SEPARATOR = "<-{log-separator}->";
+    const SEPARATOR_TEXT = "=================================================================================================================================";
+    const SEPARATOR_HTML = "<hr/>";
 
     const ALL_LOG_LEVELS = [
         Debug::LOG_DISABLED,
@@ -123,7 +125,11 @@ class Debug {
                         }
                     }
 
-                    fputs($fp, "[$ts] $message\n");
+                    if ($message === self::SEPARATOR) {
+                        fputs($fp, self::SEPARATOR_TEXT . "\n");
+                    } else {
+                        fputs($fp, "[$ts] $message\n");
+                    }
 
                     if (function_exists("flock")) {
                         flock($fp, LOCK_UN);
@@ -141,14 +147,14 @@ class Debug {
 
         if (self::$enable_html) {
             if ($message === self::SEPARATOR) {
-                print "<hr/>";
+                print self::SEPARATOR_HTML;
             } else {
                 print "<span class='log-timestamp'>$ts</span> <span class='log-message'>" .
                     htmlspecialchars($message) . "</span>\n";
             }
         } else {
             if ($message === self::SEPARATOR) {
-                print "=================================================================================================================================\n";
+                print self::SEPARATOR_TEXT . "\n";
             } else {
                 print "[$ts] $message\n";
             }
