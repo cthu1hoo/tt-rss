@@ -520,8 +520,6 @@ class Handler_Public extends Handler {
                     ->find_one();
 
                 if ($user) {
-                    print_notice("Password reset instructions are being sent to your email address.");
-
                     $resetpass_token = sha1(get_random_bytes(128));
                     $resetpass_link = Config::get_self_url() . "/public.php?op=forgotpass&hash=" . $resetpass_token .
                         "&login=" . urlencode($login);
@@ -551,16 +549,11 @@ class Handler_Public extends Handler {
 
                     $user->resetpass_token = time() . ":" . $resetpass_token;
                     $user->save();
-
-                    print "<a href='index.php'>".__("Return to Tiny Tiny RSS")."</a>";
-                } else {
-                    print_error(__("Sorry, login and email combination not found."));
-
-                    print "<form method='GET' action='public.php'>
-                        <input type='hidden' name='op' value='forgotpass'>
-                        <button dojoType='dijit.form.Button' type='submit'>".__("Go back")."</button>
-                        </form>";
                 }
+
+                print_notice("If the credentials match a registered account, a reset link has been sent.");
+
+                print "<a href='index.php'>".__("Return to Tiny Tiny RSS")."</a>";
             }
         }
 
