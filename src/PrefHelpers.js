@@ -498,7 +498,7 @@ class HelpersPlugins {
                                 ${is_admin && plugin.has_data ?
                                     App.FormFields.button_tag("", "", {icon: "clear", title: __("Clear data"), onclick: `Helpers.Plugins.clearData("${App.escapeHtml(plugin.name)}")`}) : ''}
                             </div>
-                            <div class='version text-muted'>${plugin.version}</div>
+                            <div class='version text-muted'>${App.escapeHtml(plugin.version)}</div>
                         </li>
                     `;
                 } else {
