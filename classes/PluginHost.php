@@ -637,7 +637,7 @@ class PluginHost {
             $sth->execute([$this->owner_uid]);
 
             while ($line = $sth->fetch()) {
-                $this->storage[$line["name"]] = unserialize($line["content"]);
+                $this->storage[$line["name"]] = unserialize($line["content"], ['allowed_classes' => false]);
             }
 
             $this->data_loaded = true;
