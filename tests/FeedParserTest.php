@@ -498,4 +498,108 @@ final class FeedParserTest extends TestCase {
         $parser->init();
         $this->assertEquals("https://example.com/trimmed", $parser->get_link());
     }
+
+    // ------------------------------------------------------------------------
+    // Encoded unicode entities — feed level
+    // ------------------------------------------------------------------------
+
+    public function test_title_with_numeric_hex_entity(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Caf&#xE9; News</title>
+    <link>https://example.com</link>
+    <item><title>Item</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("Café News", $parser->get_title());
+    }
+
+    public function test_title_with_numeric_decimal_entity(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>R&#xE9;sum&#xE9; Feed</title>
+    <link>https://example.com</link>
+    <item><title>Item</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("Résumé Feed", $parser->get_title());
+    }
+
+    public function test_title_with_cjk_entity(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>&#x65E5;&#x672C;&#x8A9E; Feed</title>
+    <link>https://example.com</link>
+    <item><title>Item</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("日本語 Feed", $parser->get_title());
+    }
+
+    public function test_atom_title_with_named_entity(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>News &amp; Updates</title>
+  <link href="https://example.com"/>
+  <entry>
+    <title>Entry One</title>
+    <id>atom-entry-1</id>
+  </entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("News & Updates", $parser->get_title());
+    }
+
+    // ------------------------------------------------------------------------
+    // Encoded unicode entities — item level (RSS)
+    // ------------------------------------------------------------------------
+
+    public function test_rss_item_title_with_unicode_entity(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com</link>
+    <item>
+      <title>Caf&#xE9; &amp; Cr&#xE8;me</title>
+      <link>https://example.com/item</link>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertCount(1, $items);
+        $this->assertEquals("Café & Crème", $items[0]->get_title());
+    }
+
+    public function test_rss_item_description_with_decimal_entities(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com</link>
+    <item>
+      <title>Item</title>
+      <description>&#x4E16;&#x754C; &#x3053;&#x3093;&#x306B;&#x3061;&#x306F;</description>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertCount(1, $items);
+        // description is retrieved via nodeValue which resolves entities
+        $this->assertEquals("世界 こんにちは", $items[0]->get_description());
+    }
 }

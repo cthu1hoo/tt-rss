@@ -1,5 +1,17 @@
 <?php
 abstract class FeedItem_Common extends FeedItem {
+
+    /**
+     * Decode HTML/XML entities in content extracted from feed XML.
+     *
+     * DOMDocument automatically decodes standard XML entities (&amp;, &lt;, etc.)
+     * when reading nodeValue, but numeric character references inside CDATA sections
+     * (e.g. &#8220;Parcel Expert&#8221;) are preserved as literal text.
+     */
+    protected static function decode_entities(string $value): string {
+        return html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
     protected readonly DOMElement $elem;
     protected readonly DOMDocument $doc;
     protected readonly DOMXPath $xpath;
@@ -31,14 +43,14 @@ abstract class FeedItem_Common extends FeedItem {
         if ($author) {
             $name = $author->getElementsByTagName("name")->item(0);
 
-            if ($name) return $name->nodeValue;
+            if ($name) return self::decode_entities($name->nodeValue);
 
             $email = $author->getElementsByTagName("email")->item(0);
 
             if ($email) return $email->nodeValue;
 
             if ($author->nodeValue)
-                return $author->nodeValue;
+                return self::decode_entities($author->nodeValue);
         }
 
         $author_elems = $this->xpath->query("dc:creator", $this->elem);
@@ -164,14 +176,25 @@ abstract class FeedItem_Common extends FeedItem {
     }
 
     /**
-     * @return false|string false on failure, otherwise string contents
+     * Extract raw text from a DOM node (nodeValue or c14n for HTML content).
      */
-    function subtree_or_text(DOMElement $node): false|string {
+    protected function get_text_content(DOMElement $node): string|false {
         if ($this->count_children($node) == 0) {
             return $node->nodeValue;
         } else {
             return $node->c14n();
         }
+    }
+
+    /**
+     * @return false|string false on failure, otherwise string contents
+     */
+    function subtree_or_text(DOMElement $node): false|string {
+        $text = $this->get_text_content($node);
+        if ($text === false) {
+            return false;
+        }
+        return $text;
     }
 
     /**

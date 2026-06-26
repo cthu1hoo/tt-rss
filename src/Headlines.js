@@ -510,6 +510,14 @@ class Headlines {
 
             const comments = Article.formatComments(hl);
 
+            const cdm_excerpt = hl.content_preview ? `
+                <span class='collapse'>
+                    <i class='material-icons' onclick='return Article.cdmUnsetActive(event)'
+                        title="${__("Collapse article")}">remove_circle</i>
+                </span>
+                <span class='excerpt'>&mdash; ${App.escapeHtml(hl.content_preview)}</span>
+            ` : '';
+
             row = `<div class="cdm ${row_class} ${Article.getScoreClass(hl.score)}"
                         id="RROW-${hl.id}"
                         data-article-id="${hl.id}"
@@ -536,7 +544,7 @@ class Headlines {
                                     ${App.escapeHtml(hl.title)}</a>
                                 <span class="author">${App.escapeHtml(hl.author)}</span>
                                 ${Article.renderLabels(hl.id, hl.labels)}
-                                ${hl.cdm_excerpt ? hl.cdm_excerpt : ""}
+                                ${cdm_excerpt}
                             </span>
 
                             <a class="feed vfeedMenuAttach" style="background-color: ${hl.feed_bg_color}" data-feed-id="${hl.feed_id}"
@@ -603,7 +611,7 @@ class Headlines {
             <div onclick="return Headlines.click(event, ${hl.id})" class="title">
                 ${App.getInitParam("debug_headline_ids") ? `<span class="text-muted small">A: ${hl.id} F: ${hl.feed_id}</span>` : ""}
                 <span data-article-id="${hl.id}" class="hl-content hlMenuAttach">
-                    <a class="title" href="${App.escapeHtml(hl.link)}">${App.escapeHtml(hl.title)} <span class="preview">${App.escapeHtml(hl.content_preview)}</span></a>
+                    <a class="title" href="${App.escapeHtml(hl.link)}">${App.escapeHtml(hl.title)} <span class="preview">${hl.content_preview ? "&mdash; " + App.escapeHtml(hl.content_preview) : ""}</span></a>
                     <span class="author">${App.escapeHtml(hl.author)}</span>
                     ${Article.renderLabels(hl.id, hl.labels)}
                 </span>

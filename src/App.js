@@ -770,25 +770,30 @@ class App {
         });
     }
 
-    // htmlspecialchars()-alike for headlines data-content attribute
-    /**
+    /** htmlspecialchars()-alike for headlines data-content attribute
       * @param {string | number | boolean} p
       *
       * @return {string}
       */
     static escapeHtml(p) {
-        if (typeof p == "string") {
+        if (p === null || p === undefined) {
+            return '';
+        }
+
+        if (typeof p !== "string") {
+            return String(p);
+        } else {
             const map = {
                 '&': '&amp;',
                 '<': '&lt;',
                 '>': '&gt;',
                 '"': '&quot;',
-                "'": '&#039;'
+                '/': '&#x2F;',
+                "'": '&#039;',
+                '`': '&#x60;'
             };
 
-            return p.replace(/[&<>"']/g, function(m) { return map[m]; });
-        } else {
-            return String(p);
+            return p.replace(/[&<>"'`/]/g, function(m) { return map[m]; });
         }
     }
 

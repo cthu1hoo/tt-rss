@@ -61,7 +61,7 @@ class FeedItem_Atom extends FeedItem_Common {
 
     function get_title(): string {
         $title = $this->elem->getElementsByTagName("title")->item(0);
-        return $title ? trim($title->nodeValue) : '';
+        return $title ? trim(self::decode_entities((string)$title->nodeValue)) : '';
     }
 
     /**
@@ -119,7 +119,7 @@ class FeedItem_Atom extends FeedItem_Common {
                 }
             }
 
-            return $this->rewrite_content_to_base($base, $this->subtree_or_text($content));
+            return $this->rewrite_content_to_base($base, (string) $this->subtree_or_text($content));
         }
 
         return '';
@@ -145,7 +145,7 @@ class FeedItem_Atom extends FeedItem_Common {
                 }
             }
 
-            return $this->rewrite_content_to_base($base, $this->subtree_or_text($content));
+            return $this->rewrite_content_to_base($base, (string) $this->subtree_or_text($content));
         }
 
         return '';

@@ -791,7 +791,7 @@ final class FeedItemRssTest extends TestCase {
         /** @var \FeedItem_RSS $item */
         $item = $items[0];
         $this->assertStringContainsString("Entity", $item->get_title());
-        $this->assertStringContainsString("amp", $item->get_title());
+        $this->assertStringContainsString("&", $item->get_title());
     }
 
     // =========================================================================

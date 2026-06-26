@@ -1,5 +1,17 @@
 <?php
 class FeedParser {
+
+    /**
+     * Decode HTML/XML entities in content extracted from feed XML.
+     *
+     * DOMDocument automatically decodes standard XML entities (&amp;, &lt;, etc.)
+     * when reading nodeValue, but numeric character references inside CDATA sections
+     * (e.g. &#8220;Parcel Expert&#8221;) are preserved as literal text.
+     */
+    private static function decode_entities(string $value): string {
+        return html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
     private DOMDocument $doc;
 
     private ?string $error = null;
@@ -83,7 +95,7 @@ class FeedParser {
                     ?? $xpath->query('//atom03:feed/atom03:title')->item(0);
 
                 if ($title) {
-                    $this->title = $title->nodeValue;
+                    $this->title = self::decode_entities((string)$title->nodeValue);
                 }
 
                 /** @var DOMElement|null $link */
@@ -109,7 +121,7 @@ class FeedParser {
                 $title = $xpath->query("//channel/title")->item(0);
 
                 if ($title) {
-                    $this->title = $title->nodeValue;
+                    $this->title = self::decode_entities((string)$title->nodeValue);
                 }
 
                 /** @var DOMElement|null $link */
@@ -135,7 +147,7 @@ class FeedParser {
                 $title = $xpath->query("//rssfake:channel/rssfake:title")->item(0);
 
                 if ($title) {
-                    $this->title = $title->nodeValue;
+                    $this->title = self::decode_entities((string)$title->nodeValue);
                 }
 
                 $link = $xpath->query("//rssfake:channel/rssfake:link")->item(0);

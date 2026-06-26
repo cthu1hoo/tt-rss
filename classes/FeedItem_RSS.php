@@ -64,7 +64,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $title = $this->xpath->query("title", $this->elem)->item(0);
 
         if ($title) {
-            return trim($title->nodeValue);
+            return trim(self::decode_entities((string)$title->nodeValue));
         }
 
         // if the document has a default namespace then querying for
@@ -72,7 +72,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $title = $this->elem->getElementsByTagName("title")->item(0);
 
         if ($title) {
-            return trim($title->nodeValue);
+            return trim(self::decode_entities((string)$title->nodeValue));
         }
 
         return '';
@@ -89,15 +89,15 @@ class FeedItem_RSS extends FeedItem_Common {
             $resultA = $this->subtree_or_text($contentA);
             $resultB = $this->subtree_or_text($contentB);
 
-            return mb_strlen($resultA) > mb_strlen($resultB) ? $resultA : $resultB;
+            return mb_strlen((string)$resultA) > mb_strlen((string)$resultB) ? (string)$resultA : (string)$resultB;
         }
 
         if ($contentA) {
-            return $this->subtree_or_text($contentA);
+            return (string) $this->subtree_or_text($contentA);
         }
 
         if ($contentB) {
-            return $this->subtree_or_text($contentB);
+            return (string) $this->subtree_or_text($contentB);
         }
 
         return '';
