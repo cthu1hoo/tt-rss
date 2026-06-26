@@ -175,7 +175,7 @@ class Feeds extends Handler {
             if (!Prefs::get(Prefs::SHOW_CONTENT_PREVIEW, $_SESSION['uid'], $profile)) {
                 $line["content_preview"] = "";
             } else {
-                $line["content_preview"] =  "&mdash; " . truncate_string(strip_tags($line["content"]), 250);
+                $line["content_preview"] = truncate_string(strip_tags($line["content"]), 250);
 
                 $max_excerpt_length = 250;
 
@@ -274,16 +274,6 @@ class Feeds extends Handler {
 
             $line["content"] = Sanitizer::sanitize($line["content"],
                 $line['hide_images'], null, $line["site_url"], $highlight_words, $line["id"]);
-
-            if (!Prefs::get(Prefs::CDM_EXPANDED, $_SESSION['uid'], $profile)) {
-                $line["cdm_excerpt"] = "<span class='collapse'>
-                    <i class='material-icons' onclick='return Article.cdmUnsetActive(event)'
-                            title=\"" . __("Collapse article") . "\">remove_circle</i></span>";
-
-                if (Prefs::get(Prefs::SHOW_CONTENT_PREVIEW, $_SESSION['uid'], $profile)) {
-                    $line["cdm_excerpt"] .= "<span class='excerpt'>" . $line["content_preview"] . "</span>";
-                }
-            }
 
             if ($line["num_enclosures"] > 0) {
                 $line["enclosures"] = Article::_format_enclosures($id,
