@@ -331,14 +331,17 @@ final class FeedParserUnicodeTest extends TestCase {
 
     public function test_error_method_transcodes_invalid_utf8(): void {
         // FeedParser.error() uses UConverter::transcode($str, 'UTF-8', 'UTF-8') to fix invalid bytes.
-        // We test that the error method returns a valid UTF-8 string (no null bytes or replacement).
-        $xml = '<?xml version="1.0"?>';
-        // FeedParser will fail on empty content; we verify it doesn't throw.
-        try {
-            new FeedParser($xml);
-        } catch (Throwable) {
-            // Expected — DOMDocument may throw on certain malformed inputs
-        }
+        // We feed XML containing raw invalid UTF-8 bytes so libxml's error message picks them up,
+        // then verify that error() returns a valid UTF-8 string regardless.
+        $invalid_utf8 = "\xff\xfe";  // never-valid byte sequence
+        $xml = '<?xml version="1.0"?>' . $invalid_utf8;
+
+        $parser = new FeedParser($xml);
+
+        // The constructor should NOT throw — it captures errors internally via libxml_use_internal_errors().
+        $this->assertNotEmpty($parser->error());
+        $this->assertTrue(mb_check_encoding($parser->error(), 'UTF-8'),
+            "FeedParser::error() must return valid UTF-8 even when libxml messages contain invalid bytes");
     }
 
     public function test_get_type_uses_mb_strtolower_on_tag_names(): void {
