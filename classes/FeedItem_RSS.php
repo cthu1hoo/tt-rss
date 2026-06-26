@@ -40,7 +40,7 @@ class FeedItem_RSS extends FeedItem_Common {
                     || $link->getAttribute("rel") == "alternate"
                     || $link->getAttribute("rel") == "standout")) {
 
-                return UrlHelper::validate(trim($link->getAttribute("href"))) ?: '';
+                return UrlHelper::validate(trim($link->getAttribute("href")));
             }
         }
 
@@ -48,13 +48,13 @@ class FeedItem_RSS extends FeedItem_Common {
         $link = $this->elem->getElementsByTagName("guid")->item(0);
 
         if ($link && $link->hasAttributes() && $link->getAttribute("isPermaLink") == "true") {
-            return UrlHelper::validate(trim($link->nodeValue)) ?: '';
+            return UrlHelper::validate(trim($link->nodeValue));
         }
 
         $link = $this->elem->getElementsByTagName("link")->item(0);
 
         if ($link) {
-            return UrlHelper::validate(trim($link->nodeValue)) ?: '';
+            return UrlHelper::validate(trim($link->nodeValue));
         }
 
         return '';

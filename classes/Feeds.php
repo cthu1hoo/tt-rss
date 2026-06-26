@@ -1823,29 +1823,35 @@ class Feeds extends Handler {
      * @return array<string, string> array of feed URL -> feed title
      */
     private static function _get_feeds_from_html(string $url, string $content): array {
-        $url = UrlHelper::validate($url);
-        $baseUrl = substr($url, 0, strrpos($url, '/') + 1);
-
         $feedUrls = [];
 
-        $doc = new DOMDocument();
-        if (@$doc->loadHTML($content)) {
-            $xpath = new DOMXPath($doc);
-            $entries = $xpath->query('/html/*[self::head or self::body]/link[@rel="alternate" and '.
-                '(contains(@type,"rss") or contains(@type,"atom"))]|/html/*[self::head or self::body]/link[@rel="feed"]');
+        $url = UrlHelper::validate($url);
 
-            /** @var DOMElement|null $entry */
-            foreach ($entries as $entry) {
-                if ($entry->hasAttribute('href')) {
-                    $title = $entry->getAttribute('title');
-                    if ($title == '') {
-                        $title = $entry->getAttribute('type');
+        if ($url) {
+            $baseUrl = $url ? substr($url, 0, strrpos($url, '/') + 1) : '';
+
+            $doc = new DOMDocument();
+            if (@$doc->loadHTML($content)) {
+                $xpath = new DOMXPath($doc);
+                $entries = $xpath->query('/html/*[self::head or self::body]/link[@rel="alternate" and '.
+                    '(contains(@type,"rss") or contains(@type,"atom"))]|/html/*[self::head or self::body]/link[@rel="feed"]');
+
+                /** @var DOMElement|null $entry */
+                foreach ($entries as $entry) {
+                    if ($entry->hasAttribute('href')) {
+                        $title = $entry->getAttribute('title');
+                        if ($title == '') {
+                            $title = $entry->getAttribute('type');
+                        }
+                        $feedUrl = UrlHelper::rewrite_relative($baseUrl, $entry->getAttribute('href'));
+                        if ($feedUrl !== '') {
+                            $feedUrls[$feedUrl] = $title;
+                        }
                     }
-                    $feedUrl = UrlHelper::rewrite_relative($baseUrl, $entry->getAttribute('href'));
-                    $feedUrls[$feedUrl] = $title;
                 }
             }
         }
+
         return $feedUrls;
     }
 

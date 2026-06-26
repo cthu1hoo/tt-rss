@@ -227,7 +227,7 @@ class RSSUtils {
                     if ($rss->init()) {
                         $basic_info = [
                             'title' => mb_substr($rss->get_title(), 0, 199),
-                            'site_url' => mb_substr(UrlHelper::rewrite_relative($feed->feed_url, $rss->get_link()), 0, 245),
+                            'site_url' => mb_substr(UrlHelper::rewrite_relative($feed->feed_url, $rss->get_link()) ?: '[unknown]', 0, 245),
                         ];
                     } else {
                         Debug::log(sprintf("unable to parse feed for basic info: %s", $rss->error()), Debug::LOG_VERBOSE);
@@ -611,7 +611,7 @@ class RSSUtils {
             // this is a fallback, in case RSSUtils::update_basic_info() fails.
             // TODO: is this necessary? remove unless it is.
             if (empty($feed_obj->site_url)) {
-                $feed_obj->site_url = mb_substr(UrlHelper::rewrite_relative($feed_obj->feed_url, $rss->get_link()), 0, 245);
+                $feed_obj->site_url = mb_substr(UrlHelper::rewrite_relative($feed_obj->feed_url, $rss->get_link()) ?: '[unknown]', 0, 245);
                 $feed_obj->save();
             }
 
@@ -734,7 +734,7 @@ class RSSUtils {
 
                 $entry_title = $item->get_title();
 
-                $entry_link = UrlHelper::rewrite_relative($feed_obj->site_url, $item->get_link(), "a", "href");
+                $entry_link = UrlHelper::rewrite_relative($feed_obj->site_url, $item->get_link(), "a", "href") ?: '[unknown]';
 
                 $entry_language = mb_substr(trim($item->get_language()), 0, 2);
 
@@ -1500,19 +1500,21 @@ class RSSUtils {
                 if (preg_match("/(image|audio|video)/", $enc->type)) {
                     $src = UrlHelper::rewrite_relative($site_url, $enc->link);
 
-                    $local_filename = sha1($src);
+                    if ($src) {
+                        $local_filename = sha1($src);
 
-                    Debug::log("cache_enclosures: downloading: $src to $local_filename", Debug::LOG_VERBOSE);
+                        Debug::log("cache_enclosures: downloading: $src to $local_filename", Debug::LOG_VERBOSE);
 
-                    if (!$cache->exists($local_filename)) {
-                        [$file_content, $fetch_result] = UrlFetcher::fetch(array("url" => $src,
-                            "http_referrer" => $src,
-                            "max_size" => Config::get(Config::MAX_CACHE_FILE_SIZE)));
+                        if (!$cache->exists($local_filename)) {
+                            [$file_content, $fetch_result] = UrlFetcher::fetch(array("url" => $src,
+                                "http_referrer" => $src,
+                                "max_size" => Config::get(Config::MAX_CACHE_FILE_SIZE)));
 
-                        if ($file_content) {
-                            $cache->put($local_filename, $file_content);
-                        } else {
-                            Debug::log("cache_enclosures: failed with ".$fetch_result->statusCode.": ".$fetch_result->error);
+                            if ($file_content) {
+                                $cache->put($local_filename, $file_content);
+                            } else {
+                                Debug::log("cache_enclosures: failed with ".$fetch_result->statusCode.": ".$fetch_result->error);
+                            }
                         }
                     }
                 }
@@ -1523,21 +1525,24 @@ class RSSUtils {
     /* TODO: move to DiskCache? */
     static function cache_media_url(DiskCache $cache, string $url, string $site_url): void {
         $url = UrlHelper::rewrite_relative($site_url, $url);
-        $local_filename = sha1($url);
 
-        Debug::log("cache_media: checking $url", Debug::LOG_VERBOSE);
+        if ($url) {
+            $local_filename = sha1($url);
 
-        if (!$cache->exists($local_filename)) {
-            Debug::log("cache_media: downloading: $url to $local_filename", Debug::LOG_VERBOSE);
+            Debug::log("cache_media: checking $url", Debug::LOG_VERBOSE);
 
-            [$file_content, $fetch_result] = UrlFetcher::fetch(array("url" => $url,
-                "http_referrer" => $url,
-                "max_size" => Config::get(Config::MAX_CACHE_FILE_SIZE)));
+            if (!$cache->exists($local_filename)) {
+                Debug::log("cache_media: downloading: $url to $local_filename", Debug::LOG_VERBOSE);
 
-            if ($file_content) {
-                $cache->put($local_filename, $file_content);
-            } else {
-                Debug::log("cache_media: failed with ".$fetch_result->statusCode.": ".$fetch_result->error);
+                [$file_content, $fetch_result] = UrlFetcher::fetch(array("url" => $url,
+                    "http_referrer" => $url,
+                    "max_size" => Config::get(Config::MAX_CACHE_FILE_SIZE)));
+
+                if ($file_content) {
+                    $cache->put($local_filename, $file_content);
+                } else {
+                    Debug::log("cache_media: failed with ".$fetch_result->statusCode.": ".$fetch_result->error);
+                }
             }
         }
     }
@@ -2106,8 +2111,9 @@ class RSSUtils {
                 foreach ($entries as $entry) {
                     $favicon_url = UrlHelper::rewrite_relative($url, $entry->getAttribute("href"));
 
-                    if ($favicon_url)
+                    if ($favicon_url) {
                         $favicon_urls[] = $favicon_url;
+                    }
                 }
             }
         }
@@ -2115,8 +2121,9 @@ class RSSUtils {
         if (count($favicon_urls) == 0) {
             $favicon_url = UrlHelper::rewrite_relative($url, "/favicon.ico");
 
-            if ($favicon_url)
+            if ($favicon_url) {
                 $favicon_urls[] = $favicon_url;
+            }
         }
 
         return $favicon_urls;

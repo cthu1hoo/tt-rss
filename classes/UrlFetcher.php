@@ -163,7 +163,7 @@ class UrlFetcher {
                 'max' => 20,
                 'track_redirects' => true,
                 'on_redirect' => function(RequestInterface $request, ResponseInterface $response, UriInterface $uri) {
-                    if (!UrlHelper::validate($uri, true)) {
+                    if (UrlHelper::validate($uri, true) === '') {
                         $this->fetch_effective_url = (string) $uri;
                         throw new GuzzleHttp\Exception\RequestException('URL received during redirection failed extended validation.',
                             $request, $response);
@@ -286,7 +286,7 @@ class UrlFetcher {
         $this->fetch_effective_url = $history_header ? end($history_header) : $url;
 
         // This shouldn't be necessary given the checks that occur during potential redirects, but we'll do it anyway.
-        if (!UrlHelper::validate($this->fetch_effective_url, true)) {
+        if (UrlHelper::validate($this->fetch_effective_url, true) === '') {
             $this->fetch_last_error = "URL received after redirection failed extended validation.";
             return $this->make_result(null, $this->responseHeaders($response));
         }

@@ -104,47 +104,47 @@ final class UrlHelperTest extends TestCase {
     }
 
     public function test_validate_rejects_ftp(): void {
-        $this->assertFalse(UrlHelper::validate('ftp://ftp.example.com'));
+        $this->assertEquals('', UrlHelper::validate('ftp://ftp.example.com'));
     }
 
     public function test_validate_rejects_mailto(): void {
-        $this->assertFalse(UrlHelper::validate('mailto:test@example.com'));
+        $this->assertEquals('', UrlHelper::validate('mailto:test@example.com'));
     }
 
     public function test_validate_rejects_javascript(): void {
-        $this->assertFalse(UrlHelper::validate('javascript:void(0)'));
+        $this->assertEquals('', UrlHelper::validate('javascript:void(0)'));
     }
 
     public function test_validate_rejects_empty(): void {
-        $this->assertFalse(UrlHelper::validate(''));
+        $this->assertEquals('', UrlHelper::validate(''));
     }
 
     public function test_validate_rejects_no_host(): void {
-        $this->assertFalse(UrlHelper::validate('about:blank'));
+        $this->assertEquals('', UrlHelper::validate('about:blank'));
     }
 
     public function test_validate_rejects_malformed(): void {
-        $this->assertFalse(UrlHelper::validate('not a url'));
+        $this->assertEquals('', UrlHelper::validate('not a url'));
     }
 
     public function test_validate_extended_rejects_nonstandard_port(): void {
-        $this->assertFalse(UrlHelper::validate('http://example.com:8080/path', true));
+        $this->assertEquals('', UrlHelper::validate('http://example.com:8080/path', true));
     }
 
     public function test_validate_extended_rejects_localhost(): void {
-        $this->assertFalse(UrlHelper::validate('http://localhost', true));
+        $this->assertEquals('', UrlHelper::validate('http://localhost', true));
     }
 
     public function test_validate_extended_rejects_localhost_with_path(): void {
-        $this->assertFalse(UrlHelper::validate('http://localhost/admin', true));
+        $this->assertEquals('', UrlHelper::validate('http://localhost/admin', true));
     }
 
     public function test_validate_extended_rejects_127_loopback(): void {
-        $this->assertFalse(UrlHelper::validate('http://127.0.0.2', true));
+        $this->assertEquals('', UrlHelper::validate('http://127.0.0.2', true));
     }
 
     public function test_validate_extended_rejects_127_loopback_specific(): void {
-        $this->assertFalse(UrlHelper::validate('http://127.0.0.1:3000', true));
+        $this->assertEquals('', UrlHelper::validate('http://127.0.0.1:3000', true));
     }
 
     public function test_validate_extended_allows_standard_ports(): void {
@@ -516,13 +516,13 @@ final class UrlHelperTest extends TestCase {
         // data: scheme should be rewritten (not allowed) for non-img elements
         $result = UrlHelper::rewrite_relative('http://example.com/', 'data:image/png;base64,x', 'a', 'href');
         $this->assertNotEquals('data:image/png;base64,x', $result);
-        $this->assertNotFalse($result);
+        $this->assertEquals('', $result);
     }
 
     public function test_rewrite_relative_data_video_not_allowed(): void {
         // Only image/* base64 is allowed for img[src]
         $result = UrlHelper::rewrite_relative('http://example.com/', 'data:video/mp4;base64,x', 'img', 'src');
-        $this->assertNotEquals('data:video/mp4;base64,x', $result);
+        $this->assertEquals('', $result);
     }
 
     public function test_rewrite_relative_content_type_magnet(): void {

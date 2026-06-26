@@ -434,61 +434,63 @@ class Article extends Handler {
             },
             $enclosures, $content, $site_url, $headline);
 
+        // revalidate plugin-provided URLs
+        $article_image = UrlHelper::validate($article_image);
+        $article_stream = UrlHelper::validate($article_stream);
+
         if (!$article_image && !$article_stream) {
             $tmpdoc = new DOMDocument();
 
             if (@$tmpdoc->loadHTML('<?xml encoding="UTF-8">' . mb_substr($content, 0, 131070))) {
                 $tmpxpath = new DOMXPath($tmpdoc);
-                $elems = $tmpxpath->query('(//img[@src]|//video[@poster]|//iframe[contains(@src , "youtube.com/embed/")])');
+                $media_elems = $tmpxpath->query('(//img[@src]|//video[@poster]|//iframe[contains(@src , "youtube.com/embed/")])');
 
                 /** @var DOMElement $e */
-                foreach ($elems as $e) {
+                foreach ($media_elems as $e) {
                     if ($e->nodeName == "iframe") {
                         $matches = [];
                         if (preg_match("/\/embed\/([\w-]+)/", $e->getAttribute("src"), $matches)) {
-                            $article_image = "https://img.youtube.com/vi/" . $matches[1] . "/hqdefault.jpg";
-                            $article_stream = "https://youtu.be/" . $matches[1];
+                            $article_image = UrlHelper::validate("https://img.youtube.com/vi/" . $matches[1] . "/hqdefault.jpg");
+                            $article_stream = UrlHelper::validate("https://youtu.be/" . $matches[1]);
                             $article_kind = Article::ARTICLE_KIND_YOUTUBE;
                             break;
                         }
                     } else if ($e->nodeName == "video") {
-                        $article_image = $e->getAttribute("poster");
+                        $article_image = UrlHelper::validate($e->getAttribute("poster"));
 
                         /** @var DOMElement|null $src */
                         $src = $tmpxpath->query("//source[@src]", $e)->item(0);
 
                         if ($src) {
-                            $article_stream = $src->getAttribute("src");
+                            $article_stream = UrlHelper::validate($src->getAttribute("src"));
                             $article_kind = Article::ARTICLE_KIND_VIDEO;
                         }
 
                         break;
                     } else if ($e->nodeName == 'img') {
-                        if (mb_strpos($e->getAttribute("src"), "data:") !== 0) {
-                            $article_image = $e->getAttribute("src");
+                        if (parse_url($e->getAttribute("src"), PHP_URL_SCHEME) !== 'data') {
+                            $article_image = UrlHelper::validate($e->getAttribute("src"));
                         }
                         break;
                     }
                 }
             }
 
-            if (!$article_image)
+            // could not find anything in body, let's try enclosures
+            if (!$article_image) {
                 foreach ($enclosures as $enc) {
                     if (str_contains($enc["content_type"], "image/")) {
-                        $article_image = $enc["content_url"];
+                        $article_image = UrlHelper::validate($enc["content_url"]);
                         break;
                     }
                 }
-
-            if ($article_image) {
-                $article_image = UrlHelper::rewrite_relative($site_url, $article_image);
-
-                if (!$article_kind && (count($enclosures) > 1 || (isset($elems) && $elems->length > 1)))
-                    $article_kind = Article::ARTICLE_KIND_ALBUM;
             }
 
-            if ($article_stream)
-                $article_stream = UrlHelper::rewrite_relative($site_url, $article_stream);
+            // if there are multiple images and/or enclosures, let's assume this is an album
+            // @todo shouldn't we detect based on amount of image enclosures?
+            if (!$article_kind && (count($enclosures) > 1 || (isset($media_elems) && $media_elems->length > 1))) {
+                $article_kind = Article::ARTICLE_KIND_ALBUM;
+            }
         }
 
         $cache = DiskCache::instance("images");
