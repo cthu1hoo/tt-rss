@@ -4,7 +4,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $id = $this->elem->getElementsByTagName("guid")->item(0);
 
         if ($id) {
-            return trim($id->nodeValue);
+            return trim(self::decode_entities($id->nodeValue));
         } else {
             return $this->get_link();
         }
@@ -17,13 +17,13 @@ class FeedItem_RSS extends FeedItem_Common {
         $pubDate = $this->elem->getElementsByTagName("pubDate")->item(0);
 
         if ($pubDate) {
-            return strtotime($pubDate->nodeValue ?? '');
+            return strtotime(self::decode_entities($pubDate->nodeValue));
         }
 
         $date = $this->xpath->query("dc:date", $this->elem)->item(0);
 
         if ($date) {
-            return strtotime($date->nodeValue ?? '');
+            return strtotime(self::decode_entities($date->nodeValue));
         }
 
         // consistent with strtotime failing to parse
@@ -48,13 +48,13 @@ class FeedItem_RSS extends FeedItem_Common {
         $link = $this->elem->getElementsByTagName("guid")->item(0);
 
         if ($link && $link->hasAttributes() && $link->getAttribute("isPermaLink") == "true") {
-            return UrlHelper::validate(trim($link->nodeValue));
+            return UrlHelper::validate(trim(self::decode_entities($link->nodeValue)));
         }
 
         $link = $this->elem->getElementsByTagName("link")->item(0);
 
         if ($link) {
-            return UrlHelper::validate(trim($link->nodeValue));
+            return UrlHelper::validate(trim(self::decode_entities($link->nodeValue)));
         }
 
         return '';
@@ -64,7 +64,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $title = $this->xpath->query("title", $this->elem)->item(0);
 
         if ($title) {
-            return trim($title->nodeValue);
+            return trim(self::decode_entities($title->nodeValue));
         }
 
         // if the document has a default namespace then querying for
@@ -72,7 +72,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $title = $this->elem->getElementsByTagName("title")->item(0);
 
         if ($title) {
-            return trim($title->nodeValue);
+            return trim(self::decode_entities($title->nodeValue));
         }
 
         return '';
@@ -89,15 +89,15 @@ class FeedItem_RSS extends FeedItem_Common {
             $resultA = $this->subtree_or_text($contentA);
             $resultB = $this->subtree_or_text($contentB);
 
-            return mb_strlen($resultA) > mb_strlen($resultB) ? $resultA : $resultB;
+            return mb_strlen((string)$resultA) > mb_strlen((string)$resultB) ? (string)$resultA : (string)$resultB;
         }
 
         if ($contentA) {
-            return $this->subtree_or_text($contentA);
+            return (string) $this->subtree_or_text($contentA);
         }
 
         if ($contentB) {
-            return $this->subtree_or_text($contentB);
+            return (string) $this->subtree_or_text($contentB);
         }
 
         return '';
@@ -107,7 +107,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $summary = $this->elem->getElementsByTagName("description")->item(0);
 
         if ($summary) {
-            return $summary->nodeValue;
+            return self::decode_entities($summary->nodeValue);
         }
 
         return '';
@@ -121,13 +121,13 @@ class FeedItem_RSS extends FeedItem_Common {
         $cats = [];
 
         foreach ($categories as $cat) {
-            $cats[] = $cat->nodeValue;
+            $cats[] = self::decode_entities($cat->nodeValue);
         }
 
         $categories = $this->xpath->query("dc:subject", $this->elem);
 
         foreach ($categories as $cat) {
-            $cats[] = $cat->nodeValue;
+            $cats[] = self::decode_entities($cat->nodeValue);
         }
 
         return $this->normalize_categories($cats);
@@ -164,6 +164,6 @@ class FeedItem_RSS extends FeedItem_Common {
             return "";
         }
 
-        return $languages[0]->textContent;
+        return self::decode_entities($languages[0]->textContent);
     }
 }

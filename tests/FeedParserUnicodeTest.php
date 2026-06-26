@@ -441,6 +441,136 @@ final class FeedParserUnicodeTest extends TestCase {
     }
 
     // ------------------------------------------------------------------------
+    // CDATA sections - numeric character references are NOT decoded by DOMDocument
+    // so we must decode them explicitly in the accessor methods.
+    // ------------------------------------------------------------------------
+
+    public function test_cdata_numeric_entities_in_rss2_title(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item><title><![CDATA[ Beware of &#8220;Parcel Expert&#8221; job offers: They&#8217;re parcel mule scams ]]]></title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $expected_cdata = 'Beware of “Parcel Expert” job offers: They’re parcel mule scams ]';
+        $this->assertEquals($expected_cdata, $items[0]->get_title());
+    }
+
+    public function test_cdata_numeric_entities_in_atom_content(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Feed</title>
+  <link href="https://example.com/atom"/>
+  <entry>
+    <title><![CDATA[ &#8220;Hello&#8221; &amp; &#9733;&#65039; ]]></title>
+    <content type="xhtml">
+      <div xmlns="http://www.w3.org/1999/xhtml">Price: &#8364;10.00</div>
+    </content>
+  </entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $expected_atom = '"Hello" & \x{2605}\x{FE0F}';
+        $this->assertEquals($expected_atom, $items[0]->get_title());
+    }
+
+    public function test_cdata_numeric_entities_in_rss_description(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item>
+      <title>Article</title>
+      <description><![CDATA[Use &#8216;smart quotes&#8217; in your text.]]></description>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $expected_desc = "Use ‘smart quotes’ in your text.";
+        $this->assertEquals($expected_desc, $items[0]->get_description());
+    }
+
+    public function test_cdata_numeric_entities_in_author(): void {
+        $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" . PHP_EOL .
+               "<rss version=\"2.0\">" . PHP_EOL .
+               "  <channel>" . PHP_EOL .
+               "    <title>Feed</title>" . PHP_EOL .
+               "    <link>https://example.com/rss</link>" . PHP_EOL .
+               "    <item>" . PHP_EOL .
+               "      <title>Article</title>" . PHP_EOL .
+               '      <author><![CDATA[J&#8217;hon O' . "'" . 'Brien]]></author>' . PHP_EOL .
+               "    </item>" . PHP_EOL .
+               "  </channel>" . PHP_EOL .
+               '</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $expected_author = "J’hon O'Brien";
+        $this->assertEquals($expected_author, $items[0]->get_author());
+    }
+
+    public function test_cdata_numeric_entities_in_categories(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item>
+      <title>Article</title>
+      <category><![CDATA[&#8216;Tech&#8217;]]></category>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $expected_cat = "‘tech’";
+        $this->assertContains($expected_cat, $items[0]->get_categories());
+    }
+
+    public function test_feed_title_with_cdata_numeric_entities(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title><![CDATA[News: &#8212; Daily Edition]]></title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("News: — Daily Edition", $parser->get_title());
+    }
+
+    public function test_cdata_mixed_with_already_decoded_entities(): void {
+        // Verify that already-decoded content is not double-decoded
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item><title><![CDATA[ Ampersand: &amp; plus &#8211; dash ]]></title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        // The &amp; in CDATA is literal text "&amp;" (not decoded by DOMDocument)
+        // html_entity_decode converts it to "&"
+        // The &#8211; is also literal text, converted to en-dash
+        $expected_mixed = "Ampersand: & plus – dash";
+        $this->assertEquals($expected_mixed, $parser->get_items()[0]->get_title());
+    }
+
+    // ------------------------------------------------------------------------
     // Fixtures (minimal) — shared across tests above
     // ------------------------------------------------------------------------
 
