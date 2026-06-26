@@ -178,7 +178,7 @@ final class ResponseTest extends TestCase {
     public function test_send_sets_headers(): void {
         // This test only works in SAPI mode, skip in CLI
         if (PHP_SAPI === 'cli') {
-            $this->markTestSkipped('Header tests require SAPI mode');
+            $this->markTestSkipped("Header tests won't work in CLI SAPI");
         }
 
         $response = Response::json(['status' => 'ok']);
@@ -211,7 +211,7 @@ final class ResponseTest extends TestCase {
     public function test_send_redirect(): void {
         // This test only works in SAPI mode, skip in CLI
         if (PHP_SAPI === 'cli') {
-            $this->markTestSkipped('Header tests require SAPI mode');
+            $this->markTestSkipped("Header tests won't work in CLI SAPI");
         }
 
         $response = Response::redirect('/target');
