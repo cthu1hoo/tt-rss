@@ -57,14 +57,14 @@ abstract class FeedItem_Common extends FeedItem {
         $com_url = $this->xpath->query("comments", $this->elem)->item(0);
 
         if ($com_url)
-            return $com_url->nodeValue;
+            return UrlHelper::validate($com_url->nodeValue) ?: '';
 
         //Atom Threading Extension (RFC 4685) stuff. Could be used in RSS feeds, so it's in common.
         //'text/html' for type is too restrictive?
         $com_url = $this->xpath->query("atom:link[@rel='replies' and contains(@type,'text/html')]/@href", $this->elem)->item(0);
 
         if ($com_url)
-            return $com_url->nodeValue;
+            return UrlHelper::validate($com_url->nodeValue) ?: '';
 
         return '';
     }

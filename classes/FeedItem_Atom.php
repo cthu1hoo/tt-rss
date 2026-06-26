@@ -50,9 +50,9 @@ class FeedItem_Atom extends FeedItem_Common {
                 $base = $this->xpath->evaluate("string(ancestor-or-self::*[@xml:base][1]/@xml:base)", $link);
 
                 if ($base)
-                    return UrlHelper::rewrite_relative($base, trim($link->getAttribute("href")));
+                    return UrlHelper::rewrite_relative($base, trim($link->getAttribute("href"))) ?: '';
                 else
-                    return trim($link->getAttribute("href"));
+                    return UrlHelper::validate(trim($link->getAttribute("href"))) ?: '';
             }
         }
 
@@ -84,10 +84,10 @@ class FeedItem_Atom extends FeedItem_Common {
                 foreach ($elems as $elem) {
                     if ($elem->hasAttribute("href")) {
                         $elem->setAttribute("href",
-                            UrlHelper::rewrite_relative($base, $elem->getAttribute("href")));
+                            UrlHelper::rewrite_relative($base, $elem->getAttribute("href")) ?: '');
                     } else if ($elem->hasAttribute("src")) {
                         $elem->setAttribute("src",
-                            UrlHelper::rewrite_relative($base, $elem->getAttribute("src")));
+                            UrlHelper::rewrite_relative($base, $elem->getAttribute("src")) ?: '');
                     }
                 }
 
@@ -191,7 +191,9 @@ class FeedItem_Atom extends FeedItem_Common {
                     $enc->link = $link->getAttribute('href');
 
                     if (!empty($base)) {
-                        $enc->link = UrlHelper::rewrite_relative($base, $enc->link);
+                        $enc->link = UrlHelper::rewrite_relative($base, $enc->link) ?: '';
+                    } else {
+                        $enc->link = UrlHelper::validate($enc->link) ?: '';
                     }
 
                     $encs[] = $enc;
