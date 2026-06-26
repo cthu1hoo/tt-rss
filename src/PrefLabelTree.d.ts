@@ -81,3 +81,12 @@ declare interface _LabelStoreItem {
 
 // wrapped into arrays like dojo does at runtime
 declare type LabelStoreItem = DojoInternalRecord<_LabelStoreItem>;
+
+// ====================================================================
+// PrefLabelTree.js dialogs
+// ====================================================================
+
+/** Edit label dialog */
+interface LabelEditDialog extends SingleUseDialogBase {
+    setLabelColor(id: string | number, fg: string, bg: string): void;
+}

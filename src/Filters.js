@@ -7,7 +7,7 @@
  */
 
 /* eslint-disable-next-line no-unused-vars */
-class   Filters {
+class Filters {
     static edit(/** @type{number} */ filter_id = null) { // if no id, new filter dialog
 
         /** @type {FilterEditDialog} */

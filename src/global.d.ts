@@ -23,6 +23,8 @@ declare var lib: {
 
 // DOM prototype extensions moved to dom-extensions.d.ts
 
+
+// these two are injected by Router_Index & Router_Prefs since we need them ASAP to prevent flashes on page load
 declare var __default_light_theme: string;
 declare var __default_dark_theme: string;
 
