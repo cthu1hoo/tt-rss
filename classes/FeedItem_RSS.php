@@ -4,7 +4,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $id = $this->elem->getElementsByTagName("guid")->item(0);
 
         if ($id) {
-            return trim(self::decode_entities($id->nodeValue));
+            return trim($id->nodeValue);
         } else {
             return $this->get_link();
         }
@@ -17,13 +17,13 @@ class FeedItem_RSS extends FeedItem_Common {
         $pubDate = $this->elem->getElementsByTagName("pubDate")->item(0);
 
         if ($pubDate) {
-            return strtotime(self::decode_entities($pubDate->nodeValue));
+            return strtotime($pubDate->nodeValue ?? '');
         }
 
         $date = $this->xpath->query("dc:date", $this->elem)->item(0);
 
         if ($date) {
-            return strtotime(self::decode_entities($date->nodeValue));
+            return strtotime($date->nodeValue ?? '');
         }
 
         // consistent with strtotime failing to parse
@@ -48,13 +48,13 @@ class FeedItem_RSS extends FeedItem_Common {
         $link = $this->elem->getElementsByTagName("guid")->item(0);
 
         if ($link && $link->hasAttributes() && $link->getAttribute("isPermaLink") == "true") {
-            return UrlHelper::validate(trim(self::decode_entities($link->nodeValue)));
+            return UrlHelper::validate(trim($link->nodeValue));
         }
 
         $link = $this->elem->getElementsByTagName("link")->item(0);
 
         if ($link) {
-            return UrlHelper::validate(trim(self::decode_entities($link->nodeValue)));
+            return UrlHelper::validate(trim($link->nodeValue));
         }
 
         return '';
@@ -107,7 +107,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $summary = $this->elem->getElementsByTagName("description")->item(0);
 
         if ($summary) {
-            return self::decode_entities($summary->nodeValue);
+            return $summary->nodeValue;
         }
 
         return '';
@@ -121,13 +121,13 @@ class FeedItem_RSS extends FeedItem_Common {
         $cats = [];
 
         foreach ($categories as $cat) {
-            $cats[] = self::decode_entities($cat->nodeValue);
+            $cats[] = $cat->nodeValue;
         }
 
         $categories = $this->xpath->query("dc:subject", $this->elem);
 
         foreach ($categories as $cat) {
-            $cats[] = self::decode_entities($cat->nodeValue);
+            $cats[] = $cat->nodeValue;
         }
 
         return $this->normalize_categories($cats);
@@ -164,6 +164,6 @@ class FeedItem_RSS extends FeedItem_Common {
             return "";
         }
 
-        return self::decode_entities($languages[0]->textContent);
+        return $languages[0]->textContent;
     }
 }

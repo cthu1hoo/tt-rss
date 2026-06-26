@@ -19,19 +19,19 @@ class FeedItem_Atom extends FeedItem_Common {
         $updated = $this->elem->getElementsByTagName("updated")->item(0);
 
         if ($updated) {
-            return strtotime(self::decode_entities($updated->nodeValue));
+            return strtotime($updated->nodeValue ?? '');
         }
 
         $published = $this->elem->getElementsByTagName("published")->item(0);
 
         if ($published) {
-            return strtotime(self::decode_entities($published->nodeValue));
+            return strtotime($published->nodeValue ?? '');
         }
 
         $date = $this->xpath->query("dc:date", $this->elem)->item(0);
 
         if ($date) {
-            return strtotime(self::decode_entities($date->nodeValue));
+            return strtotime($date->nodeValue ?? '');
         }
 
         // consistent with strtotime failing to parse
@@ -61,7 +61,7 @@ class FeedItem_Atom extends FeedItem_Common {
 
     function get_title(): string {
         $title = $this->elem->getElementsByTagName("title")->item(0);
-        return $title ? trim($title->nodeValue) : '';
+        return $title ? trim(self::decode_entities($title->nodeValue)) : '';
     }
 
     /**
@@ -113,13 +113,13 @@ class FeedItem_Atom extends FeedItem_Common {
                         $child = $content->childNodes->item($i);
 
                         if ($child->hasChildNodes()) {
-                            return self::decode_entities($this->rewrite_content_to_base($base, $this->doc->saveHTML($child)));
+                            return $this->rewrite_content_to_base($base, $this->doc->saveHTML($child));
                         }
                     }
                 }
             }
 
-            return self::decode_entities($this->rewrite_content_to_base($base, (string) $this->subtree_or_text($content)));
+            return $this->rewrite_content_to_base($base, (string) $this->subtree_or_text($content));
         }
 
         return '';
@@ -139,13 +139,13 @@ class FeedItem_Atom extends FeedItem_Common {
                         $child = $content->childNodes->item($i);
 
                         if ($child->hasChildNodes()) {
-                            return self::decode_entities($this->rewrite_content_to_base($base, $this->doc->saveHTML($child)));
+                            return $this->rewrite_content_to_base($base, $this->doc->saveHTML($child));
                         }
                     }
                 }
             }
 
-            return self::decode_entities($this->rewrite_content_to_base($base, (string) $this->subtree_or_text($content)));
+            return $this->rewrite_content_to_base($base, (string) $this->subtree_or_text($content));
         }
 
         return '';

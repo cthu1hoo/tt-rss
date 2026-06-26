@@ -461,7 +461,8 @@ final class FeedParserUnicodeTest extends TestCase {
         $this->assertEquals($expected_cdata, $items[0]->get_title());
     }
 
-    public function test_cdata_numeric_entities_in_atom_content(): void {
+    /** we do not decode entities here */
+    public function test_cdata_numeric_entities_in_atom_title(): void {
         $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Feed</title>
@@ -476,10 +477,11 @@ final class FeedParserUnicodeTest extends TestCase {
         $parser = new FeedParser($xml);
         $parser->init();
         $items = $parser->get_items();
-        $expected_atom = '"Hello" & \x{2605}\x{FE0F}';
+        $expected_atom = '“Hello” & ★️';
         $this->assertEquals($expected_atom, $items[0]->get_title());
     }
 
+    /* we do not decode entities here */
     public function test_cdata_numeric_entities_in_rss_description(): void {
         $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
@@ -495,7 +497,8 @@ final class FeedParserUnicodeTest extends TestCase {
         $parser = new FeedParser($xml);
         $parser->init();
         $items = $parser->get_items();
-        $expected_desc = "Use ‘smart quotes’ in your text.";
+        //$expected_desc = "Use ‘smart quotes’ in your text.";
+        $expected_desc = 'Use &#8216;smart quotes&#8217; in your text.';
         $this->assertEquals($expected_desc, $items[0]->get_description());
     }
 
@@ -518,6 +521,7 @@ final class FeedParserUnicodeTest extends TestCase {
         $this->assertEquals($expected_author, $items[0]->get_author());
     }
 
+    /* we do not decode entities here */
     public function test_cdata_numeric_entities_in_categories(): void {
         $xml = '<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
@@ -533,8 +537,8 @@ final class FeedParserUnicodeTest extends TestCase {
         $parser = new FeedParser($xml);
         $parser->init();
         $items = $parser->get_items();
-        $expected_cat = "‘tech’";
-        $this->assertContains($expected_cat, $items[0]->get_categories());
+        $expected_cat = "&#8216;tech&#8217;";
+        $this->assertStringContainsString($expected_cat, implode(",", $items[0]->get_categories()));
     }
 
     public function test_feed_title_with_cdata_numeric_entities(): void {

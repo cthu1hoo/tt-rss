@@ -131,7 +131,7 @@ class FeedParser {
                     if ($link->getAttribute("href"))
                         $this->link = $link->getAttribute("href");
                     else if ($link->nodeValue)
-                        $this->link = self::decode_entities($link->nodeValue);
+                        $this->link = $link->nodeValue;
                 }
 
                 $articles = $xpath->query("//channel/item");
@@ -153,7 +153,7 @@ class FeedParser {
                 $link = $xpath->query("//rssfake:channel/rssfake:link")->item(0);
 
                 if ($link) {
-                    $this->link = self::decode_entities($link->nodeValue);
+                    $this->link = $link->nodeValue;
                 }
 
                 $articles = $xpath->query("//rssfake:item");

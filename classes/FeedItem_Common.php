@@ -47,7 +47,7 @@ abstract class FeedItem_Common extends FeedItem {
 
             $email = $author->getElementsByTagName("email")->item(0);
 
-            if ($email) return self::decode_entities($email->nodeValue);
+            if ($email) return $email->nodeValue;
 
             if ($author->nodeValue)
                 return self::decode_entities($author->nodeValue);
@@ -57,7 +57,7 @@ abstract class FeedItem_Common extends FeedItem {
         $authors = [];
 
         foreach ($author_elems as $author) {
-            $authors[] = self::decode_entities($author->nodeValue);
+            $authors[] = $author->nodeValue;
         }
 
         return implode(", ", $authors);
@@ -69,14 +69,14 @@ abstract class FeedItem_Common extends FeedItem {
         $com_url = $this->xpath->query("comments", $this->elem)->item(0);
 
         if ($com_url)
-            return UrlHelper::validate(self::decode_entities($com_url->nodeValue));
+            return UrlHelper::validate($com_url->nodeValue);
 
         //Atom Threading Extension (RFC 4685) stuff. Could be used in RSS feeds, so it's in common.
         //'text/html' for type is too restrictive?
         $com_url = $this->xpath->query("atom:link[@rel='replies' and contains(@type,'text/html')]/@href", $this->elem)->item(0);
 
         if ($com_url)
-            return UrlHelper::validate(self::decode_entities($com_url->nodeValue));
+            return UrlHelper::validate($com_url->nodeValue);
 
         return '';
     }
@@ -86,8 +86,8 @@ abstract class FeedItem_Common extends FeedItem {
         $query = "slash:comments|thread:total|atom:link[@rel='replies']/@thread:count";
         $comments = $this->xpath->query($query, $this->elem)->item(0);
 
-        if ($comments && is_numeric(self::decode_entities($comments->nodeValue))) {
-            return (int) self::decode_entities($comments->nodeValue);
+        if ($comments && is_numeric($comments->nodeValue)) {
+            return (int) $comments->nodeValue;
         }
 
         return 0;
@@ -119,7 +119,7 @@ abstract class FeedItem_Common extends FeedItem {
             }
 
             $desc = $this->xpath->query("media:description", $enclosure)->item(0);
-            if ($desc) $enc->title = self::decode_entities($desc->nodeValue);
+            if ($desc) $enc->title = $desc->nodeValue;
 
             $encs[] = $enc;
         }
@@ -145,10 +145,10 @@ abstract class FeedItem_Common extends FeedItem {
 
                 $desc = $this->xpath->query("media:description", $content)->item(0);
                 if ($desc) {
-                    $enc->title = self::decode_entities($desc->nodeValue);
+                    $enc->title = $desc->nodeValue;
                 } else {
                     $desc = $this->xpath->query("media:description", $enclosure)->item(0);
-                    if ($desc) $enc->title = self::decode_entities($desc->nodeValue);
+                    if ($desc) $enc->title = $desc->nodeValue;
                 }
 
                 $encs[] = $enc;
@@ -187,14 +187,14 @@ abstract class FeedItem_Common extends FeedItem {
     }
 
     /**
-     * @return false|string false on failure, otherwise string contents (entities decoded)
+     * @return false|string false on failure, otherwise string contents
      */
     function subtree_or_text(DOMElement $node): false|string {
         $text = $this->get_text_content($node);
         if ($text === false) {
             return false;
         }
-        return self::decode_entities($text);
+        return $text;
     }
 
     /**
