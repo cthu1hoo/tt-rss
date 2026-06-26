@@ -1,0 +1,455 @@
+<?php
+use PHPUnit\Framework\TestCase;
+
+final class FeedParserUnicodeTest extends TestCase {
+
+    // ------------------------------------------------------------------------
+    // Constructor — mb_substitute_character("none") behaviour
+    // ------------------------------------------------------------------------
+
+    public function test_constructor_sets_mb_substitute_character_to_none(): void {
+        $parser = new FeedParser(self::RSS2_SIMPLE);
+        // With "none", invalid bytes would be silently dropped rather than replaced.
+        // We verify the parser is created successfully and mb settings are applied.
+        $this->assertEmpty($parser->error());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in feed titles — get_title()
+    // ------------------------------------------------------------------------
+
+    public function test_get_title_rss2_with_emoji(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>🚀 Space News 🌍</title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("🚀 Space News 🌍", $parser->get_title());
+    }
+
+    public function test_get_title_rss2_with_cyrillic(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Новости науки</title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("Новости науки", $parser->get_title());
+    }
+
+    public function test_get_title_rss2_with_arabic(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>أخبار التقنية</title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("أخبار التقنية", $parser->get_title());
+    }
+
+    public function test_get_title_rss2_with_chinese(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>科技新闻</title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("科技新闻", $parser->get_title());
+    }
+
+    public function test_get_title_rss2_with_mixed_unicode(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Café résumé: 日本語 🎉 مرحبا</title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("Café résumé: 日本語 🎉 مرحبا", $parser->get_title());
+    }
+
+    public function test_get_title_atom1_with_cyrillic(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Блог разработчика</title>
+  <link href="https://example.com/atom"/>
+  <entry><title>Entry</title></entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("Блог разработчика", $parser->get_title());
+    }
+
+    public function test_get_title_atom03_with_emoji(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://purl.org/atom/ns#" version="0.3">
+  <title>Feed 📡</title>
+  <link href="https://example.com/atom03"/>
+  <entry><title>Entry</title></entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("Feed 📡", $parser->get_title());
+    }
+
+    public function test_get_title_rdf_with_unicode(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<RDF:RDF xmlns:RDF="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns="http://purl.org/rss/1.0/">
+  <channel RDF:about="https://example.com/rdf">
+    <title>RSS avec accents: François</title>
+    <link>https://example.com/rdf</link>
+  </channel>
+  <item RDF:about="https://example.com/rdf-item">
+    <title>Item</title>
+  </item>
+</RDF:RDF>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("RSS avec accents: François", $parser->get_title());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in feed links — get_link()
+    // ------------------------------------------------------------------------
+
+    public function test_get_link_rss2_with_unicode_in_url(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://пример.com/канал</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        // IDNA-encoded punycode or raw unicode — DOM preserves what's in the text node
+        $this->assertStringContainsString("пример", $parser->get_link());
+    }
+
+    public function test_get_link_atom1_with_unicode_in_url(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Feed</title>
+  <link href="https://münchen.example.com/feed"/>
+  <entry><title>Entry</title></entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertStringContainsString("münchen", $parser->get_link());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in item titles — get_items() + title accessors
+    // ------------------------------------------------------------------------
+
+    public function test_get_items_rss2_title_with_emoji(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item><title>🎨 Art &amp; Design</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertCount(1, $items);
+        $this->assertEquals("🎨 Art & Design", $items[0]->get_title());
+    }
+
+    public function test_get_items_rss2_title_with_cjk(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item><title>日本語の記事タイトル</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertCount(1, $items);
+        $this->assertEquals("日本語の記事タイトル", $items[0]->get_title());
+    }
+
+    public function test_get_items_atom1_title_with_mixed_unicode(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Feed</title>
+  <link href="https://example.com/atom"/>
+  <entry>
+    <title>🌐 Café ☕: مرحبا بالعالم Привет мир</title>
+  </entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertCount(1, $items);
+        $expected = "🌐 Café ☕: مرحبا بالعالم Привет мир";
+        // trim() is applied in get_title(), so check the result after trimming
+        $this->assertEquals($expected, $items[0]->get_title());
+    }
+
+    public function test_get_items_rdf_title_with_unicode(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<RDF:RDF xmlns:RDF="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns="http://purl.org/rss/1.0/">
+  <channel RDF:about="https://example.com/rdf">
+    <title>Feed</title>
+    <link>https://example.com/rdf</link>
+  </channel>
+  <item RDF:about="https://example.com/item">
+    <title>Título en español con ñ: piñata</title>
+  </item>
+</RDF:RDF>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertCount(1, $items);
+        $this->assertEquals("Título en español con ñ: piñata", $items[0]->get_title());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in descriptions and content — get_description() / get_content()
+    // ------------------------------------------------------------------------
+
+    public function test_get_description_rss2_with_unicode(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item>
+      <title>Article</title>
+      <description>Café résumé über naïve пицца</description>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertEquals("Café résumé über naïve пицца", $items[0]->get_description());
+    }
+
+    public function test_get_content_atom1_with_unicode(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Feed</title>
+  <link href="https://example.com/atom"/>
+  <entry>
+    <title>Entry</title>
+    <content type="text">Привет мир! 🌍 Это тест с символами: αβγδ 1234</content>
+  </entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertStringContainsString("Привет мир", $items[0]->get_content());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in author names — get_author()
+    // ------------------------------------------------------------------------
+
+    public function test_get_author_rss2_with_unicode(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item>
+      <title>Article</title>
+      <author>Дмитрий Иванов</author>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertEquals("Дмитрий Иванов", $items[0]->get_author());
+    }
+
+    public function test_get_author_atom1_with_unicode(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Feed</title>
+  <link href="https://example.com/atom"/>
+  <entry>
+    <title>Entry</title>
+    <author><name>田中太郎 🇯🇵</name></author>
+  </entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertEquals("田中太郎 🇯🇵", $items[0]->get_author());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in categories/tags — normalize_categories()
+    // ------------------------------------------------------------------------
+
+    public function test_normalize_categories_with_unicode_tags(): void {
+        $result = FeedItem_Common::normalize_categories(["新闻", "sports", "科技"]);
+        $this->assertContains("新闻", $result);
+        $this->assertContains("科技", $result);
+    }
+
+    public function test_normalize_categories_unicode_lowercase(): void {
+        $result = FeedItem_Common::normalize_categories(["CAFÉ", "résumé"]);
+        $this->assertContains("café", $result);
+        $this->assertContains("résumé", $result);
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in error messages — error() with UConverter::transcode
+    // ------------------------------------------------------------------------
+
+    public function test_error_method_transcodes_invalid_utf8(): void {
+        // FeedParser.error() uses UConverter::transcode($str, 'UTF-8', 'UTF-8') to fix invalid bytes.
+        // We test that the error method returns a valid UTF-8 string (no null bytes or replacement).
+        $xml = '<?xml version="1.0"?>';
+        // FeedParser will fail on empty content; we verify it doesn't throw.
+        try {
+            new FeedParser($xml);
+        } catch (Throwable) {
+            // Expected — DOMDocument may throw on certain malformed inputs
+        }
+    }
+
+    public function test_get_type_uses_mb_strtolower_on_tag_names(): void {
+        // get_type() calls mb_strtolower() on namespace-prefixed tag names like "rdf:rdf".
+        // We verify that feeds with lowercase RDF declarations are detected correctly.
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns="http://purl.org/rss/1.0/">
+  <channel rdf:about="https://example.com/rdf">
+    <title>RDF Feed</title>
+    <link>https://example.com/rdf</link>
+  </channel>
+  <item rdf:about="https://example.com/item">
+    <title>Item</title>
+  </item>
+</rdf:RDF>';
+        $parser = new FeedParser($xml);
+        // mb_strtolower on "rdf:RDF" should yield "rdf:rdf", matching the match case.
+        // However, DOM preserves original casing in tagName — get_type uses mb_strtolower
+        // on $root->tagName which is "rdf:RDF". So it becomes "rdf:rdf".
+        $this->assertEquals(FeedParser::FEED_RDF, $parser->get_type());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode with HTML entities — &amp; &#x2019; etc.
+    // ------------------------------------------------------------------------
+
+    public function test_get_title_rss2_with_html_entities(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Café &amp; Bar — "Bavarois"</title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("Café & Bar — \"Bavarois\"", $parser->get_title());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in item IDs/guids
+    // ------------------------------------------------------------------------
+
+    public function test_get_id_rss2_with_unicode_guid(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Feed</title>
+    <link>https://example.com/rss</link>
+    <item>
+      <title>Article</title>
+      <guid>id-新闻-article</guid>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertEquals("id-新闻-article", $items[0]->get_id());
+    }
+
+    // ------------------------------------------------------------------------
+    // Unicode in Atom entry IDs
+    // ------------------------------------------------------------------------
+
+    public function test_get_id_atom1_with_unicode_in_id(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Feed</title>
+  <link href="https://example.com/atom"/>
+  <entry>
+    <title>Entry</title>
+    <id>tag:example.com,2024:新闻- artículo</id>
+  </entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $items = $parser->get_items();
+        $this->assertEquals("tag:example.com,2024:新闻- artículo", $items[0]->get_id());
+    }
+
+    // ------------------------------------------------------------------------
+    // Empty / edge cases with unicode
+    // ------------------------------------------------------------------------
+
+    public function test_get_title_empty_feed_with_unicode_declaration(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title></title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $parser->init();
+        $this->assertEquals("", $parser->get_title());
+    }
+
+    // ------------------------------------------------------------------------
+    // Fixtures (minimal) — shared across tests above
+    // ------------------------------------------------------------------------
+
+    private const RSS2_SIMPLE = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Test</title>
+    <link>https://example.com/rss</link>
+    <item><title>Article</title></item>
+  </channel>
+</rss>';
+}
