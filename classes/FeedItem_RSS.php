@@ -64,7 +64,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $title = $this->xpath->query("title", $this->elem)->item(0);
 
         if ($title) {
-            return trim(self::decode_entities($title->nodeValue));
+            return trim(self::decode_entities((string)$title->nodeValue));
         }
 
         // if the document has a default namespace then querying for
@@ -72,7 +72,7 @@ class FeedItem_RSS extends FeedItem_Common {
         $title = $this->elem->getElementsByTagName("title")->item(0);
 
         if ($title) {
-            return trim(self::decode_entities($title->nodeValue));
+            return trim(self::decode_entities((string)$title->nodeValue));
         }
 
         return '';

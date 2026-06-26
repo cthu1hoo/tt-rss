@@ -61,7 +61,7 @@ class FeedItem_Atom extends FeedItem_Common {
 
     function get_title(): string {
         $title = $this->elem->getElementsByTagName("title")->item(0);
-        return $title ? trim(self::decode_entities($title->nodeValue)) : '';
+        return $title ? trim(self::decode_entities((string)$title->nodeValue)) : '';
     }
 
     /**

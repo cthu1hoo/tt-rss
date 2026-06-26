@@ -95,7 +95,7 @@ class FeedParser {
                     ?? $xpath->query('//atom03:feed/atom03:title')->item(0);
 
                 if ($title) {
-                    $this->title = self::decode_entities($title->nodeValue);
+                    $this->title = self::decode_entities((string)$title->nodeValue);
                 }
 
                 /** @var DOMElement|null $link */
@@ -121,7 +121,7 @@ class FeedParser {
                 $title = $xpath->query("//channel/title")->item(0);
 
                 if ($title) {
-                    $this->title = self::decode_entities($title->nodeValue);
+                    $this->title = self::decode_entities((string)$title->nodeValue);
                 }
 
                 /** @var DOMElement|null $link */
@@ -147,7 +147,7 @@ class FeedParser {
                 $title = $xpath->query("//rssfake:channel/rssfake:title")->item(0);
 
                 if ($title) {
-                    $this->title = self::decode_entities($title->nodeValue);
+                    $this->title = self::decode_entities((string)$title->nodeValue);
                 }
 
                 $link = $xpath->query("//rssfake:channel/rssfake:link")->item(0);
