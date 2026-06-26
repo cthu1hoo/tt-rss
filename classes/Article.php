@@ -456,20 +456,20 @@ class Article extends Handler {
                             break;
                         }
                     } else if ($e->nodeName == "video") {
-                        $article_image = UrlHelper::validate($e->getAttribute("poster"));
+                        $article_image = UrlHelper::rewrite_relative($site_url, $e->getAttribute("poster"));
 
                         /** @var DOMElement|null $src */
                         $src = $tmpxpath->query("//source[@src]", $e)->item(0);
 
                         if ($src) {
-                            $article_stream = UrlHelper::validate($src->getAttribute("src"));
+                            $article_stream = UrlHelper::rewrite_relative($site_url, $src->getAttribute("src"));
                             $article_kind = Article::ARTICLE_KIND_VIDEO;
                         }
 
                         break;
                     } else if ($e->nodeName == 'img') {
                         if (parse_url($e->getAttribute("src"), PHP_URL_SCHEME) !== 'data') {
-                            $article_image = UrlHelper::validate($e->getAttribute("src"));
+                            $article_image = UrlHelper::rewrite_relative($site_url, $e->getAttribute("src"));
                         }
                         break;
                     }
@@ -480,7 +480,7 @@ class Article extends Handler {
             if (!$article_image) {
                 foreach ($enclosures as $enc) {
                     if (str_contains($enc["content_type"], "image/")) {
-                        $article_image = UrlHelper::validate($enc["content_url"]);
+                        $article_image = UrlHelper::rewrite_relative($site_url, $enc["content_url"]);
                         break;
                     }
                 }
