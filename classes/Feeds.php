@@ -1828,7 +1828,9 @@ class Feeds extends Handler {
         $url = UrlHelper::validate($url);
 
         if ($url) {
-            $baseUrl = $url ? substr($url, 0, strrpos($url, '/') + 1) : '';
+            // we don't know site_url yet but we need something as a rewrite_relative() base which would be better than tested URL
+            // which might include filename.html (which we strip)
+            $baseUrl = dirname($url) . '/';
 
             $doc = new DOMDocument();
             if (@$doc->loadHTML($content)) {
