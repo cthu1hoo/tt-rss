@@ -424,4 +424,501 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
         // Feed doesn't exist for owner_uid=2, so _get_title returns "Unknown feed"
         $this->assertEquals("Unknown feed (1)", $feed_title);
     }
+
+    // ── _format_headlines_list helper ──
+
+    /**
+     * Invoke the private Feeds::_format_headlines_list method via reflection.
+     */
+    private function invokeFormatHeadlinesList(
+        int $feed,
+        string $viewMode = "all",
+        int $limit = 30,
+        bool $catView = false,
+        int $offset = 0,
+        string $overrideOrder = "",
+        bool $includeChildren = true,
+        string $orderBy = "",
+        string $search = "",
+        string $searchLanguage = "",
+    ): array {
+        $feeds = new Feeds([]);
+
+        $method = new \ReflectionMethod(Feeds::class, "_format_headlines_list");
+        $method->setAccessible(true);
+
+        return $method->invoke(
+            $feeds,
+            $feed,
+            $viewMode,
+            $limit,
+            $catView,
+            $offset,
+            $overrideOrder,
+            $includeChildren,
+            $orderBy,
+            $search,
+            $searchLanguage,
+        );
+    }
+
+    // ── Return structure ──
+
+    public function test_format_headlines_list_return_structure(): void {
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,      // Hacker News
+            viewMode: "all",
+            limit: 30,
+        );
+
+        // _format_headlines_list returns:
+        // [0] topmost_article_ids — array of up to 3 article IDs
+        // [1] headlines_count     — int count of formatted headlines
+        // [2] feed                — the feed ID passed in
+        // [3] disable_cache       — bool (false when no search)
+        // [4] reply               — associative array with content/toolbar/search_query/is_vfeed
+        $this->assertIsArray($result, "Return value should be an array");
+        $this->assertCount(5, $result, "Should return exactly 5 elements");
+
+        [$topmost_ids, $count, $feedId, $disableCache, $reply] = $result;
+
+        // Element 0: topmost_article_ids — array of up to 3 ints
+        $this->assertIsArray($topmost_ids);
+        $this->assertLessThanOrEqual(3, count($topmost_ids));
+        foreach ($topmost_ids as $id) {
+            $this->assertIsInt($id);
+        }
+
+        // Element 1: headlines_count — int >= 0
+        $this->assertIsInt($count);
+        $this->assertGreaterThanOrEqual(0, $count);
+
+        // Element 2: feed ID matches input
+        $this->assertEquals(1, $feedId);
+
+        // Element 3: disable_cache — bool (false when no search)
+        $this->assertFalse($disableCache);
+
+        // Element 4: reply — associative array
+        $this->assertIsArray($reply);
+        $this->assertArrayHasKey("content", $reply);
+        $this->assertArrayHasKey("toolbar", $reply);
+        $this->assertArrayHasKey("search_query", $reply);
+    }
+
+    public function test_format_headlines_list_content_is_array(): void {
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        /** @var array{content: mixed, toolbar: array, search_query: array} $reply */
+        [, , , , $reply] = $result;
+
+        // With articles present, content should be an array of formatted headlines
+        $this->assertIsArray($reply["content"]);
+        $this->assertNotEmpty($reply["content"]);
+    }
+
+    public function test_format_headlines_list_toolbar_structure(): void {
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        /** @var array{toolbar: array} $reply */
+        [, , , , $reply] = $result;
+
+        // toolbar should contain expected metadata keys
+        $this->assertArrayHasKey("site_url", $reply["toolbar"]);
+        $this->assertArrayHasKey("title", $reply["toolbar"]);
+        $this->assertArrayHasKey("error", $reply["toolbar"]);
+        $this->assertArrayHasKey("last_updated", $reply["toolbar"]);
+        $this->assertArrayHasKey("plugin_menu_items", $reply["toolbar"]);
+        $this->assertArrayHasKey("plugin_buttons", $reply["toolbar"]);
+
+        // Verify toolbar values for feed 1 (Hacker News)
+        $this->assertEquals("Hacker News", $reply["toolbar"]["title"]);
+        $this->assertEquals("https://news.ycombinator.com", $reply["toolbar"]["site_url"]);
+        $this->assertEmpty($reply["toolbar"]["error"]);
+    }
+
+    public function test_format_headlines_list_search_query(): void {
+        // With no search term, both elements should be empty strings
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        /** @var array{search_query: array} $reply */
+        [, , , , $reply] = $result;
+
+        $this->assertEquals(["", ""], $reply["search_query"]);
+    }
+
+    public function test_format_headlines_list_search_query_with_params(): void {
+        // With a search term, it should be reflected in the reply
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            search: "rust",
+            searchLanguage: "english",
+        );
+
+        /** @var array{search_query: array} $reply */
+        [, , , , $reply] = $result;
+
+        $this->assertEquals(["rust", "english"], $reply["search_query"]);
+    }
+
+    // ── Formatted headline entry structure ──
+
+    public function test_format_headlines_list_entry_keys(): void {
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply] = $result;
+
+        $headlines = $reply["content"];
+        $this->assertNotEmpty($headlines);
+
+        // Each formatted headline should have these keys (set after processing)
+        // Keys that are explicitly unset at the end of the method:
+        //   date_entered, guid, last_published, last_marked, tag_cache,
+        //   favicon_avg_color, uuid, label_cache, num_enclosures
+        $unwanted_keys = [
+            "date_entered", "guid", "last_published", "last_marked",
+            "tag_cache", "favicon_avg_color", "uuid", "label_cache",
+            "num_enclosures",
+        ];
+
+        foreach ($headlines as $hl) {
+            // Keys that should exist after formatting
+            $expected_keys = [
+                "id", "title", "link", "author", "content_preview",
+                "updated_long", "updated", "unread", "marked",
+                "feed_id", "feed_title", "site_url", "num_comments",
+                "buttons_left", "buttons", "enclosures", "tags",
+                "imported", "hide_images",
+            ];
+
+            foreach ($expected_keys as $key) {
+                $this->assertArrayHasKey($key, $hl, "Formatted headline should have key: $key");
+            }
+
+            // Keys that should NOT exist after formatting (unset at end of method)
+            foreach ($unwanted_keys as $key) {
+                $this->assertArrayNotHasKey($key, $hl, "Formatted headline should not have key: $key");
+            }
+        }
+    }
+
+    public function test_format_headlines_list_entry_ids(): void {
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply] = $result;
+
+        $ids = array_column($reply["content"], "id");
+
+        // Feed 1 (Hacker News) has articles with IDs 1, 2, 3
+        sort($ids);
+        $this->assertEquals([1, 2, 3], $ids);
+    }
+
+    public function test_format_headlines_list_content_preview(): void {
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply] = $result;
+
+        foreach ($reply["content"] as $hl) {
+            // content_preview should be a truncated version of the content
+            $this->assertIsString($hl["content_preview"]);
+            $this->assertLessThanOrEqual(250, strlen($hl["content_preview"]));
+        }
+    }
+
+    public function test_format_headlines_list_tags(): void {
+        // Article 1 has tag_cache = 'rust|open-source' in seed.sql
+        // Tags are split by comma — since the separator is '|', explode(',', ...) yields one element
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply] = $result;
+
+        // Find article with id=1
+        $article1 = null;
+        foreach ($reply["content"] as $hl) {
+            if ($hl["id"] === 1) {
+                $article1 = $hl;
+                break;
+            }
+        }
+
+        $this->assertNotNull($article1, "Should find article with id=1");
+        // tag_cache is 'rust|open-source', split by comma gives ['rust|open-source']
+        $this->assertEquals(["rust|open-source"], $article1["tags"]);
+    }
+
+    public function test_format_headlines_list_enclosures(): void {
+        // seed.sql adds 2 enclosures for article id=1 (video/mp4 + image/jpeg)
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply] = $result;
+
+        // Find article with id=1
+        $article1 = null;
+        foreach ($reply["content"] as $hl) {
+            if ($hl["id"] === 1) {
+                $article1 = $hl;
+                break;
+            }
+        }
+
+        $this->assertNotNull($article1, "Should find article with id=1");
+        $this->assertArrayHasKey("enclosures", $article1);
+        // enclosures should have 'formatted' (string) and 'entries' (array)
+        $this->assertIsArray($article1["enclosures"]);
+        $this->assertArrayHasKey("formatted", $article1["enclosures"]);
+        $this->assertArrayHasKey("entries", $article1["enclosures"]);
+    }
+
+    // ── Pagination via _format_headlines_list ──
+
+    public function test_format_headlines_list_limit(): void {
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            limit: 2,
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, $count, , , $reply] = $result;
+
+        // Feed 1 has 3 articles; limiting to 2 should return exactly 2
+        $this->assertCount(2, $reply["content"]);
+        $this->assertEquals(2, $count);
+    }
+
+    public function test_format_headlines_list_offset(): void {
+        // Page 1: limit=2, offset=0
+        $result1 = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            limit: 2,
+            offset: 0,
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply1] = $result1;
+        $ids_page1 = array_column($reply1["content"], "id");
+
+        // Page 2: limit=2, offset=2
+        $result2 = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            limit: 2,
+            offset: 2,
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply2] = $result2;
+        $ids_page2 = array_column($reply2["content"], "id");
+
+        // Page 1 has 2 articles, page 2 has 1 (only article id=3 left)
+        $this->assertCount(2, $reply1["content"]);
+        $this->assertCount(1, $reply2["content"]);
+
+        // No overlap between pages
+        $overlap = array_intersect($ids_page1, $ids_page2);
+        $this->assertEmpty($overlap);
+    }
+
+    public function test_format_headlines_list_empty_result(): void {
+        // Feed 999 does not exist in the DB. _format_headlines_list sets
+        // "Feed not found." but then overwrites it with the generic message
+        // (the method doesn't short-circuit on invalid feed IDs).
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 999,
+            viewMode: "all",
+        );
+
+        /** @var array{content: string|array} $reply */
+        [, , , , $reply] = $result;
+
+        // Content is a message string (no articles to display)
+        $this->assertIsString($reply["content"]);
+    }
+
+    public function test_format_headlines_list_empty_view_mode(): void {
+        // Feed 1 (Hacker News) has no articles with view_mode='unread'
+        // when all are already read — we catch them up first.
+        Article::_catchup_by_id([1, 2], Article::CATCHUP_MODE_MARK_AS_READ, 1);
+
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "unread",
+        );
+
+        /** @var array{content: string|array} $reply */
+        [, , , , $reply] = $result;
+
+        // When no articles match the view mode, content is a message string
+        $this->assertIsString($reply["content"]);
+        $this->assertStringContainsString("No unread articles found", $reply["content"]);
+    }
+
+    // ── Category view via _format_headlines_list ──
+
+    public function test_format_headlines_list_cat_view(): void {
+        // Category 1 = "Technology" (feeds 1, 2, 3)
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            catView: true,
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, $count, , , $reply] = $result;
+
+        // Category Technology has 8 articles (3+3+2)
+        $this->assertIsArray($reply["content"]);
+        $this->assertEquals(8, count($reply["content"]));
+        $this->assertEquals(8, $count);
+    }
+
+    public function test_format_headlines_list_cat_view_toolbar(): void {
+        // Category 1 = "Technology"
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            catView: true,
+        );
+
+        /** @var array{toolbar: array} $reply */
+        [, , , , $reply] = $result;
+
+        // Toolbar title should be the category name
+        $this->assertEquals("Technology", $reply["toolbar"]["title"]);
+    }
+
+    public function test_format_headlines_list_uncategorized(): void {
+        // All seeded feeds belong to a category; uncategorized is empty.
+        $result = $this->invokeFormatHeadlinesList(
+            feed: Feeds::CATEGORY_UNCATEGORIZED,
+            viewMode: "all",
+            catView: true,
+        );
+
+        /** @var array{content: string|array} $reply */
+        [, , , , $reply] = $result;
+
+        // Empty category should return a message, not an empty array
+        $this->assertIsString($reply["content"]);
+    }
+
+    // ── View mode filtering via _format_headlines_list ──
+
+    public function test_format_headlines_list_view_mode_unread(): void {
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "unread",
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply] = $result;
+
+        // Feed 1 has 2 unread articles (ids 1 and 2)
+        $this->assertCount(2, $reply["content"]);
+
+        foreach ($reply["content"] as $hl) {
+            $this->assertTrue($hl["unread"], "Unread view should only return unread articles");
+        }
+    }
+
+    public function test_format_headlines_list_view_mode_marked(): void {
+        // Feed 1 has article 3 marked=true (from seed.sql)
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "marked",
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply] = $result;
+
+        // Article 3 is the only marked article in feed 1
+        $this->assertCount(1, $reply["content"]);
+        $this->assertEquals(3, $reply["content"][0]["id"]);
+        $this->assertTrue($reply["content"][0]["marked"]);
+    }
+
+    // ── Search via _format_headlines_list ──
+
+    public function test_format_headlines_list_search(): void {
+        // "rust" matches article 1 (Hacker News)
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            search: "rust",
+        );
+
+        /** @var array{content: array<int, mixed>} $reply */
+        [, , , , $reply] = $result;
+
+        // Should find at least article 1 which contains "Rust" in title/content
+        $this->assertNotEmpty($reply["content"]);
+    }
+
+    public function test_format_headlines_list_search_no_match(): void {
+        // A search term unlikely to match anything in feed 1
+        $result = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            search: "xyznonexistent12345",
+        );
+
+        /** @var array{content: string|array} $reply */
+        [, , , , $reply] = $result;
+
+        // No match should return a message, not an empty array
+        $this->assertIsString($reply["content"]);
+    }
+
+    public function test_format_headlines_list_search_disables_cache(): void {
+        $result_no_search = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+        );
+
+        $result_with_search = $this->invokeFormatHeadlinesList(
+            feed: 1,
+            viewMode: "all",
+            search: "test",
+        );
+
+        // [3] is disable_cache
+        [, , , $disableNoSearch, ] = $result_no_search;
+        [, , , $disableWithSearch, ] = $result_with_search;
+
+        $this->assertFalse($disableNoSearch, "Without search, cache should not be disabled");
+        $this->assertTrue($disableWithSearch, "With search, cache should be disabled");
+    }
 }
+
