@@ -191,37 +191,34 @@ class ElementUtils {
     /**
      * Shows an element.
      * @param {string|Element|ChildNode|ParentNode} elem - Element ID string or Element reference.
-     * @returns {Element}
      */
     static show(elem) {
         if (typeof elem == "string")
             elem = document.getElementById(elem);
 
-        return elem.show();
+        elem.show();
     }
 
     /**
      * Hides an element.
      * @param {string|Element|ChildNode|ParentNode} elem - Element ID string or Element reference.
-     * @returns {Element}
      */
     static hide(elem) {
         if (typeof elem == "string")
             elem = document.getElementById(elem);
 
-        return elem.hide();
+        elem.hide();
     }
 
     /**
      * Toggles element visibility.
      * @param {string|Element|ChildNode|ParentNode} elem - Element ID string or Element reference.
-     * @returns {Element}
      */
     static toggle(elem) {
         if (typeof elem == "string")
             elem = document.getElementById(elem);
 
-        return elem.toggle();
+        elem.toggle();
     }
 
     /**

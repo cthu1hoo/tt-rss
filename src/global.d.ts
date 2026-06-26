@@ -57,44 +57,7 @@ declare var lib: {
     CheckBoxStoreModel: CheckBoxStoreModelConstructor;
 };
 
-declare interface HTMLElement {
-    value: string,
-}
-
-declare interface EventTarget {
-    value: string,
-}
-
-declare interface ChildNode {
-    offsetTop: any,
-    offsetHeight: any,
-    id: any,
-}
-
-declare interface Node {
-    hide: Function,
-    show: Function,
-    hasClassName: Function,
-    addClassName: Function,
-    removeClassName: Function,
-    toggleClassName: Function,
-    setStyle: Function,
-    style: any,
-    toggle: Function,
-    visible: Function,
-    fadeOut: Function,
-    fadeIn: Function,
-    getAttribute: Function,
-}
-
-declare interface Array<T> {
-    remove: Function,
-    uniq: Function,
-}
-
-declare interface String {
-    stripTags()
-}
+// DOM prototype extensions moved to dom-extensions.d.ts
 
 declare var __default_light_theme: string;
 declare var __default_dark_theme: string;

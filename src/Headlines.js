@@ -370,7 +370,7 @@ class Headlines {
                     const last_row = hsp.previousSibling;
 
                     // invoke lazy load if last article in buffer is nearly visible OR is active
-                    if (Article.getActive() == last_row.getAttribute("data-article-id") || last_row.offsetTop - 250 <= container.scrollTop + container.offsetHeight) {
+                    if (Article.getActive() == Number(last_row.getAttribute("data-article-id")) || last_row.offsetTop - 250 <= container.scrollTop + container.offsetHeight) {
                         hsp.innerHTML = `<span class='text-muted text-small text-center'><img class="icon-three-dots" src="${App.getInitParam('icon_three_dots')}"> ${__("Loading, please wait...")}</span>`;
 
                         this.loadMore();
