@@ -271,10 +271,10 @@ class OPML extends Handler {
         $feed_url = $attrs->getNamedItem('xmlUrl')->nodeValue;
         if (!$feed_url) $feed_url = $attrs->getNamedItem('xmlURL')->nodeValue;
 
-        $feed_url = UrlHelper::validate($feed_url) ?: '';
+        $feed_url = UrlHelper::validate($feed_url);
 
         $site_url = mb_substr($attrs->getNamedItem('htmlUrl')->nodeValue, 0, 250);
-        $site_url = UrlHelper::validate($site_url) ?: '';
+        $site_url = UrlHelper::validate($site_url);
 
         if ($feed_url) {
             $sth = $this->pdo->prepare("SELECT id FROM ttrss_feeds WHERE

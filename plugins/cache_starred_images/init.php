@@ -134,7 +134,7 @@ class Cache_Starred_Images extends Plugin {
             /** @var DOMElement $entry */
             foreach ($entries as $entry) {
                 if ($entry->hasAttribute('src')) {
-                    $src = UrlHelper::rewrite_relative($site_url, $entry->getAttribute('src'));
+                    $src = UrlHelper::rewrite_relative($site_url, $entry->getAttribute('src')) ?: '';
 
                     $local_filename = $article_id . "-" . sha1($src);
 
@@ -218,7 +218,7 @@ class Cache_Starred_Images extends Plugin {
             foreach ($entries as $entry) {
                 foreach (['src', 'poster'] as $attr) {
                     if ($entry->hasAttribute($attr) && !str_starts_with($entry->getAttribute($attr), 'data:')) {
-                        $url = UrlHelper::rewrite_relative($site_url, $entry->getAttribute($attr));
+                        $url = UrlHelper::rewrite_relative($site_url, $entry->getAttribute($attr)) ?: '';
 
                         if ($url) {
                             $has_media = true;
@@ -233,7 +233,7 @@ class Cache_Starred_Images extends Plugin {
                     $matches = RSSUtils::decode_srcset($entry->getAttribute('srcset'));
 
                     for ($i = 0; $i < count($matches); $i++) {
-                        $url = UrlHelper::rewrite_relative($site_url, $matches[$i]['url']);
+                        $url = UrlHelper::rewrite_relative($site_url, $matches[$i]['url']) ?: '';
 
                         if ($url) {
                             $has_media = true;
@@ -253,7 +253,7 @@ class Cache_Starred_Images extends Plugin {
             while ($enc = $esth->fetch()) {
 
                 $has_media = true;
-                $url = UrlHelper::rewrite_relative($site_url, $enc["content_url"]);
+                $url = UrlHelper::rewrite_relative($site_url, $enc["content_url"]) ?: '';
 
                 if ($this->cache_url($article_id, $url)) {
                     $success = true;

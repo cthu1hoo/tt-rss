@@ -1182,8 +1182,9 @@ class Pref_Prefs extends Handler {
             },
             $login, $user_id);
 
-        if (!$redirect_url)
+        if (!$redirect_url) {
             $redirect_url = Config::get_self_url() . "/index.php";
+        }
 
         header("Location: " . $redirect_url);
     }

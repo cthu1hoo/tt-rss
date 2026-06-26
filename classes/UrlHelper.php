@@ -67,27 +67,21 @@ class UrlHelper {
      * @param string $owner_attribute Owner attribute (i.e. "href") (optional)
      * @param string $content_type URL content type as specified by enclosures, etc.
      *
-     * @return false|string Absolute URL or false on failure (either during URL parsing or validation)
+     * @return string Absolute URL or empty string on failure
      */
     public static function rewrite_relative($base_url,
                 $rel_url,
                 string $owner_element = "",
                 string $owner_attribute = "",
-                string $content_type = ""): false|string {
+                string $content_type = ""): string {
 
         $rel_parts = parse_url($rel_url);
 
         if (!$rel_url) return $base_url;
 
-        /**
-         * If parse_url failed to parse $rel_url return false to match the current "invalid thing" behavior
-         * of UrlHelper::validate().
-         *
-         * TODO: There are many places where a string return value is assumed.  We should either update those
-         * to account for the possibility of failure, or look into updating this function's return values.
-         */
+
         if ($rel_parts === false) {
-            return false;
+            return '';
         }
 
         if (!empty($rel_parts['host']) && !empty($rel_parts['scheme'])) {
@@ -112,6 +106,9 @@ class UrlHelper {
                 $owner_element == "img" &&
                 $owner_attribute == "src") {
             return $rel_url;
+        // unrecognized absolute URL (has scheme but no host) — reject
+        } else if (($rel_parts["scheme"] ?? "") && empty($rel_parts['host'])) {
+            return '';
         } else {
             $base_parts = parse_url($base_url);
 
@@ -142,9 +139,9 @@ class UrlHelper {
     }
 
     /** extended filtering involves validation for safe ports and loopback
-     * @return false|string false if something went wrong, otherwise the URL string
+     * @return string the validated URL, or empty string if invalid
      */
-    static function validate(string $url, bool $extended_filtering = false): false|string {
+    static function validate(string $url, bool $extended_filtering = false): string {
 
         $url = trim($url);
 
@@ -157,10 +154,10 @@ class UrlHelper {
         // this isn't really necessary because filter_var(... FILTER_VALIDATE_URL) requires host and scheme
         // as per https://php.watch/versions/7.3/filter-var-flag-deprecation but it might save time
         if (empty($tokens['host']))
-            return false;
+            return '';
 
         if (!in_array(strtolower($tokens['scheme']), ['http', 'https']))
-            return false;
+            return '';
 
         //convert IDNA hostname to punycode if possible
         if (function_exists("idn_to_ascii")) {
@@ -173,7 +170,7 @@ class UrlHelper {
 
                 // if `idn_to_ascii` failed
                 if ($tokens['host'] === false) {
-                    return false;
+                    return '';
                 }
             }
         }
@@ -193,15 +190,15 @@ class UrlHelper {
         $url_filter_var = self::build_url($tokens_filter_var);
 
         if (filter_var($url_filter_var, FILTER_VALIDATE_URL) === false)
-            return false;
+            return '';
 
         if (!getenv('IS_INTEGRATION_TESTING') && $extended_filtering) {
             if (!in_array($tokens['port'] ?? '', [80, 443, '']))
-                return false;
+                return '';
 
             if (strtolower($tokens['host']) == 'localhost' || $tokens['host'] == '::1'
                 || str_starts_with($tokens['host'], '127.'))
-                return false;
+                return '';
         }
 
         return $url;

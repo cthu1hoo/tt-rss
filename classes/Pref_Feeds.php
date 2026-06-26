@@ -754,8 +754,8 @@ class Pref_Feeds extends Handler {
 
                 $feed->title =                          $feed_title;
                 $feed->cat_id =                             $cat_id ? $cat_id : null;
-                $feed->feed_url =                       UrlHelper::validate($feed_url) ?: '';
-                $feed->site_url =                       UrlHelper::validate($site_url) ?: '';
+                $feed->feed_url =                       UrlHelper::validate($feed_url);
+                $feed->site_url =                       UrlHelper::validate($site_url);
                 $feed->update_interval =                $upd_intl;
                 $feed->purge_interval =                 $purge_intl;
                 $feed->auth_login =                         $auth_login;
@@ -1236,7 +1236,7 @@ class Pref_Feeds extends Handler {
         foreach ($feeds as $feed) {
             $feed = trim($feed);
 
-            if (UrlHelper::validate($feed)) {
+            if (UrlHelper::validate($feed) !== '') {
 
                 $this->pdo->beginTransaction();
 
