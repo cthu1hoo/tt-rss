@@ -770,26 +770,31 @@ class App {
         });
     }
 
-    // htmlspecialchars()-alike for headlines data-content attribute
-    /**
+    /** htmlspecialchars()-alike for headlines data-content attribute
       * @param {string | number | boolean} p
       *
       * @return {string}
       */
     static escapeHtml(p) {
-        if (typeof p == "string") {
-            const map = {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            };
-
-            return p.replace(/[&<>"']/g, function(m) { return map[m]; });
-        } else {
-            return String(p);
+        if (p === null || p === undefined) {
+            return '';
         }
+
+        if (typeof p !== "string") {
+            p = String(p);
+        }
+
+        const map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            '/': '&#x2F;',
+            "'": '&#039;',
+            '`': '&#x60;'
+        };
+
+        return p.replace(/[&<>"'`/]/g, function(m) { return map[m]; });
     }
 
     // http://stackoverflow.com/questions/6251937/how-to-get-selecteduser-highlighted-text-in-contenteditable-element-and-replac
