@@ -235,7 +235,7 @@ class UrlHelper {
      * @return false|string false if something went wrong, otherwise string contents
      */
     // TODO: max_size currently only works for CURL transfers
-    // TODO: multiple-argument way is deprecated, first parameter is a hash now
+    // TODO: multiple-argument way is deprecated, first parameter is an array now
     public static function fetch(array|string $options /* previously: 0: $url , 1: $type = false, 2: $login = false, 3: $pass = false,
                 4: $post_query = false, 5: $timeout = 15, 6: $timestamp = 0, 7: $useragent = false, 8: $encoding = false,
                 9: $auth_type = "basic" */): false|string {

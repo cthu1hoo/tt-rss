@@ -218,6 +218,9 @@ class PluginHost {
     /** @see Plugin::hook_articles_publish_toggled() */
     const HOOK_ARTICLES_PUBLISH_TOGGLED = "hook_articles_publish_toggled";
 
+    /** @see Plugin::hook_fetch_url() */
+    const HOOK_FETCH_URL = "hook_fetch_url";
+
     const KIND_ALL = 1;
     const KIND_SYSTEM = 2;
     const KIND_USER = 3;
