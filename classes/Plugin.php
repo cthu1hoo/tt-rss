@@ -734,4 +734,18 @@ abstract class Plugin {
     function hook_articles_publish_toggled(array $article_ids) {
         user_error("Dummy method invoked.", E_USER_ERROR);
     }
+
+    /** Invoked by UrlFetcher when fetching an arbitrary URL
+     *
+     *  @param array<string, bool|int|string>|string $options either URL or options for fetching URL (see UrlFetcher)
+     *
+     *  @return array{0: ?string, 1: FetchResult} Tuple of (body, FetchResult).
+     *
+     *  @see UrlFetcher::fetch()
+     */
+    function hook_fetch_url(array|string $options): array {
+        user_error("Dummy method invoked.", E_USER_ERROR);
+
+        return ["", new FetchResult("", -1, "", "", "", "", "", [])];
+    }
 }

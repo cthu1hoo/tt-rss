@@ -57,11 +57,31 @@ class UrlFetcher {
      *         Body is null on failure; FetchResult contains error metadata and response headers in all cases.
      */
     // TODO: max_size currently only works for CURL transfers
-    // TODO: multiple-argument way is deprecated, first parameter is a hash now
+    // TODO: multiple-argument way is deprecated, first parameter is an array now
     public static function fetch(array|string $options /* previously: 0: $url , 1: $type = false, 2: $login = false, 3: $pass = false,
                 4: $post_query = false, 5: $timeout = 15, 6: $timestamp = 0, 7: $useragent = false, 8: $encoding = false,
                 9: $auth_type = "basic" */): array {
-        return (new self())->fetchInstance($options);
+
+        $body = null;
+
+        /** @var ?FetchResult */
+        $fetch_result = null;
+
+        PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_FETCH_URL,
+            function ($result, $plugin) use (&$body, &$fetch_result) {
+
+                /** @var ?FetchResult $fetch_result */
+                [$body, $fetch_result] = $result;
+
+                // run until first success
+                return $body !== null && ($fetch_result && $fetch_result->isSuccess());
+            },
+            $options);
+
+        if ($body !== null && ($fetch_result && $fetch_result->isSuccess()))
+            return [$body, $fetch_result];
+        else
+            return (new self())->fetchInstance($options);
     }
 
     /**
@@ -70,7 +90,7 @@ class UrlFetcher {
      *         Body is null on failure; FetchResult contains error metadata and response headers in all cases.
      */
     // TODO: max_size currently only works for CURL transfers
-    // TODO: multiple-argument way is deprecated, first parameter is a hash now
+    // TODO: multiple-argument way is deprecated, first parameter is an array now
     public function fetchInstance(array|string $options /* previously: 0: $url , 1: $type = false, 2: $login = false, 3: $pass = false,
                 4: $post_query = false, 5: $timeout = 15, 6: $timestamp = 0, 7: $useragent = false, 8: $encoding = false,
                 9: $auth_type = "basic" */): array {
@@ -319,7 +339,6 @@ class UrlFetcher {
      */
     private function make_result(?string $body, array $headers = []): array {
         $result = new FetchResult(
-            body: $body,
             error: $this->fetch_last_error,
             statusCode: $this->fetch_last_status_code,
             errorContent: $this->fetch_last_error_content,

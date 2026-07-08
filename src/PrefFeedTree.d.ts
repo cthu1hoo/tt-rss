@@ -65,3 +65,22 @@ interface PrefFeedTreeConstructor {
 declare interface FeedStoreCheckboxModel extends FeedStoreModel, CheckBoxStoreModel {
     getCheckedItems(): FeedStoreItem[];
 }
+
+// ====================================================================
+// PrefFeedTree.js dialogs
+// ====================================================================
+
+/** Edit multiple feeds dialog */
+interface EditMultipleFeedsDialog extends SingleUseDialogBase {
+    toggleField(checkbox: unknown): void;
+}
+
+/** Batch subscribe dialog */
+interface BatchSubscribeDialog extends SingleUseDialogBase {
+}
+
+/** Feeds without recent updates dialog */
+interface InactiveFeedsDialog extends SingleUseDialogBase {
+    getSelectedFeeds(): string[];
+    removeSelected(): void;
+}
