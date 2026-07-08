@@ -63,19 +63,22 @@ class UrlFetcher {
                 9: $auth_type = "basic" */): array {
 
         $body = null;
+
+        /** @var ?FetchResult */
         $fetch_result = null;
 
         PluginHost::getInstance()->chain_hooks_callback(PluginHost::HOOK_FETCH_URL,
             function ($result, $plugin) use (&$body, &$fetch_result) {
 
+                /** @var ?FetchResult $fetch_result */
                 [$body, $fetch_result] = $result;
 
-                /** run until first success (@todo should we strictly check for null here or maybe for $fetch_result->isSuccess()?) */
-                return !empty($body);
+                // run until first success
+                return $body !== null && ($fetch_result && $fetch_result->isSuccess());
             },
             $options);
 
-        if ($body)
+        if ($body !== null && ($fetch_result && $fetch_result->isSuccess()))
             return [$body, $fetch_result];
         else
             return (new self())->fetchInstance($options);
