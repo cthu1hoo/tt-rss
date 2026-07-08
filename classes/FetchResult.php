@@ -17,7 +17,7 @@ class FetchResult {
     ) {}
 
     public function isSuccess(): bool {
-        return $this->statusCode === 200;
+        return $this->statusCode >= 200 && $this->statusCode < 300;
     }
 
     /**
