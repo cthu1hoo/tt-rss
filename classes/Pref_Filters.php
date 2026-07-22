@@ -166,7 +166,9 @@ class Pref_Filters extends Handler {
                 $matches = [];
                 $rules = [];
 
-                $entry_title = $entry["title"];
+                // filter results on frontend show unescaped markup for highlighting so
+                // we sanitize everything here just in case
+                $entry_title = Sanitizer::strip_tags($entry["title"]);
 
                 // technically only one rule may match *here* because we're testing a single (fake) filter defined above
                 // let's keep this forward-compatible in case we'll want to return multiple rules for whatever reason
@@ -194,10 +196,12 @@ class Pref_Filters extends Handler {
                         if ($match_index > 0)
                             $content_preview = '&hellip;' . $content_preview;
 
+                        $content_preview = Sanitizer::strip_tags($content_preview);
+
                     } else if ($rule['type'] == 'link') {
-                        $content_preview = $entry['link'];
+                        $content_preview = Sanitizer::strip_tags($entry['link']);
                     } else if ($rule['type'] == 'author') {
-                        $content_preview = $entry['author'];
+                        $content_preview = Sanitizer::strip_tags($entry['author']);
                     } else if ($rule['type'] == 'tag') {
                         $content_preview = '<i class="material-icons">label_outline</i> ' . implode(', ', $entry_tags);
                     } else {

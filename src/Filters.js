@@ -47,9 +47,9 @@ class Filters {
                                                 .replace("%f", String(test_dialog.results))
                                                 .replace("%d", String(offset));
 
-                                        results_list.innerHTML += result.items.reduce((current, item) => current + `<li title="${App.escapeHtml(item.rules.join('\n'))}"><span class='title'>${App.escapeHtml(item.title)}</span>
+                                        results_list.innerHTML += result.items.reduce((current, item) => current + `<li title="${App.escapeHtml(item.rules.join('\n'))}"><span class='title'>${item.title}</span>
                                                 &mdash; <span class='feed'>${App.escapeHtml(item.feed_title)}</span>, <span class='date'>${App.escapeHtml(item.date)}</span>
-                                                <div class='preview text-muted'>${App.escapeHtml(item.content_preview)}</div></li>`, '');
+                                                <div class='preview text-muted'>${item.content_preview}</div></li>`, '');
 
                                         // get the next batch if there may be more available and testing limits haven't been reached
                                         if (result.pre_filtering_count === test_dialog.limit &&
