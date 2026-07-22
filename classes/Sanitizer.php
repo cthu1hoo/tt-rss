@@ -1,6 +1,39 @@
 <?php
 class Sanitizer {
     /**
+     * DOM-based replacement for strip_tags() - safely strips all HTML tags and attributes,
+     * returning plain text content.
+     *
+     * @param string $html raw HTML string
+     * @return string plain text
+     */
+    public static function strip_tags(string $html): string {
+        if (empty(trim($html))) {
+            return '';
+        }
+
+        $doc = new \DOMDocument();
+
+        // this is another hack to deal with DOMDocument not parsing UTF-8 properly - is it better or not?
+        $encodedHtml = mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8');
+
+        // flags to prevent DOMDocument from adding wrapping <html><body> tags
+        /** @todo could we use similar approach in sanitize() instead of ugly preg_match <body>? */
+        @$doc->loadHTML($encodedHtml, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+
+        $xpath = new \DOMXPath($doc);
+
+        $blacklist = $xpath->query('//script | //style');
+
+        foreach ($blacklist as $element) {
+            $element->parentNode->removeChild($element);
+        }
+
+        // textContent strips out all attributes and returns plaintext of what's left
+        return trim($doc->textContent);
+    }
+
+    /**
      * @param array<int, string> $allowed_elements
      * @param array<int, string> $disallowed_attributes
      */
@@ -125,9 +158,11 @@ class Sanitizer {
     }
 
     /**
+     * Sanitizes HTML fragment - keeps only allowed tags and attribytes.
+     *
      * @param array<int, string>|null $highlight_words Words to highlight in the HTML output.
      *
-     * @return false|string The HTML, or false if an error occurred.
+     * @return false|string Sanitized HTML fragment, or false if an error occurred.
      */
     public static function sanitize(string $str, ?bool $force_remove_images = false, ?int $owner = null, ?string $site_url = null, ?array $highlight_words = null, ?int $article_id = null): false|string {
 
