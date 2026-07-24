@@ -256,7 +256,7 @@ class Config {
         Config::FORBID_PASSWORD_CHANGES => [ "",                        Config::T_BOOL ],
         Config::SESSION_NAME => [ "ttrss_sid",                          Config::T_STRING ],
         Config::AUTH_MIN_INTERVAL => [ 5,                               Config::T_INT ],
-        Config::HTTP_USER_AGENT => [ 'Tiny Tiny RSS/%s (https://codeberg.org/cthulhoo/tt-rss)',
+        Config::HTTP_USER_AGENT => [ 'Tiny Tiny RSS/%s',
                                                                                     Config::T_STRING ],
         Config::HTTP_429_THROTTLE_INTERVAL => [ 3600,               Config::T_INT ],
         Config::DISABLE_LOGIN_FORM => [ "",                             Config::T_BOOL ],
