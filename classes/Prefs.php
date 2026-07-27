@@ -56,6 +56,7 @@ class Prefs {
     const DISABLE_CONDITIONAL_COUNTERS = "DISABLE_CONDITIONAL_COUNTERS";
     const WIDESCREEN_MODE = "WIDESCREEN_MODE";
     const CDM_ENABLE_GRID = "CDM_ENABLE_GRID";
+    const _DEFAULT_PROFILE = "_DEFAULT_PROFILE";
 
     private const _DEFAULTS = [
         Prefs::PURGE_OLD_DAYS => [ 60, Config::T_INT ],
@@ -112,6 +113,7 @@ class Prefs {
         Prefs::DISABLE_CONDITIONAL_COUNTERS => [ false, Config::T_BOOL ],
         Prefs::WIDESCREEN_MODE => [ false, Config::T_BOOL ],
         Prefs::CDM_ENABLE_GRID => [ false, Config::T_BOOL ],
+        Prefs::_DEFAULT_PROFILE => [ "", Config::T_STRING ],
     ];
 
     const _PROFILE_BLACKLIST = [
@@ -124,7 +126,8 @@ class Prefs {
         Prefs::DEFAULT_UPDATE_INTERVAL,
         Prefs::USER_TIMEZONE,
         //Prefs::SORT_HEADLINES_BY_FEED_DATE,
-        Prefs::_PREFS_MIGRATED
+        Prefs::_PREFS_MIGRATED,
+        Prefs::_DEFAULT_PROFILE
     ];
 
     private static ?Prefs $instance = null;

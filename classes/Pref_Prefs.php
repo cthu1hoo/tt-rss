@@ -998,6 +998,7 @@ class Pref_Prefs extends Handler {
 
         if (Prefs::profile_exists($_SESSION["uid"], $id)) {
             $_SESSION["profile"] = $id;
+            Prefs::set(Prefs::_DEFAULT_PROFILE, (string) $id, $_SESSION['uid'], null);
         } else {
             $_SESSION["profile"] = null;
         }

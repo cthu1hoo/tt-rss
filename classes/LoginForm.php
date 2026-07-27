@@ -79,26 +79,7 @@ class LoginForm {
                 });
             });
         },
-        fetchProfiles: function() {
-            const login = dijit.byId("login").attr('value');
 
-            if (login && login != this.previousLogin) {
-                this.previousLogin = login;
-
-                xhr.json("public.php", {op: "getprofiles", login: login},
-                    (reply) => {
-                        const profile = dijit.byId('profile');
-
-                        profile.removeOption(profile.getOptions());
-
-                        reply.forEach((p) => {
-                            profile
-                                .attr("disabled", false)
-                                .addOption(p);
-                        });
-                    });
-            }
-        },
         gotoRegForm: function() {
             window.location.href = "register.php";
             return false;
@@ -129,9 +110,6 @@ class LoginForm {
             <fieldset>
                 <label><?= __("Login:") ?></label>
                 <input name="login" id="login" dojoType="dijit.form.TextBox" type="text"
-                    onchange="UtilityApp.fetchProfiles()"
-                    onfocus="UtilityApp.fetchProfiles()"
-                    onblur="UtilityApp.fetchProfiles()"
                     <?= Config::get(Config::DISABLE_LOGIN_FORM) ? 'disabled="disabled"' : '' ?>
                     required="1" value="<?= $_SESSION["fake_login"] ?? "" ?>" />
             </fieldset>
@@ -142,9 +120,6 @@ class LoginForm {
                 <input type="password" name="password" required="1"
                     dojoType="dijit.form.TextBox"
                     class="input input-text"
-                    onchange="UtilityApp.fetchProfiles()"
-                    onfocus="UtilityApp.fetchProfiles()"
-                    onblur="UtilityApp.fetchProfiles()"
                     <?= Config::get(Config::DISABLE_LOGIN_FORM) ? 'disabled="disabled"' : '' ?>
                     value="<?= $_SESSION["fake_password"] ?? "" ?>"/>
             </fieldset>
@@ -155,14 +130,6 @@ class LoginForm {
             <?php } ?>
 
             <?php if (!Config::get(Config::DISABLE_LOGIN_FORM)) { ?>
-                <fieldset>
-                    <label><?= __("Profile:") ?></label>
-
-                    <select disabled='disabled' name="profile" id="profile" dojoType='dijit.form.Select'>
-                        <option><?= __("Default profile") ?></option>
-                    </select>
-                </fieldset>
-
                 <fieldset class="narrow">
                     <label> </label>
 

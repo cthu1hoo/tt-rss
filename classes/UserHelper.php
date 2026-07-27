@@ -134,6 +134,21 @@ class UserHelper {
                     $_SESSION["access_level"] = $user->access_level;
                     $_SESSION["pwd_hash"] = $user->pwd_hash;
 
+                    // Auto-activate the user's default profile
+                    $default_profile = Prefs::get(Prefs::_DEFAULT_PROFILE, $_SESSION['uid'], null);
+
+                    if ($default_profile !== null && is_numeric($default_profile)) {
+                        $profile_id = (int) $default_profile;
+
+                        $profile_obj = ORM::for_table('ttrss_settings_profiles')
+                            ->where(['id' => $profile_id, 'owner_uid' => $_SESSION['uid']])
+                            ->find_one();
+
+                        if ($profile_obj) {
+                            $_SESSION["profile"] = $profile_id;
+                        }
+                    }
+
                     $user->last_login = Db::NOW();
                     $user->save();
 
