@@ -2,8 +2,6 @@
 /**
  * BackendRouterRegistry registers all backend routes via a predefined
  * route map. Handlers are instantiated lazily on invoke().
- *
- * Generated from backend_routes.txt — do not edit manually.
  */
 class RouterRegistry_Backend extends RouterRegistry {
     /**

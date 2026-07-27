@@ -243,29 +243,6 @@ class Handler_Public extends Handler {
         }
     }
 
-    function getProfiles(): void {
-        $login = $this->request->getString('login');
-        $rv = [];
-
-        if ($login) {
-            $profiles = ORM::for_table('ttrss_settings_profiles')
-                ->table_alias('p')
-                ->select_many('title' , 'p.id')
-                ->join('ttrss_users', ['owner_uid', '=', 'u.id'], 'u')
-                ->where_raw('LOWER(login) = LOWER(?)', [$login])
-                ->order_by_asc('title')
-                ->find_many();
-
-            $rv = [ [ "value" => 0, "label" => __("Default profile") ] ];
-
-            foreach ($profiles as $profile) {
-                $rv[] = [ "label" => $profile->title, "value" => $profile->id ];
-            }
-        }
-
-        Response::json($rv)->send();
-    }
-
     function rss(): void {
         $feed = $this->request->getInt('id');
         $key = $this->request->getString('key');
@@ -325,15 +302,6 @@ class Handler_Public extends Handler {
                 $_SESSION["ref_schema_version"] = Config::get_schema_version();
                 $_SESSION["bw_limit"] = $post->getBool('bw_limit');
 
-                if (!empty($post->getString('profile'))) {
-                    $profile = $post->getInt('profile');
-
-                    $profile_obj = ORM::for_table('ttrss_settings_profiles')
-                        ->where(['id' => $profile, 'owner_uid' => $_SESSION['uid']])
-                        ->find_one();
-
-                    $_SESSION["profile"] = $profile_obj ? $profile : null;
-                }
             } else {
 
                 // start an empty session to deliver login error message
