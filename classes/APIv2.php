@@ -485,13 +485,14 @@ class APIv2 extends Handler {
         $mode = $body->getString('mode', 'all');
         $search_query = $body->getString('search_query');
         $search_lang = $body->getString('search_lang');
+        $is_cat = $body->getBool('is_cat');
 
         if (!in_array($mode, ["all", "1day", "1week", "2week"])) {
             $mode = "all";
         }
 
         $res = Feeds::_catchup(
-            (int)$feed_id, false, $_SESSION["uid"],
+            (int)$feed_id, $is_cat, $_SESSION["uid"],
             $mode, [$search_query, $search_lang]
         );
 
