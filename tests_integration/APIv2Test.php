@@ -1414,6 +1414,28 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
+     * Test that PATCH /feeds/{id}/catchup with is_cat=true catches up an entire category.
+     */
+    public function test_feedCatchup_withIsCat_catchesUpCategory() : void {
+        $sid = $this->login();
+
+        // Category 1 (Technology) contains feeds 1,2,3 → 6 unread articles
+        $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '1', 'is_cat' => 'true']);
+        $body = $this->assertSuccessful($resp, 'unread');
+        $this->assertEquals(6, $body['unread'], 'Category 1 should have 6 unread articles');
+
+        // Catchup the entire category
+        $resp = $this->api('feeds/1/catchup', 'PATCH', ['is_cat' => 'true'], $sid);
+        $body = $this->assertSuccessful($resp, 'feeds/1/catchup');
+        $this->assertEquals(6, $body['updated'], 'All 6 articles in category should be caught up');
+
+        // Verify unread count is now 0
+        $resp = $this->api('unread', 'GET', null, $sid, ['feed_id' => '1', 'is_cat' => 'true']);
+        $body = $this->assertSuccessful($resp, 'unread');
+        $this->assertEquals(0, $body['unread'], 'Category 1 should have 0 unread articles after catchup');
+    }
+
+    /**
      * Test that POST /feeds/{id}/catchup returns 405 (only PATCH allowed).
      */
     public function test_feedCatchup_postMethod_returns405() : void {

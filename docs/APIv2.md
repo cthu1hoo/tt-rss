@@ -305,6 +305,7 @@ Mark articles as read for a feed.
 | Param | Type | Default | Description |
 |---|---|---|---|
 | `mode` | string | `all` | `all`, `1day`, `1week`, `2week` |
+| `is_cat` | bool | false | If `id` refers to a category |
 | `search_query` | string | — | Filter articles before catching up |
 | `search_lang` | string | — | Language for search query (required if `search_query` is set) |
 
