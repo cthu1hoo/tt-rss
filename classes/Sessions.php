@@ -27,6 +27,11 @@ class Sessions implements \SessionHandlerInterface {
         ini_set('session.use_only_cookies', 'true');
         ini_set('session.gc_maxlifetime', $this->session_expire);
         ini_set('session.cookie_lifetime', '0');
+
+        // harden the session cookie against script access and cross-site POSTs;
+        // must be set before the session is actually started
+        ini_set('session.cookie_httponly', '1');
+        ini_set('session.cookie_samesite', 'Lax');
     }
 
     /**
@@ -35,13 +40,18 @@ class Sessions implements \SessionHandlerInterface {
      */
     public function extend_session(): bool {
         if (isset($_COOKIE[$this->session_name]) && $this->session_expire > 0) {
+            // use the options array form so that SameSite is preserved on the refreshed cookie
+            // (the positional-arguments form does not support it)
             return setcookie($this->session_name,
                 $_COOKIE[$this->session_name],
-                time() + $this->session_expire,
-                ini_get('session.cookie_path'),
-                ini_get('session.cookie_domain'),
-                ini_get('session.cookie_secure'),
-                ini_get('session.cookie_httponly'));
+                [
+                    'expires' => time() + $this->session_expire,
+                    'path' => ini_get('session.cookie_path'),
+                    'domain' => ini_get('session.cookie_domain'),
+                    'secure' => (bool)ini_get('session.cookie_secure'),
+                    'httponly' => (bool)ini_get('session.cookie_httponly'),
+                    'samesite' => ini_get('session.cookie_samesite'),
+                ]);
         }
         return false;
     }

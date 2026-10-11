@@ -147,6 +147,15 @@ class Config {
     /** use HTTP proxy for requests */
     const HTTP_PROXY = "HTTP_PROXY";
 
+    /** block outgoing fetches to hosts which resolve to private/reserved addresses
+     * (loopback, RFC1918, CGNAT, link-local, IPv6 ULA); see UrlHelper::SSRF_BLOCKED_CIDRS */
+    const SSRF_PROTECTION = "SSRF_PROTECTION";
+
+    /** comma-separated list of additional CIDR ranges (v4/v6) which are allowed to be fetched
+     * despite being private/reserved, i.e. a whitelist for internal feeds on a trusted network,
+     * i.e. "10.0.0.0/8,192.168.0.0/16" */
+    const SSRF_ALLOWED_CIDRS = "SSRF_ALLOWED_CIDRS";
+
     /** prevent users from changing passwords */
     const FORBID_PASSWORD_CHANGES = "FORBID_PASSWORD_CHANGES";
 
@@ -253,6 +262,8 @@ class Config {
         Config::DAEMON_UNSUCCESSFUL_DAYS_LIMIT => [ 30,             Config::T_INT ],
         Config::LOG_SENT_MAIL => [ "",                                  Config::T_BOOL ],
         Config::HTTP_PROXY => [ "",                                     Config::T_STRING ],
+        Config::SSRF_PROTECTION => [ "true",                             Config::T_BOOL ],
+        Config::SSRF_ALLOWED_CIDRS => [ "",                               Config::T_STRING ],
         Config::FORBID_PASSWORD_CHANGES => [ "",                        Config::T_BOOL ],
         Config::SESSION_NAME => [ "ttrss_sid",                          Config::T_STRING ],
         Config::AUTH_MIN_INTERVAL => [ 5,                               Config::T_INT ],

@@ -15,6 +15,23 @@ class UrlHelper {
         "application/x-bittorrent" => [ "magnet" ],
     ];
 
+    /** default list of private/reserved IP ranges blocked by SSRF protection;
+     * individual ranges can be excepted with Config::SSRF_ALLOWED_CIDRS */
+    const SSRF_BLOCKED_CIDRS = [
+        // IPv4
+        '127.0.0.0/8',     // loopback
+        '0.0.0.0/8',       // "this" network (effectively loopback when connected to)
+        '10.0.0.0/8',      // private (RFC 1918)
+        '172.16.0.0/12',   // private (RFC 1918)
+        '192.168.0.0/16',  // private (RFC 1918)
+        '100.64.0.0/10',   // CGNAT (RFC 6598)
+        '169.254.0.0/16',  // link-local (includes cloud metadata endpoints)
+        // IPv6
+        '::1/128',         // loopback
+        'fc00::/7',        // unique local addresses (ULA)
+        'fe80::/10',       // link-local
+    ];
+
     /** @deprecated Use FetchResult instead */
     static string $fetch_last_error = '';
     /** @deprecated Use FetchResult instead */
@@ -202,6 +219,143 @@ class UrlHelper {
         }
 
         return $url;
+    }
+
+    /**
+     * Unpacks a binary address from inet_pton(), translating IPv4-mapped IPv6
+     * (::ffff:a.b.c.d) addresses to plain IPv4 binary form so that they are
+     * compared against their IPv4 ranges.
+     */
+    private static function normalize_ip_binary(string $bin): string {
+        if (strlen($bin) === 16 && substr($bin, 0, 12) === str_repeat("\x00", 10) . "\xff\xff")
+            return substr($bin, 12);
+
+        return $bin;
+    }
+
+    /**
+     * @return bool whether the given IP address falls within the given CIDR range.
+     * Addresses of different families (IPv4 vs IPv6) never match.
+     */
+    static function ip_in_cidr(string $ip, string $cidr): bool {
+        $ip_bin = @inet_pton($ip);
+        if ($ip_bin === false)
+            return false;
+
+        $ip_bin = self::normalize_ip_binary($ip_bin);
+
+        [$net, $mask_bits] = array_pad(explode('/', $cidr, 2), 2, null);
+
+        $net_bin = @inet_pton(trim($net));
+        if ($net_bin === false)
+            return false;
+
+        $net_bin = self::normalize_ip_binary($net_bin);
+
+        $mask_bits = ($mask_bits === null) ? strlen($net_bin) * 8 : (int)$mask_bits;
+
+        // different address families can never match
+        if (strlen($ip_bin) !== strlen($net_bin))
+            return false;
+
+        if ($mask_bits < 0 || $mask_bits > strlen($net_bin) * 8)
+            return false;
+
+        $full_bytes = intdiv($mask_bits, 8);
+
+        if ($full_bytes > 0 && strncmp($ip_bin, $net_bin, $full_bytes) !== 0)
+            return false;
+
+        $rest_bits = $mask_bits % 8;
+
+        if ($rest_bits > 0) {
+            $mask = (0xff << (8 - $rest_bits)) & 0xff;
+
+            if ((ord($ip_bin[$full_bytes]) & $mask) !== (ord($net_bin[$full_bytes]) & $mask))
+                return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return bool whether the given IP address falls in one of the private/reserved
+     * ranges blocked by SSRF protection (before any SSRF_ALLOWED_CIDRS exceptions)
+     */
+    static function is_blocked_ip(string $ip): bool {
+        foreach (self::SSRF_BLOCKED_CIDRS as $cidr) {
+            if (self::ip_in_cidr($ip, $cidr))
+                return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolves given host to all known A/AAAA addresses.
+     * Literal (IPv4/IPv6) hosts are returned as-is.
+     *
+     * @return list<string>
+     */
+    static function resolve_host_ips(string $host): array {
+        $host = trim($host, '[]'); // strip enclosing brackets from IPv6 literals
+
+        if (filter_var($host, FILTER_VALIDATE_IP))
+            return [$host];
+
+        $ips = [];
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+
+        if (is_array($records)) {
+            foreach ($records as $record) {
+                if (isset($record['ip']))
+                    array_push($ips, $record['ip']);
+
+                if (isset($record['ipv6']))
+                    array_push($ips, $record['ipv6']);
+            }
+        }
+
+        return $ips;
+    }
+
+    /**
+     * Applies SSRF policy to already resolved addresses: if any of them falls
+     * in a blocked (private/reserved) range and is not explicitly excepted via
+     * Config::SSRF_ALLOWED_CIDRS, it must not be fetched.
+     *
+     * @param list<string> $ips
+     * @return string empty string if the addresses are allowed, otherwise the rejection reason
+     */
+    static function ssrf_check_ips(array $ips): string {
+        if (count($ips) === 0)
+            return 'Host does not resolve to any address';
+
+        $allowed_cidrs = array_filter(
+            array_map('trim', explode(',', (string)Config::get(Config::SSRF_ALLOWED_CIDRS))));
+
+        foreach ($ips as $ip) {
+            if (!self::is_blocked_ip($ip))
+                continue;
+
+            foreach ($allowed_cidrs as $cidr) {
+                if (self::ip_in_cidr($ip, $cidr))
+                    continue 2;
+            }
+
+            return "Host resolved to a blocked address: $ip";
+        }
+
+        return '';
+    }
+
+    /**
+     * Convenience method: resolves the host and applies SSRF policy to all resolved addresses.
+     *
+     * @return string empty string if the host is allowed, otherwise the rejection reason
+     */
+    static function ssrf_check_host(string $host): string {
+        return self::ssrf_check_ips(self::resolve_host_ips($host));
     }
 
     static function resolve_redirects(string $url, int $timeout): false|string {

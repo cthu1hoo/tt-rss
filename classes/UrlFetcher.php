@@ -158,15 +158,31 @@ class UrlFetcher {
 
         Debug::log("[UrlFetcher] validated url: $url", Debug::LOG_EXTENDED);
 
+        $resolve_entries = [];
+
         // this skip is needed for integration tests, please don't enable in production
         if (!getenv('IS_INTEGRATION_TESTING')) {
-            $url_host = parse_url($url, PHP_URL_HOST);
-            $ip_addr = gethostbyname($url_host);
+            $url_host = trim((string)parse_url($url, PHP_URL_HOST), '[]');
+            $resolved_ips = UrlHelper::resolve_host_ips($url_host);
 
-            if (!$ip_addr || str_starts_with($ip_addr, '127.')) {
-                $this->fetch_last_error = "URL hostname failed to resolve or resolved to a loopback address ($ip_addr)";
+            $ssrf_error = UrlHelper::ssrf_check_ips($resolved_ips);
+
+            if ($ssrf_error !== '') {
+                $this->fetch_last_error = "URL hostname failed SSRF policy check: $ssrf_error";
                 return $this->make_result(null, []);
             }
+
+            // pin vetted addresses for the duration of this request, so the addresses we
+            // checked and the addresses we actually connect to are the same ones
+            // (protection against DNS rebinding)
+            $port = (int)parse_url($url, PHP_URL_PORT);
+
+            if (!$port)
+                $port = (strtolower((string)parse_url($url, PHP_URL_SCHEME)) === 'https') ? 443 : 80;
+
+            $resolve_entries = array_map(
+                fn(string $ip) => sprintf('%s:%d:%s', $url_host, $port, $ip),
+                $resolved_ips);
         }
 
         $req_options = [
@@ -175,7 +191,7 @@ class UrlFetcher {
             RequestOptions::HEADERS => [
                 'User-Agent' => $useragent ?: Config::get_user_agent(),
             ],
-            'curl' => [],
+            'curl' => $resolve_entries ? [\CURLOPT_RESOLVE => $resolve_entries] : [],
         ];
 
         if ($followlocation) {
@@ -187,6 +203,18 @@ class UrlFetcher {
                         $this->fetch_effective_url = (string) $uri;
                         throw new GuzzleHttp\Exception\RequestException('URL received during redirection failed extended validation.',
                             $request, $response);
+                    }
+
+                    // vet each redirect target host under the SSRF policy as well
+                    if (!getenv('IS_INTEGRATION_TESTING')) {
+                        $redirect_host = trim((string)parse_url((string)$uri, PHP_URL_HOST), '[]');
+                        $ssrf_error = UrlHelper::ssrf_check_host($redirect_host);
+
+                        if ($ssrf_error !== '') {
+                            $this->fetch_effective_url = (string) $uri;
+                            throw new GuzzleHttp\Exception\RequestException("URL received during redirection failed SSRF policy check: $ssrf_error",
+                                $request, $response);
+                        }
                     }
                 },
             ];
@@ -319,6 +347,13 @@ class UrlFetcher {
             if (!$this->fetch_effective_ip_addr || str_starts_with($this->fetch_effective_ip_addr, '127.')) {
                 $this->fetch_last_error = 'URL hostname received after redirection failed to resolve or resolved to a loopback address (' .
                     $this->fetch_effective_ip_addr . ')';
+                return $this->make_result(null, $this->responseHeaders($response));
+            }
+
+            $ssrf_error = UrlHelper::ssrf_check_host(trim((string)parse_url($this->fetch_effective_url, PHP_URL_HOST), '[]'));
+
+            if ($ssrf_error !== '') {
+                $this->fetch_last_error = "URL hostname received after redirection failed SSRF policy check: $ssrf_error";
                 return $this->make_result(null, $this->responseHeaders($response));
             }
         }
