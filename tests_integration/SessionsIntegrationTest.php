@@ -94,6 +94,30 @@ final class SessionsIntegrationTest extends DbTestCase {
         return base64_decode($b64Data);
     }
 
+    // ── configure() ───────────────────────────────────────────────────────────
+
+    public function test_configure_hardens_session_cookie(): void {
+        $sessions = new Sessions();
+        $sessions->configure();
+
+        $this->assertTrue(
+            (bool) ini_get('session.cookie_httponly'),
+            'configure() should enable session.cookie_httponly'
+        );
+
+        $this->assertNotSame(
+            '',
+            (string) ini_get('session.cookie_samesite'),
+            'configure() should set a non-empty session.cookie_samesite'
+        );
+
+        $this->assertContains(
+            strtolower((string) ini_get('session.cookie_samesite')),
+            ['lax', 'strict'],
+            'configure() should set SameSite to Lax or stricter'
+        );
+    }
+
     // ── exists() ──────────────────────────────────────────────────────────────
 
     public function test_exists_returns_false_for_nonexistent_session(): void {
