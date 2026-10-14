@@ -388,7 +388,7 @@ class Article {
                         <div class="row">
                             <div class="title"><a target="_blank" rel="noopener noreferrer"
                                 title="${App.escapeHtml(hl.title)}"
-                                href="${App.escapeHtml(hl.link)}">${hl.title}</a></div>
+                                href="${App.escapeHtml(hl.link)}">${App.escapeHtml(hl.title)}</a></div>
                             <div class="date">${App.escapeHtml(hl.updated_long)}</div>
                         </div>
                         <div class="row">
