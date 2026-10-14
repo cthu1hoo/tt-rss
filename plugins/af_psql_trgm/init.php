@@ -17,6 +17,7 @@ class Af_Psql_Trgm extends Plugin {
     }
 
     /** @return void */
+    #[\BackendMethod]
     function save() {
         $similarity = (float) $_POST["similarity"];
         $min_title_length = (int) $_POST["min_title_length"];
@@ -49,6 +50,7 @@ class Af_Psql_Trgm extends Plugin {
     }
 
     /** @return void */
+    #[\BackendMethod]
     function showrelated() {
         $id = (int) $_REQUEST['id'];
         $owner_uid = $_SESSION["uid"];

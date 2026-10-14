@@ -29,6 +29,7 @@ class Share extends Plugin {
     }
 
     /** @return void */
+    #[\BackendMethod]
     function unshare() {
         $id = $_REQUEST['id'];
 
@@ -57,6 +58,7 @@ class Share extends Plugin {
     }
 
     /** @return void */
+    #[\BackendMethod]
     function clearArticleKeys() {
         $sth = $this->pdo->prepare("UPDATE ttrss_user_entries SET uuid = '' WHERE
             owner_uid = ?");
@@ -66,6 +68,7 @@ class Share extends Plugin {
     }
 
     /** @return void */
+    #[\BackendMethod]
     function newkey() {
         $id = $_REQUEST['id'];
         $uuid = uniqid_short();
@@ -236,6 +239,7 @@ class Share extends Plugin {
     }
 
     /** @return void */
+    #[\BackendMethod]
     function shareDialog() {
         $id = (int)clean($_REQUEST['id'] ?? 0);
 

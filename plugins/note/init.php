@@ -24,6 +24,7 @@ class Note extends Plugin {
             style='cursor : pointer' title=\"".__('Edit article note')."\">note</i>";
     }
 
+    #[\BackendMethod]
     function edit() : void {
         $id = clean($_REQUEST['id']);
 
@@ -52,6 +53,7 @@ class Note extends Plugin {
         <?php
     }
 
+    #[\BackendMethod]
     function setNote() : void {
         $id = (int)clean($_REQUEST["id"]);
         $note = clean($_REQUEST["note"]);

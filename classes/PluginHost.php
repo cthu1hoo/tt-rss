@@ -868,11 +868,34 @@ class PluginHost {
     }
 
     /**
+     * Whether a plugin method is callable through the authenticated backend plugin route
+     * (classes/PluginHandler::catchall()). Only methods explicitly annotated with
+     * #[\BackendMethod] are allowed; hook_*, lifecycle and internal plugin methods are not.
+     */
+    static function is_backend_method(Plugin $sender, string $method): bool {
+        try {
+            $reflector = new ReflectionMethod($sender, $method);
+        } catch (ReflectionException) {
+            return false;
+        }
+
+        return (bool) $reflector->getAttributes(BackendMethod::class);
+    }
+
+    /**
      * handled by classes/PluginHandler.php, requires valid session
+     *
+     * Returns null (and logs a warning) if the method is not annotated with #[\BackendMethod],
+     * i.e. it is not reachable through classes/PluginHandler::catchall().
      *
      * @param array<int|string, mixed> $params
      */
-    function get_method_url(Plugin $sender, string $method, array $params = []): string  {
+    function get_method_url(Plugin $sender, string $method, array $params = []): ?string  {
+        if (!self::is_backend_method($sender, $method)) {
+            user_error("get_method_url: requested method '$method' of '" . get_class($sender) . "' is not a #[\BackendMethod] endpoint.");
+            return null;
+        }
+
         return Config::get_self_url() . "/backend.php?" .
             http_build_query([
                 'op' => 'pluginhandler',
