@@ -267,7 +267,7 @@ class Article {
                     <span>${__('Attachments')}</span>
                     <div dojoType="dijit.Menu" style="display: none">
                     ${enclosures.entries.map((enc) => `
-                            <div onclick='Article.popupOpenUrl("${App.escapeHtml(enc.content_url)}")'
+                            <div data-attachment-url="${App.escapeHtml(enc.content_url)}"
                                 title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}" dojoType="dijit.MenuItem">
                                     ${App.escapeHtml(enc.title ? enc.title : enc.filename)}
                             </div>
@@ -601,13 +601,23 @@ class Article {
 // where App.escapeHtml() is sufficient) instead of an inline onclick JS string
 // literal, which entity escaping cannot protect.
 // capture phase on purpose: headline row footer uses onclick="event.stopPropagation()"
-// (see Headlines.renderHeadlineRow), which would swallow bubbling clicks before
-// they ever reach a document-level bubble listener.
+// (see Headlines.renderHeadlineRow) and dijit menu items stop click events,
+// either would swallow bubbling clicks before they reach a document-level
+// bubble listener.
 document.addEventListener("click", function(event) {
-    const tag_link = /** @type {HTMLElement | null} */ (/** @type {HTMLElement | null} */ (event.target).closest("a.tag[data-tag]"));
+    const target = /** @type {HTMLElement | null} */ (event.target);
 
-    if (!tag_link) return;
+    const tag_link = /** @type {HTMLElement | null} */ (target.closest("a.tag[data-tag]"));
 
-    event.preventDefault();
-    Feeds.searchTag(tag_link.dataset.tag);
+    if (tag_link) {
+        event.preventDefault();
+        Feeds.searchTag(tag_link.dataset.tag);
+        return;
+    }
+
+    const attachment = /** @type {HTMLElement | null} */ (target.closest("[data-attachment-url]"));
+
+    if (attachment) {
+        Article.popupOpenUrl(attachment.dataset.attachmentUrl);
+    }
 }, true);
