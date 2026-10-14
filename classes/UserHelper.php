@@ -340,10 +340,31 @@ class UserHelper {
             print $message;
     }
 
-    static function check_otp(int $owner_uid, int $otp_check) : bool {
+    /**
+     * Verifies a TOTP code for a user. Zero leeway: only the current time window
+     * validates, which keeps the guessable code space at one value per window.
+     * @param int $owner_uid
+     * @param int|string $otp_check
+     */
+    static function check_otp(int $owner_uid, int|string $otp_check) : bool {
         $otp = TOTP::create(self::get_otp_secret($owner_uid, true));
 
-        return $otp->now()  == $otp_check;
+        return self::otp_code_equals($otp->now(), $otp_check);
+    }
+
+    /**
+     * Constant-time comparison of a submitted TOTP code against the current one.
+     * Submitted codes often arrive as int (leading zeros lost), so they are
+     * padded back to the generator's digit count before comparing.
+     * @param string $now current code as reported by TOTP::now()
+     * @param int|string $otp_check submitted code
+     */
+    static function otp_code_equals(string $now, int|string $otp_check) : bool {
+        $submitted = is_int($otp_check)
+            ? sprintf("%0" . strlen($now) . "u", $otp_check)
+            : (string) $otp_check;
+
+        return hash_equals($now, $submitted);
     }
 
     static function disable_otp(int $owner_uid) : bool {
@@ -372,7 +393,7 @@ class UserHelper {
             $otp = TOTP::create($secret);
             $user = ORM::for_table('ttrss_users')->find_one($owner_uid);
 
-            if ($otp->now() == $otp_check && $user) {
+            if (self::otp_code_equals($otp->now(), $otp_check) && $user) {
 
                 $user->otp_enabled = true;
                 $user->save();

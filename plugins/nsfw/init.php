@@ -108,6 +108,7 @@ class NSFW extends Plugin {
         <?php
     }
 
+    #[\BackendMethod]
     function save() : void {
         $tags = implode(", ",
             FeedItem_Common::normalize_categories(explode(",", $_POST["tags"] ?? "")));

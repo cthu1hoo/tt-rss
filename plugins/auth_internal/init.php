@@ -12,35 +12,264 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
         $host->add_hook($host::HOOK_AUTH_USER, $this);
     }
 
-    /** @param string $service */
+    /**
+     * Authenticates against the internal user database.
+     *
+     * Rate limiting (SECURITY_PLAN §6):
+     *  - every failed credential verification (password, app password, TOTP code)
+     *    updates ttrss_users.last_auth_attempt;
+     *  - a fresh attempt for the same user is refused outright if the last failed
+     *    attempt is younger than AUTH_MIN_INTERVAL (this now covers the OTP and
+     *    app password/service paths too, which used to bypass throttling);
+     *  - the OTP two-step flow is bound to the session: the verified first factor
+     *    is banked in $_SESSION and the second step verifies the code only,
+     *    guarded by a per-session wrong-code counter. The counter itself is
+     *    session-scoped (a fresh cookie resets it), but getting a new pending
+     *    marker counts as an attempt, so the per-user AUTH_MIN_INTERVAL floor
+     *    still applies and caps the guess rate. Deliberately no new DB columns.
+     *
+     * @param string|null $login
+     * @param string|null $password
+     * @param string|null $service app password service (AUTH_SERVICE_API etc), null for form logins
+     * @return false|int (false if failed, user id otherwise; the OTP form path renders and exits)
+     * @throws PDOException
+     * @throws Exception
+     */
     function authenticate($login, $password, $service = '') {
 
+        $login = is_string($login) ? $login : null;
+        $service = is_string($service) ? $service : '';
         $otp = (int) ($_REQUEST["otp"] ?? 0);
 
         // don't bother with null/null logins for auth_external etc
-        if ($login && Config::get_schema_version() > 96) {
+        if (!$login || !Config::get_schema_version() > 96)
+            return false;
 
-            $user_id = UserHelper::find_user_by_login($login);
+        // form logins can be disabled globally; service (app password) logins cannot
+        if ($service === '' && Config::get(Config::DISABLE_LOGIN_FORM))
+            return false;
+
+        $user_id = UserHelper::find_user_by_login($login);
+
+        // per-user minimum interval between failed attempts. exempts the bound
+        // OTP second step only; every other attempt (including app passwords)
+        // goes through it.
+        $pending_user_id = (int) ($_SESSION["otp_pending"]["user_id"] ?? 0);
+        $is_otp_second_step = $otp && $pending_user_id && $this->otp_pending_fresh() === $pending_user_id;
+
+        if (!$this->throttle_check($user_id, $is_otp_second_step))
+            return false;
+
+        // second step of the two-step OTP flow: first factor is already banked in
+        // the session, verify the code only.
+        if ($is_otp_second_step && $pending_user_id === $user_id) {
+            return $this->otp_second_step($user_id, $otp);
+        }
+
+        // service (app password) logins: check the app password first. for
+        // OTP-enabled users app passwords are the only accepted service
+        // credential, so don't fall back to the regular password there.
+        if ($service !== '' && Config::get_schema_version() > 138) {
+            $app_password_result = $user_id ? $this->check_app_password($login, (string) $password, $service) : false;
+
+            if ($app_password_result) {
+                return $app_password_result;
+            }
 
             if ($user_id && UserHelper::is_otp_enabled($user_id)) {
+                $this->record_auth_attempt($user_id);
+                return false;
+            }
+        }
 
-                // only allow app passwords for service logins if OTP is enabled
-                if ($service && Config::get_schema_version() > 138) {
-                    return $this->check_app_password($login, $password, $service);
-                }
+        if (!$this->check_password($user_id ?: 0, (string) $password)) {
+            $this->record_auth_attempt($user_id);
+            return false;
+        }
 
-                if (Config::get(Config::DISABLE_LOGIN_FORM))
-                    return false;
+        if ($user_id && UserHelper::is_otp_enabled($user_id)) {
+            if ($otp && $this->verify_otp_code($user_id, $otp)) {
+                unset($_SESSION["otp_pending"]);
+                return $user_id;
+            }
 
-                if ($otp) {
-                    if ($this->check_password($user_id, $password) && UserHelper::check_otp($user_id, $otp))
-                        return $user_id;
-                    else
-                        return false;
+            // unbound (cookie-less / expired marker) attempt with a wrong code:
+            // rate limit it like a failed password, otherwise the 6 digit code
+            // space could be hammered at line rate whenever the password is known
+            if ($otp) {
+                $this->record_auth_attempt($user_id);
+            }
 
-                } else {
-                    $return = urlencode(with_trailing_slash($_REQUEST["return"]));
-                    ?>
+            return $this->otp_first_step($user_id, (string) $login);
+        }
+
+        return $user_id;
+    }
+
+    /** Minimum interval (seconds) between failed authentication attempts of the same user */
+    const THROTTLE_DEFAULT_SECONDS = 5;
+    /** How long the verified first factor of the OTP flow stays valid */
+    const OTP_PENDING_TIMEOUT_SECONDS = 600;
+    /** Wrong TOTP codes accepted per session before the second step locks itself down */
+    const OTP_MAX_WRONG_CODE_ATTEMPTS = 5;
+    /** Lockout duration for the OTP second step after too many wrong codes */
+    const OTP_ATTEMPTS_RESET_SECONDS = 300;
+
+    /**
+     * Enforces AUTH_MIN_INTERVAL between failed authentication attempts of the
+     * same user. Covers every credential verification path of Auth_Internal
+     * (password, app password, TOTP) - previously the OTP branches bypassed it
+     * entirely.
+     *
+     * @param int|null $user_id null for unknown logins (throttling is done once
+     *   the user is known; the login itself just fails)
+     * @param bool $is_exempt set for the bound OTP second step only
+     * @return bool true if the attempt may proceed
+     */
+    private function throttle_check(?int $user_id, bool $is_exempt = false): bool {
+        if ($is_exempt || Config::get_schema_version() < 145)
+            return true;
+
+        if (!$user_id)
+            return true;
+
+        $user = ORM::for_table('ttrss_users')->find_one($user_id);
+
+        if ($user && $user->last_auth_attempt) {
+            $last_auth_attempt = strtotime($user->last_auth_attempt);
+
+            if ($last_auth_attempt && time() - $last_auth_attempt < $this->auth_min_interval()) {
+                Logger::log(E_USER_NOTICE, "Too many authentication attempts for {$user->login}, throttled.");
+
+                // start an empty session to deliver login error message
+                self::ensure_session();
+
+                $_SESSION["login_error_msg"] = __("Too many authentication attempts, throttled.");
+
+                // deliberately not bumping last_auth_attempt here: a sustained
+                // attack would otherwise extend the window indefinitely and deny
+                // the legitimate user login for as long as it runs
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Starts a session if the request doesn't carry an active one (first login
+     * POST without a session cookie, etc). Needed because throttling messages and
+     * the OTP two-step state live in $_SESSION.
+     */
+    private static function ensure_session(): void {
+        if (session_status() != PHP_SESSION_ACTIVE)
+            session_start();
+    }
+
+    private function auth_min_interval(): int {
+        $interval = Config::get(Config::AUTH_MIN_INTERVAL);
+        return is_numeric($interval) ? (int) $interval : self::THROTTLE_DEFAULT_SECONDS;
+    }
+
+    /**
+     * Stamps ttrss_users.last_auth_attempt, which throttling is measured from.
+     * Called after a failed credential verification (password, app password or
+     * TOTP code) and when a new OTP pending marker is established, so that the
+     * number of attempts a user can make per unit of time is bounded regardless
+     * of which factor failed. No-op for unknown logins and on schemas without
+     * the column (pre-145).
+     * @param int|null $user_id
+     */
+    private function record_auth_attempt(?int $user_id): void {
+        if (!$user_id || Config::get_schema_version() < 145)
+            return;
+
+        $user = ORM::for_table('ttrss_users')->find_one($user_id);
+
+        if ($user) {
+            $user->last_auth_attempt = Db::NOW();
+            $user->save();
+        }
+    }
+
+    /**
+     * Verifies a TOTP code against the user's secret using constant-time
+     * comparison. No leeway: only the current time window validates.
+     * @param int $user_id
+     * @param int $otp
+     */
+    private function verify_otp_code(int $user_id, int $otp): bool {
+        return UserHelper::check_otp($user_id, $otp);
+    }
+
+    /**
+     * Verifies the second step of the two-step OTP flow against the first factor
+     * banked in the session. Per-session wrong-code counter (a new session
+     * cookie resets it - the per-user AUTH_MIN_INTERVAL still rate-limits the
+     * first factor).
+     * @param int $user_id
+     * @param int $otp
+     * @return false|int
+     */
+    private function otp_second_step(int $user_id, int $otp): false|int {
+        self::ensure_session();
+
+        if ($this->otp_lockout_until() > time()) {
+            $_SESSION["login_error_msg"] = __("Too many authentication attempts, throttled.");
+            return false;
+        }
+
+        if ($this->verify_otp_code($user_id, $otp)) {
+            unset($_SESSION["otp_pending"]);
+            return $user_id;
+        }
+
+        $attempts = (int) ($_SESSION["otp_pending"]["attempts"] ?? 0) + 1;
+        $_SESSION["otp_pending"]["attempts"] = $attempts;
+
+        if ($attempts >= self::OTP_MAX_WRONG_CODE_ATTEMPTS) {
+            $_SESSION["otp_pending"]["lockout_until"] = time() + self::OTP_ATTEMPTS_RESET_SECONDS;
+        }
+
+        return false;
+    }
+
+    /**
+     * First step of the two-step OTP flow: password has verified, bank the first
+     * factor in the session (so the second step doesn't re-verify - and can't be
+     * used to re-roll - the password) and render the OTP input form.
+     * @param int $user_id
+     * @param string $login
+     * @return never
+     */
+    private function otp_first_step(int $user_id, string $login): never {
+        self::ensure_session();
+
+        // preserve wrong-code counter / lockout across a re-render within the
+        // pending window
+        $existing = $this->otp_pending_fresh();
+
+        if ($existing === $user_id) {
+            $_SESSION["otp_pending"]["time"] = time();
+        } else {
+            // anchoring a NEW pending marker server-side counts as an attempt:
+            // a cookie-less attacker (or one discarding cookies to reset the
+            // per-session wrong-code counter) stays limited to one attempt per
+            // AUTH_MIN_INTERVAL for this user. refreshing an existing marker is
+            // not counted again.
+            $this->record_auth_attempt($user_id);
+
+            $_SESSION["otp_pending"] = [
+                'user_id' => $user_id,
+                'time' => time(),
+                'attempts' => 0,
+            ];
+        }
+
+        unset($_SESSION["login_error_msg"]);
+
+        $return = urlencode(with_trailing_slash((string) ($_REQUEST["return"] ?? "")));
+        ?>
                     <!DOCTYPE html>
                     <html>
                         <head>
@@ -102,64 +331,28 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                         </html>
                     <?php
                     exit;
-                }
-            }
-        }
+    }
 
-        // service logins: check app passwords first but allow regular password
-        // as a fallback if OTP is not enabled
+    /**
+     * @return int|false user id of a fresh (non-expired, non-locked-out) pending
+     *   first factor banked in the session, false otherwise
+     */
+    private function otp_pending_fresh(): false|int {
+        $pending = $_SESSION["otp_pending"] ?? null;
 
-        if ($service && Config::get_schema_version() > 138) {
-            $user_id = $this->check_app_password($login, $password, $service);
-
-            if ($user_id)
-                return $user_id;
-        }
-
-        if (Config::get(Config::DISABLE_LOGIN_FORM))
+        if (!is_array($pending) || empty($pending["user_id"]))
             return false;
 
-        if ($login) {
-            $user = ORM::for_table('ttrss_users')
-                ->where_raw('LOWER(login) = LOWER(?)', [$login])
-                ->find_one();
-
-            if ($user) {
-                if (Config::get_schema_version() >= 145) {
-                    if ($user->last_auth_attempt) {
-                        $last_auth_attempt = strtotime($user->last_auth_attempt);
-
-                        if ($last_auth_attempt && time() - $last_auth_attempt < Config::get(Config::AUTH_MIN_INTERVAL)) {
-                            Logger::log(E_USER_NOTICE, "Too many authentication attempts for {$user->login}, throttled.");
-
-                            // start an empty session to deliver login error message
-                            if (session_status() != PHP_SESSION_ACTIVE)
-                                session_start();
-
-                            $_SESSION["login_error_msg"] = __("Too many authentication attempts, throttled.");
-
-                            $user->last_auth_attempt = Db::NOW();
-                            $user->save();
-
-                            return false;
-                        }
-                    }
-                }
-
-                $auth_result = $this->check_password($user->id, $password);
-
-                if ($auth_result) {
-                    return $auth_result;
-                } else {
-                    if (Config::get_schema_version() >= 145) {
-                        $user->last_auth_attempt = Db::NOW();
-                        $user->save();
-                    }
-                }
-            }
+        if (($pending["time"] ?? 0) + self::OTP_PENDING_TIMEOUT_SECONDS < time()) {
+            unset($_SESSION["otp_pending"]);
+            return false;
         }
 
-        return false;
+        return (int) $pending["user_id"];
+    }
+
+    private function otp_lockout_until(): int {
+        return (int) ($_SESSION["otp_pending"]["lockout_until"] ?? 0);
     }
 
     /**

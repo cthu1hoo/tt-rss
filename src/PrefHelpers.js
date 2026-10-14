@@ -494,9 +494,9 @@ class HelpersPlugins {
                                 ${plugin.is_system ?
                                     App.FormFields.button_tag("", "", {icon: "security", disabled: true}) : ''}
                                 ${plugin.more_info ?
-                                        App.FormFields.button_tag("", "", {icon: "help", class: 'alt-info', onclick: `window.open("${App.escapeHtml(plugin.more_info)}")`}) : ''}
+                                        App.FormFields.button_tag("", "", {icon: "help", class: 'alt-info', "data-plugin-info-url": plugin.more_info}) : ''}
                                 ${is_admin && plugin.has_data ?
-                                    App.FormFields.button_tag("", "", {icon: "clear", title: __("Clear data"), onclick: `Helpers.Plugins.clearData("${App.escapeHtml(plugin.name)}")`}) : ''}
+                                    App.FormFields.button_tag("", "", {icon: "clear", title: __("Clear data"), "data-plugin-clear-name": plugin.name}) : ''}
                             </div>
                             <div class='version text-muted'>${App.escapeHtml(plugin.version)}</div>
                         </li>
@@ -619,3 +619,30 @@ class Helpers {
     /** @type {typeof HelpersOPML} */
     static OPML = HelpersOPML;
 }
+
+// Delegated click handlers for plugin action buttons rendered by
+// HelpersPlugins: info URL / plugin name ride in data-* attributes (plain HTML
+// attribute context, escaped by FormFields.attributes_to_string) instead of
+// inline onclick JS string literals, which App.escapeHtml() cannot protect.
+// Registered here because the prefs bundle does not include Article.js.
+// Capture phase for consistency with the other delegates and dijit buttons.
+document.addEventListener("click", function(event) {
+    const target = /** @type {HTMLElement | null} */ (event.target);
+
+    // no tag prefix in selectors on purpose: dijit.form.Button rebuilds the
+    // declarative <button> into a span/div tree and carries custom attributes
+    // onto one of the generated nodes, so matching on the attribute alone is
+    // what survives widget instantiation.
+    const info_btn = /** @type {HTMLElement | null} */ (target.closest("[data-plugin-info-url]"));
+
+    if (info_btn) {
+        window.open(info_btn.dataset.pluginInfoUrl);
+        return;
+    }
+
+    const clear_btn = /** @type {HTMLElement | null} */ (target.closest("[data-plugin-clear-name]"));
+
+    if (clear_btn) {
+        Helpers.Plugins.clearData(clear_btn.dataset.pluginClearName ?? "");
+    }
+}, true);

@@ -8,6 +8,12 @@ class PluginHandler extends Handler {
 
         if ($plugin) {
             if (method_exists($plugin, $method)) {
+                if (!PluginHost::is_backend_method($plugin, $method)) {
+                    user_error("Rejected {$plugin_name}->{$method}(): not a #[\BackendMethod] plugin endpoint.", E_USER_WARNING);
+                    Response::json(Errors::to_array(Errors::E_UNAUTHORIZED))->send();
+                    return;
+                }
+
                 $plugin->$method();
             } else {
                 user_error("Rejected {$plugin_name}->{$method}(): unknown method.", E_USER_WARNING);

@@ -29,6 +29,13 @@
    }
 
    function pluginhandler_tags(\Plugin $plugin, string $method): string {
+      // fail loudly at render time instead of emitting a form which the backend route
+      // would reject with 401 (see \PluginHandler::catchall() / #[\BackendMethod])
+      if (!\PluginHost::is_backend_method($plugin, $method)) {
+         throw new \InvalidArgumentException("pluginhandler_tags(): method '$method' of '" .
+            get_class($plugin) . "' is not annotated with #[\BackendMethod].");
+      }
+
       return hidden_tag("op", "PluginHandler") .
                hidden_tag("plugin", strtolower(get_class($plugin))) .
                hidden_tag("method", $method);

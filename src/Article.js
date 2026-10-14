@@ -184,20 +184,31 @@ class Article {
     static renderTags(id, tags) {
         return `<span class="tags" title="${App.escapeHtml(tags.join(", "))}" data-tags-for="${id}">
             ${tags.length > 0 ? tags.map((tag) => `
-                <a href="#" onclick="Feeds.searchTag('${App.escapeHtml(tag.trim())}')" class="tag">${App.escapeHtml(tag)}</a>`
+                <a href="#" data-tag="${App.escapeHtml(tag.trim())}" class="tag">${App.escapeHtml(tag)}</a>`
             ).join(", ") : `${__("no tags")}`}</span>`;
     }
 
     /**
+     * Label colors are stored verbatim (no server-side validation), so they
+     * must not be emitted into an attribute unvalidated. Anything that is not
+     * a plain hex color is dropped, falling back to theme defaults.
+     *
+     * @param {string | number | null} color
+     * @returns {string} sanitized color value or empty string
+     */
+    static safeLabelColor(color) {
+        return (/^#[0-9a-fA-F]{3,8}$/).test(String(color ?? "")) ? String(color) : "";
+    }
+
+    /**
      * @param {number} id
-     * @param {number[]} labels label ids
+     * @param {(string | number | null)[][]} labels [id, caption, fg_color, bg_color] tuples
      */
     static renderLabels(id, labels) {
         return `<span class="labels" data-labels-for="${id}">
             ${labels.map((label) => `
-                <a href="#" class="label" data-label-id="${label[0]}"
-                    style="color : ${label[2]}; background-color : ${label[3]}"
-                    onclick="event.stopPropagation(); Feeds.open({feed:'${label[0]}'})">
+                <a href="#" class="label" data-label-id="${App.escapeHtml(label[0])}"
+                    style="color : ${Article.safeLabelColor(label[2])}; background-color : ${Article.safeLabelColor(label[3])}">
                         ${App.escapeHtml(label[1])}
                 </a>`
             ).join("")}
@@ -267,7 +278,7 @@ class Article {
                     <span>${__('Attachments')}</span>
                     <div dojoType="dijit.Menu" style="display: none">
                     ${enclosures.entries.map((enc) => `
-                            <div onclick='Article.popupOpenUrl("${App.escapeHtml(enc.content_url)}")'
+                            <div data-attachment-url="${App.escapeHtml(enc.content_url)}"
                                 title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}" dojoType="dijit.MenuItem">
                                     ${App.escapeHtml(enc.title ? enc.title : enc.filename)}
                             </div>
@@ -388,7 +399,7 @@ class Article {
                         <div class="row">
                             <div class="title"><a target="_blank" rel="noopener noreferrer"
                                 title="${App.escapeHtml(hl.title)}"
-                                href="${App.escapeHtml(hl.link)}">${hl.title}</a></div>
+                                href="${App.escapeHtml(hl.link)}">${App.escapeHtml(hl.title)}</a></div>
                             <div class="date">${App.escapeHtml(hl.updated_long)}</div>
                         </div>
                         <div class="row">
@@ -595,3 +606,40 @@ class Article {
         return this.post_under_pointer;
     }
 }
+
+// Delegated click handler for article tags rendered by Article.renderTags().
+// The tag name travels in a data-tag attribute (plain HTML attribute context,
+// where App.escapeHtml() is sufficient) instead of an inline onclick JS string
+// literal, which entity escaping cannot protect.
+// capture phase on purpose: headline row footer uses onclick="event.stopPropagation()"
+// (see Headlines.renderHeadlineRow) and dijit menu items stop click events,
+// either would swallow bubbling clicks before they reach a document-level
+// bubble listener.
+document.addEventListener("click", function(event) {
+    const target = /** @type {HTMLElement | null} */ (event.target);
+
+    const tag_link = /** @type {HTMLElement | null} */ (target.closest("a.tag[data-tag]"));
+
+    if (tag_link) {
+        event.preventDefault();
+        Feeds.searchTag(tag_link.dataset.tag);
+        return;
+    }
+
+    const attachment = /** @type {HTMLElement | null} */ (target.closest("[data-attachment-url]"));
+
+    if (attachment) {
+        Article.popupOpenUrl(attachment.dataset.attachmentUrl);
+        return;
+    }
+
+    const label_link = /** @type {HTMLElement | null} */ (target.closest("a.label[data-label-id]"));
+
+    if (label_link) {
+        event.preventDefault();
+        // matches the original inline handler: label clicks must not reach the
+        // row's Headlines.click() handler (titleWrap span)
+        event.stopPropagation();
+        Feeds.open({feed: Number(label_link.dataset.labelId)});
+    }
+}, true);

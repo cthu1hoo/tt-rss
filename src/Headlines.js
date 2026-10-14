@@ -675,7 +675,7 @@ class Headlines {
             `
                 <span class='left'>
                     <a href="#" title="${__("Show as feed")}"
-                        onclick='CommonDialogs.generatedFeed("${headlines.id}", ${headlines.is_cat}, "${App.escapeHtml(search_query)}")'>
+                        data-genfeed-id="${App.escapeHtml(String(headlines.id))}" data-genfeed-cat="${headlines.is_cat ? 1 : 0}" data-genfeed-query="${App.escapeHtml(search_query)}">
                         <i class='icon-syndicate material-icons'>rss_feed</i>
                     </a>
                     ${tb.site_url ?
@@ -1717,3 +1717,19 @@ class Headlines {
         }
     }
 }
+
+// Delegated click handler for the "Show as feed" toolbar link rendered by
+// Headlines.renderToolbar(): feed id/search query ride in data-genfeed-*
+// attributes (plain HTML attribute context) instead of an inline onclick JS
+// string literal. Capture phase for consistency with the Article.js delegate
+// and to stay independent of any ancestor stopPropagation().
+document.addEventListener("click", function(event) {
+    const genfeed_link = /** @type {HTMLElement | null} */ (/** @type {HTMLElement | null} */ (event.target).closest("a[data-genfeed-id]"));
+
+    if (!genfeed_link) return;
+
+    event.preventDefault();
+    CommonDialogs.generatedFeed(Number(genfeed_link.dataset.genfeedId),
+                                genfeed_link.dataset.genfeedCat == "1",
+                                genfeed_link.dataset.genfeedQuery);
+}, true);

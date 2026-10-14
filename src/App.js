@@ -770,7 +770,19 @@ class App {
         });
     }
 
-    /** htmlspecialchars()-alike for headlines data-content attribute
+    /** htmlspecialchars()-alike.
+      *
+      * Use for HTML *text nodes* and *plain attribute values* only
+      * (title="…", href="…", data-*="…", etc.).
+      *
+      * WARNING: NOT safe inside inline event handler attributes
+      * (onclick="…"), javascript: URLs or <script> blocks: those embed a
+      * second (JavaScript) language layer which the HTML parser decodes
+      * entities into BEFORE the code is compiled, so entity escaping cannot
+      * prevent JS string breakout there. Put values in data-* attributes and
+      * bind handlers with addEventListener instead (see the delegated capture
+      * listeners in Article.js, Headlines.js, PrefHelpers.js).
+      *
       * @param {string | number | boolean} p
       *
       * @return {string}
