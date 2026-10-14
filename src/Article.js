@@ -184,7 +184,7 @@ class Article {
     static renderTags(id, tags) {
         return `<span class="tags" title="${App.escapeHtml(tags.join(", "))}" data-tags-for="${id}">
             ${tags.length > 0 ? tags.map((tag) => `
-                <a href="#" onclick="Feeds.searchTag('${App.escapeHtml(tag.trim())}')" class="tag">${App.escapeHtml(tag)}</a>`
+                <a href="#" data-tag="${App.escapeHtml(tag.trim())}" class="tag">${App.escapeHtml(tag)}</a>`
             ).join(", ") : `${__("no tags")}`}</span>`;
     }
 
@@ -595,3 +595,19 @@ class Article {
         return this.post_under_pointer;
     }
 }
+
+// Delegated click handler for article tags rendered by Article.renderTags().
+// The tag name travels in a data-tag attribute (plain HTML attribute context,
+// where App.escapeHtml() is sufficient) instead of an inline onclick JS string
+// literal, which entity escaping cannot protect.
+// capture phase on purpose: headline row footer uses onclick="event.stopPropagation()"
+// (see Headlines.renderHeadlineRow), which would swallow bubbling clicks before
+// they ever reach a document-level bubble listener.
+document.addEventListener("click", function(event) {
+    const tag_link = /** @type {HTMLElement | null} */ (/** @type {HTMLElement | null} */ (event.target).closest("a.tag[data-tag]"));
+
+    if (!tag_link) return;
+
+    event.preventDefault();
+    Feeds.searchTag(tag_link.dataset.tag);
+}, true);
