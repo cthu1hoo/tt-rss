@@ -106,8 +106,8 @@ interface Headline {
     num_labels: number;
     /** Content preview */
     content_preview: string;
-    /** Array of label IDs */
-    labels: number[];
+    /** Label tuples: [id, caption, fg_color, bg_color] */
+    labels: (string | number | null)[][];
     /** Left buttons HTML */
     buttons_left: string;
     /** Buttons HTML */

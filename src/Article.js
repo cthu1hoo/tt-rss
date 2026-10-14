@@ -189,15 +189,26 @@ class Article {
     }
 
     /**
+     * Label colors are stored verbatim (no server-side validation), so they
+     * must not be emitted into an attribute unvalidated. Anything that is not
+     * a plain hex color is dropped, falling back to theme defaults.
+     *
+     * @param {string | number | null} color
+     * @returns {string} sanitized color value or empty string
+     */
+    static safeLabelColor(color) {
+        return (/^#[0-9a-fA-F]{3,8}$/).test(String(color ?? "")) ? String(color) : "";
+    }
+
+    /**
      * @param {number} id
-     * @param {number[]} labels label ids
+     * @param {(string | number | null)[][]} labels [id, caption, fg_color, bg_color] tuples
      */
     static renderLabels(id, labels) {
         return `<span class="labels" data-labels-for="${id}">
             ${labels.map((label) => `
-                <a href="#" class="label" data-label-id="${label[0]}"
-                    style="color : ${label[2]}; background-color : ${label[3]}"
-                    onclick="event.stopPropagation(); Feeds.open({feed:'${label[0]}'})">
+                <a href="#" class="label" data-label-id="${App.escapeHtml(label[0])}"
+                    style="color : ${Article.safeLabelColor(label[2])}; background-color : ${Article.safeLabelColor(label[3])}">
                         ${App.escapeHtml(label[1])}
                 </a>`
             ).join("")}
@@ -619,5 +630,16 @@ document.addEventListener("click", function(event) {
 
     if (attachment) {
         Article.popupOpenUrl(attachment.dataset.attachmentUrl);
+        return;
+    }
+
+    const label_link = /** @type {HTMLElement | null} */ (target.closest("a.label[data-label-id]"));
+
+    if (label_link) {
+        event.preventDefault();
+        // matches the original inline handler: label clicks must not reach the
+        // row's Headlines.click() handler (titleWrap span)
+        event.stopPropagation();
+        Feeds.open({feed: Number(label_link.dataset.labelId)});
     }
 }, true);
