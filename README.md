@@ -36,6 +36,12 @@ It comes with multiple improvements and several important caveats.
   - Plugins: similar switch to method annotations for exposing methods;
   - Rootless containers (app, updater, nginx), application code baked into the image, and read-only at runtime;
   - Password hashing upgraded to modern PHP practices i.e. password_hash()/password_verify();
+  - SSRF protection for all outgoing network requests — hosts resolving to private/reserved addresses are blocked by
+    default, with a configurable CIDR whitelist (`TTRSS_SSRF_ALLOWED_CIDRS`);
+  - Session cookies with `HttpOnly` and `SameSite` attributes;
+  - Login attempts throttled (including for OTP-enabled users) to mitigate brute-forcing;
+  - DOM-based html sanitizer replacing fragile regex/`strip_tags()` constructs, various XSS fixes around double-escaped
+    inline handlers/markup;
 
 ## Caveats
 
