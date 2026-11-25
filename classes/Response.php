@@ -10,10 +10,10 @@
  *   Response::json(['status' => 'ok', 'data' => $items]);
  *
  *   // JSON error
- *   Response::error('E_UNKNOWN_METHOD', ['info' => 'foo->bar']);
+ *   Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD, ['info' => 'foo->bar']));
  *
- *   // API-style response with seq/status/content wrapping
- *   Response::api(['data' => $items], Response::STATUS_OK, $seq);
+ *   // legacy API-style response (status/content wrapping)
+ *   Response::api(['data' => $items], Response::STATUS_OK);
  *
  *   // Plain text
  *   Response::text('OK');
@@ -42,7 +42,7 @@ class Response {
      * Create a JSON response.
      *
      * Simply json_encodes the content with optional flags and HTTP status code.
-     * For API-style wrapping (seq/status/content), use Response::api() instead.
+     * For the legacy API status/content wrapping, use Response::api() instead.
      *
      * @param array<int|string, mixed> $content
      * @param int $options json_encode flags (default: 0)
@@ -58,29 +58,6 @@ class Response {
         $response->headers['Content-Type'] = 'application/json; charset=utf-8';
         $response->statusCode = $httpStatus;
         $response->body = json_encode($content, $options);
-
-        return $response;
-    }
-
-    /**
-     * Create an error JSON response.
-     *
-     * @param string $code Error code (e.g., 'E_UNAUTHORIZED')
-     * @param array<string, mixed> $params Error parameters
-     * @return self
-     *
-     * @deprecated do we need this? not many usages, bespoke format
-     */
-    public static function error(string $code, array $params = []): self {
-        $response = new self();
-        $response->headers['Content-Type'] = 'application/json; charset=utf-8';
-        $response->statusCode = 401;
-        $response->body = json_encode([
-            'error' => [
-                'code'   => $code,
-                'params' => $params,
-            ],
-        ]);
 
         return $response;
     }
@@ -130,6 +107,24 @@ class Response {
     }
 
     /**
+     * Content-Disposition value for an attachment.
+     *
+     * The bare filename is quoted and stripped of everything that could end the quoted string
+     * or the header line (filenames here can carry a user's display name). A filename*
+     * parameter carries the same name for clients which understand RFC 6266.
+     */
+    private static function attachment_disposition(string $fileName): string {
+        $safe = preg_replace('/[\x00-\x1F\x7F"\\\\]/', '', $fileName) ?? '';
+
+        $value = "attachment; filename=\"{$safe}\"";
+
+        if (preg_match('/[^\x20-\x7E]/', $safe))
+            $value .= "; filename*=UTF-8''" . rawurlencode($safe);
+
+        return $value;
+    }
+
+    /**
      * Create an OPML XML response.
      *
      * @param string $xml
@@ -140,7 +135,7 @@ class Response {
         $response->headers['Content-Type'] = 'application/xml+opml';
 
         if ($fileName) {
-            $response->headers['Content-Disposition'] = "attachment; filename={$fileName}";
+            $response->headers['Content-Disposition'] = self::attachment_disposition($fileName);
         }
 
         $response->body = $xml;
@@ -175,7 +170,7 @@ class Response {
         $response->headers['Content-Type'] = $contentType;
 
         if ($fileName) {
-            $response->headers['Content-Disposition'] = "attachment; filename={$fileName}";
+            $response->headers['Content-Disposition'] = self::attachment_disposition($fileName);
         }
 
         $response->body = $body;
@@ -281,11 +276,10 @@ class Response {
     }
 
     /**
-     * Create a JSON response with API-style wrapping (seq/status/content).
+     * Create a JSON response with the legacy API status/content wrapping.
      *
-     * This is a convenience wrapper for the tt-rss API response format.
-     * When $seq is provided, wraps content as {'seq': ..., 'status': ..., 'content': ...}.
-     * When $seq is null, behaves like Response::json() (no wrapping).
+     * There is deliberately no seq parameter: nothing in the client or the server tracks a
+     * sequence number, the body has always been {'status': ..., 'content': ...}.
      *
      * @param array<int|string, mixed> $content
      * @param int $status self::STATUS_OK or self::STATUS_ERR
@@ -293,12 +287,11 @@ class Response {
      * @param int $httpStatus HTTP status code (default: 200)
      * @return self
      *
-     * @deprecated
+     * @deprecated used by the legacy (v1) API only
      */
     public static function api(
         array $content,
         int $status = self::STATUS_OK,
-        ?int $seq = null,
         int $options = 0,
         int $httpStatus = 200
     ): self {

@@ -36,41 +36,28 @@ final class ResponseTest extends TestCase {
 
     // --- API responses (wrapping) ---
 
-    public function test_api_seq_should_be_ignored(): void {
-        $response = Response::api(['items' => []], Response::STATUS_OK, 42);
+    public function test_api_wraps_status_and_content(): void {
+        $response = Response::api(['items' => []], Response::STATUS_OK);
 
         $decoded = json_decode($response->getContent(), true);
         $this->assertEquals(0, $decoded['status']);
         $this->assertEquals(['items' => []], $decoded['content']);
+        $this->assertArrayNotHasKey('seq', $decoded);
     }
 
-    public function test_api_with_error_status_and_seq_still_should_be_ignored(): void {
-        $response = Response::api(['error' => 'not found'], Response::STATUS_ERR, 1);
+    public function test_api_with_error_status(): void {
+        $response = Response::api(['error' => 'not found'], Response::STATUS_ERR);
 
         $decoded = json_decode($response->getContent(), true);
         $this->assertEquals(1, $decoded['status']);
         $this->assertEquals(['error' => 'not found'], $decoded['content']);
     }
 
-    // --- Error responses ---
+    public function test_api_http_status_and_json_options(): void {
+        $response = Response::api(['error' => 'nope'], Response::STATUS_ERR, JSON_PRETTY_PRINT, 401);
 
-    public function test_error_basic(): void {
-        $response = Response::error('E_UNAUTHORIZED');
-
-        $this->assertEquals('application/json; charset=utf-8', $response->getHeaders()['Content-Type']);
         $this->assertEquals(401, $response->getStatusCode());
-
-        $decoded = json_decode($response->getContent(), true);
-        $this->assertEquals('E_UNAUTHORIZED', $decoded['error']['code']);
-        $this->assertEquals([], $decoded['error']['params']);
-    }
-
-    public function test_error_with_params(): void {
-        $response = Response::error('E_UNKNOWN_METHOD', ['info' => 'foo->bar']);
-
-        $decoded = json_decode($response->getContent(), true);
-        $this->assertEquals('E_UNKNOWN_METHOD', $decoded['error']['code']);
-        $this->assertEquals(['info' => 'foo->bar'], $decoded['error']['params']);
+        $this->assertStringContainsString("\n", $response->getContent());
     }
 
     // --- Text responses ---
@@ -117,6 +104,46 @@ final class ResponseTest extends TestCase {
 
         $this->assertEquals('application/xml+opml', $response->getHeaders()['Content-Type']);
         $this->assertEquals($xml, $response->getContent());
+        $this->assertArrayNotHasKey('Content-Disposition', $response->getHeaders());
+    }
+
+    public function test_opml_filename_is_quoted(): void {
+        $response = Response::opml('<opml></opml>', 'tt-rss_admin_2026-11-26.opml');
+
+        $this->assertEquals('attachment; filename="tt-rss_admin_2026-11-26.opml"',
+            $response->getHeaders()['Content-Disposition']);
+    }
+
+    /**
+     * The export filename carries the user's display name, so it can contain anything.
+     */
+    public function test_opml_filename_cannot_break_out_of_the_header(): void {
+        $response = Response::opml('<opml></opml>', 'evil"; x="y
+X-Evil: yes');
+
+        $disposition = $response->getHeaders()['Content-Disposition'];
+
+        $this->assertStringNotContainsString("\r", $disposition);
+        $this->assertStringNotContainsString("\n", $disposition);
+        // the CR/LF are gone, so no second header can be smuggled in; only the quotes around
+        // the value remain
+        $this->assertEquals('attachment; filename="evil; x=yX-Evil: yes"', $disposition);
+    }
+
+    public function test_opml_non_ascii_filename_gets_a_utf8_parameter(): void {
+        $response = Response::opml('<opml></opml>', 'tütt-rss.opml');
+
+        $disposition = $response->getHeaders()['Content-Disposition'];
+
+        $this->assertStringContainsString('filename="tütt-rss.opml"', $disposition);
+        $this->assertStringContainsString("filename*=UTF-8''t%C3%BCtt-rss.opml", $disposition);
+    }
+
+    public function test_raw_filename_is_quoted(): void {
+        $response = Response::raw('application/javascript', 'console.log("hi");', 'a b.js');
+
+        $this->assertEquals('attachment; filename="a b.js"',
+            $response->getHeaders()['Content-Disposition']);
     }
 
     // --- Redirect responses ---
@@ -147,7 +174,7 @@ final class ResponseTest extends TestCase {
     // --- API responses ---
 
     public function test_api_basic(): void {
-        $response = Response::api(['items' => []], Response::STATUS_OK, 1);
+        $response = Response::api(['items' => []], Response::STATUS_OK);
 
         $decoded = json_decode($response->getContent(), true);
         $this->assertEquals(0, $decoded['status']);
@@ -251,7 +278,6 @@ final class ResponseTest extends TestCase {
 
     public function test_all_factories_return_self(): void {
         $this->assertInstanceOf(Response::class, Response::json([]));
-        $this->assertInstanceOf(Response::class, Response::error('CODE'));
         $this->assertInstanceOf(Response::class, Response::text(''));
         $this->assertInstanceOf(Response::class, Response::html(''));
         $this->assertInstanceOf(Response::class, Response::xml(''));
@@ -276,11 +302,6 @@ final class ResponseTest extends TestCase {
         $response = Response::json($data);
         $decoded = json_decode($response->getContent(), true);
         $this->assertEquals($data, $decoded);
-    }
-
-    public function test_error_response_default_status_is_401(): void {
-        $response = Response::error('SOME_ERROR');
-        $this->assertEquals(401, $response->getStatusCode());
     }
 
     public function test_json_status_ok_default_is_0(): void {

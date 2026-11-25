@@ -197,7 +197,7 @@ class RPC extends Handler {
 
             Response::json($reply)->send();
         } else {
-            Response::error($error, $error_params)->send();
+            Response::json(Errors::to_array($error, $error_params), 0, 401)->send();
         }
     }
 
