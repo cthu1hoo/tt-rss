@@ -329,6 +329,13 @@ npm run phpunit      # Unit tests
 npm run phpunit:integration  # Integration tests
 ```
 
+Integration tests start a throwaway PostgreSQL cluster on port 55432 and two PHP development
+servers, so they need PostgreSQL server binaries (`initdb`, `pg_ctl`) available locally. PostgreSQL
+refuses to run as root, so when the runner is invoked as root it drops the server process to an
+unprivileged system user (`postgres` by default, override with `__TTRSS_PG_OS_USER`). This is what
+makes `npm run phpunit:integration` work inside a devcontainer; CI reaches the same result by
+switching to an unprivileged user before calling the runner.
+
 ## Health Checks
 
 All services define health checks:
