@@ -20,8 +20,6 @@ Thumbs.db
 /.phpunit.result.cache
 /.phpstan-tmp
 /.tools/
-/doc
 /js
 /worker.js
 /themes/*.css
-/*PLAN.md
