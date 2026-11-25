@@ -920,5 +920,107 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
         $this->assertFalse($disableNoSearch, "Without search, cache should not be disabled");
         $this->assertTrue($disableWithSearch, "With search, cache should be disabled");
     }
+
+    // ── materialized view naming ──
+
+    /**
+     * @return array<string> names of the viewfeed materialized views in the database
+     */
+    private function viewfeed_matviews(): array {
+        $rows = Db::pdo()
+            ->query("SELECT matviewname FROM pg_matviews WHERE matviewname LIKE 'ttrss_viewfeed_%' ORDER BY matviewname")
+            ->fetchAll(PDO::FETCH_COLUMN);
+
+        return is_array($rows) ? array_map('strval', $rows) : [];
+    }
+
+    private function drop_viewfeed_matviews(): void {
+        foreach ($this->viewfeed_matviews() as $name) {
+            Db::pdo()->query("DROP MATERIALIZED VIEW $name");
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @return array<int, mixed> headline rows of the query
+     */
+    private function headlines_rows(array $params): array {
+        [$res] = Feeds::_get_headlines($params);
+        return $res->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function test_get_headlines_matview_name_fits_identifier_limit(): void {
+        $this->drop_viewfeed_matviews();
+
+        $this->headlines_rows([
+            "feed" => Feeds::FEED_ALL,
+            "view_mode" => "all",
+            "owner_uid" => 1,
+        ]);
+
+        $names = $this->viewfeed_matviews();
+        $this->assertCount(1, $names, "expected exactly one materialized view");
+
+        // PostgreSQL silently truncates identifiers longer than 63 bytes
+        $this->assertLessThanOrEqual(63, strlen($names[0]), "matview name: {$names[0]}");
+        // hex only: no session controlled text ends up in a SQL identifier
+        $this->assertMatchesRegularExpression('/^ttrss_viewfeed_[0-9a-f]{40}$/', $names[0]);
+
+        $this->drop_viewfeed_matviews();
+    }
+
+    public function test_get_headlines_uses_one_matview_per_order_by(): void {
+        $this->drop_viewfeed_matviews();
+
+        $base_params = [
+            "feed" => Feeds::FEED_ALL,
+            "view_mode" => "all",
+            "owner_uid" => 1,
+        ];
+
+        // values Feeds::_order_to_override_query() produces
+        $asc = $this->headlines_rows($base_params + ["override_order" => "updated"]);
+        $desc = $this->headlines_rows($base_params + ["override_order" => "updated DESC"]);
+
+        $this->assertNotEmpty($asc, "seed data should produce headlines");
+        $this->assertNotEmpty($desc);
+
+        $asc_updated = array_map('strval', array_column($asc, 'updated'));
+        $sorted = $asc_updated;
+        sort($sorted);
+        $this->assertSame($sorted, $asc_updated, "override_order must be applied to the matview query");
+
+        $desc_updated = array_map('strval', array_column($desc, 'updated'));
+        $rsorted = $desc_updated;
+        rsort($rsorted);
+        $this->assertSame($rsorted, $desc_updated, "a second order_by must not reuse the first view");
+
+        $names = $this->viewfeed_matviews();
+        $this->assertCount(2, $names, "each order_by needs its own materialized view");
+
+        $this->drop_viewfeed_matviews();
+    }
+
+    public function test_get_headlines_paginated_offset_reuses_the_matview(): void {
+        $this->drop_viewfeed_matviews();
+
+        $params = [
+            "feed" => Feeds::FEED_ALL,
+            "view_mode" => "all",
+            "owner_uid" => 1,
+            "limit" => 2,
+        ];
+
+        $first_page = $this->headlines_rows($params + ["offset" => 0]);
+        $second_page = $this->headlines_rows($params + ["offset" => 2]);
+
+        $this->assertCount(1, $this->viewfeed_matviews(), "offset must not create a second view");
+        $this->assertNotEmpty($first_page);
+        $this->assertNotEmpty($second_page);
+        $this->assertNotEquals(array_column($first_page, 'id'), array_column($second_page, 'id'),
+            "OFFSET must return different rows");
+
+        $this->drop_viewfeed_matviews();
+    }
 }
 
