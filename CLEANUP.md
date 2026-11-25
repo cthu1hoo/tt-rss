@@ -4,7 +4,7 @@ Review scope: backend code in `classes/` (plus `include/` where a fix touches it
 May–Oct 2026 refactor window: routing / `Request` / `Response`, APIv2, `UrlFetcher` + SSRF,
 multiprocess updater, sessions, auth throttling.
 
-Baseline at time of writing: `npm run phpstan` clean (level 6), `npm run phpunit` → 810 tests pass
+Baseline at time of writing: `npm run phpstan` clean (level 6), `npm run phpunit` → 847 tests pass
 (2 skipped, header tests under CLI SAPI).
 
 ## How to use this file
@@ -13,8 +13,10 @@ Baseline at time of writing: `npm run phpstan` clean (level 6), `npm run phpunit
 - Tick the box, then append a line to **Progress log** at the bottom with the commit hash.
 - Every code item needs a test or a repro snippet in `tests/` (unit) or `tests_integration/` (DB/HTTP).
 - Commands: `npm run phpstan`, `npm run phpunit`, `npm run phpunit:integration`.
-- Branch per item or per small batch: `git checkout -b cleanup/<id>`, then
-  `glab mr create --source-branch <branch> --target-branch dev --fill --yes`.
+- Branch per item or per small batch off `dev`: `git checkout -b cleanup/<id> dev`, then
+  `glab mr create --source-branch <branch> --target-branch master --fill --yes`.
+  Work starts on `dev`, but merge requests go to `master`. `dev` trails `master`, so
+  `git merge --ff-only origin/master` into the branch right after creating it.
 
 Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 **P2** = wrong/inconsistent behaviour, no crash. **P3** = hardening, cheap. **P4** = hygiene/dead code.
@@ -162,7 +164,7 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 
 ## P3 — security hardening (cheap)
 
-### [ ] S1 — `validate_csrf()` accepts an empty token
+### [x] S1 — `validate_csrf()` accepts an empty token
 
 - `include/functions.php:233` — `hash_equals($_SESSION['csrf_token'] ?? "", $csrf_token)` returns
   `true` when the session has no token and the submitted token is `""`.
@@ -171,32 +173,32 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 - Fix: require both sides to be non-empty.
 - Test: `tests/FunctionsTest.php` — empty session token + empty submitted token → false.
 
-### [ ] S2 — metrics token compared with `===`
+### [x] S2 — metrics token compared with `===`
 
 - `classes/Handler_Metrics.php:15`
 - Fix: `hash_equals()`. Decide explicitly whether an unset `METRICS_SECRET_TOKEN` should expose
   metrics publicly or return 403; current behaviour is "public".
 
-### [ ] S3 — password reset link compared with `===`, no mail throttle
+### [x] S3 — password reset link compared with `===`, no mail throttle
 
 - `classes/Handler_Public.php:414` — use `hash_equals()`.
 - `classes/Handler_Public.php:481` — no rate limit on reset mails; the arithmetic captcha is a
   one-shot session flag only. Consider reusing the `last_auth_attempt` style throttle or a simple
   per-user "reset requested at" check.
 
-### [ ] S4 — `unserialize()` without `allowed_classes`
+### [x] S4 — `unserialize()` without `allowed_classes`
 
 - `classes/Sessions.php:86` (session payload) and `classes/Feeds.php:2244` (feed password payload).
 - `PluginHost::load_data()` already got `['allowed_classes' => false]` in `4d5d0d1f1`; these two were
   missed. Both inputs are key-material protected, so this is defence in depth.
 
-### [ ] S5 — APIv2 method override via query string
+### [x] S5 — APIv2 method override via query string
 
 - `classes/APIv2.php:149` — `$_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET')`.
 - `APIv2` is `#[CsrfIgnored]` and requires `X-Session-ID`, so this is not CSRF-exploitable, but the
   override buys nothing. Recommendation: drop the `$_GET['_method']` fallback.
 
-### [ ] S6 — missing null check on the auth module plugin
+### [x] S6 — missing null check on the auth module plugin
 
 - `classes/Pref_Prefs.php:894-919` (`otpenable`, `otpdisable`) —
   `PluginHost::getInstance()->get_plugin($_SESSION["auth_module"])` can return `null`, then
@@ -260,6 +262,9 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
    knob, or keep the hard rule?
 2. C2: delete `resolve_redirects()` or move it behind `UrlFetcher`?
 3. S2: should `/metrics/*` return 403 when `METRICS_SECRET_TOKEN` is unset?
+   **Decided (S2):** keep it public when no token is configured, that is the behaviour
+   `docs/Metrics.md` describes and existing installs rely on. When a token is configured it is
+   compared with `hash_equals()` and an empty submission never matches.
 4. D7: schedule the removal of `UrlHelper::fetch()` + `clean()` for the next major, or keep the
    shims for plugin compatibility?
 
@@ -273,3 +278,13 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 - 2026-11-25 B5 `4e4a54064` articlesUpdate counter; 2 integration tests added.
 - 2026-11-25 B7 (same branch, commit "integration tests: keep forked children off the shared DB connection") forked test children no longer tear down the shared DB connection; `DbTestCase` reports the cause.
 - Branch `cleanup/backend-p1`, single MR. phpstan clean, 828 unit tests, 148 integration tests (APIv2 + UpdateDaemon subsets) pass.
+- 2026-11-25 S1 S2 S3 S4 S5 S6 `b519216ac` security hardening batch:
+  `validate_csrf()` fails closed; `Handler_Metrics::is_authorized()` uses `hash_equals()`;
+  `Handler_Public` uses `hash_equals()` for the reset hash and throttles reset mails per account
+  to one per 60 s (`reset_request_too_soon()`); `Sessions::read()` and `Feeds::decrypt_feed_pass()`
+  pass `allowed_classes => false` and require an array payload; `$_GET['_method']` override removed
+  from `APIv2::dispatch()` (docs updated); `Pref_Prefs::_session_authenticator()` guards the OTP
+  handlers. Tests: +14 unit, +5 integration.
+- Branch `cleanup/backend-security`. phpstan clean, 847 unit tests, 963 integration tests pass.
+  `HandlerTestCase` now always puts a CSRF token in the session, because the router rejects
+  requests without one.

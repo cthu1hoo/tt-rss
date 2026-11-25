@@ -5,6 +5,19 @@ use Prometheus\RenderTextFormat;
 
 #[\CsrfIgnored]
 class Handler_Metrics extends Handler {
+    /** decides whether a metrics request may see the exported metrics.
+     *
+     * An unset/empty METRICS_SECRET_TOKEN keeps the endpoint public (documented
+     * behaviour in docs/Metrics.md); when a token is configured it has to match in
+     * constant time.
+     * */
+    static function is_authorized(string $token, bool|int|string $secret): bool {
+        if ($secret === "" || $secret === false)
+            return true;
+
+        return $token !== "" && hash_equals((string)$secret, $token);
+    }
+
     /**
      * exports FPM Prometheus metrics stored in APCu
      * */
@@ -12,7 +25,7 @@ class Handler_Metrics extends Handler {
         if (function_exists('apcu_enabled') && apcu_enabled() && Config::get(Config::METRICS_ENABLED)) {
             $metricsToken = $this->request->getString('token');
 
-            if (!Config::get(Config::METRICS_SECRET_TOKEN) || $metricsToken === Config::get(Config::METRICS_SECRET_TOKEN)) {
+            if (self::is_authorized($metricsToken, Config::get(Config::METRICS_SECRET_TOKEN))) {
                 $adapter = new APCng();
                 $registry = new CollectorRegistry($adapter);
 

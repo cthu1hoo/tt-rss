@@ -385,6 +385,25 @@ final class SessionsIntegrationTest extends DbTestCase {
         $this->assertSame($data, $result, 'Plaintext data should roundtrip correctly');
     }
 
+    public function test_read_does_not_instantiate_classes_in_payload(): void {
+        $this->enableEncryption();
+
+        $sessions = new Sessions();
+        $id = 'encrypt-object-payload-' . uniqid();
+
+        // a payload which is not the encrypted array write() produces must not restore a class
+        $payload = base64_encode(serialize(new SessionsTestPayload()));
+
+        $sth = Db::pdo()->prepare('INSERT INTO ttrss_sessions (id, data, expire) VALUES (?, ?, ?)');
+        $sth->execute([$id, $payload, time() + 3600]);
+
+        $result = $sessions->read($id);
+
+        $this->assertFalse(SessionsTestPayload::$instantiated,
+            'unserialize() must not instantiate classes for session payloads');
+        $this->assertIsString($result);
+    }
+
     public function test_read_with_encryption_handles_empty_data(): void {
         $this->enableEncryption();
 
@@ -607,5 +626,14 @@ final class SessionsIntegrationTest extends DbTestCase {
             $result,
             'uid=0 (falsy) should be treated as guest and validate successfully'
         );
+    }
+}
+
+class SessionsTestPayload {
+    public static bool $instantiated = false;
+
+    // __wakeup only runs when unserialize() actually restores the object
+    public function __wakeup(): void {
+        self::$instantiated = true;
     }
 }

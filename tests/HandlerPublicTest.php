@@ -34,4 +34,33 @@ final class HandlerPublicTest extends TestCase {
         $this->assertEquals([0, 'deadbeef'],
             Handler_Public::parse_resetpass_token('garbage:deadbeef'));
     }
+
+    // --- reset_request_too_soon (per account mail throttle) ---
+
+    private const NOW = 1764000000;
+
+    public function test_reset_request_allows_first_request(): void {
+        // a user who never requested a reset has NULL in the database
+        $this->assertFalse(Handler_Public::reset_request_too_soon(null, self::NOW));
+        $this->assertFalse(Handler_Public::reset_request_too_soon('', self::NOW));
+    }
+
+    public function test_reset_request_blocks_request_right_after_previous_one(): void {
+        $stored = (self::NOW - 1) . ':deadbeef';
+        $this->assertTrue(Handler_Public::reset_request_too_soon($stored, self::NOW));
+    }
+
+    public function test_reset_request_blocks_request_inside_the_interval(): void {
+        $stored = (self::NOW - 59) . ':deadbeef';
+        $this->assertTrue(Handler_Public::reset_request_too_soon($stored, self::NOW, 60));
+    }
+
+    public function test_reset_request_allows_request_outside_the_interval(): void {
+        $stored = (self::NOW - 61) . ':deadbeef';
+        $this->assertFalse(Handler_Public::reset_request_too_soon($stored, self::NOW, 60));
+    }
+
+    public function test_reset_request_allows_request_with_malformed_token(): void {
+        $this->assertFalse(Handler_Public::reset_request_too_soon('garbage', self::NOW));
+    }
 }

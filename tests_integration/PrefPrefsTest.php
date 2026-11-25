@@ -395,4 +395,44 @@ final class PrefPrefsTest extends HandlerTestCase {
         // Should trigger reload because USER_CSS_THEME changed
         $this->assertStringContainsString("PREFS_NEED_RELOAD", $body);
     }
+
+    // ── otpenable()/otpdisable() — session without a usable auth module ──
+
+    public function test_otpenable_without_auth_module_returns_error_instead_of_fatal(): void {
+        // the auth module plugin can be gone while the session still refers to it
+        unset($_SESSION["auth_module"]);
+
+        $this->setPostData([
+            "op"     => "Pref_Prefs",
+            "method" => "otpenable",
+            "password" => "password",
+            "otp"    => 123456,
+        ]);
+
+        $handler = new Pref_Prefs($_REQUEST);
+        ob_start();
+        // the E_USER_NOTICE from the missing module is expected; silence it so the
+        // test can look at the response body
+        @$handler->otpenable();
+        $body = ob_get_clean();
+
+        $this->assertStringStartsWith("ERROR:", $body);
+    }
+
+    public function test_otpdisable_with_unknown_auth_module_returns_error_instead_of_fatal(): void {
+        $_SESSION["auth_module"] = "auth_module_that_is_not_loaded";
+
+        $this->setPostData([
+            "op"     => "Pref_Prefs",
+            "method" => "otpdisable",
+            "password" => "password",
+        ]);
+
+        $handler = new Pref_Prefs($_REQUEST);
+        ob_start();
+        @$handler->otpdisable();
+        $body = ob_get_clean();
+
+        $this->assertStringStartsWith("ERROR:", $body);
+    }
 }

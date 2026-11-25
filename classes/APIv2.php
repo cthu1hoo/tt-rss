@@ -146,7 +146,9 @@ class APIv2 extends Handler {
             }
         }
 
-        $method = $_SERVER['REQUEST_METHOD'] ?? ($_GET['_method'] ?? 'GET');
+        // HTTP method only — there is deliberately no $_GET['_method'] override: APIv2 is
+        // #[CsrfIgnored] and authenticates by session id header, so an override buys nothing
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
         // Build exact-match lookup key
         $lookupKey = "$method $requestPath";

@@ -890,14 +890,34 @@ class Pref_Prefs extends Handler {
         return null;
     }
 
+    /** returns the authentication module of the current session, or null when it is not loaded.
+     *
+     * The module can be missing when the plugin got disabled while the session stays alive,
+     * or when the session was created by an authentication backend which is gone now.
+     * */
+    private function _session_authenticator(): ?Auth_Internal {
+        $authenticator = PluginHost::getInstance()->get_plugin((string)($_SESSION["auth_module"] ?? ""));
+
+        if (!$authenticator instanceof Auth_Internal) {
+            user_error("No usable authentication module for this session.", E_USER_NOTICE);
+            return null;
+        }
+
+        return $authenticator;
+    }
+
     // TODO this should return JSON
     function otpenable(): void {
         $password = $this->request->getString('password');
         $otp_check = $this->request->getInt('otp');
 
-        $authenticator = PluginHost::getInstance()->get_plugin($_SESSION["auth_module"]);
+        $authenticator = $this->_session_authenticator();
 
-        /** @var Auth_Internal|null $authenticator -- this is only here to make check_password() visible to static analyzer */
+        if (!$authenticator) {
+            Response::text("ERROR:".__("Incorrect password"))->send();
+            return;
+        }
+
         if ($authenticator->check_password($_SESSION["uid"], $password)) {
             if (UserHelper::enable_otp($_SESSION["uid"], $otp_check)) {
                 Response::text("OK")->send();
@@ -913,8 +933,12 @@ class Pref_Prefs extends Handler {
     function otpdisable(): void {
         $password = $this->request->getString('password');
 
-        /** @var Auth_Internal|null $authenticator -- this is only here to make check_password() visible to static analyzer */
-        $authenticator = PluginHost::getInstance()->get_plugin($_SESSION["auth_module"]);
+        $authenticator = $this->_session_authenticator();
+
+        if (!$authenticator) {
+            Response::text("ERROR:".__("Incorrect password"))->send();
+            return;
+        }
 
         if ($authenticator->check_password($_SESSION["uid"], $password)) {
 

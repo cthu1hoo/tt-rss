@@ -419,4 +419,57 @@ final class FunctionsTest extends TestCase {
 
         unlink("js/testfile-$ts.js");
     }
+
+    // ------------------------------------------------------------------------
+    // validate_csrf() — must fail closed
+    // ------------------------------------------------------------------------
+
+    private function withSessionToken(?string $token, callable $fn): void {
+        $had_token = array_key_exists('csrf_token', $_SESSION ?? []);
+        $previous = $_SESSION['csrf_token'] ?? null;
+
+        if ($token === null) {
+            unset($_SESSION['csrf_token']);
+        } else {
+            $_SESSION['csrf_token'] = $token;
+        }
+
+        try {
+            $fn();
+        } finally {
+            if ($had_token) {
+                $_SESSION['csrf_token'] = $previous;
+            } else {
+                unset($_SESSION['csrf_token']);
+            }
+        }
+    }
+
+    public function test_validate_csrf_rejects_empty_session_token(): void {
+        // no token in the session must never be satisfied by an empty submission
+        $this->withSessionToken(null, function (): void {
+            $this->assertFalse(validate_csrf(''));
+            $this->assertFalse(validate_csrf(null));
+            $this->assertFalse(validate_csrf('anything'));
+        });
+    }
+
+    public function test_validate_csrf_rejects_empty_submitted_token(): void {
+        $this->withSessionToken('session_token_value', function (): void {
+            $this->assertFalse(validate_csrf(''));
+            $this->assertFalse(validate_csrf(null));
+        });
+    }
+
+    public function test_validate_csrf_rejects_mismatch(): void {
+        $this->withSessionToken('session_token_value', function (): void {
+            $this->assertFalse(validate_csrf('other_token_value'));
+        });
+    }
+
+    public function test_validate_csrf_accepts_matching_token(): void {
+        $this->withSessionToken('session_token_value', function (): void {
+            $this->assertTrue(validate_csrf('session_token_value'));
+        });
+    }
 }

@@ -240,6 +240,17 @@ class RouterRegistryTestAdminRequiredHandler implements IHandler {
  */
 final class RouterRegistryTest extends TestCase {
 
+    /** every non-exempt route in these tests is invoked with a matching session token */
+    private const CSRF_TOKEN = 'router_registry_test_csrf_token';
+
+    protected function setUp(): void {
+        $_SESSION['csrf_token'] = self::CSRF_TOKEN;
+    }
+
+    protected function tearDown(): void {
+        unset($_SESSION['csrf_token']);
+    }
+
     // =========================================================================
     // addRoute / addRouteMethod
     // =========================================================================
@@ -426,9 +437,8 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestHandler::class, 'testMethod');
 
-        // Without a valid session csrf_token, validate_csrf('') returns true
-        // (hash_equals("", "") === true), so this passes through
-        $result = $registry->invoke('test/handler', ['foo' => 'bar', 'num' => 42], '');
+        // RouterRegistryTestHandler is not CSRF exempt, so it needs a matching token
+        $result = $registry->invoke('test/handler', ['foo' => 'bar', 'num' => 42], self::CSRF_TOKEN);
 
         $this->assertEquals('bar', $result['args']['foo']);
         $this->assertEquals(42, $result['args']['num']);
@@ -443,7 +453,7 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestHandler::class, 'testMethod');
 
-        $registry->invoke('test/handler', [], '');
+        $registry->invoke('test/handler', [], self::CSRF_TOKEN);
 
         $log = RouterRegistryTestHandler::$log;
         $this->assertContains('before(testMethod)', $log);
@@ -455,7 +465,7 @@ final class RouterRegistryTest extends TestCase {
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage("Handler method 'testMethod' denied by before() check.");
-        $registry->invoke('test/handler', [], '');
+        $registry->invoke('test/handler', [], self::CSRF_TOKEN);
     }
 
     // =========================================================================
@@ -480,6 +490,18 @@ final class RouterRegistryTest extends TestCase {
         $result = $registry->invoke('test/handler', [], '');
 
         $this->assertEquals(['result' => 'csrf-exempt-method'], $result);
+    }
+
+    public function test_invoke_rejects_empty_csrf_token_when_session_has_none(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/handler', RouterRegistryTestCsrfProtectedHandler::class, 'testMethod');
+
+        // validate_csrf() fails closed: no token in the session is not a match for ""
+        unset($_SESSION['csrf_token']);
+
+        $this->expectException(UnauthorizedException::class);
+        $this->expectExceptionMessage('Unauthorized (CSRF)');
+        $registry->invoke('test/handler', [], '');
     }
 
     public function test_invoke_rejects_invalid_csrf_token_on_non_exempt_handler(): void {
@@ -518,7 +540,7 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('pluginhandler/*', RouterRegistryTestWildcardHandler::class, 'catchall');
 
-        $result = $registry->invoke('pluginhandler/myplugin', ['some' => 'data'], '');
+        $result = $registry->invoke('pluginhandler/myplugin', ['some' => 'data'], self::CSRF_TOKEN);
 
         $this->assertEquals(['wildcard' => 'myplugin'], $result);
         $this->assertEquals('myplugin', RouterRegistryTestWildcardHandler::$wildcardArg);
@@ -529,7 +551,7 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('pluginhandler/*', RouterRegistryTestWildcardHandler::class, 'catchall');
 
-        $result = $registry->invoke('PLUGINHANDLER/MyPluGin', [], '');
+        $result = $registry->invoke('PLUGINHANDLER/MyPluGin', [], self::CSRF_TOKEN);
 
         $this->assertEquals(['wildcard' => 'myplugin'], $result);
     }
@@ -539,7 +561,7 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('*', RouterRegistryTestWildcardHandler::class, 'catchall');
 
-        $result = $registry->invoke('testPluginMethod', [], '');
+        $result = $registry->invoke('testPluginMethod', [], self::CSRF_TOKEN);
 
         $this->assertEquals(['wildcard' => 'testpluginmethod'], $result);
         $this->assertEquals('testpluginmethod', RouterRegistryTestWildcardHandler::$wildcardArg);
@@ -550,7 +572,7 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('*', RouterRegistryTestWildcardHandler::class, 'catchall');
 
-        $result = $registry->invoke('TESTMETHOD', [], '');
+        $result = $registry->invoke('TESTMETHOD', [], self::CSRF_TOKEN);
 
         $this->assertEquals(['wildcard' => 'testmethod'], $result);
     }
@@ -565,7 +587,7 @@ final class RouterRegistryTest extends TestCase {
         // Pattern like 'handler/method*' matches 'handler/methodfoo', 'handler/methodbar' etc.
         $registry->addRoute('handler/method*', RouterRegistryTestWildcardHandler::class, 'catchall');
 
-        $result = $registry->invoke('handler/methodfoo', [], '');
+        $result = $registry->invoke('handler/methodfoo', [], self::CSRF_TOKEN);
 
         $this->assertEquals(['wildcard' => 'handler/methodfoo'], $result);
     }
@@ -576,7 +598,7 @@ final class RouterRegistryTest extends TestCase {
         // Pattern like 'plugin/*/method' matches 'plugin/foo/method', 'plugin/bar/method' etc.
         $registry->addRoute('plugin/*/method', RouterRegistryTestWildcardHandler::class, 'catchall');
 
-        $result = $registry->invoke('plugin/foo/method', [], '');
+        $result = $registry->invoke('plugin/foo/method', [], self::CSRF_TOKEN);
 
         $this->assertEquals(['wildcard' => 'plugin/foo/method'], $result);
     }
@@ -591,7 +613,7 @@ final class RouterRegistryTest extends TestCase {
 
         $this->expectException(RouteNotFoundException::class);
         $this->expectExceptionMessage("Route 'unknown/route' is not registered.");
-        $registry->invoke('unknown/route', [], '');
+        $registry->invoke('unknown/route', [], self::CSRF_TOKEN);
     }
 
     // =========================================================================
@@ -824,7 +846,7 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/handler', RouterRegistryTestHandler::class, 'testMethod');
 
-        $result = $registry->invoke('test/handler', [], '');
+        $result = $registry->invoke('test/handler', [], self::CSRF_TOKEN);
 
         $this->assertEquals([], $result['args']);
     }
@@ -834,7 +856,7 @@ final class RouterRegistryTest extends TestCase {
         $registry->addRoute('test/handler', RouterRegistryTestHandler::class, 'testMethod');
 
         $args = ['ids' => [1, 2, 3], 'options' => ['foo' => 'bar']];
-        $result = $registry->invoke('test/handler', $args, '');
+        $result = $registry->invoke('test/handler', $args, self::CSRF_TOKEN);
 
         $this->assertEquals([1, 2, 3], $result['args']['ids']);
         $this->assertEquals(['foo' => 'bar'], $result['args']['options']);
@@ -858,21 +880,21 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/auth', RouterRegistryTestAuthRequiredHandler::class, 'testMethod');
 
-        // Simulate no session
-        $_SESSION = [];
+        // Simulate no session (the CSRF token still has to be valid for the CSRF check to pass)
+        $_SESSION = ['csrf_token' => self::CSRF_TOKEN];
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage("requires authentication");
-        $registry->invoke('test/auth', [], '');
+        $registry->invoke('test/auth', [], self::CSRF_TOKEN);
     }
 
     public function test_auth_required_allows_authenticated(): void {
         $registry = new RouterRegistry();
         $registry->addRoute('test/auth', RouterRegistryTestAuthRequiredHandler::class, 'testMethod');
 
-        $_SESSION = ['uid' => 1, 'access_level' => 0];
+        $_SESSION = ['uid' => 1, 'access_level' => 0, 'csrf_token' => self::CSRF_TOKEN];
 
-        $result = $registry->invoke('test/auth', [], '');
+        $result = $registry->invoke('test/auth', [], self::CSRF_TOKEN);
         $this->assertEquals(['ok' => true], $result);
     }
 
@@ -880,31 +902,31 @@ final class RouterRegistryTest extends TestCase {
         $registry = new RouterRegistry();
         $registry->addRoute('test/admin', RouterRegistryTestAdminRequiredHandler::class, 'testMethod');
 
-        $_SESSION = ['uid' => 1, 'access_level' => 0];
+        $_SESSION = ['uid' => 1, 'access_level' => 0, 'csrf_token' => self::CSRF_TOKEN];
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage("requires admin access");
-        $registry->invoke('test/admin', [], '');
+        $registry->invoke('test/admin', [], self::CSRF_TOKEN);
     }
 
     public function test_admin_required_denies_unauthenticated(): void {
         $registry = new RouterRegistry();
         $registry->addRoute('test/admin', RouterRegistryTestAdminRequiredHandler::class, 'testMethod');
 
-        $_SESSION = [];
+        $_SESSION = ['csrf_token' => self::CSRF_TOKEN];
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage("requires admin access");
-        $registry->invoke('test/admin', [], '');
+        $registry->invoke('test/admin', [], self::CSRF_TOKEN);
     }
 
     public function test_admin_required_allows_admin(): void {
         $registry = new RouterRegistry();
         $registry->addRoute('test/admin', RouterRegistryTestAdminRequiredHandler::class, 'testMethod');
 
-        $_SESSION = ['uid' => 1, 'access_level' => 10];
+        $_SESSION = ['uid' => 1, 'access_level' => 10, 'csrf_token' => self::CSRF_TOKEN];
 
-        $result = $registry->invoke('test/admin', [], '');
+        $result = $registry->invoke('test/admin', [], self::CSRF_TOKEN);
         $this->assertEquals(['ok' => true], $result);
     }
 }

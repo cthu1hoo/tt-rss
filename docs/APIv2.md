@@ -729,8 +729,9 @@ HTTP status codes:
   `APIv2::catchall()`. No `backend.php` changes needed.
 - **Browser blocking:** Requests with `Sec-Fetch-Mode` header are rejected
   with 401 `E_ACCESS_DENIED`.
-- **Dev fallback:** The `_method` query parameter can override the HTTP method
-  when the server doesn't report it correctly (e.g. PHP built-in server).
+- **No method override:** the HTTP method comes from `REQUEST_METHOD` only. The old
+  `_method` query parameter fallback was removed; a wrong method gives 405
+  `METHOD_NOT_ALLOWED`.
 - **Backend reuse:** All handlers delegate to existing `API/Feeds/Article`
   helpers (`_api_get_headlines`, `_subscribe`, `_catchup`, etc.).
 - **Plugin hooks:** `HOOK_QUERY_HEADLINES`, `HOOK_RENDER_ARTICLE_API`,

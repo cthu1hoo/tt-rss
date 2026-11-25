@@ -83,9 +83,11 @@ class Sessions implements \SessionHandlerInterface {
             $data = base64_decode($row['data']);
 
             if (Config::get(Config::ENCRYPTION_KEY)) {
-                $unserialized_data = @unserialize($data); // avoid leaking plaintext session via error message
+                // avoid leaking plaintext session via error message; the payload written by
+                // write() is always serialize() of a Crypt::encrypt_string() array
+                $unserialized_data = @unserialize($data, ['allowed_classes' => false]);
 
-                if ($unserialized_data !== false)
+                if (is_array($unserialized_data))
                     return Crypt::decrypt_string($unserialized_data);
             }
 

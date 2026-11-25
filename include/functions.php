@@ -230,8 +230,18 @@
         return $password;
     }
 
+    /** compares the submitted CSRF token against the one stored in the session.
+     *
+     * Fails closed: an empty token on either side never matches, so a session without
+     * a token cannot be satisfied by an empty submission.
+     * */
     function validate_csrf(?string $csrf_token): bool {
-        return isset($csrf_token) && hash_equals($_SESSION['csrf_token'] ?? "", $csrf_token);
+        $session_token = $_SESSION['csrf_token'] ?? "";
+
+        if ($session_token === "" || $csrf_token === null || $csrf_token === "")
+            return false;
+
+        return hash_equals($session_token, $csrf_token);
     }
 
     function truncate_string(string $str, int $max_len, string $suffix = '&hellip;'): string {
