@@ -164,6 +164,70 @@ final class RequestTest extends TestCase {
         $this->assertEquals(['1', '2', '3'], $request->getArray('ids'));
     }
 
+    public function test_get_array_drops_nested_arrays(): void {
+        // i.e. JSON body {"ids": [[1,2], 3, {"a": 4}]}
+        $_REQUEST['ids'] = [[1, 2], ' 3 ', ['a' => 'b'], '4'];
+        $request = new Request();
+        $this->assertEquals([1 => '3', 3 => '4'], $request->getArray('ids'));
+    }
+
+    public function test_get_array_all_nested_returns_empty(): void {
+        $_REQUEST['ids'] = [['a'], ['b']];
+        $request = new Request();
+        $this->assertEquals([], $request->getArray('ids'));
+    }
+
+    // --- non-scalar values ---
+
+    public function test_get_string_array_value_returns_default(): void {
+        // i.e. ?name[]=foo, must not emit "Array to string conversion"
+        $_REQUEST['name'] = ['foo'];
+        $request = new Request();
+        $this->assertEquals('', $request->getString('name'));
+        $this->assertEquals('fallback', $request->getString('name', 'fallback'));
+    }
+
+    public function test_get_int_array_value_returns_default(): void {
+        $_REQUEST['limit'] = ['10'];
+        $request = new Request();
+        $this->assertEquals(0, $request->getInt('limit'));
+        $this->assertEquals(20, $request->getInt('limit', 20));
+    }
+
+    public function test_get_float_array_value_returns_default(): void {
+        $_REQUEST['ratio'] = ['1.5'];
+        $request = new Request();
+        $this->assertEquals(0.0, $request->getFloat('ratio'));
+        $this->assertEquals(1.5, $request->getFloat('ratio', 1.5));
+    }
+
+    public function test_get_bool_array_value_returns_default(): void {
+        // an array is truthy in php, but ?flag[]=1 should not count as "on"
+        $_REQUEST['flag'] = ['1'];
+        $request = new Request();
+        $this->assertFalse($request->getBool('flag'));
+        $this->assertTrue($request->getBool('flag', true));
+    }
+
+    public function test_getters_with_nested_array_do_not_warn(): void {
+        $_REQUEST['ids'] = [['a']];
+        $request = new Request();
+
+        set_error_handler(function (int $errno, string $errstr): bool {
+            $this->fail("unexpected warning: $errstr");
+        });
+
+        try {
+            $this->assertEquals([], $request->getArray('ids'));
+            $this->assertEquals('', $request->getString('ids'));
+            $this->assertEquals(0, $request->getInt('ids'));
+            $this->assertEquals(0.0, $request->getFloat('ids'));
+            $this->assertFalse($request->getBool('ids'));
+        } finally {
+            restore_error_handler();
+        }
+    }
+
     // --- getRaw ---
 
     public function test_get_raw_returns_unsanitized(): void {
