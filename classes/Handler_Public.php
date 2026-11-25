@@ -333,6 +333,24 @@ class Handler_Public extends Handler {
         }
     }
 
+    /**
+     * Splits a stored ttrss_users.resetpass_token ("timestamp:hash") into its parts.
+     *
+     * @param ?string $stored raw column value, NULL for users who never requested a reset
+     * @return array{0: int, 1: string}|null [timestamp, token], null if missing or malformed
+     */
+    static function parse_resetpass_token(?string $stored): ?array {
+        if ($stored === null || $stored === '')
+            return null;
+
+        $parts = explode(":", $stored, 2);
+
+        if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '')
+            return null;
+
+        return [(int)$parts[0], $parts[1]];
+    }
+
     function forgotpass(): void {
         if (Config::get(Config::DISABLE_LOGIN_FORM) || !str_contains(Config::get(Config::PLUGINS), "auth_internal")) {
             Response::text("Forbidden.", 403)->send();
@@ -407,11 +425,11 @@ class Handler_Public extends Handler {
                     ->find_one();
 
                 if ($user) {
-                    list($timestamp, $resetpass_token) = explode(":", $user->resetpass_token);
+                    $token_parts = self::parse_resetpass_token($user->resetpass_token);
 
-                    if ($timestamp && $resetpass_token &&
-                        $timestamp >= time() - 15*60*60 &&
-                        $resetpass_token === $hash) {
+                    if ($token_parts &&
+                        $token_parts[0] >= time() - 15*60*60 &&
+                        $token_parts[1] === $hash) {
                             $user->resetpass_token = null;
                             $user->save();
 
