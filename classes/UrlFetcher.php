@@ -159,6 +159,10 @@ class UrlFetcher {
         Debug::log("[UrlFetcher] validated url: $url", Debug::LOG_EXTENDED);
 
         $resolve_entries = [];
+        /** @var array<string> $resolved_ips addresses resolved (and pinned) for the request host */
+        $resolved_ips = [];
+        /** @var string $connected_ip address curl reports it actually connected to */
+        $connected_ip = '';
 
         // this skip is needed for integration tests, please don't enable in production
         if (!getenv('IS_INTEGRATION_TESTING')) {
@@ -192,6 +196,14 @@ class UrlFetcher {
                 'User-Agent' => $useragent ?: Config::get_user_agent(),
             ],
             'curl' => $resolve_entries ? [\CURLOPT_RESOLVE => $resolve_entries] : [],
+            // not part of RequestOptions, but curl/stream/mock handlers all support it:
+            // it hands us curl_getinfo(), which contains the address we really connected to
+            'on_stats' => function(GuzzleHttp\TransferStats $stats) use (&$connected_ip): void {
+                $info = $stats->getHandlerStats();
+
+                if (isset($info['primary_ip']) && is_string($info['primary_ip']))
+                    $connected_ip = $info['primary_ip'];
+            },
         ];
 
         if ($followlocation) {
@@ -339,8 +351,7 @@ class UrlFetcher {
             return $this->make_result(null, $this->responseHeaders($response));
         }
 
-        // @phpstan-ignore argument.type (prior validation ensures the host value exists)
-        $this->fetch_effective_ip_addr = gethostbyname(parse_url($this->fetch_effective_url, PHP_URL_HOST));
+        $this->fetch_effective_ip_addr = self::effective_ip_addr($connected_ip, $url, $this->fetch_effective_url, $resolved_ips);
 
         // this skip is needed for integration tests, please don't enable in production
         if (!getenv('IS_INTEGRATION_TESTING')) {
@@ -366,6 +377,34 @@ class UrlFetcher {
         }
 
         return $this->make_result($body, $this->responseHeaders($response));
+    }
+
+    /**
+     * Which address served the response.
+     *
+     * curl already reports the address it connected to.  If that is not available, reuse the
+     * addresses which were resolved (and pinned with CURLOPT_RESOLVE) for the request host
+     * instead of running a second DNS lookup, which may answer differently than the connection
+     * did and returns nothing useful for IPv6-only hosts.  Only a redirect to a different host
+     * needs a fresh lookup.
+     *
+     * @param string $connected_ip primary_ip reported by curl, empty when unknown
+     * @param array<string> $resolved_ips addresses resolved for the request host
+     */
+    static function effective_ip_addr(string $connected_ip, string $request_url, string $effective_url, array $resolved_ips): string {
+        if ($connected_ip !== '') {
+            return $connected_ip;
+        }
+
+        $request_host = trim((string) parse_url($request_url, PHP_URL_HOST), '[]');
+        $effective_host = trim((string) parse_url($effective_url, PHP_URL_HOST), '[]');
+
+        if ($request_host === $effective_host) {
+            return $resolved_ips[0] ?? '';
+        }
+
+        // a redirect moved us to another host, resolve it (A and AAAA records, unlike gethostbyname())
+        return UrlHelper::resolve_host_ips($effective_host)[0] ?? '';
     }
 
     /**

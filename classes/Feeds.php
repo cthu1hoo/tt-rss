@@ -1622,7 +1622,9 @@ class Feeds extends Handler {
             $start_ts_query_part = "";
         }
 
-        $matview_name = "ttrss_viewfeed_" . session_id() . "_" . sha1($_SESSION['uid'] . "_" . $feed . "_" . $cat_view . "_" . $order_by);
+        // the identifier must stay under PostgreSQL's 63 byte limit and must not contain
+        // session controlled text; the real session marker is the quoted view_session_id column
+        $matview_name = "ttrss_viewfeed_" . sha1(session_id() . "_" . $_SESSION['uid'] . "_" . $feed . "_" . $cat_view . "_" . $order_by);
 
         // this is used to create matview with ordered IDs
         $from_qpart_matview = "{$ext_tables_part}ttrss_entries

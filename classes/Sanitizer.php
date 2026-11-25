@@ -127,6 +127,11 @@ class Sanitizer {
         $rv = false;
 
         foreach ($words as $word) {
+            $word_length = mb_strlen($word);
+
+            // an empty needle matches at position 0 and never advances $text
+            if ($word_length === 0)
+                continue;
 
             // http://stackoverflow.com/questions/4081372/highlight-keywords-in-a-paragraph
             $elements = $xpath->query("//*/text()");
@@ -138,12 +143,14 @@ class Sanitizer {
 
                 while (($pos = mb_stripos($text, $word)) !== false) {
                     $fragment->appendChild(new DOMText(mb_substr($text, 0, (int)$pos)));
-                    $word = mb_substr($text, (int)$pos, mb_strlen($word));
+                    // only the matched text keeps its original casing; $word itself must not
+                    // change, later iterations search for the term the user typed
+                    $match = mb_substr($text, (int)$pos, $word_length);
                     $highlight = $doc->createElement('span');
-                    $highlight->appendChild(new DOMText($word));
+                    $highlight->appendChild(new DOMText($match));
                     $highlight->setAttribute('class', 'highlight');
                     $fragment->appendChild($highlight);
-                    $text = mb_substr($text, $pos + mb_strlen($word));
+                    $text = mb_substr($text, $pos + $word_length);
                 }
 
                 if (!empty($text)) $fragment->appendChild(new DOMText($text));

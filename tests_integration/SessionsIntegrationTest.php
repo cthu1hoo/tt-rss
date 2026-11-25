@@ -190,6 +190,49 @@ final class SessionsIntegrationTest extends DbTestCase {
         );
     }
 
+    public function test_write_twice_leaves_a_single_row(): void {
+        $sessions = new Sessions();
+        $id = 'write-single-row-' . uniqid();
+
+        $this->assertTrue($sessions->write($id, 'first'));
+        $this->assertTrue($sessions->write($id, 'second'));
+
+        $sth = Db::pdo()->prepare('SELECT COUNT(*) FROM ttrss_sessions WHERE id = ?');
+        $sth->execute([$id]);
+
+        $this->assertSame(1, (int) $sth->fetchColumn());
+        $this->assertSame('second', $sessions->read($id));
+    }
+
+    /**
+     * A row which appeared between the read and the write of another request carrying the same
+     * session id must not make write() fail on the primary key.
+     */
+    public function test_write_upserts_over_a_row_inserted_by_another_process(): void {
+        $sessions = new Sessions();
+        $id = 'write-upsert-' . uniqid();
+
+        $sth = Db::pdo()->prepare('INSERT INTO ttrss_sessions (id, data, expire) VALUES (?, ?, ?)');
+        $sth->execute([$id, base64_encode('written elsewhere'), time() + 3600]);
+
+        $this->assertTrue($sessions->write($id, 'written here'),
+            'write() must not fail when the row already exists');
+        $this->assertSame('written here', $sessions->read($id));
+    }
+
+    public function test_write_upserts_over_a_row_inserted_by_another_process_with_encryption(): void {
+        $this->enableEncryption();
+
+        $sessions = new Sessions();
+        $id = 'write-upsert-encrypted-' . uniqid();
+
+        $sth = Db::pdo()->prepare('INSERT INTO ttrss_sessions (id, data, expire) VALUES (?, ?, ?)');
+        $sth->execute([$id, base64_encode('written elsewhere'), time() + 3600]);
+
+        $this->assertTrue($sessions->write($id, 'secret written here'));
+        $this->assertSame('secret written here', $sessions->read($id));
+    }
+
     // ── read() ────────────────────────────────────────────────────────────────
 
     public function test_read_returns_written_data(): void {

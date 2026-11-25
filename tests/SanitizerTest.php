@@ -172,6 +172,47 @@ final class SanitizerTest extends TestCase {
         $this->assertStringContainsString('highlight', $result);
     }
 
+    /**
+     * @return int number of highlighted spans in the returned fragment
+     */
+    private function countHighlightSpans(string $html): int {
+        return substr_count($html, 'class="highlight"');
+    }
+
+    public function test_highlight_words_str_highlights_every_occurrence(): void {
+        $this->assertSame(3, $this->countHighlightSpans(
+            Sanitizer::highlight_words_str('test test test', ['test'])));
+    }
+
+    public function test_highlight_words_str_search_term_survives_a_match(): void {
+        // the loop used to overwrite the search term with the text it just matched, so the
+        // needle changed between iterations; every occurrence must still be found
+        $result = Sanitizer::highlight_words_str('Foo bar foo baz FOO quux', ['foo']);
+
+        $this->assertSame(3, $this->countHighlightSpans($result));
+        // each match keeps the casing it has in the source
+        $this->assertStringContainsString('>Foo<', $result);
+        $this->assertStringContainsString('>foo<', $result);
+        $this->assertStringContainsString('>FOO<', $result);
+    }
+
+    public function test_highlight_words_str_second_word_uses_the_original_term(): void {
+        $result = Sanitizer::highlight_words_str('bar BAR foo Foo', ['bar', 'foo']);
+
+        $this->assertSame(4, $this->countHighlightSpans($result));
+    }
+
+    public function test_highlight_words_str_unicode_occurrences(): void {
+        $this->assertSame(2, $this->countHighlightSpans(
+            Sanitizer::highlight_words_str('中文内容中文', ['中文'])));
+    }
+
+    public function test_highlight_words_str_empty_word_does_not_loop_forever(): void {
+        // mb_stripos() matches an empty needle at position 0, which left $text unchanged and
+        // the while() loop never terminated
+        $this->assertSame('Hello world', Sanitizer::highlight_words_str('Hello world', ['']));
+    }
+
     // ──────────────────────────────────────────────────────────────────────
     // highlight_words() — DOM-level highlighting
     // ──────────────────────────────────────────────────────────────────────

@@ -371,7 +371,8 @@ class APIv2 extends Handler {
      * int    $category_id     New category ID
      * int    $update_interval New update interval in seconds
      * string $title           New feed title
-     * string $feed_url        New feed URL
+     * string $feed_url        New feed URL (validated with UrlHelper::validate(),
+     *                         invalid or empty URL is rejected with 400)
      * string $login           New username
      * string $password        New password
      */
@@ -405,7 +406,16 @@ class APIv2 extends Handler {
             $updated = true;
         }
         if ($body->has('feed_url')) {
-            $feed->feed_url = $body->getString('feed_url');
+            // same validation as Pref_Feeds::editSave() and Feeds::_subscribe(), so the API
+            // does not store URLs the UI refuses
+            $feed_url = UrlHelper::validate($body->getString('feed_url'));
+
+            if (!$feed_url) {
+                $this->incorrectUsage();
+                return;
+            }
+
+            $feed->feed_url = $feed_url;
             $updated = true;
         }
         if ($body->has('login')) {
