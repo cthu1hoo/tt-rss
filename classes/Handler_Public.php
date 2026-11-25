@@ -351,6 +351,20 @@ class Handler_Public extends Handler {
         return [(int)$parts[0], $parts[1]];
     }
 
+    /** true when a reset link was already requested for this user within $min_interval seconds.
+     *
+     * Uses the timestamp stored in ttrss_users.resetpass_token, so the throttle survives the
+     * captcha's one-shot session flag and works per account instead of per session.
+     * */
+    static function reset_request_too_soon(?string $stored, int $now, int $min_interval = 60): bool {
+        $parts = self::parse_resetpass_token($stored);
+
+        if (!$parts)
+            return false;
+
+        return $parts[0] > $now - $min_interval;
+    }
+
     function forgotpass(): void {
         if (Config::get(Config::DISABLE_LOGIN_FORM) || !str_contains(Config::get(Config::PLUGINS), "auth_internal")) {
             Response::text("Forbidden.", 403)->send();
@@ -429,7 +443,7 @@ class Handler_Public extends Handler {
 
                     if ($token_parts &&
                         $token_parts[0] >= time() - 15*60*60 &&
-                        $token_parts[1] === $hash) {
+                        hash_equals((string)$token_parts[1], (string)$hash)) {
                             $user->resetpass_token = null;
                             $user->save();
 
@@ -500,12 +514,16 @@ class Handler_Public extends Handler {
                 $_SESSION["pwdreset:testvalue2"] = rand(1, 1000);
 
                 $user = ORM::for_table('ttrss_users')
-                    ->select('id')
+                    ->select_many('id', 'resetpass_token')
                     ->where_raw('LOWER(login) = LOWER(?)', [$login])
                     ->where('email', $email)
                     ->find_one();
 
-                if ($user) {
+                if ($user && self::reset_request_too_soon($user->resetpass_token, time())) {
+                    // respond exactly as if a link had been sent, so the throttle neither
+                    // confirms the account exists nor helps anyone flooding the mailer
+                    user_error("forgotpass: password reset requested too recently, not sending another link.", E_USER_NOTICE);
+                } elseif ($user) {
                     $resetpass_token = sha1(get_random_bytes(128));
                     $resetpass_link = Config::get_self_url() . "/public.php?op=forgotpass&hash=" . $resetpass_token .
                         "&login=" . urlencode($login);

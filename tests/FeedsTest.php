@@ -9,6 +9,8 @@ final class FeedsTest extends TestCase {
 
     protected function tearDown(): void {
         unset($_SESSION['uid']);
+        Config::set(Config::ENCRYPTION_KEY, '');
+        FeedsTestPayload::$instantiated = false;
     }
 
     /**
@@ -63,5 +65,53 @@ final class FeedsTest extends TestCase {
             "some-string-id",
             Feeds::_get_title("some-string-id")
         );
+    }
+
+    // ------------------------------------------------------------------------
+    // decrypt_feed_pass() — payload must never instantiate classes
+    // ------------------------------------------------------------------------
+
+    private function setEncryptionKey(string $key): void {
+        Config::set(Config::ENCRYPTION_KEY, $key);
+    }
+
+    public function test_decrypt_feed_pass_returns_input_without_encryption_key(): void {
+        $this->setEncryptionKey('');
+
+        $this->assertEquals('plaintext-password', Feeds::decrypt_feed_pass('plaintext-password'));
+    }
+
+    public function test_decrypt_feed_pass_round_trip(): void {
+        $this->setEncryptionKey(bin2hex(Crypt::generate_key()));
+
+        $stored = base64_encode(serialize(Crypt::encrypt_string('hunter2')));
+
+        $this->assertEquals('hunter2', Feeds::decrypt_feed_pass($stored));
+    }
+
+    public function test_decrypt_feed_pass_does_not_instantiate_classes(): void {
+        $this->setEncryptionKey(bin2hex(Crypt::generate_key()));
+
+        $stored = base64_encode(serialize(new FeedsTestPayload()));
+
+        // allowed_classes => false turns this into __PHP_Incomplete_Class, so the payload
+        // is rejected and the original value comes back untouched
+        $this->assertEquals($stored, Feeds::decrypt_feed_pass($stored));
+        $this->assertFalse(FeedsTestPayload::$instantiated);
+    }
+
+    public function test_decrypt_feed_pass_tolerates_garbage(): void {
+        $this->setEncryptionKey(bin2hex(Crypt::generate_key()));
+
+        $this->assertEquals('not-serialized', Feeds::decrypt_feed_pass('not-serialized'));
+    }
+}
+
+class FeedsTestPayload {
+    public static bool $instantiated = false;
+
+    // __wakeup only runs when the object is actually restored by unserialize()
+    public function __wakeup(): void {
+        self::$instantiated = true;
     }
 }

@@ -29,6 +29,11 @@ abstract class HandlerTestCase extends DbTestCase {
     protected function setUp(): void {
         parent::setUp();
 
+        // validate_csrf() fails closed, so every session needs a token for the router
+        // to accept a request to a non-#[CsrfIgnored] handler. Start the session first:
+        // session_start() replaces $_SESSION, so it must happen before the user is set.
+        $this->generateCsrfToken();
+
         // Set up a valid admin session (uid=1, pwd_hash = SHA1('password')).
         // This is the default admin user created by the schema.
         $this->setAdminSession();

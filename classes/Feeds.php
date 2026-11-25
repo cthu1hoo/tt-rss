@@ -2241,9 +2241,11 @@ class Feeds extends Handler {
             $auth_pass_serialized = @base64_decode($auth_pass);
 
             if ($auth_pass_serialized) {
-                $unserialized_data = @unserialize($auth_pass_serialized);
+                // writers store base64_encode(serialize(Crypt::encrypt_string(...))), i.e. an
+                // array; refuse to instantiate any class while restoring it
+                $unserialized_data = @unserialize($auth_pass_serialized, ['allowed_classes' => false]);
 
-                if ($unserialized_data !== false)
+                if (is_array($unserialized_data))
                     return Crypt::decrypt_string($unserialized_data);
             }
         }

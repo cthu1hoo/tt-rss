@@ -387,6 +387,22 @@ final class APIv2Test extends IntegrationTestCase {
         $this->assertEquals(API::API_LEVEL, $body['api_level']);
     }
 
+    /**
+     * Test that the `_method` query parameter does not override the HTTP method.
+     *
+     * APIv2 is #[CsrfIgnored] and authenticates with the X-Session-ID header, so a query
+     * string method override only widens the attack surface.
+     */
+    public function test_authLogin_methodOverrideQueryParameter_returns405() : void {
+        $resp = $this->api('auth/login', 'GET', null, null, [
+            '_method'  => 'POST',
+            'user'     => 'admin',
+            'password' => 'password',
+        ]);
+
+        $this->assertErrorResult($resp, 405, 'METHOD_NOT_ALLOWED', 'auth/login');
+    }
+
     // ─── Version Endpoint ──────────────────────────────────────────────
 
     /**
