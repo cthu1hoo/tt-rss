@@ -14,6 +14,17 @@ abstract class DbTestCase extends TestCase {
      * Re-seed the database with synthetic test data before each test.
      */
     protected function setUp(): void {
+        // A forked child which exits normally sends a terminate over the shared PDO socket and
+        // PostgreSQL drops the connection for this process too (see
+        // UpdateDaemonIntegrationTest::child_hard_exit). Report that once here instead of letting
+        // every later test fail with an unrelated SQL error.
+        try {
+            Db::pdo()->query('select 1');
+        } catch (\Throwable $e) {
+            $this->fail('Test database connection is gone, most likely a forked child of an earlier '
+                . 'test exited normally: ' . $e->getMessage());
+        }
+
         init_plugins();
 
         $this->seedDatabase();

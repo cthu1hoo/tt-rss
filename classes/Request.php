@@ -15,6 +15,10 @@
  * Can also extract from specific superglobals:
  *   $request->fromPost()->getString('login');
  *   $request->fromGet()->getInt('limit', 20);
+ *
+ * Values which cannot be represented as a scalar (arrays from ?key[]=value or
+ * nested JSON, objects without __toString) are treated as missing: scalar
+ * getters return $default and getArray() skips those entries.
  */
 class Request {
 
@@ -125,7 +129,7 @@ class Request {
      */
     public function getString(string $key, string $default = ''): string {
         $value = $this->getRaw($key);
-        if ($value === null) {
+        if (!self::is_scalar_value($value)) {
             return $default;
         }
         return trim((string)$value);
@@ -140,7 +144,7 @@ class Request {
      */
     public function getInt(string $key, int $default = 0): int {
         $value = $this->getRaw($key);
-        if ($value === null) {
+        if (!self::is_scalar_value($value)) {
             return $default;
         }
         return (int) trim((string)$value);
@@ -155,7 +159,7 @@ class Request {
      */
     public function getFloat(string $key, float $default = 0.0): float {
         $value = $this->getRaw($key);
-        if ($value === null) {
+        if (!self::is_scalar_value($value)) {
             return $default;
         }
         return (float) trim((string)$value);
@@ -173,7 +177,7 @@ class Request {
      */
     public function getBool(string $key, bool $default = false): bool {
         $value = $this->getRaw($key);
-        if ($value === null) {
+        if (!self::is_scalar_value($value)) {
             return $default;
         }
         return self::_to_bool($value);
@@ -183,6 +187,9 @@ class Request {
      * Get an array value.
      *
      * If the value is a comma-separated string, it will be split into an array.
+     *
+     * Nested arrays and objects are dropped from the result, they have no scalar
+     * representation.
      *
      * @param string $key
      * @param array<int|string, mixed> $default
@@ -195,7 +202,15 @@ class Request {
         }
 
         if (is_array($value)) {
-            return array_map('trim', $value);
+            $cleaned = [];
+
+            foreach ($value as $k => $v) {
+                if (self::is_scalar_value($v)) {
+                    $cleaned[$k] = trim((string)$v);
+                }
+            }
+
+            return $cleaned;
         }
 
         // Handle comma-separated string values
@@ -265,6 +280,18 @@ class Request {
             $result[$key] = $this->getRaw($key);
         }
         return $result;
+    }
+
+    /**
+     * Whether a raw request value has a usable scalar representation.
+     *
+     * Casting an array to string emits an "Array to string conversion" warning
+     * (which ends up in the event log with a full backtrace) and yields the
+     * literal "Array", so non-scalars are treated as missing instead.
+     */
+    private static function is_scalar_value(mixed $value): bool {
+        return is_scalar($value) ||
+            (is_object($value) && method_exists($value, '__toString'));
     }
 
     /**

@@ -1945,6 +1945,54 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
+     * Test that PATCH /articles (batch) reports the total amount of affected rows
+     * over all requested fields, not just the last field applied.
+     */
+    public function test_articlesUpdate_returnsTotalAcrossFields() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'PATCH', [
+            'ids'    => [1, 2],
+            'marked' => true,
+            'note'   => 'batch note',
+        ], $sid);
+
+        $body = $this->assertSuccessful($resp, 'articles');
+
+        // two articles, two fields => 4 affected rows
+        $this->assertEquals(4, $body['updated'], 'updated should add up across requested fields');
+
+        // Clean up
+        $this->api('articles', 'PATCH', ['ids' => [1, 2], 'marked' => false, 'note' => ''], $sid);
+    }
+
+    /**
+     * Test that PATCH /articles (batch) applies several fields in one request.
+     */
+    public function test_articlesUpdate_appliesAllRequestedFields() : void {
+        $sid = $this->login();
+
+        $resp = $this->api('articles', 'PATCH', [
+            'ids'   => [1],
+            'note'  => 'some note',
+            'score' => 3,
+        ], $sid);
+
+        $this->assertSuccessful($resp, 'articles');
+
+        $resp = $this->api('articles/1', 'GET', null, $sid);
+        $articleBody = $this->assertSuccessful($resp, 'articles/1');
+        $article = $articleBody[0] ?? $articleBody;
+
+        $this->assertEquals('some note', $article['note']);
+        $this->assertEquals(3, $article['score']);
+
+        // Clean up
+        $this->api('articles/1/note', 'PATCH', ['value' => ''], $sid);
+        $this->api('articles/1/score', 'PATCH', ['value' => 0], $sid);
+    }
+
+    /**
      * Test that PATCH /articles/{id}/note without session returns 401.
      */
     public function test_articleNote_withoutSession_returns401() : void {
