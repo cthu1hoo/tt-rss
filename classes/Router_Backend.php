@@ -48,33 +48,28 @@ class Router_Backend extends Router {
         $httpMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         $requestStarted = microtime(true);
 
-        if ($registry->hasRoute($route)) {
-            try {
-                $registry->invoke($route, $request, $csrf_token);
-            } catch (RouteNotFoundException $e) {
-                user_error("Route not found: {$route} ({$e->getMessage()})", E_USER_WARNING);
-                Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
-                return;
-            } catch (UnauthorizedException $e) {
-                user_error("Unauthorized ({$route}): {$e->getMessage()}", E_USER_WARNING);
-                Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), 0, Errors::http_status(Errors::E_UNAUTHORIZED))->send();
-                return;
-            } catch (ForbiddenException $e) {
-                user_error("Forbidden ({$route}): {$e->getMessage()}", E_USER_WARNING);
-                Response::json(Errors::to_array(Errors::E_FORBIDDEN), 0, Errors::http_status(Errors::E_FORBIDDEN))->send();
-                return;
-            } catch (\Throwable $e) {
-                user_error("Router error ({$route}): " . $e->getMessage() .
-                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
-
-                Response::json(Errors::to_array(Errors::E_REQUEST_FAILED), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();
-                return;
-            } finally {
-                $this->record_metrics($httpMethod, $route, http_response_code(), $requestStarted);
-            }
-        } else {
-            user_error("Route not found: {$op}/{$method}", E_USER_WARNING);
+        // no hasRoute() pre-check: it would run the same fnmatch() scan invoke() runs
+        try {
+            $registry->invoke($route, $request, $csrf_token);
+        } catch (RouteNotFoundException $e) {
+            user_error("Route not found: {$route} ({$e->getMessage()})", E_USER_WARNING);
             Response::json(Errors::to_array(Errors::E_UNKNOWN_METHOD), 0, Errors::http_status(Errors::E_UNKNOWN_METHOD))->send();
+            return;
+        } catch (UnauthorizedException $e) {
+            user_error("Unauthorized ({$route}): {$e->getMessage()}", E_USER_WARNING);
+            Response::json(Errors::to_array(Errors::E_UNAUTHORIZED), 0, Errors::http_status(Errors::E_UNAUTHORIZED))->send();
+            return;
+        } catch (ForbiddenException $e) {
+            user_error("Forbidden ({$route}): {$e->getMessage()}", E_USER_WARNING);
+            Response::json(Errors::to_array(Errors::E_FORBIDDEN), 0, Errors::http_status(Errors::E_FORBIDDEN))->send();
+            return;
+        } catch (\Throwable $e) {
+            user_error("Router error ({$route}): " . $e->getMessage() .
+                " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
+
+            Response::json(Errors::to_array(Errors::E_REQUEST_FAILED), 0, Errors::http_status(Errors::E_REQUEST_FAILED))->send();
+            return;
+        } finally {
             $this->record_metrics($httpMethod, $route, http_response_code(), $requestStarted);
         }
     }

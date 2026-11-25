@@ -208,22 +208,22 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 
 ## P4 — hygiene and dead code
 
-### [ ] D1 — `Response::api()` ignores `$seq`
+### [x] D1 — `Response::api()` ignores `$seq`
 
 - `classes/Response.php:298` — docblock documents `{'seq','status','content'}` wrapping; the parameter
   is never used. Either implement it or drop the parameter and fix the docblock.
 
-### [ ] D2 — `Content-Disposition` filename is unquoted
+### [x] D2 — `Content-Disposition` filename is unquoted
 
 - `classes/Response.php:143,178` — `"attachment; filename={$fileName}"`.
 - Fix: quote and strip `"`/`\`/control characters, or use `filename*=UTF-8''` + `rawurlencode()`.
 
-### [ ] D3 — `Response::error()` is deprecated and nearly unused
+### [x] D3 — `Response::error()` is deprecated and nearly unused
 
 - `classes/Response.php:74` — count call sites, migrate them to `Response::json(Errors::to_array(...))`
   and delete the method.
 
-### [ ] D4 — `RouterRegistry` inefficiency and fragile lifecycle
+### [x] D4 — `RouterRegistry` inefficiency and fragile lifecycle
 
 - `classes/RouterRegistry.php:77-167`
 - `Router_Backend` calls `hasRoute()` and then `invoke()`, so the wildcard `fnmatch()` scan runs twice
@@ -235,14 +235,14 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
   declared `TARGET_CLASS`, so add a phpstan-level assertion or a test that no method-level attribute
   is silently ignored.
 
-### [ ] D5 — APIv2 handler signatures do not match the dispatcher
+### [x] D5 — APIv2 handler signatures do not match the dispatcher
 
 - `classes/APIv2.php:216` calls `$this->$handler($resource, $id, $sub, $subId)`, but handlers are
   declared `private function x(string $method, ?string $id, ?string $sub)`.
 - First parameter is misnamed (`$method` holds the resource) and the fourth argument is silently
   dropped. Fix: normalise all handlers to `(?string $id, ?string $sub, ?string $subId)`.
 
-### [ ] D6 — duplicate query in `APIv2::articleGet()`
+### [x] D6 — duplicate query in `APIv2::articleGet()`
 
 - `classes/APIv2.php:773,793` — `Article::_get_enclosures($entry->id)` runs twice per article.
   Compute once, reuse for `attachments`.
@@ -252,6 +252,17 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 - `classes/UrlHelper.php:35-48` — seven `@deprecated` static properties kept only for
   `UrlHelper::fetch()` (`:385`). Enumerate remaining readers (plugins included), then remove the shim
   in a separate release.
+- Enumerated 2026-11-26 (`classes/`, `plugins/`, `plugins.local/`, `tests/`, `tests_integration/`;
+  `UrlHelper::clean()` is already gone):
+  - `UrlHelper::fetch()` readers: `plugins.local/post_delay` (2 calls),
+    `plugins.local/api_resize_media` (2), `plugins.local/af_img_phash` (1). Nothing in `classes/`.
+  - statics read from outside `UrlHelper`: `$fetch_last_error_code` (post_delay ×2,
+    api_resize_media ×2) and `$fetch_last_error` (api_resize_media ×1).
+  - unread from outside `UrlHelper`: `$fetch_last_error_content`, `$fetch_last_content_type`,
+    `$fetch_last_modified`, `$fetch_effective_url`, `$fetch_effective_ip_addr`.
+  - Migration for the three bundled plugins is small: call `UrlFetcher::fetch()` and read
+    `FetchResult`. Once they are converted, the five unread properties can go first, the fetch()
+    shim with the last two properties in the next major.
 
 ---
 
@@ -270,6 +281,8 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
    compared with `hash_equals()` and an empty submission never matches.
 4. D7: schedule the removal of `UrlHelper::fetch()` + `clean()` for the next major, or keep the
    shims for plugin compatibility?
+   **Not decided.** The reader list is recorded under D7. `clean()` is already gone. Nothing in
+   `classes/` uses the shim, only three bundled plugins; converting those is the prerequisite.
 
 ## Progress log
 
@@ -311,3 +324,24 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
   case-insensitive), but an empty word made `mb_stripos()` match at position 0 forever: that now
   returns the input unchanged. Unit: +5 tests.
 - Branch `cleanup/backend-p2`. phpstan clean, 854 unit tests, 971 integration tests pass.
+- 2026-11-26 D1 D2 D3 `cleanup/backend-p4`:
+  `Response::api()` loses the never-used `$seq` parameter (docblock corrected, 15 call sites in
+  `API.php`/`Router_API.php` updated); `Response::error()` deleted — its single production caller
+  (`RPC::sanityCheck`) now sends `Response::json(Errors::to_array(...), 0, 401)`, same body and
+  status; both `Content-Disposition` users (`opml()`, `raw()`) go through
+  `Response::attachment_disposition()`, which quotes the filename, strips `"`, `\` and control
+  characters (the OPML export name embeds the user's display name) and adds `filename*=UTF-8''`
+  for non-ASCII. Unit: +5 tests, 4 removed with `Response::error()`.
+- 2026-11-26 D4 same branch: `Router_Backend`/`Router_Public`/`Router_API` no longer call
+  `hasRoute()` before `invoke()` (the `fnmatch()` scan ran twice per request; `RouteNotFoundException`
+  was already caught and produced the same answer). The two-step handler lifecycle is documented in
+  `IHandler`. `AuthRequired`/`AdminRequired` are now `TARGET_CLASS | TARGET_METHOD` and
+  `RouterRegistry::invoke()` reads them on the method as well, so a method-level attribute can no
+  longer be ignored silently. Unit: +4 tests.
+- 2026-11-26 D5 same branch: all 29 APIv2 route handlers are `(?string $id, ?string $sub,
+  ?string $subId)`; `dispatch()` passes `$id, $sub, $subId` instead of `$resource, $id, $sub,
+  $subId`. No handler used the misnamed first parameter.
+- 2026-11-26 D6 same branch: `APIv2::articleGet()` reuses the enclosures it already fetched for
+  `attachments` instead of querying twice per article.
+- 2026-11-26 D7: not coded, reader list recorded under the item (see open question 4).
+- Branch `cleanup/backend-p4`. phpstan clean, 860 unit tests, 971 integration tests pass.

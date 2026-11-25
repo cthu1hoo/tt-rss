@@ -5,7 +5,7 @@ class Router_API extends Router {
 
         // Block requests explicitly initiated by a web browser environment
         if (isset($_SERVER['HTTP_SEC_FETCH_MODE'])) {
-            Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR, -1)
+            Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR)
                 ->send();
             http_response_code(401);
             return;
@@ -16,7 +16,7 @@ class Router_API extends Router {
 
         // Block requests with invalid content-type
         if (!in_array($contentType, ['text/json', 'application/json'])) {
-            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR, -1)
+            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR)
                 ->send();
             http_response_code(415);
             return;
@@ -40,7 +40,7 @@ class Router_API extends Router {
 
         if (!empty($_SESSION["uid"])) {
             if (!Sessions::validate_session()) {
-                Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR, -1)->send();
+                Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR)->send();
                 return;
             }
 
@@ -51,41 +51,33 @@ class Router_API extends Router {
 
         $registry = new RouterRegistry_API();
 
-        if ($registry->hasRoute($method)) {
-            try {
-                $registry->invoke($method, $args, "");
-            } catch (RouteNotFoundException $e) {
-                user_error("API route not found: {$method} ({$e->getMessage()})", E_USER_WARNING);
-                Response::api(array("error" => API::E_UNKNOWN_METHOD), API::STATUS_ERR)
-                    ->send();
-                http_response_code(404);
-                return;
-            } catch (UnauthorizedException $e) {
-                user_error("API unauthorized: {$e->getMessage()}", E_USER_WARNING);
-                Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR)
-                    ->send();
-                http_response_code(401);
-                return;
-            } catch (ForbiddenException $e) {
-                user_error("API forbidden: {$e->getMessage()}", E_USER_WARNING);
-                Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR)
-                    ->send();
-                http_response_code(403);
-                return;
-            } catch (\Throwable $e) {
-                user_error("API error ({$method}): " . $e->getMessage() .
-                    " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
-                Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR)
-                    ->send();
-                http_response_code(500);
-                return;
-            }
-            return;
-        } else {
-            user_error("API route not found: {$method}", E_USER_WARNING);
+        // no hasRoute() pre-check: it would run the same fnmatch() scan invoke() runs
+        try {
+            $registry->invoke($method, $args, "");
+        } catch (RouteNotFoundException $e) {
+            user_error("API route not found: {$method} ({$e->getMessage()})", E_USER_WARNING);
             Response::api(array("error" => API::E_UNKNOWN_METHOD), API::STATUS_ERR)
                 ->send();
             http_response_code(404);
+            return;
+        } catch (UnauthorizedException $e) {
+            user_error("API unauthorized: {$e->getMessage()}", E_USER_WARNING);
+            Response::api(array("error" => API::E_NOT_LOGGED_IN), API::STATUS_ERR)
+                ->send();
+            http_response_code(401);
+            return;
+        } catch (ForbiddenException $e) {
+            user_error("API forbidden: {$e->getMessage()}", E_USER_WARNING);
+            Response::api(array("error" => API::E_ACCESS_DENIED), API::STATUS_ERR)
+                ->send();
+            http_response_code(403);
+            return;
+        } catch (\Throwable $e) {
+            user_error("API error ({$method}): " . $e->getMessage() .
+                " (" . get_class($e) . ") in " . $e->getFile() . ":" . $e->getLine(), E_USER_WARNING);
+            Response::api(array("error" => API::E_INCORRECT_USAGE), API::STATUS_ERR)
+                ->send();
+            http_response_code(500);
             return;
         }
     }

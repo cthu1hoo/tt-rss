@@ -106,6 +106,9 @@ class APIv2 extends Handler {
      *
      * Matches using glob patterns (* = single segment) via fnmatch().
      * Exact routes are checked first, then glob patterns in definition order.
+     * Routed handlers are private methods of the shape
+     * (private function x(?string $id, ?string $sub, ?string $subId)): the path is split on
+     * "/", the first segment selects the resource and the rest are passed through.
      *
      * @param string $path The path after "api_v2/" (same as catchall's $path)
      */
@@ -215,7 +218,9 @@ class APIv2 extends Handler {
             return;
         }
 
-        $this->$handler($resource, $id, $sub, $subId);
+        // every routed handler takes the path segments after the resource:
+        // (?string $id, ?string $sub, ?string $subId)
+        $this->$handler($id, $sub, $subId);
     }
 
     // ─── Auth ──────────────────────────────────────────────────────────
@@ -227,7 +232,7 @@ class APIv2 extends Handler {
      * string $user     Username (required)
      * string $password Password (required)
      */
-    private function authLogin(string $method, ?string $id, ?string $sub): void {
+    private function authLogin(?string $id, ?string $sub, ?string $subId): void {
         if (session_status() == PHP_SESSION_ACTIVE) {
             session_destroy();
         }
@@ -259,13 +264,13 @@ class APIv2 extends Handler {
     /**
      * POST /api/v2/auth/logout — end session.
      */
-    private function authLogout(string $method, ?string $id, ?string $sub): void {
+    private function authLogout(?string $id, ?string $sub, ?string $subId): void {
         UserHelper::logout();
 
         $this->ok();
     }
 
-    private function authSession(string $method, ?string $id, ?string $sub): void {
+    private function authSession(?string $id, ?string $sub, ?string $subId): void {
         $this->ok([
             "status" => ($_SESSION["uid"] ?? '') ? true : false,
         ]);
@@ -307,7 +312,7 @@ class APIv2 extends Handler {
      * Path parameters:
      * @param string $id Feed ID (required)
      */
-    private function feedGet(string $method, ?string $id, ?string $sub): void {
+    private function feedGet(?string $id, ?string $sub, ?string $subId): void {
         $feed_id = $id;
 
         $feed = ORM::for_table('ttrss_feeds')
@@ -347,7 +352,7 @@ class APIv2 extends Handler {
      *
      * Response: {"success": true, "data": {"feed_id": <int>}, "error": null}
      */
-    private function feedsCreate(string $method, ?string $id, ?string $sub): void {
+    private function feedsCreate(?string $id, ?string $sub, ?string $subId): void {
         $feed_url = $this->request->getString('feed_url');
         $category_id = $this->request->getInt('category_id');
         $login = $this->request->getString('login');
@@ -376,7 +381,7 @@ class APIv2 extends Handler {
      * string $login           New username
      * string $password        New password
      */
-    private function feedUpdateProperties(string $method, ?string $id, ?string $sub): void {
+    private function feedUpdateProperties(?string $id, ?string $sub, ?string $subId): void {
         $feed_id = $id;
 
         $body = $this->request->fromBody();
@@ -440,7 +445,7 @@ class APIv2 extends Handler {
      * Path parameters:
      * @param string $id Feed ID (required)
      */
-    private function feedRefresh(string $method, ?string $id, ?string $sub): void {
+    private function feedRefresh(?string $id, ?string $sub, ?string $subId): void {
         $feed_id = $id;
 
         // Check feed exists and belongs to user
@@ -466,7 +471,7 @@ class APIv2 extends Handler {
      * Path parameters:
      * @param string $id Feed ID (required)
      */
-    private function feedDelete(string $method, ?string $id, ?string $sub): void {
+    private function feedDelete(?string $id, ?string $sub, ?string $subId): void {
         $feed_id = $id;
 
         $feed_exists = ORM::for_table('ttrss_feeds')
@@ -489,7 +494,7 @@ class APIv2 extends Handler {
      * string $search_query  Filter articles by search query before catching up
      * string $search_lang   Language for search query (must be given if search_query is set)
      */
-    private function feedCatchup(string $method, ?string $id, ?string $sub): void {
+    private function feedCatchup(?string $id, ?string $sub, ?string $subId): void {
         $feed_id = $id;
 
         $body = $this->request->fromBody();
@@ -520,7 +525,7 @@ class APIv2 extends Handler {
      * bool $unread_only   Only include categories with unread articles
      * bool $include_empty Include empty categories (defaults to true)
      */
-    private function categoriesList(string $method, ?string $id, ?string $sub): void {
+    private function categoriesList(?string $id, ?string $sub, ?string $subId): void {
         $unread_only = $this->request->getBool('unread_only');
         $include_empty = $this->request->getBool('include_empty', true);
 
@@ -574,7 +579,7 @@ class APIv2 extends Handler {
      * Path parameters:
      * string $cat_id Category ID (required); '0' for uncategorized
      */
-    private function categoryGet(string $method, ?string $id, ?string $sub): void {
+    private function categoryGet(?string $id, ?string $sub, ?string $subId): void {
         $cat_id = $id;
 
         if ($cat_id !== '0') {
@@ -614,7 +619,7 @@ class APIv2 extends Handler {
      * Parameters (form-encoded POST):
      * string $title Category title (required)
      */
-    private function categoryCreate(string $method, ?string $id, ?string $sub): void {
+    private function categoryCreate(?string $id, ?string $sub, ?string $subId): void {
         $title = $this->request->getString('title');
 
         if (!$title) {
@@ -641,7 +646,7 @@ class APIv2 extends Handler {
      * only if present):
      * string $title New category title
      */
-    private function categoryUpdate(string $method, ?string $id, ?string $sub): void {
+    private function categoryUpdate(?string $id, ?string $sub, ?string $subId): void {
         $cat_id = $id;
 
         $body = $this->request->fromBody();
@@ -672,7 +677,7 @@ class APIv2 extends Handler {
      * Path parameters:
      * @param string $id Category ID (required)
      */
-    private function categoryDelete(string $method, ?string $id, ?string $sub): void {
+    private function categoryDelete(?string $id, ?string $sub, ?string $subId): void {
         $cat_id = $id;
 
         if (Feeds::_remove_cat((int) $cat_id, $_SESSION["uid"])) {
@@ -703,7 +708,7 @@ class APIv2 extends Handler {
      * bool   $show_content        Show full article content
      * string $order_by            Sort order
      */
-    private function articlesList(string $method, ?string $id, ?string $sub): void {
+    private function articlesList(?string $id, ?string $sub, ?string $subId): void {
 
         $feed_id = $this->request->getString('feed_id');
 
@@ -751,7 +756,7 @@ class APIv2 extends Handler {
      * Query parameters:
      * bool $sanitize Sanitize content (default true)
      */
-    private function articleGet(string $method, ?string $id, ?string $sub): void {
+    private function articleGet(?string $id, ?string $sub, ?string $subId): void {
         $article_ids = array_filter(explode(',', $id));
         $sanitize_content = $this->request->getBool('sanitize', true);
 
@@ -802,7 +807,7 @@ class APIv2 extends Handler {
                 'author' => $entry->author,
                 'updated' => (int) strtotime($entry->updated ?? ''),
                 'feed_id' => $entry->feed_id,
-                'attachments' => Article::_get_enclosures($entry->id),
+                'attachments' => $enclosures,
                 'score' => (int) $entry->score,
                 'feed_title' => $entry->feed_title,
                 'note' => $entry->note,
@@ -852,7 +857,7 @@ class APIv2 extends Handler {
      *
      * Response: {"updated": <rows affected over all requested fields>}
      */
-    private function articlesUpdate(string $method, ?string $id, ?string $sub): void {
+    private function articlesUpdate(?string $id, ?string $sub, ?string $subId): void {
         $body = $this->request->fromBody();
 
         $ids = $body->getArray('ids', []);
@@ -963,7 +968,7 @@ class APIv2 extends Handler {
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * bool $value Flag value (true/false)
      */
-    private function articleFlag(string $method, ?string $id, ?string $sub): void {
+    private function articleFlag(?string $id, ?string $sub, ?string $subId): void {
         $article_id = $id;
         $flag = $sub;
 
@@ -994,7 +999,7 @@ class APIv2 extends Handler {
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * string $value Note text
      */
-    private function articleNote(string $method, ?string $id, ?string $sub): void {
+    private function articleNote(?string $id, ?string $sub, ?string $subId): void {
         $article_id = $id;
 
         $body = $this->request->fromBody();
@@ -1014,7 +1019,7 @@ class APIv2 extends Handler {
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * int $value Score value
      */
-    private function articleScore(string $method, ?string $id, ?string $sub): void {
+    private function articleScore(?string $id, ?string $sub, ?string $subId): void {
         $article_id = $id;
 
         $body = $this->request->fromBody();
@@ -1036,7 +1041,7 @@ class APIv2 extends Handler {
      * Parameters (query string):
      * string $article_id If set, include "checked" flag for labels on this article
      */
-    private function labelsList(string $method, ?string $id, ?string $sub): void {
+    private function labelsList(?string $id, ?string $sub, ?string $subId): void {
         $article_id = $this->request->getInt('article_id', -1);
 
         $rv = [];
@@ -1081,7 +1086,7 @@ class APIv2 extends Handler {
      * Parameters (query string + body):
      * int[] $article_ids Article IDs to label
      */
-    private function labelAssign(string $method, ?string $id, ?string $sub): void {
+    private function labelAssign(?string $id, ?string $sub, ?string $subId): void {
         $label_id = $id;
 
         $article_ids = $this->request->getArray('article_ids', []);
@@ -1109,7 +1114,7 @@ class APIv2 extends Handler {
      * Body (JSON or form-encoded POST, fallback: JSON -> urlencoded):
      * int[] $article_ids Article IDs to unlabel
      */
-    private function labelDelete(string $method, ?string $id, ?string $sub): void {
+    private function labelDelete(?string $id, ?string $sub, ?string $subId): void {
         $label_id = $id;
 
         $body = $this->request->fromBody();
@@ -1139,7 +1144,7 @@ class APIv2 extends Handler {
      * string $feed_id Feed ID to get unread count for (omitted for global count)
      * bool   $is_cat  Whether feed_id refers to a category
      */
-    private function handleUnread(string $method, ?string $id, ?string $sub): void {
+    private function handleUnread(?string $id, ?string $sub, ?string $subId): void {
         $feed_id = $this->request->getString('feed_id');
         $is_cat = $this->request->getBool('is_cat');
 
@@ -1153,7 +1158,7 @@ class APIv2 extends Handler {
     /**
      * GET /api/v2/counters — get unread/published counters.
      */
-    private function handleCounters(string $method, ?string $id, ?string $sub): void {
+    private function handleCounters(?string $id, ?string $sub, ?string $subId): void {
         $this->ok(Counters::get_all());
     }
 
@@ -1165,7 +1170,7 @@ class APIv2 extends Handler {
      * @todo handleFeedTree passes $this->request->all() to Pref_Feeds constructor,
      *       which may accept additional query parameters beyond $include_empty.
      */
-    private function handleFeedTree(string $method, ?string $id, ?string $sub): void {
+    private function handleFeedTree(?string $id, ?string $sub, ?string $subId): void {
         $include_empty = $this->request->getBool('include_empty');
         $pf = new Pref_Feeds([
             ...$this->request->all(),
@@ -1181,14 +1186,14 @@ class APIv2 extends Handler {
     /**
      * GET /api/v2/version — get API version.
      */
-    private function handleVersion(string $method, ?string $id, ?string $sub): void {
+    private function handleVersion(?string $id, ?string $sub, ?string $subId): void {
         $this->ok(["version" => Config::getVersion()]);
     }
 
     /**
      * GET /api/v2/config — get system configuration.
      */
-    private function handleConfig(string $method, ?string $id, ?string $sub): void {
+    private function handleConfig(?string $id, ?string $sub, ?string $subId): void {
         $config = [
             'custom_sort_types' => $this->_get_custom_sort_types(),
             'icons_url' => Config::get_self_url() . '/public.php',
@@ -1208,7 +1213,7 @@ class APIv2 extends Handler {
      * Path parameters:
      * string $id Preference name (required, case-insensitive)
      */
-    private function handlePreferences(string $method, ?string $id, ?string $sub): void {
+    private function handlePreferences(?string $id, ?string $sub, ?string $subId): void {
         if ($id) {
             // this is transformed to lowercase by router but config keys are uppercase
             // TODO we also need to check if preference name is valid instead of always sending STATUS_OK

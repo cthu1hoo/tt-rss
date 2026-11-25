@@ -50,12 +50,12 @@ class API extends Handler {
             header("Content-Type: application/json");
 
             if (empty($_SESSION["uid"]) && $method != "login" && $method != "isLoggedIn") {
-                Response::api(array("error" => self::E_NOT_LOGGED_IN), self::STATUS_ERR, null, 0, 401)->send();
+                Response::api(array("error" => self::E_NOT_LOGGED_IN), self::STATUS_ERR, 0, 401)->send();
                 return false;
             }
 
             if (!empty($_SESSION["uid"]) && $method != "logout" && !Prefs::get(Prefs::ENABLE_API_ACCESS, $_SESSION["uid"])) {
-                Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR, null, 0, 403)->send();
+                Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR, 0, 403)->send();
                 return false;
             }
 
@@ -125,15 +125,15 @@ class API extends Handler {
                         "api_level" => self::API_LEVEL), self::STATUS_OK)->send();
                     return;
                 } else {
-                    Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, null, 0, 401)->send();
+                    Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, 0, 401)->send();
                     return;
                 }
             } else {
-                Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR, null, 0, 403)->send();
+                Response::api(array("error" => self::E_API_DISABLED), self::STATUS_ERR, 0, 403)->send();
                 return;
             }
         }
-        Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, null, 0, 401)->send();
+        Response::api(array("error" => self::E_LOGIN_ERROR), self::STATUS_ERR, 0, 401)->send();
     }
 
     /**
@@ -353,7 +353,7 @@ class API extends Handler {
                 Response::api($headlines, self::STATUS_OK)->send();
             }
         } else {
-            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, null, 0, 400)->send();
+            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, 0, 400)->send();
         }
     }
 
@@ -435,7 +435,7 @@ class API extends Handler {
                 "updated" => $num_updated), self::STATUS_OK)->send();
 
         } else {
-            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, null, 0, 400)->send();
+            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, 0, 400)->send();
         }
     }
 
@@ -518,7 +518,7 @@ class API extends Handler {
 
             Response::api($articles, self::STATUS_OK)->send();
         } else {
-            Response::api(['error' => self::E_INCORRECT_USAGE], self::STATUS_ERR, null, 0, 400)->send();
+            Response::api(['error' => self::E_INCORRECT_USAGE], self::STATUS_ERR, 0, 400)->send();
         }
     }
 
@@ -707,7 +707,7 @@ class API extends Handler {
             Response::api($reply[1], $reply[0])->send();
 
         } else {
-            Response::api(array("error" => self::E_UNKNOWN_METHOD, "method" => $method), self::STATUS_ERR, null, 0, 404)->send();
+            Response::api(array("error" => self::E_UNKNOWN_METHOD, "method" => $method), self::STATUS_ERR, 0, 404)->send();
         }
     }
 
@@ -1026,7 +1026,7 @@ class API extends Handler {
             Pref_Feeds::remove_feed($feed_id, $_SESSION['uid']);
             Response::api(['status' => 'OK'], self::STATUS_OK)->send();
         } else {
-            Response::api(['error' => self::E_OPERATION_FAILED], self::STATUS_ERR, null, 0, 400)->send();
+            Response::api(['error' => self::E_OPERATION_FAILED], self::STATUS_ERR, 0, 400)->send();
         }
     }
 
@@ -1055,7 +1055,7 @@ class API extends Handler {
 
             Response::api(array("status" => $rc), self::STATUS_OK)->send();
         } else {
-            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, null, 0, 400)->send();
+            Response::api(array("error" => self::E_INCORRECT_USAGE), self::STATUS_ERR, 0, 400)->send();
         }
     }
 
@@ -1094,7 +1094,7 @@ class API extends Handler {
             $cache->send((string)$id);
             return;
         } else {
-            Response::api(array("error" => self::E_NOT_FOUND), self::STATUS_ERR, null, 0, 404)->send();
+            Response::api(array("error" => self::E_NOT_FOUND), self::STATUS_ERR, 0, 404)->send();
         }
     }
 
