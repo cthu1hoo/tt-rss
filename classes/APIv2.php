@@ -837,6 +837,8 @@ class APIv2 extends Handler {
      * bool   $published Set published flag
      * string $note      Set article note
      * int    $score     Set article score
+     *
+     * Response: {"updated": <rows affected over all requested fields>}
      */
     private function articlesUpdate(string $method, ?string $id, ?string $sub): void {
         $body = $this->request->fromBody();
@@ -865,12 +867,10 @@ class APIv2 extends Handler {
             $total_updated += $this->updateArticleField($ids, 1, $mode);
         }
         if ($body->has('note')) {
-            $this->updateArticleFieldNote($ids, $body->getString('note'));
-            $total_updated = count($ids);
+            $total_updated += $this->updateArticleFieldNote($ids, $body->getString('note'));
         }
         if ($body->has('score')) {
-            $this->updateArticleFieldScore($ids, $body->getInt('score'));
-            $total_updated = count($ids);
+            $total_updated += $this->updateArticleFieldScore($ids, $body->getInt('score'));
         }
 
         $this->ok(["updated" => $total_updated]);
