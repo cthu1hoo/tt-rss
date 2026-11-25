@@ -28,7 +28,9 @@ log() {
 
 export PG_PORT=55432
 export PHP_PORT1=9080
-export PHP_PORT2=9081
+# The development server forks this many workers, which is what lets a request
+# handler make an outgoing HTTP request back to the same server (feed updates
+# fetch tests_integration/feed.xml from it). Keep it above 1.
 export PHP_CLI_SERVER_WORKERS=4
 
 export PG_USER="ttrss_test"
@@ -85,12 +87,6 @@ cleanup() {
         wait "$PHP_SERVER1_PID" 2>/dev/null || true
     fi
 
-    if [[ -n "${PHP_SERVER2_PID:-}" ]] && kill -0 "$PHP_SERVER2_PID" 2>/dev/null; then
-        log "Stopping PHP server 2 (pid $PHP_SERVER2_PID) ..."
-        kill "$PHP_SERVER2_PID" 2>/dev/null || true
-        wait "$PHP_SERVER2_PID" 2>/dev/null || true
-    fi
-
     # Stop PostgreSQL
     if [[ -n "${PG_HELPER:-}" ]]; then
         "$PG_HELPER" stop 2>/dev/null || true
@@ -101,11 +97,9 @@ cleanup() {
 
     # if [ $RC != 0 ]; then
     #   cat "$PROJECT_ROOT/tests_integration/php_server1.log"
-    #   cat "$PROJECT_ROOT/tests_integration/php_server2.log"
     # fi
 
     rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
-    rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
 }
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -130,7 +124,7 @@ log "  tt-rss Integration Test Runner"
 log "═══════════════════════════════════════════════════════"
 log "PHP: $PHP_BIN"
 log "PG Port: $PG_PORT"
-log "PHP Server Port: $PHP_PORT1 / $PHP_PORT2"
+log "PHP Server Port: $PHP_PORT1"
 log "PG Data Dir: ${PG_DATA_DIR:-<auto>}"
 log "───────────────────────────────────────────────────────"
 
@@ -172,7 +166,7 @@ $PHP_BIN ./update.php --user-enable-api admin:true
 # psql -h localhost -p "$PG_PORT" -U "$PG_USER" -d "$PG_DB" -f "$SCRIPT_DIR/seed.sql"
 
 # Step 4: Start PHP development server
-log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."
+log "Step 4/5: Starting PHP development server on port $PHP_PORT1 ..."
 
 # Start PHP server in background, redirect its output
 nohup "$PHP_BIN" -d zend_extension=xdebug.so -d xdebug.mode=debug -d xdebug.start_with_request=yes \
@@ -181,13 +175,8 @@ nohup "$PHP_BIN" -d zend_extension=xdebug.so -d xdebug.mode=debug -d xdebug.star
     > "$PROJECT_ROOT/tests_integration/php_server1.log" 2>&1 &
 PHP_SERVER1_PID=$!
 
-# Since it is single-threaded we need to run another one for mock outgoing requests
-nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT2" -t "$PROJECT_ROOT" \
-    > "$PROJECT_ROOT/tests_integration/php_server2.log" 2>&1 &
-PHP_SERVER2_PID=$!
-
 # Wait for PHP server to be ready
-log "Waiting for PHP server 1 to start ..."
+log "Waiting for PHP server to start ..."
 for i in $(seq 1 30); do
     if curl -fs "http://localhost:$PHP_PORT1/public.php?op=healthcheck" >/dev/null 2>&1; then
         log "PHP server is ready."
@@ -201,26 +190,12 @@ for i in $(seq 1 30); do
     sleep 0.5
 done
 
-log "Waiting for PHP server 2 to start ..."
-for i in $(seq 1 30); do
-    if curl -fs "http://localhost:$PHP_PORT2/public.php?op=healthcheck" >/dev/null 2>&1; then
-        log "PHP server is ready."
-        break
-    fi
-    if (( i == 30 )); then
-        log "PHP server did not start in time. Logs:"
-        cat "$PROJECT_ROOT/tests_integration/php_server2.log" >&2
-        exit 1
-    fi
-    sleep 0.5
-done
-
 # Step 5: Run PHPUnit
 log "Step 5/5: Running PHPUnit integration tests ..."
 
 # Export env vars for tests
 export API_URL="http://localhost:$PHP_PORT1"
-export APP_URL="http://localhost:$PHP_PORT2"
+export APP_URL="http://localhost:$PHP_PORT1"
 
 # Run PHPUnit with the integration testsuite
 "$PHP_BIN" -d zend_extension=xdebug vendor/bin/phpunit \

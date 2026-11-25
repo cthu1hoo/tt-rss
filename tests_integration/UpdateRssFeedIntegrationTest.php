@@ -3,11 +3,18 @@
 final class UpdateRssFeedIntegrationTest extends DbTestCase {
 
     /**
-     * Feed URL pointing to PHP Server 2 (mock outgoing requests).
+     * Feed URL served by the development server (see run.sh PHP_CLI_SERVER_WORKERS).
      *
      * @var string
      */
     private string $mock_feed_url;
+
+    /**
+     * Origin of the mock feed, used as its site_url.
+     *
+     * @var string
+     */
+    private string $mock_site_url;
 
     /**
      * ID of the mock feed inserted in setUp().
@@ -20,6 +27,7 @@ final class UpdateRssFeedIntegrationTest extends DbTestCase {
         parent::setUp();
 
         $this->mock_feed_url = getenv('APP_URL') . '/tests_integration/feed.xml';
+        $this->mock_site_url = getenv('APP_URL');
         $this->mock_feed_id = $this->insertMockFeed();
 
         Debug::set_enabled(true);
@@ -46,7 +54,7 @@ final class UpdateRssFeedIntegrationTest extends DbTestCase {
             INSERT INTO ttrss_feeds
                 (owner_uid, title, feed_url, update_interval, site_url)
             VALUES
-                (1, 'Mock Atom Feed', '" . addslashes($this->mock_feed_url) . "', 30, 'http://localhost:9081')
+                (1, 'Mock Atom Feed', '" . addslashes($this->mock_feed_url) . "', 30, '" . addslashes($this->mock_site_url) . "')
         ");
 
         $stmt = $pdo->query("SELECT currval(pg_get_serial_sequence('ttrss_feeds', 'id'))");
@@ -181,7 +189,7 @@ final class UpdateRssFeedIntegrationTest extends DbTestCase {
         // Insert a feed owned by the readonly user
         $pdo->exec("
             INSERT INTO ttrss_feeds (owner_uid, title, feed_url, update_interval, site_url)
-            VALUES ({$readonly_user_id}, 'Readonly Feed', '" . addslashes($this->mock_feed_url) . "', 30, 'http://localhost:9081')
+            VALUES ({$readonly_user_id}, 'Readonly Feed', '" . addslashes($this->mock_feed_url) . "', 30, '" . addslashes($this->mock_site_url) . "')
         ");
 
         $readonly_feed_id = (int) $pdo->query("SELECT currval(pg_get_serial_sequence('ttrss_feeds', 'id'))")->fetchColumn();
