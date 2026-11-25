@@ -232,6 +232,26 @@ class RouterRegistryTestAdminRequiredHandler implements IHandler {
 }
 
 /**
+ * Mock handler which puts the auth attributes on the routed method instead of the class.
+ */
+class RouterRegistryTestMethodAuthHandler implements IHandler {
+    /** @param array<string|int,mixed> $_args */
+    public function __construct(array $_args) {}
+    public function before(string $method): bool { return true; }
+
+    /** @param array<string|int,mixed> $args */
+    public function open(array $args): mixed { return ['ok' => true]; }
+
+    /** @param array<string|int,mixed> $args */
+    #[\AuthRequired]
+    public function needsLogin(array $args): mixed { return ['ok' => true]; }
+
+    /** @param array<string|int,mixed> $args */
+    #[\AdminRequired]
+    public function needsAdmin(array $args): mixed { return ['ok' => true]; }
+}
+
+/**
  * Tests for the RouterRegistry core routing mechanism.
  *
  * RouterRegistry provides a flexible routing mechanism for registering and
@@ -928,5 +948,49 @@ final class RouterRegistryTest extends TestCase {
 
         $result = $registry->invoke('test/admin', [], self::CSRF_TOKEN);
         $this->assertEquals(['ok' => true], $result);
+    }
+
+    // =========================================================================
+    // invoke — method level auth attributes must not be ignored
+    // =========================================================================
+
+    public function test_method_level_auth_required_denies_unauthenticated(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/mauth', RouterRegistryTestMethodAuthHandler::class, 'needsLogin');
+
+        $_SESSION = ['csrf_token' => self::CSRF_TOKEN];
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage("requires authentication");
+        $registry->invoke('test/mauth', [], self::CSRF_TOKEN);
+    }
+
+    public function test_method_level_auth_required_allows_authenticated(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/mauth', RouterRegistryTestMethodAuthHandler::class, 'needsLogin');
+
+        $_SESSION = ['uid' => 1, 'access_level' => 0, 'csrf_token' => self::CSRF_TOKEN];
+
+        $this->assertEquals(['ok' => true], $registry->invoke('test/mauth', [], self::CSRF_TOKEN));
+    }
+
+    public function test_method_level_admin_required_denies_non_admin(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/madmin', RouterRegistryTestMethodAuthHandler::class, 'needsAdmin');
+
+        $_SESSION = ['uid' => 1, 'access_level' => 0, 'csrf_token' => self::CSRF_TOKEN];
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage("requires admin access");
+        $registry->invoke('test/madmin', [], self::CSRF_TOKEN);
+    }
+
+    public function test_method_without_auth_attribute_stays_open(): void {
+        $registry = new RouterRegistry();
+        $registry->addRoute('test/mopen', RouterRegistryTestMethodAuthHandler::class, 'open');
+
+        $_SESSION = ['csrf_token' => self::CSRF_TOKEN];
+
+        $this->assertEquals(['ok' => true], $registry->invoke('test/mopen', [], self::CSRF_TOKEN));
     }
 }

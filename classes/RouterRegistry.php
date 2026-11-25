@@ -14,7 +14,7 @@
  *
  * The registry handles the IHandler lifecycle: attribute checks -> before() -> method().
  *
- * Authentication is enforced via class attributes:
+ * Authentication is enforced via attributes, on the handler class or on the routed method:
  *   - #[AuthRequired]  → requires a valid session (uid present)
  *   - #[AdminRequired] → requires admin access level (>= 10)
  *
@@ -104,21 +104,20 @@ class RouterRegistry {
             }
         }
 
-        // Lazily instantiate the handler (no constructor, per IHandler contract)
+        // Lazily instantiate the handler (no constructor, see the IHandler contract: the
+        // request has to be vetted before a handler gets built and touches the database)
         $reflector = new ReflectionClass($handlerClass);
         $handler = $reflector->newInstanceWithoutConstructor();
 
-        $csrf_exempt = false;
-        if ($reflector->getAttributes(CsrfIgnored::class)) {
-            $csrf_exempt = true;
-        } else {
-            try {
-                $methodReflection = new ReflectionMethod($handler, $method);
-                $csrf_exempt = (bool) $methodReflection->getAttributes(CsrfIgnored::class);
-            } catch (ReflectionException) {
-                // Method not found on handler — will be caught later
-            }
+        try {
+            $methodReflection = new ReflectionMethod($handler, $method);
+        } catch (ReflectionException) {
+            // Method not found on handler — will be caught later
+            $methodReflection = null;
         }
+
+        $csrf_exempt = (bool) $reflector->getAttributes(CsrfIgnored::class) ||
+            ($methodReflection !== null && (bool) $methodReflection->getAttributes(CsrfIgnored::class));
 
         // CSRF validation (skip if handler has CsrfIgnored attribute)
         if (!validate_csrf($csrf_token) && !$csrf_exempt) {
@@ -128,18 +127,20 @@ class RouterRegistry {
         /** @var Handler $handler */
         $handler->__construct($args);
 
-        // Authentication checks via class attributes
-        $attrs = $reflector->getAttributes();
-        foreach ($attrs as $attr) {
-            $name = $attr->getName();
-            if ($name === AuthRequired::class) {
-                if (empty($_SESSION['uid'])) {
-                    throw new ForbiddenException("Handler method '{$method}' requires authentication.");
-                }
-            } elseif ($name === AdminRequired::class) {
-                if (empty($_SESSION['uid']) || ($_SESSION['access_level'] ?? 0) < UserHelper::ACCESS_LEVEL_ADMIN) {
-                    throw new ForbiddenException("Handler method '{$method}' requires admin access.");
-                }
+        // Authentication checks. Class level and method level attributes both count, so an
+        // #[AuthRequired] put on the routed method cannot be silently ignored.
+        $requires_admin = (bool) $reflector->getAttributes(AdminRequired::class) ||
+            ($methodReflection !== null && (bool) $methodReflection->getAttributes(AdminRequired::class));
+        $requires_auth = (bool) $reflector->getAttributes(AuthRequired::class) ||
+            ($methodReflection !== null && (bool) $methodReflection->getAttributes(AuthRequired::class));
+
+        if ($requires_admin) {
+            if (empty($_SESSION['uid']) || ($_SESSION['access_level'] ?? 0) < UserHelper::ACCESS_LEVEL_ADMIN) {
+                throw new ForbiddenException("Handler method '{$method}' requires admin access.");
+            }
+        } elseif ($requires_auth) {
+            if (empty($_SESSION['uid'])) {
+                throw new ForbiddenException("Handler method '{$method}' requires authentication.");
             }
         }
 
@@ -160,6 +161,9 @@ class RouterRegistry {
 
     /**
      * Check if a route is registered, including wildcard patterns.
+     *
+     * Not used by the request path: invoke() throws RouteNotFoundException, which keeps the
+     * fnmatch() scan from running twice per request.
      *
      * @param string $route The route identifier
      * @return bool
