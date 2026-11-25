@@ -101,7 +101,7 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 
 ## P2 — wrong or inconsistent behaviour
 
-### [ ] C1 — APIv2 writes feed URLs without validation
+### [x] C1 — APIv2 writes feed URLs without validation
 
 - `classes/APIv2.php:406` (`feedUpdateProperties`) assigns `feed_url` (and `site_url` indirectly)
   straight from the body.
@@ -113,7 +113,7 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 - Test: integration test — `PATCH /api/v2/feeds/{id}` with `feed_url=javascript:alert(1)` and with a
   valid URL.
 
-### [ ] C2 — `UrlHelper::resolve_redirects()` is dead and unguarded
+### [x] C2 — `UrlHelper::resolve_redirects()` is dead and unguarded
 
 - `classes/UrlHelper.php:361` — only callers are `tests/UrlHelperTest.php`.
 - It performs a `HEAD` request with no SSRF check and no `CURLOPT_RESOLVE` pinning, unlike
@@ -121,7 +121,7 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 - Decision needed: delete it (plus its 4 tests), or move it behind `UrlFetcher` so it inherits the
   SSRF checks. Recommendation: delete.
 
-### [ ] C3 — post-fetch DNS re-resolve in `UrlFetcher`
+### [x] C3 — post-fetch DNS re-resolve in `UrlFetcher`
 
 - `classes/UrlFetcher.php:343` — `gethostbyname(parse_url(...))` resolves the effective URL again
   after the body was already downloaded. For IPv6-only hosts `gethostbyname()` returns the hostname
@@ -132,7 +132,7 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
   are only checked in `on_redirect` (`:202-215`) and then re-resolved by curl. A DNS rebinding window
   remains on redirects. Track as C3b if we want to close it properly.
 
-### [ ] C4 — `Sessions::write()` SELECT→INSERT race
+### [x] C4 — `Sessions::write()` SELECT→INSERT race
 
 - `classes/Sessions.php:103-125`
 - Two parallel requests for a new session id can both reach the INSERT and hit the unique key.
@@ -140,7 +140,7 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
   ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, expire = EXCLUDED.expire`.
 - Test: `tests_integration/SessionsIntegrationTest.php` — write twice for the same id, then read back.
 
-### [ ] C5 — materialized view name embeds a raw session id
+### [x] C5 — materialized view name embeds a raw session id
 
 - `classes/Feeds.php:1625` — `"ttrss_viewfeed_" . session_id() . "_" . sha1(...)`.
 - With the default `session.sid_length=32`, the identifier is 88 bytes; PostgreSQL silently truncates
@@ -152,7 +152,7 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 - Test: integration — `_get_headlines()` twice with different `order_by`, assert two distinct matviews
   and correct row order.
 
-### [ ] C6 — `Sanitizer::highlight_words()` mutates its loop variable
+### [x] C6 — `Sanitizer::highlight_words()` mutates its loop variable
 
 - `classes/Sanitizer.php:141` — `$word = mb_substr($text, (int)$pos, mb_strlen($word));` inside the
   `while` loop rewrites the search term for subsequent iterations.
@@ -261,6 +261,9 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
    (`classes/UrlHelper.php:212-219`). Feeds on non-standard ports break silently. Make it a Config
    knob, or keep the hard rule?
 2. C2: delete `resolve_redirects()` or move it behind `UrlFetcher`?
+   **Decided (C2):** deleted, together with `UrlHelper::get_client()` and the public
+   `UrlHelper::$client` — nothing but the four unit tests used them, and `UrlHelper::fetch()`
+   already delegates to `UrlFetcher`. No caller in `classes/`, `plugins/` or `plugins.local/`.
 3. S2: should `/metrics/*` return 403 when `METRICS_SECRET_TOKEN` is unset?
    **Decided (S2):** keep it public when no token is configured, that is the behaviour
    `docs/Metrics.md` describes and existing installs rely on. When a token is configured it is
@@ -288,3 +291,23 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 - Branch `cleanup/backend-security`. phpstan clean, 847 unit tests, 963 integration tests pass.
   `HandlerTestCase` now always puts a CSRF token in the session, because the router rejects
   requests without one.
+- 2026-11-26 C1 `cleanup/backend-p2` `APIv2::feedUpdateProperties()` runs `UrlHelper::validate()` on
+  `feed_url` and answers 400 `INCORRECT_USAGE` instead of storing junk; nothing is written when the
+  URL is rejected. `docs/APIv2.md` documents it. Integration: +2 tests.
+- 2026-11-26 C2 same branch: `UrlHelper::resolve_redirects()`, `UrlHelper::get_client()` and
+  `UrlHelper::$client` deleted (4 unit tests removed with them).
+- 2026-11-26 C3 same branch: `UrlFetcher` no longer calls `gethostbyname()` after the transfer.
+  New `UrlFetcher::effective_ip_addr()` prefers the `primary_ip` curl reports through the
+  `on_stats` handler option, otherwise reuses the pinned address, and only resolves again when a
+  redirect changed the host. 6 unit tests. C3b (redirect targets are re-resolved by curl after
+  `on_redirect` vetted them) stays open.
+- 2026-11-26 C4 same branch: `Sessions::write()` is a single `INSERT ... ON CONFLICT (id) DO UPDATE`,
+  `Sessions::read()` auto-create uses `ON CONFLICT (id) DO NOTHING`. Integration: +4 tests.
+- 2026-11-26 C5 same branch: matview name is `ttrss_viewfeed_<sha1 of session id + query shape>`,
+  55 bytes, hex only. `view_session_id` stays the session marker `RSSUtils::cleanup_material_views()`
+  reads. Integration: +3 tests in `FeedsHeadlinesIntegrationTest`.
+- 2026-11-26 C6 same branch: `Sanitizer::highlight_words()` keeps the search term in `$word` and
+  uses `$match` for the highlighted text. The mutation itself was latent (same length, matching is
+  case-insensitive), but an empty word made `mb_stripos()` match at position 0 forever: that now
+  returns the input unchanged. Unit: +5 tests.
+- Branch `cleanup/backend-p2`. phpstan clean, 854 unit tests, 971 integration tests pass.
