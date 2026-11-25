@@ -149,6 +149,113 @@ final class UpdateDaemonIntegrationTest extends DbTestCase {
         );
     }
 
+    // ── sigterm_handler ──
+
+    /**
+     * Forks a fake master which forks a worker (optionally with a subprocess of its own),
+     * then runs the daemon shutdown handler inside that master — the handler calls exit(),
+     * so it cannot run in the test process.
+     *
+     * The worker writes its pid (and the subprocess pid, if any) to $pid_file.
+     */
+    private function runShutdownHandler(string $pid_file, bool $with_subprocess): void {
+        $master = pcntl_fork();
+
+        if ($master === 0) {
+            // the handler exits() normally, which would run PDO destructors in this fork and
+            // tear down the connection the test process still uses. Same trick as the daemon
+            // itself: die by signal instead.
+            register_shutdown_function(function(): void {
+                posix_kill(posix_getpid(), SIGKILL);
+            });
+
+            $worker = pcntl_fork();
+
+            if ($worker === 0) {
+                // workers put themselves in their own process group after fork
+                posix_setsid();
+
+                $me = posix_getpid();
+                $subprocess = 0;
+
+                if ($with_subprocess) {
+                    // stands in for the update.php subprocess a real worker runs via passthru()
+                    $subprocess = pcntl_fork();
+
+                    if ($subprocess === 0) {
+                        sleep(30);
+                        exit(0);
+                    }
+                }
+
+                file_put_contents($pid_file, $subprocess > 0 ? "$me\n$subprocess" : (string)$me);
+
+                sleep(30);
+                exit(0);
+            }
+
+            // wait for the worker to report its pid(s)
+            for ($i = 0; $i < 50; $i++) {
+                clearstatcache();
+
+                if (filesize($pid_file)) {
+                    break;
+                }
+                usleep(100000);
+            }
+
+            $pids = array_map('intval', array_filter(explode("\n", (string)file_get_contents($pid_file))));
+
+            $daemon = new UpdateDaemon();
+            $ref = new ReflectionClass($daemon);
+
+            $prop = $ref->getProperty('children');
+            $prop->setAccessible(true);
+            $prop->setValue($daemon, [$pids[0] => time()]);
+
+            $handler = $ref->getMethod('sigterm_handler');
+            $handler->setAccessible(true);
+            $handler->invoke($daemon, SIGTERM);
+
+            exit(1); // not reached, the handler exits
+        }
+
+        pcntl_waitpid($master, $status);
+    }
+
+    public function test_sigterm_handler_stops_workers(): void {
+        $pid_file = tempnam(sys_get_temp_dir(), 'ttrss_daemon_test_');
+
+        $this->runShutdownHandler($pid_file, false);
+
+        clearstatcache();
+        $worker = (int)file_get_contents($pid_file);
+        unlink($pid_file);
+
+        $this->assertGreaterThan(0, $worker, 'worker pid should have been reported');
+
+        // the master only exits after its workers are reaped, so this pid must be gone
+        $this->assertFalse(@posix_kill($worker, 0), 'worker should be stopped by sigterm_handler');
+    }
+
+    public function test_sigterm_handler_stops_worker_subprocesses(): void {
+        $pid_file = tempnam(sys_get_temp_dir(), 'ttrss_daemon_test_');
+
+        $this->runShutdownHandler($pid_file, true);
+
+        clearstatcache();
+        $pids = array_map('intval', array_filter(explode("\n", (string)file_get_contents($pid_file))));
+        unlink($pid_file);
+
+        $this->assertCount(2, $pids, 'worker and subprocess pids should have been reported');
+
+        [$worker, $subprocess] = $pids;
+
+        $this->assertFalse(@posix_kill($worker, 0), 'worker should be stopped by sigterm_handler');
+        $this->assertFalse(@posix_kill($subprocess, 0),
+            'subprocess of the worker should be stopped too (process group signal)');
+    }
+
     // ── sigchld_handler ──
 
     public function test_sigchld_handler_reaps_children(): void {

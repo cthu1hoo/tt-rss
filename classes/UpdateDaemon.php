@@ -11,6 +11,9 @@ class UpdateDaemon {
     private int $total_jobs_count = 0;
     private int $session_jobs_count = 0;
 
+    /** How long workers get to stop on their own before they are killed outright on shutdown */
+    const SHUTDOWN_GRACE_SECONDS = 10;
+
     /**
      * Parses the JSON payload produced by `update.php --pending-feed-ids`.
      *
@@ -146,6 +149,8 @@ class UpdateDaemon {
         // do database stuff on main process from now on.
 
         pcntl_signal(SIGCHLD, [$this, 'sigchld_handler']);
+        pcntl_signal(SIGINT, [$this, 'sigterm_handler']);
+        pcntl_signal(SIGTERM, [$this, 'sigterm_handler']);
 
         $this->last_checkpoint = -1;
 
@@ -203,6 +208,10 @@ class UpdateDaemon {
                                 Debug::log("Spawned child process with PID $pid for task $j / feed $feed_id.");
                                 $this->children[$pid] = time();
                             } else {
+                                // become a process group leader so that the update.php subprocess
+                                // spawned below can be signalled together with this forked process
+                                posix_setsid();
+
                                 $startTime = microtime(true);
 
                                 $exitCode = -1;
@@ -315,13 +324,25 @@ class UpdateDaemon {
         }
     }
 
+    /**
+     * Signals a worker and the update.php subprocess it runs.
+     *
+     * Workers call posix_setsid() right after fork, so $pid doubles as their process group
+     * id; signalling the group is what keeps update.php subprocesses from being orphaned
+     * when the master stops a worker.
+     */
+    private function kill_child(int $pid, int $signal): void {
+        if (!@posix_kill(-$pid, $signal))
+            posix_kill($pid, $signal);
+    }
+
     function check_child_runtime(): void {
         foreach ($this->children as $pid => $started) {
             if (time() - $started > Config::get(Config::DAEMON_MAX_CHILD_RUNTIME) + 10) {
                 Debug::log("Child process with PID $pid seems to be stuck, aborting...");
 
-                // 1. Kill the stuck process
-                posix_kill($pid, SIGKILL);
+                // 1. Kill the stuck process (and whatever it spawned)
+                $this->kill_child($pid, SIGKILL);
 
                 // 2. Wait for the process to become a zombie and reap it.
                 // A blocking wait is safe here since SIGKILL ensures the
@@ -344,8 +365,42 @@ class UpdateDaemon {
         $this->reap_children();
     }
 
-    function sigint_handler(): void {
-        Debug::log("Received SIGINT, shutting down master process.");
+    /**
+     * Stops tracked workers before the master process exits, otherwise they (and their
+     * update.php subprocesses) keep running with nobody reaping them.
+     *
+     * @param int $signo SIGINT or SIGTERM
+     */
+    function sigterm_handler(int $signo): void {
+        Debug::log("Received signal $signo, shutting down master process...");
+
+        $pids = array_keys($this->children);
+
+        foreach ($pids as $pid) {
+            $this->kill_child($pid, SIGTERM);
+        }
+
+        // give workers a grace period to stop on their own
+        $deadline = time() + self::SHUTDOWN_GRACE_SECONDS;
+
+        while ($pids && time() < $deadline) {
+            foreach ($pids as $i => $pid) {
+                // 0 means still running, -1 means already reaped by sigchld_handler
+                if (pcntl_waitpid($pid, $status, WNOHANG) != 0) {
+                    unset($pids[$i]);
+                }
+            }
+
+            if ($pids)
+                usleep(200000);
+        }
+
+        foreach ($pids as $pid) {
+            Debug::log("Worker with PID $pid did not stop on its own, killing it.");
+
+            $this->kill_child($pid, SIGKILL);
+            pcntl_waitpid($pid, $status);
+        }
 
         exit(0);
     }
