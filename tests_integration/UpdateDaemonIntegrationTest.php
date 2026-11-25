@@ -2,6 +2,18 @@
 /** @group integration */
 final class UpdateDaemonIntegrationTest extends DbTestCase {
 
+    /**
+     * A forked child shares the PDO connection (i.e. the socket) of the test process. When that
+     * child exits normally — or just drops its handle — pdo_pgsql sends a terminate message over
+     * the shared socket and PostgreSQL closes the connection for the test process as well, which
+     * then breaks every later test with "no connection to the server". Children must therefore
+     * die by an unhandled signal, which is also why UpdateDaemon itself ends workers with SIGKILL.
+     */
+    private static function child_hard_exit(): void {
+        posix_kill(posix_getpid(), SIGKILL);
+        exit(0); // not reached
+    }
+
     // ── reap_children ──
 
     public function test_reap_children_removes_finished_child(): void {
@@ -9,9 +21,7 @@ final class UpdateDaemonIntegrationTest extends DbTestCase {
         $pid = pcntl_fork();
 
         if ($pid === 0) {
-            // Child: kill self immediately
-            posix_kill(posix_getpid(), SIGKILL);
-            exit(0);
+            self::child_hard_exit();
         }
 
         // Parent: wait for child to become a zombie.
@@ -67,7 +77,7 @@ final class UpdateDaemonIntegrationTest extends DbTestCase {
         if ($pid === 0) {
             // Child: sleep for a long time
             sleep(10);
-            exit(0);
+            self::child_hard_exit();
         }
 
         // Parent: wait for child to start
@@ -120,7 +130,7 @@ final class UpdateDaemonIntegrationTest extends DbTestCase {
         if ($pid === 0) {
             // Child: sleep
             sleep(5);
-            exit(0);
+            self::child_hard_exit();
         }
 
         // Parent: wait for child to start
@@ -162,9 +172,9 @@ final class UpdateDaemonIntegrationTest extends DbTestCase {
         $master = pcntl_fork();
 
         if ($master === 0) {
-            // the handler exits() normally, which would run PDO destructors in this fork and
-            // tear down the connection the test process still uses. Same trick as the daemon
-            // itself: die by signal instead.
+            // sigterm_handler() ends with exit(), so this fork cannot reach child_hard_exit()
+            // itself — it has to be killed by signal before its shutdown/destructors touch the
+            // shared PDO connection. Same trick as the daemon worker it stands in for.
             register_shutdown_function(function(): void {
                 posix_kill(posix_getpid(), SIGKILL);
             });
@@ -184,14 +194,14 @@ final class UpdateDaemonIntegrationTest extends DbTestCase {
 
                     if ($subprocess === 0) {
                         sleep(30);
-                        exit(0);
+                        self::child_hard_exit();
                     }
                 }
 
                 file_put_contents($pid_file, $subprocess > 0 ? "$me\n$subprocess" : (string)$me);
 
                 sleep(30);
-                exit(0);
+                self::child_hard_exit();
             }
 
             // wait for the worker to report its pid(s)
@@ -263,9 +273,7 @@ final class UpdateDaemonIntegrationTest extends DbTestCase {
         $pid = pcntl_fork();
 
         if ($pid === 0) {
-            // Child: kill self immediately
-            posix_kill(posix_getpid(), SIGKILL);
-            exit(0);
+            self::child_hard_exit();
         }
 
         // Parent: wait for child to become a zombie (don't reap)

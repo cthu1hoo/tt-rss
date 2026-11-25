@@ -78,6 +78,23 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
   Keep the existing `sigchld_handler` behaviour.
 - Test: manual smoke — start daemon, kill master with SIGTERM, confirm no orphan `update.php` workers.
 
+### [x] B7 — `phpunit:integration` loses the database connection (flaky CI)
+
+- Symptom: one or two of the last tests of the suite fail with
+  `PDOException: SQLSTATE[HY000]: General error: 7 no connection to the server` in
+  `classes/Db_Migrations.php:69`, reached through `Logger_SQL::log_error()`.
+  Seen on this MR (jobs 155939, 155948) and on `master` long before it (job 150740).
+- Cause: `UpdateDaemonIntegrationTest` forks children that share the test process' PDO socket.
+  A child which exits normally (or drops its handle) makes `pdo_pgsql` send a terminate message on
+  that socket, PostgreSQL closes the connection for the test process as well, and every later test
+  fails. `test_check_child_runtime_does_not_affect_healthy_child` ended its child with `exit(0)`;
+  which tests get hit depends purely on timing, which is why it looks intermittent.
+- Fix: every forked child in that test now ends with `child_hard_exit()` (SIGKILL), the same
+  pattern `UpdateDaemon` itself uses for workers. `DbTestCase::setUp()` additionally checks the
+  connection and fails with a message naming this cause instead of a confusing SQL error.
+- Repro (before the fix): `--filter '(UpdateDaemon|UpdateRssFeed|UserHelper)'` on a fresh database
+  produced 23 errors, all of them connection errors after the healthy-child test.
+
 ---
 
 ## P2 — wrong or inconsistent behaviour
@@ -254,4 +271,5 @@ Priority key: **P1** = broken behaviour reachable from a request or the daemon.
 - 2026-11-25 B4 `d4d3a3f95` `UpdateDaemon::parse_pending_feeds()`; `tests/UpdateDaemonTest.php`.
 - 2026-11-25 B6 `26590b9b1` SIGINT/SIGTERM + process group kill; 2 integration tests added.
 - 2026-11-25 B5 `4e4a54064` articlesUpdate counter; 2 integration tests added.
+- 2026-11-25 B7 (same branch, commit "integration tests: keep forked children off the shared DB connection") forked test children no longer tear down the shared DB connection; `DbTestCase` reports the cause.
 - Branch `cleanup/backend-p1`, single MR. phpstan clean, 828 unit tests, 148 integration tests (APIv2 + UpdateDaemon subsets) pass.
