@@ -1,9 +1,5 @@
 <?php
 
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\UriInterface;
-
 class UrlHelper {
     const EXTRA_HREF_SCHEMES = [
         "magnet",
@@ -46,19 +42,6 @@ class UrlHelper {
     static string $fetch_effective_url = '';
     /** @deprecated Use FetchResult instead */
     static string $fetch_effective_ip_addr = '';
-
-    public static ?GuzzleHttp\ClientInterface $client = null;
-
-    private static function get_client(): GuzzleHttp\ClientInterface {
-        if (self::$client == null) {
-            self::$client = new GuzzleHttp\Client([
-                GuzzleHttp\RequestOptions::COOKIES => false,
-                GuzzleHttp\RequestOptions::PROXY => Config::get(Config::HTTP_PROXY) ?: null,
-            ]);
-        }
-
-        return self::$client;
-    }
 
     /**
      * @param array<string, string|int> $parts
@@ -356,29 +339,6 @@ class UrlHelper {
      */
     static function ssrf_check_host(string $host): string {
         return self::ssrf_check_ips(self::resolve_host_ips($host));
-    }
-
-    static function resolve_redirects(string $url, int $timeout): false|string {
-        $client = self::get_client();
-
-        try {
-            $response = $client->request('HEAD', $url, [
-                GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout ?: Config::get(Config::FILE_FETCH_CONNECT_TIMEOUT),
-                GuzzleHttp\RequestOptions::TIMEOUT => $timeout ?: Config::get(Config::FILE_FETCH_TIMEOUT),
-                GuzzleHttp\RequestOptions::ALLOW_REDIRECTS => ['max' => 10, 'track_redirects' => true],
-                GuzzleHttp\RequestOptions::HTTP_ERRORS => false,
-                GuzzleHttp\RequestOptions::HEADERS => [
-                    'User-Agent' => Config::get_user_agent(),
-                    'Connection' => 'close',
-                ],
-            ]);
-        } catch (Exception $ex) {
-            return false;
-        }
-
-        // If a history header value doesn't exist there was no redirection and the original URL is fine.
-        $history_header = $response->getHeader(GuzzleHttp\RedirectMiddleware::HISTORY_HEADER);
-        return ($history_header ? end($history_header) : $url);
     }
 
     /**

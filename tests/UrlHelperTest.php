@@ -183,69 +183,6 @@ final class UrlHelperTest extends TestCase {
     }
 
     // ------------------------------------------------------------------------
-    // resolve_redirects (uses UrlHelper static client)
-    // ------------------------------------------------------------------------
-
-    public function test_resolve_redirects_no_redirect(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        // No redirect history header means no redirect occurred
-        $mock->append(new Response(200, [], ''));
-        $result = UrlHelper::resolve_redirects('https://example.com', 5);
-        $this->assertEquals('https://example.com', $result);
-        $mock->reset();
-    }
-
-    public function test_resolve_redirects_single_redirect(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $history = ['https://example.com/original', 'https://example.com/final'];
-        $mock->append(new Response(200, [
-            RedirectMiddleware::HISTORY_HEADER => $history,
-        ], ''));
-        $result = UrlHelper::resolve_redirects('https://example.com/original', 5);
-        $this->assertEquals('https://example.com/final', $result);
-        $mock->reset();
-    }
-
-    public function test_resolve_redirects_multiple_redirects(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $history = [
-            'https://example.com/a',
-            'https://example.com/b',
-            'https://example.com/c',
-        ];
-        $mock->append(new Response(200, [
-            RedirectMiddleware::HISTORY_HEADER => $history,
-        ], ''));
-        $result = UrlHelper::resolve_redirects('https://example.com/a', 5);
-        $this->assertEquals('https://example.com/c', $result);
-        $mock->reset();
-    }
-
-    public function test_resolve_redirects_exception_returns_false(): void {
-        $mock = new MockHandler();
-        UrlHelper::$client = new Client([
-            'handler' => HandlerStack::create($mock),
-        ]);
-
-        $mock->append(new \GuzzleHttp\Exception\ConnectException('Connection refused', new Request('HEAD', 'https://example.com')));
-        $result = UrlHelper::resolve_redirects('https://example.com', 5);
-        $this->assertFalse($result);
-        $mock->reset();
-    }
-
-    // ------------------------------------------------------------------------
     // UrlFetcher (new instance-based fetcher)
     // ------------------------------------------------------------------------
 
@@ -576,6 +513,61 @@ final class UrlHelperTest extends TestCase {
         // Without owner_element="a" and owner_attribute="href", mailto is treated as relative
         $result = UrlHelper::rewrite_relative('http://example.com/', 'mailto:test@example.com');
         $this->assertNotEquals('mailto:test@example.com', $result);
+    }
+
+    // ------------------------------------------------------------------------
+    // UrlFetcher::effective_ip_addr()
+    // ------------------------------------------------------------------------
+
+    public function test_effective_ip_addr_prefers_the_address_curl_connected_to(): void {
+        $this->assertEquals('93.184.216.34', UrlFetcher::effective_ip_addr(
+            '93.184.216.34',
+            'https://example.com/feed',
+            'https://example.com/feed',
+            ['93.184.216.99']));
+    }
+
+    public function test_effective_ip_addr_reuses_pinned_address_for_same_host(): void {
+        // no second DNS lookup: the answer must be one of the addresses which were pinned
+        $this->assertEquals('93.184.216.34', UrlFetcher::effective_ip_addr(
+            '',
+            'https://example.com/feed',
+            'https://example.com/feed',
+            ['93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946']));
+    }
+
+    public function test_effective_ip_addr_handles_ipv6_only_host_without_lookup(): void {
+        // gethostbyname() returned the hostname unchanged for IPv6-only hosts
+        $this->assertEquals('2606:2800:220:1:248:1893:25c8:1946', UrlFetcher::effective_ip_addr(
+            '',
+            'https://example.com/feed',
+            'https://example.com/feed',
+            ['2606:2800:220:1:248:1893:25c8:1946']));
+    }
+
+    public function test_effective_ip_addr_without_any_known_address_is_empty(): void {
+        $this->assertEquals('', UrlFetcher::effective_ip_addr(
+            '',
+            'https://example.com/feed',
+            'https://example.com/feed',
+            []));
+    }
+
+    public function test_effective_ip_addr_resolves_after_redirect_to_another_host(): void {
+        // literal address as the effective host, so the test needs no DNS
+        $this->assertEquals('93.184.216.34', UrlFetcher::effective_ip_addr(
+            '',
+            'https://example.com/feed',
+            'https://93.184.216.34/feed',
+            ['127.0.0.1']));
+    }
+
+    public function test_effective_ip_addr_unwraps_bracketed_ipv6_host(): void {
+        $this->assertEquals('::1', UrlFetcher::effective_ip_addr(
+            '',
+            'https://[::1]/feed',
+            'https://[::1]/feed',
+            ['::1']));
     }
 
 }
