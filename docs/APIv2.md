@@ -266,11 +266,17 @@ Update feed properties. Only fields present in the request are updated.
 | `category_id` | int | New category ID (use `0` for Uncategorized) |
 | `update_interval` | int | New update interval in seconds |
 | `title` | string | New feed title |
-| `feed_url` | string | New feed URL |
+| `feed_url` | string | New feed URL (validated, see below) |
 | `login` | string | New username |
 | `password` | string | New password |
 
+`feed_url` goes through the same validation as the UI (`UrlHelper::validate()`): it has to be an
+`http`/`https` URL with a host. An empty or rejected URL fails the whole request with 400 and
+nothing is written.
+
 **Success Response** (200): `{"success": true, "data": {"updated": true/false}, "error": null}`
+
+**Error Response** (400): `{"success": false, "error": {"code": "INCORRECT_USAGE"}}`
 
 **Error Response** (404): `{"success": false, "error": {"code": "NOT_FOUND"}}`
 

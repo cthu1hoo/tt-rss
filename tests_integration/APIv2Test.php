@@ -1192,6 +1192,43 @@ final class APIv2Test extends IntegrationTestCase {
     }
 
     /**
+     * Test that PATCH /feeds/{id} refuses URLs the UI would refuse (C1).
+     */
+    public function test_feedUpdateProperties_invalidFeedUrl_returns400() : void
+    {
+        $sid = $this->login();
+
+        $original = $this->assertSuccessful($this->api('feeds/1', 'GET', null, $sid), 'feeds/1')['feed_url'];
+
+        foreach (['javascript:alert(1)', 'ftp://example.com/feed', 'not a url', ''] as $bad_url) {
+            $resp = $this->api('feeds/1', 'PATCH', ['feed_url' => $bad_url], $sid);
+
+            $this->assertErrorResult($resp, 400, 'INCORRECT_USAGE', "feeds/1 feed_url={$bad_url}");
+        }
+
+        // nothing was written
+        $body = $this->assertSuccessful($this->api('feeds/1', 'GET', null, $sid), 'feeds/1');
+        $this->assertEquals($original, $body['feed_url']);
+    }
+
+    /**
+     * Test that a rejected feed_url does not stop the other fields of the same PATCH from
+     * being reported as not applied.
+     */
+    public function test_feedUpdateProperties_invalidFeedUrl_leavesOtherFieldsUntouched() : void
+    {
+        $sid = $this->login();
+
+        $before = $this->assertSuccessful($this->api('feeds/1', 'GET', null, $sid), 'feeds/1');
+
+        $resp = $this->api('feeds/1', 'PATCH', ['feed_url' => 'javascript:alert(1)', 'title' => 'should not be saved'], $sid);
+        $this->assertErrorResult($resp, 400, 'INCORRECT_USAGE', 'feeds/1');
+
+        $body = $this->assertSuccessful($this->api('feeds/1', 'GET', null, $sid), 'feeds/1');
+        $this->assertEquals($before['title'], $body['title'], 'title must not be saved when feed_url is rejected');
+    }
+
+    /**
      * Test that PATCH /feeds/{id} updates login.
      */
     public function test_feedUpdateProperties_updatesLogin() : void {
