@@ -98,7 +98,8 @@ class Sessions implements \SessionHandlerInterface {
         $expire = time() + $this->session_expire;
 
         $sth = Db::pdo()->prepare("INSERT INTO ttrss_sessions (id, data, expire)
-            VALUES (?, '', ?)");
+            VALUES (?, '', ?)
+            ON CONFLICT (id) DO NOTHING");
         return $sth->execute([$id, $expire]) ? '' : false;
     }
 
@@ -111,15 +112,10 @@ class Sessions implements \SessionHandlerInterface {
 
         $expire = time() + $this->session_expire;
 
-        $sth = Db::pdo()->prepare('SELECT id FROM ttrss_sessions WHERE id=?');
-        $sth->execute([$id]);
-
-        if ($sth->fetch()) {
-            $sth = Db::pdo()->prepare('UPDATE ttrss_sessions SET data=?, expire=? WHERE id=?');
-            return $sth->execute([$data, $expire, $id]);
-        }
-
-        $sth = Db::pdo()->prepare('INSERT INTO ttrss_sessions (id, data, expire) VALUES (?, ?, ?)');
+        // one statement, so two parallel requests carrying the same session id cannot both
+        // reach the INSERT and collide on the primary key
+        $sth = Db::pdo()->prepare('INSERT INTO ttrss_sessions (id, data, expire) VALUES (?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, expire = EXCLUDED.expire');
         return $sth->execute([$id, $data, $expire]);
     }
 
