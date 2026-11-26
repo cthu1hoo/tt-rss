@@ -5,6 +5,8 @@
   "scripts": {
     "build": "node build.js",
     "watch": "node build.js --watch",
+	 "docker-build": "docker compose build --build-arg PROXY_REGISTRY=nexus.fakecake.org/docker.io/ --build-arg ALPINE_MIRROR=nexus.fakecake.org/repository --build-arg DEBIAN_MIRROR=https://nexus.fakecake.org/repository/debian",
+    "dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml",
     "eslint": "npx eslint src plugins",
     "autoload": "composer dump-autoload --optimize",
     "phpstan": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
