@@ -778,10 +778,15 @@ class RSSUtils {
 
                     $existing_tags = Article::_get_tags($base_entry_id, $feed_obj->owner_uid);
                     $entry_tags = array_unique([...$entry_tags, ...$existing_tags]);
+
+                    $is_new_article = false;
+
                 } else {
                     $base_entry_id = false;
                     $entry_stored_hash = "";
                     $article_labels = array();
+
+                    $is_new_article = true;
                 }
 
                 Debug::log("looking for enclosures...", Debug::LOG_VERBOSE);
@@ -825,6 +830,7 @@ class RSSUtils {
                     "timestamp" => $entry_timestamp,
                     "num_comments" => $num_comments,
                     "enclosures" => $enclosures,
+                    "is_new_article" => $is_new_article,
                     "feed" => array("id" => $feed,
                         "fetch_url" => $feed_obj->feed_url,
                         "site_url" => $feed_obj->site_url,
@@ -834,7 +840,7 @@ class RSSUtils {
                 $entry_plugin_data = "";
                 $entry_current_hash = self::calculate_article_hash($article, $pluginhost);
 
-                Debug::log("article hash: $entry_current_hash [stored=$entry_stored_hash]", Debug::LOG_VERBOSE);
+                Debug::log("article hash: $entry_current_hash [stored=$entry_stored_hash] [is_new=$is_new_article]", Debug::LOG_VERBOSE);
 
                 if ($entry_current_hash == $entry_stored_hash && !$request->getBool("force_rehash")) {
                     Debug::log("stored article seems up to date [IID: $base_entry_id], updating timestamp only.", Debug::LOG_VERBOSE);
