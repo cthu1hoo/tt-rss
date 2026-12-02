@@ -175,6 +175,18 @@ final class ArticleTest extends DbTestCase {
         $this->assertFalse($article);
     }
 
+    public function test_get_by_id_result_is_memoized_per_owner(): void {
+        $first = Article::_get_by_id(1, 1);
+
+        // plugins ask once per enclosure of the same article
+        $this->assertSame($first, Article::_get_by_id(1, 1));
+        $this->assertNotSame($first, Article::_get_by_id(1, 2));
+
+        Article::clear_by_id_cache();
+
+        $this->assertNotSame($first, Article::_get_by_id(1, 1));
+    }
+
     // ──────────────────────────────────────────────────────────────────────
     // _purge_orphans()
     // ──────────────────────────────────────────────────────────────────────

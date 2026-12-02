@@ -47,6 +47,9 @@ abstract class DbTestCase extends TestCase {
             Prefs::clear_cache();
         }
 
+        // article rows are re-seeded for every test, so the memo must not survive it
+        Article::clear_by_id_cache();
+
 		// cancel any possible active transactions
 		$pdo = Db::pdo();
 

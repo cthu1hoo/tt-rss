@@ -120,6 +120,61 @@ final class PluginHostTest extends DbTestCase {
         $this->assertCount(0, $hooks);
     }
 
+    // ── Hook metrics ──
+
+    private function withCountingPusher(PluginHost $host, CountingPushGateway $pusher): void {
+        $ref = new ReflectionClass($host);
+
+        $pusherProp = $ref->getProperty('metricsPusher');
+        $pusherProp->setAccessible(true);
+        $pusherProp->setValue($host, $pusher);
+
+        $registryProp = $ref->getProperty('metricsRegistry');
+        $registryProp->setAccessible(true);
+        $registryProp->setValue($host,
+            new \Prometheus\CollectorRegistry(new \Prometheus\Storage\InMemory()));
+    }
+
+    /** a push is a blocking HTTP request, so a hook chain must not trigger one each time */
+    public function test_hook_chain_pushes_metrics_once_per_interval(): void {
+        $plugin = new TestPluginHook();
+        $host = $this->createHost();
+
+        $host->add_hook(PluginHost::HOOK_ARTICLE_FILTER, $plugin, 50);
+
+        $pusher = new CountingPushGateway('http://127.0.0.1:1');
+        $this->withCountingPusher($host, $pusher);
+
+        $arg = 'x';
+
+        for ($i = 0; $i < 10; $i++) {
+            $host->chain_hooks_callback(PluginHost::HOOK_ARTICLE_FILTER, function ($result) {
+                return false;
+            }, $arg);
+        }
+
+        $this->assertSame(1, $pusher->pushes);
+
+        $host->flushMetrics();
+
+        $this->assertSame(2, $pusher->pushes);
+    }
+
+    public function test_hook_chain_without_plugins_pushes_nothing(): void {
+        $host = $this->createHost();
+
+        $pusher = new CountingPushGateway('http://127.0.0.1:1');
+        $this->withCountingPusher($host, $pusher);
+
+        $arg = 'x';
+
+        $host->chain_hooks_callback(PluginHost::HOOK_ARTICLE_FILTER, function ($result) {
+            return false;
+        }, $arg);
+
+        $this->assertSame(0, $pusher->pushes);
+    }
+
     // ── Plugin storage (DB-backed) ──
 
     public function test_set_and_get(): void {
@@ -432,6 +487,17 @@ class TestPluginHook extends Plugin {
     public function hook_article_filter(...$args): mixed {
         $this->hookCalled = true;
         return $this->hookReturn ?? null;
+    }
+}
+
+/**
+ * PushGateway stand-in which only counts pushes instead of talking HTTP.
+ */
+class CountingPushGateway extends \PrometheusPushGateway\PushGateway {
+    public int $pushes = 0;
+
+    public function push(\Prometheus\CollectorRegistry $collectorRegistry, string $job, array $groupingKey = []): void {
+        $this->pushes++;
     }
 }
 

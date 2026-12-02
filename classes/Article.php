@@ -272,12 +272,32 @@ class Article extends Handler {
         return $tags;
     }
 
+    /** @var array<string, mixed> per-request memo of _get_by_id() results */
+    private static array $by_id_cache = [];
+
+    /** drops _get_by_id() memo, e.g. between integration tests */
+    static function clear_by_id_cache(): void {
+        self::$by_id_cache = [];
+    }
+
     /** @return mixed ORM object pointint to article (or false) */
     static function _get_by_id(int $id, int $owner_uid): mixed {
-        return ORM::for_table('ttrss_entries')
+        $cache_key = "$owner_uid:$id";
+
+        /* plugins can ask for the same article once per enclosure, which makes
+           this a join on the hottest path of feeds/view() */
+        if (array_key_exists($cache_key, self::$by_id_cache)) {
+            return self::$by_id_cache[$cache_key];
+        }
+
+        $article = ORM::for_table('ttrss_entries')
             ->join('ttrss_user_entries', ['ref_id', '=', 'id'], 'ue')
             ->where('ue.owner_uid', $owner_uid)
             ->find_one($id);
+
+        self::$by_id_cache[$cache_key] = $article;
+
+        return $article;
     }
 
     function getmetadatabyid(): void {
