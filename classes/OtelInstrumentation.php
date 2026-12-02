@@ -16,6 +16,39 @@ class OtelInstrumentation {
     /** @var CachedInstrumentation */
     private $instrumentation;
 
+    /** @var array{'op': string, 'method': string, 'id': string}|null */
+    private static ?array $requestMeta = null;
+
+    /** request metadata does not change while the request is being handled,
+     * but this runs on every instrumented call
+     *
+     * @return array{'op': string, 'method': string, 'id': string}
+     */
+    static function request_meta(): array {
+        if (self::$requestMeta !== null) {
+            return self::$requestMeta;
+        }
+
+        $request = new Request();
+
+        $op = strtolower($request->getString('op'));
+        $id = $request->getString('id');
+
+        $subop = $request->getString('subop');
+        $method = !empty($subop) ? $subop : $request->getString('method');
+
+        if (!$method)
+            $method = 'index';
+        else
+            $method = strtolower($method);
+
+        return self::$requestMeta = [
+            'op' => $op,
+            'id' => $id,
+            'method' => $method,
+        ];
+    }
+
     static function _hook(CachedInstrumentation $instrumentation, ?string $class, string $function): void {
         /** @disregard  P1010 */
         hook(
@@ -26,28 +59,18 @@ class OtelInstrumentation {
 
                 $sender_class_name = is_object($sender) ? get_class($sender) : $sender;
 
-                $request = new Request();
-                $op = strtolower($request->getString('op'));
-                $id = $request->getString('id');
+                ['op' => $op, 'method' => $method, 'id' => $id] = self::request_meta();
 
-                $subop = $request->getString('subop');
-                $method = !empty($subop) ? $subop : $request->getString('method');
+                $span_name = "{$sender_class_name}::{$function}";
 
-                if (!$method)
-                    $method = 'index';
-                else
-                    $method = strtolower($method);
+                if (is_object($sender) && $sender instanceof Router) {
+                    if ($op) {
+                        $span_name .= ": {$op}/{$method}";
 
-                    $span_name = "{$sender_class_name}::{$function}";
-
-                    if (is_object($sender) && $sender instanceof Router) {
-                        if ($op) {
-                            $span_name .= ": {$op}/{$method}";
-
-                            if ($id)
-                                $span_name .= "/{$id}";
-                        }
+                        if ($id)
+                            $span_name .= "/{$id}";
                     }
+                }
 
                 $spanBuilder = $instrumentation
                             ->tracer()
