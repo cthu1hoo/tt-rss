@@ -363,7 +363,9 @@ class PluginHost {
 
         $method = strtolower((string)$hook);
 
-        foreach ($this->get_hooks((string)$hook) as $plugin) {
+        $plugins = $this->get_hooks((string)$hook);
+
+        foreach ($plugins as $plugin) {
             //Debug::log("invoking: " . get_class($plugin) . "->$hook()", Debug::$LOG_VERBOSE);
 
             try {
@@ -377,7 +379,8 @@ class PluginHost {
             }
         }
 
-        $this->maybePushMetrics();
+        if (count($plugins) > 0)
+            $this->maybePushMetrics();
     }
 
     /**
@@ -388,7 +391,9 @@ class PluginHost {
     function run_hooks_until(string $hook, $check, ...$args): bool {
         $method = strtolower((string)$hook);
 
-        foreach ($this->get_hooks((string)$hook) as $plugin) {
+        $plugins = $this->get_hooks((string)$hook);
+
+        foreach ($plugins as $plugin) {
             try {
                 $result = $this->invokeHookWithMetrics($plugin, $method, ...$args);
 
@@ -404,7 +409,9 @@ class PluginHost {
             }
         }
 
-        $this->maybePushMetrics();
+        if (count($plugins) > 0)
+            $this->maybePushMetrics();
+
         return false;
     }
 
@@ -415,7 +422,9 @@ class PluginHost {
     function run_hooks_callback(string $hook, Closure $callback, ...$args): void {
         $method = strtolower((string)$hook);
 
-        foreach ($this->get_hooks((string)$hook) as $plugin) {
+        $plugins = $this->get_hooks((string)$hook);
+
+        foreach ($plugins as $plugin) {
             //Debug::log("invoking: " . get_class($plugin) . "->$hook()", Debug::$LOG_VERBOSE);
 
             try {
@@ -430,7 +439,8 @@ class PluginHost {
             }
         }
 
-        $this->maybePushMetrics();
+        if (count($plugins) > 0)
+            $this->maybePushMetrics();
     }
 
     /**
@@ -440,7 +450,9 @@ class PluginHost {
     function chain_hooks_callback(string $hook, Closure $callback, &...$args): void {
         $method = strtolower((string)$hook);
 
-        foreach ($this->get_hooks((string)$hook) as $plugin) {
+        $plugins = $this->get_hooks((string)$hook);
+
+        foreach ($plugins as $plugin) {
             try {
                 if ($callback($this->invokeHookWithMetrics($plugin, $method, ...$args), $plugin))
                     break;
@@ -453,7 +465,8 @@ class PluginHost {
             }
         }
 
-        $this->maybePushMetrics();
+        if (count($plugins) > 0)
+            $this->maybePushMetrics();
     }
 
     /**
