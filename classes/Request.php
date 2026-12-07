@@ -269,20 +269,6 @@ class Request {
     }
 
     /**
-     * Get a subset of parameters by key names.
-     *
-     * @param array<int, string> $keys
-     * @return array<int|string, mixed>
-     */
-    public function only(array $keys): array {
-        $result = [];
-        foreach ($keys as $key) {
-            $result[$key] = $this->getRaw($key);
-        }
-        return $result;
-    }
-
-    /**
      * Whether a raw request value has a usable scalar representation.
      *
      * Casting an array to string emits an "Array to string conversion" warning

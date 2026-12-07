@@ -438,13 +438,4 @@ class UrlFetcher {
         return $headers;
     }
 
-    // --- getters for BC (used by deprecated UrlHelper::fetch) ---
-
-    public function getFetchLastError(): string { return $this->fetch_last_error; }
-    public function getFetchLastStatusCode(): int { return $this->fetch_last_status_code; }
-    public function getFetchLastErrorContent(): string { return $this->fetch_last_error_content; }
-    public function getFetchLastContentType(): string { return $this->fetch_last_content_type; }
-    public function getFetchLastModified(): string { return $this->fetch_last_modified; }
-    public function getFetchEffectiveUrl(): string { return $this->fetch_effective_url; }
-    public function getFetchEffectiveIpAddr(): string { return $this->fetch_effective_ip_addr; }
 }
