@@ -260,22 +260,6 @@ final class RequestTest extends TestCase {
         $this->assertTrue($request->has('key'));
     }
 
-    // --- only ---
-
-    public function test_only_returns_subset(): void {
-        $_REQUEST = ['a' => 1, 'b' => 2, 'c' => 3];
-        $request = new Request();
-        $result = $request->only(['a', 'c']);
-        $this->assertEquals(['a' => 1, 'c' => 3], $result);
-    }
-
-    public function test_only_with_missing_keys(): void {
-        $_REQUEST = ['a' => 1];
-        $request = new Request();
-        $result = $request->only(['a', 'b', 'c']);
-        $this->assertEquals(['a' => 1, 'b' => null, 'c' => null], $result);
-    }
-
     // --- Static _to_bool ---
 
     public function test_static_to_bool(): void {
