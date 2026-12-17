@@ -44,14 +44,29 @@ ContentPane typography) stays in the app LESS.
   `flat_combined*.css` blobs in place until phase 1 verifies.
 - Add `stylus` and `nib` to devDependencies.
 - `build.js`: new step compiling `src/flat.styl` (entry mirroring the old
-  `flat.css` import order) → `lib/flat-ttrss/build/flat.css`; also
-  `flat_dark.css`, `flat_dark_blue.css` once phase 1 variables exist. Fix url()
-  base paths at compile time via stylus `resolve url` option, retiring the
-  e465f394a surgery.
+  `flat.css` import order, rtl inlined at the end as the old blob had it) →
+  `lib/flat-ttrss/build/flat.css`, plus `flat_rtl.css`. The plain-css dijit
+  base resets (`flat_dijit.css`, `flat_dijit_rtl.css`) are prepended by
+  build.js — stylus can't parse their IE hacks. url() base paths are rewritten
+  in build.js (stylus `resolve url` turned out to be a no-op here), retiring
+  the e465f394a surgery.
 - Verify: `npm run build` green; compile light variant and produce a
   beautified rule-level diff vs the old `flat_combined.css` — every old
   selector must be present, intentionally removed (with reason), or explained
   by a source difference. No byte-level diffing; minification guarantees churn.
+
+**Status: done.** `scripts/css-rule-diff.js` does the accounting (normalises
+minifier noise: shorthand expansion, hex/zero forms, `-ms-filter`, float
+rounding). Result vs the old light blob: 0 added selectors, 4 removed — the
+three `.dgrid-*` skin rules and the `.flat{import:'../../dgrid/css/skins/skin'}`
+leaked stylus literal; tt-rss has no dgrid, intentional removal. 2 changed
+selectors (`.dojoDndItemAfter`, `.dj_gecko .dijitRuleContainerV`) are upstream
+drift: the old compiled css had been hand-edited past the .styl source; values
+equivalent or an extra gecko rule in the fresh compile. One real recovery: the
+shipped blob's accent ramp is a darkened #257aa7 family (#216e96 primary,
+#379dd3 info), not the material blue-600/light-blue-500 in `variables.styl` —
+the Dec 2018 "update (and minify)" commit re-palettised the compiled blob by
+hand. `variables.styl` now carries the recovered values with a comment.
 
 ## Phase 1 — regenerate all three variants
 

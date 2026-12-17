@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 
 import * as esbuild from 'esbuild';
-import { copyFileSync, readFileSync, unlinkSync } from 'fs';
+import { copyFileSync, mkdirSync, readFileSync, unlinkSync } from 'fs';
 import { glob, globSync } from 'glob';
 import { readFile, writeFile } from 'fs/promises';
 
 import chokidar from 'chokidar';
 import { execSync } from 'child_process';
 import less from 'less';
+import stylus from 'stylus';
 import path from 'path';
 
 // top level theme files
@@ -187,10 +188,69 @@ async function buildCSSfile(file, failures) {
     }
 }
 
+// flat theme (lib/flat-ttrss/src) is stylus-based; compile it and map asset urls
+// to their runtime locations under lib/flat-ttrss/ (replaces the old in-blob url() surgery)
+const FLAT_STYLUS_FILES = [
+    'lib/flat-ttrss/src/flat.styl',
+    'lib/flat-ttrss/src/flat_rtl.styl',
+];
+
+// plain-css dijit base reset, prepended to each compiled variant (stylus can't
+// parse the old IE hacks in it, and it needs no variables)
+const FLAT_BASE_CSS = {
+    'lib/flat-ttrss/src/flat.styl': ['lib/flat-ttrss/src/flat_dijit.css', 'lib/flat-ttrss/src/flat_dijit_rtl.css'],
+    'lib/flat-ttrss/src/flat_rtl.styl': ['lib/flat-ttrss/src/flat_dijit.css', 'lib/flat-ttrss/src/flat_dijit_rtl.css'],
+};
+
+function renderStylus(file) {
+    return new Promise((resolve, reject) => {
+        stylus(readFileSync(file, 'utf8'))
+            .set('filename', file)
+            .set('paths', [path.resolve('node_modules')])
+            .render((err, css) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    resolve(css);
+                }
+            });
+    });
+}
+
+async function buildFlatCSS(failures) {
+    for (const file of FLAT_STYLUS_FILES) {
+        try {
+            console.log(`building flat theme css: ${file}...`);
+
+            const css = await renderStylus(file);
+
+            const base = (FLAT_BASE_CSS[file] || []).map((f) => readFileSync(f, 'utf-8')).join('\n');
+
+            const outputFile = file.replace(/^lib\/flat-ttrss\/src\//, 'lib/flat-ttrss/build/').replace(/\.styl$/, '.css');
+            mkdirSync(path.dirname(outputFile), { recursive: true });
+
+            // stylus emits urls quoted or unquoted depending on source; rewrite all forms
+            const fixed = (base + css).replace(
+                /url\(\s*(['"]?)(images|fonts)\//g,
+                (_m, q, dir) => `url(${q}lib/flat-ttrss/${dir}/`,
+            );
+
+            await writeFile(outputFile, fixed);
+        } catch (e) {
+            const msg = `flat theme css build failed for ${file}: ${e.message || e}`;
+            console.warn(msg);
+            if (failures) {
+                failures.push(msg);
+            }
+        }
+    }
+}
+
 async function buildCSS() {
     console.log('building css...');
 
     const failures = [];
+    await buildFlatCSS(failures);
     await Promise.all(LESS_FILES.map((file) => buildCSSfile(file, failures)));
 
     if (failures.length > 0) {
@@ -214,9 +274,9 @@ const isWatch = process.argv.includes('--watch') || process.argv.includes('-w');
 if (isWatch) {
     console.log('watching for changes...');
 
-    chokidar.watch('themes/**/*.less', { ignoreInitial: true })
+    chokidar.watch(['themes/**/*.less', 'lib/flat-ttrss/src/**/*'], { ignoreInitial: true })
         .on('change', (file) => {
-            if (LESS_FILES.includes(file))
+            if (LESS_FILES.includes(file) && !file.startsWith('lib/flat-ttrss/'))
                 buildCSSfile(file);
             else
                 buildCSS();
