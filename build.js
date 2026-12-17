@@ -263,8 +263,12 @@ async function buildFlatCSS(failures) {
                 srcDir = `lib/flat-ttrss/build/variants${suffix}`;
                 rmSync(srcDir, { recursive: true, force: true });
                 cpSync('lib/flat-ttrss/src', srcDir, { recursive: true });
-                const [varOverrides] = readFileSync(variant, 'utf8').split('/* == dijit_variables == */');
-                const [dijitOverrides, formOverrides] = readFileSync(variant, 'utf8').split('/* == dijit_variables == */')[1].split('/* == dijit_form_variables == */');
+                const variantSrc = readFileSync(variant, 'utf8');
+                const [varOverrides, dijitPart] = variantSrc.split('/* == dijit_variables == */');
+                if (dijitPart === undefined) {
+                    throw new Error(`variant ${variant} is missing the '/* == dijit_variables == */' marker`);
+                }
+                const [dijitOverrides, formOverrides] = dijitPart.split('/* == dijit_form_variables == */');
                 // append at end of each variables file: later files derive from these
                 // values, and same-file assignments above would win otherwise
                 appendFileSync(path.join(srcDir, 'variables.styl'), '\n' + varOverrides.trim() + '\n');
