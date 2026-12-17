@@ -13,7 +13,6 @@
 @import 'dijit/ProgressBar.styl';
 @import 'dijit/TimePicker.styl';
 @import 'dijit/TitlePane.styl';
-@import 'dijit/Toolbar.styl';
 @import 'dijit/Tree.styl';
 
 /* layout */
@@ -30,6 +29,10 @@
 @import 'dijit/form/Select.styl';
 @import 'dijit/form/Slider.styl';
 @import 'dijit/form/TextBox.styl';
+
+/* toolbar after form: old blob order, toolbar transparent-button rule must
+   win the specificity tie against the alt-* button rules */
+@import 'dijit/Toolbar.styl';
 
 /* icons */
 @import 'icons/flat-icons.styl';
