@@ -269,11 +269,16 @@ async function buildFlatCSS(failures) {
                     throw new Error(`variant ${variant} is missing the '/* == dijit_variables == */' marker`);
                 }
                 const [dijitOverrides, formOverrides] = dijitPart.split('/* == dijit_form_variables == */');
+                if (formOverrides === undefined) {
+                    throw new Error(`variant ${variant} is missing the '/* == dijit_form_variables == */' marker`);
+                }
                 // append at end of each variables file: later files derive from these
                 // values, and same-file assignments above would win otherwise
                 appendFileSync(path.join(srcDir, 'variables.styl'), '\n' + varOverrides.trim() + '\n');
                 appendFileSync(path.join(srcDir, 'dijit', 'dijit_variables.styl'), '\n' + dijitOverrides.trim() + '\n');
-                if (formOverrides) appendFileSync(path.join(srcDir, 'dijit', 'form', 'dijit_form_variables.styl'), '\n' + formOverrides.trim() + '\n');
+                if (formOverrides.trim()) {
+                    appendFileSync(path.join(srcDir, 'dijit', 'form', 'dijit_form_variables.styl'), '\n' + formOverrides.trim() + '\n');
+                }
             }
 
             const css = await renderStylus(path.join(srcDir, entry));
