@@ -240,7 +240,10 @@ async function buildFlatCSS(failures) {
             // stylus emits urls quoted or unquoted depending on source; rewrite all forms
             const fixed = (base + css).replace(
                 /url\(\s*(['"]?)(images|fonts)\//g,
-                (_m, q, dir) => `url(${q}lib/flat-ttrss/${dir}/`,
+                (_m, q, dir) => `url(${q}../lib/flat-ttrss/${dir}/`,
+            ).replace(
+                /url\(\s*(['"]?)vendor\//g,
+                (_m, q) => `url(${q}../vendor/`,
             );
 
             await writeFile(outputFile, fixed);
@@ -293,7 +296,10 @@ async function buildFlatCSS(failures) {
             // stylus emits urls quoted or unquoted depending on source; rewrite all forms
             const fixed = (base + css).replace(
                 /url\(\s*(['"]?)(images|fonts)\//g,
-                (_m, q, dir) => `url(${q}lib/flat-ttrss/${dir}/`,
+                (_m, q, dir) => `url(${q}../lib/flat-ttrss/${dir}/`,
+            ).replace(
+                /url\(\s*(['"]?)vendor\//g,
+                (_m, q) => `url(${q}../vendor/`,
             );
 
             // the old blobs were minified; keep output size comparable
