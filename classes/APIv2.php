@@ -2,7 +2,7 @@
 /**
  * APIv2 handler — RESTful wrapper over existing tt-rss backend logic.
  *
- * Routes through RouterRegistry_Backend wildcard `api_v2/*` → catchall().
+ * Routes through RouterRegistry_Backend wildcard `api_v2/*` → dispatch().
  *
  * Response format: {"success": true/false, "data": ..., "error": {...}}.
  * Auth: session_id via X-Session-ID header (required for non-public endpoints).
@@ -110,7 +110,7 @@ class APIv2 extends Handler {
      * (private function x(?string $id, ?string $sub, ?string $subId)): the path is split on
      * "/", the first segment selects the resource and the rest are passed through.
      *
-     * @param string $path The path after "api_v2/" (same as catchall's $path)
+     * @param string $path The path after "api_v2/"
      */
     function dispatch(string $path): void {
 

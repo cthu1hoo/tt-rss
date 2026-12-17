@@ -3,7 +3,7 @@
 ## Overview
 
 APIv2 is a RESTful wrapper over tt-rss's existing backend logic. It routes through
-the `RouterRegistry_Backend` wildcard `api_v2/*` → `APIv2::catchall()` with no
+the `RouterRegistry_Backend` wildcard `api_v2/*` → `APIv2::dispatch()` with no
 changes to `backend.php`.
 
 **Response format:** `{"success": true/false, "data": ..., "error": {...}}`
@@ -732,7 +732,7 @@ HTTP status codes:
 ## Implementation notes
 
 - **Routing:** The `RouterRegistry_Backend` wildcard `api_v2/*` dispatches to
-  `APIv2::catchall()`. No `backend.php` changes needed.
+  `APIv2::dispatch()`. No `backend.php` changes needed.
 - **Browser blocking:** Requests with `Sec-Fetch-Mode` header are rejected
   with 401 `E_ACCESS_DENIED`.
 - **No method override:** the HTTP method comes from `REQUEST_METHOD` only. The old
