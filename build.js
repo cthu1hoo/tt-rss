@@ -199,7 +199,7 @@ const FLAT_STYLUS_FILES = [
 // parse the old IE hacks in it, and it needs no variables)
 const FLAT_BASE_CSS = {
     'lib/flat-ttrss/src/flat.styl': ['lib/flat-ttrss/src/flat_dijit.css', 'lib/flat-ttrss/src/flat_dijit_rtl.css'],
-    'lib/flat-ttrss/src/flat_rtl.styl': ['lib/flat-ttrss/src/flat_dijit_rtl.css'],
+    'lib/flat-ttrss/src/flat_rtl.styl': ['lib/flat-ttrss/src/flat_dijit.css', 'lib/flat-ttrss/src/flat_dijit_rtl.css'],
 };
 
 function renderStylus(file) {
@@ -229,11 +229,13 @@ async function buildFlatCSS(failures) {
             const outputFile = file.replace(/^lib\/flat-ttrss\/src\//, 'lib/flat-ttrss/build/').replace(/\.styl$/, '.css');
             mkdirSync(path.dirname(outputFile), { recursive: true });
 
-            const fixed = css
-                .replaceAll('url("images/', 'url("lib/flat-ttrss/images/')
-                .replaceAll('url("fonts/', 'url("lib/flat-ttrss/fonts/');
+            // stylus emits urls quoted or unquoted depending on source; rewrite all forms
+            const fixed = (base + css).replace(
+                /url\(\s*(['"]?)(images|fonts)\//g,
+                (_m, q, dir) => `url(${q}lib/flat-ttrss/${dir}/`,
+            );
 
-            await writeFile(outputFile, base + fixed);
+            await writeFile(outputFile, fixed);
         } catch (e) {
             const msg = `flat theme css build failed for ${file}: ${e.message || e}`;
             console.warn(msg);
