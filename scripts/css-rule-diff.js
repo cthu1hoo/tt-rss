@@ -17,8 +17,21 @@ if (!oldFile || !newFile) {
 
 function normalizeValue(prop, value) {
     let v = value
+        .split(';')
+        .filter((x, i, a) => x && a.indexOf(x) === i) // collector merges same-selector decls; dedupe
+        .join(';')
         .replace(/\s+/g, '')
         .toLowerCase()
+        .replace(/#([0-9a-f]{3})([0-9a-f])(?![0-9a-f])/g, (_m, rgb, a) => { // 4-digit hex-alpha #rgba
+            const al = Math.round(parseInt(a + a, 16) / 255 * 100) / 100;
+            const [r, g, b] = [0, 1, 2].map((i) => parseInt(rgb[i] + rgb[i], 16));
+            return `rgba(${r},${g},${b},${String(al).replace(/^0/, '')})`;
+        })
+        .replace(/#([0-9a-f]{6})([0-9a-f]{2})(?![0-9a-f])/g, (_m, rgb, aa) => { // cssnano hex-alpha -> rgba
+            const a = Math.round(parseInt(aa, 16) / 255 * 100) / 100;
+            const [r, g, b] = [0, 2, 4].map((i) => parseInt(rgb.substr(i, 2), 16));
+            return `rgba(${r},${g},${b},${String(a).replace(/^0/, '')})`;
+        })
         .replace(/black/g, '#000000') // cssnano color shortening; before hex-glue fixup
         .replace(/white/g, '#ffffff')
         .replace(/(^|[^0-9.])0\./g, '$1.') // leading zeros: 0.3 == .3 (not inside numbers like 10.5)
@@ -27,6 +40,7 @@ function normalizeValue(prop, value) {
         .replace(/url\("([^"]*)"\)/g, 'url($1)') // url quoting
         .replace(/progid:dximagetransform\.microsoft\./g, '') // cssnano ie filter expansion
         .replace(/(\d+\.\d{5})\d+/g, '$1'); // minifier float rounding noise
+    if (prop === 'transform') v = v.replace(/scalex\(-1\)/g, 'scale(-1,1)'); // esbuild minify form
     if (prop === 'font-family') v = v.replace(/["']/g, ''); // font-family quoting
     const num = (t) => t.startsWith('#') ? t : t.replace(/(^|[^.])0+(\d)/, '$1$2').replace(/^0+(\.)/, '$1').replace(/^0(px|em|rem|%|pt)$/, '0'); // 002px == 2px, 00.5em == .5em, 0px == 0
     if (/^(margin|padding|border-width)$/.test(prop)) {
@@ -79,7 +93,9 @@ function collect(file) {
             const key = normalizeSelector(sel);
             const existing = rules.get(key) || new Map();
             for (const [prop, values] of decls) {
-                existing.set(prop, (existing.get(prop) || []).concat(values));
+                const merged = (existing.get(prop) || []).concat(values);
+                // collapse identical consecutive duplicates from repeated same-prop decls
+                existing.set(prop, merged.filter((v, i) => i === 0 || v !== merged[i - 1]));
             }
             rules.set(key, existing);
         }

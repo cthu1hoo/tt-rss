@@ -24,6 +24,21 @@
 - Stylus per-widget `.styl` sources had drifted from the old compiled `.css`
   (hand edits): `.dojoDndItemAfter`, `.dj_gecko .dijitRuleContainerV`. The
   fresh compile is canonical; deltas recorded in THEMING_PLAN.md phase 0.
+- Variant overrides must be appended at the *end* of each variables file and
+  repeated at every level that re-assigns (`variables`, `dijit_variables`,
+  `dijit/form/dijit_form_variables`); an append after the import block loses
+  to the file's own later assignments, and one level only loses to the next
+  level's re-assignment (`$button-alternative-text-color`).
+- The old blobs' widget import order is not the `flat.styl` order: Toolbar
+  comes after the form widgets there. Same-specificity ties across widget
+  files (toolbar transparent buttons vs alt-* fills) resolve by source order,
+  so order changes are visible even when the rule diff (order-insensitive)
+  is clean.
+- Pixel-parity harness: `scripts/flat-theme-harness.html` +
+  `scripts/flat-theme-pixdiff.mjs`. Two harness traps: `.dijitProgressBarTile`
+  is `position:absolute` (floats to the viewport top unless the progress bar
+  is `position:relative`), and the stripes animation phase differs between
+  screenshots unless animations are disabled.
 
 ## Build
 

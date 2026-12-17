@@ -70,17 +70,28 @@ hand. `variables.styl` now carries the recovered values with a comment.
 
 ## Phase 1 — regenerate all three variants
 
-- Reconstruct dark/dark_blue as variable override files
-  (`variables_dark.styl`, `variables_dark_blue.styl`) by diffing beautified
-  compiled-dark vs compiled-light to recover the color deltas; `variables.styl`
-  was designed for exactly this ("copy flat theme, adjust variables and
-  compile new theme").
-- Compile all three variants; rule-level diff each against its old blob.
-- Switch `themes/*.less` from `@import (inline)` blobs to the compiled outputs.
-- Verify: Playwright screenshots (browser-testing skill) of headlines, feed
-  tree, prefs, dialogs, menus across light / night / night_blue / compact /
-  compact_night / light-high-contrast, before vs after, diffed. Target:
-  pixel-identical or every delta explained.
+- Done: dark/dark_blue reconstructed as variable override files
+  (`src/variants/dark.styl`, `src/variants/dark_blue.styl`) with four levels
+  (`variables`, `dijit_variables`, `dijit_form_variables`) plus a base-reset
+  accent swap for dark. `build.js` copies the source tree per variant, appends
+  the overrides at the *end* of each variables file (same-file assignments
+  above would win otherwise; later files derive from these values), compiles,
+  minifies with esbuild and prepends the base reset.
+- `themes/*.less` now import the compiled outputs
+  (`lib/flat-ttrss/build/flat{,_dark,_dark_blue}.css`); the old blobs stay in
+  the tree as the parity reference.
+- Verification: `scripts/flat-theme-harness.html` renders representative
+  dijit widget markup against old vs new blob; `scripts/flat-theme-pixdiff.mjs`
+  (playwright + pngjs, installed ad hoc in a scratch dir) pixel-diffs the two
+  screenshots. Result: light, dark, dark_blue all 0 differing pixels.
+  Rule-level diff (`scripts/css-rule-diff.js`) dark: 23 changed selectors vs
+  the old blob, all minifier-merge artifacts or base-reset residue; the
+  pixel-identical harness result supersedes it. Two order recoveries mattered:
+  the old blob imported Toolbar *after* the form widgets (the toolbar's
+  transparent-button rule must win the specificity tie against alt-* rules),
+  and the dark variants keep the light progress-bar track (#e0e0e0).
+- Remaining: full-app screenshot pass across all six themes once a dev
+  instance is handy (harness covers widget css; app-side less is untouched).
 
 ## Phase 2 — migrate app-side workarounds into the theme
 

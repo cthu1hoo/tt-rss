@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="__CSS__">
+<style>
+body { margin: 0; }
+.flat { padding: 10px; }
+.dijitProgressBar { position: relative; }
+* { animation: none !important; }
+.hrow { margin-bottom: 14px; }
+</style>
+</head>
+<body class="flat ttrss_main">
+<div class="flat">
+  <div class="hrow">
+    <div class="dijitMenuBar">
+      <div class="dijitMenuItem dijitMenuItemFirst">File</div>
+      <div class="dijitMenuItem">Edit</div>
+      <div class="dijitMenuItemSelected">View</div>
+      <div class="dijitMenuItem">Labels</div>
+    </div>
+  </div>
+  <div class="hrow">
+    <div class="dijitToolbar">
+      <div class="dijitToggleButton"><div class="dijitButtonNode">T</div></div>
+      <div class="dijitButton alt-primary"><div class="dijitButtonNode">Save</div></div>
+      <div class="dijitButton alt-danger"><div class="dijitButtonNode">Delete</div></div>
+      <div class="dijitButton alt-success"><div class="dijitButtonNode">OK</div></div>
+      <div class="dijitButtonDisabled alt-primary"><div class="dijitButtonNode">Dis</div></div>
+      <div class="dijitComboBox"><span class="dijitButtonNode"><span class="dijitArrowButtonInner"></span></span></div>
+    </div>
+  </div>
+  <div class="hrow">
+    <div class="dijitTabStrip">
+      <div class="dijitTab dijitTabChecked"><div class="dijitTabContent">All</div></div>
+      <div class="dijitTab dijitTabHover"><div class="dijitTabContent">Unread</div></div>
+      <div class="dijitTab"><div class="dijitTabCloseButton">x</div><div class="dijitTabContent">Published</div></div>
+    </div>
+    <div class="dijitTabPaneWrapper"><div class="dijitTabPane">pane</div></div>
+  </div>
+  <div class="hrow">
+    <div class="dijitTextBox"><input value="search"></div>
+    <div class="dijitSelect"><span class="dijitArrowButtonInner"></span></div>
+    <div class="dijitTextBoxDisabled"><input value="off"></div>
+  </div>
+  <div class="hrow">
+    <div class="dijitProgressBar" style="width:200px">
+      <div class="dijitProgressBarTile"></div>
+      <div class="dijitProgressBarFull" style="width:60%"></div>
+      <div class="dijitProgressBarLabel">60%</div>
+    </div>
+  </div>
+  <div class="hrow">
+    <div class="dijitMenu" style="position:static">
+      <div class="dijitMenuItemFirst">Mark read</div>
+      <div class="dijitMenuItem">Toggle star</div>
+      <div class="dijitMenuSeparatorTop"></div>
+      <div class="dijitMenuItemLast">Delete</div>
+    </div>
+  </div>
+  <div class="hrow">
+    <div class="dijitTooltipContainer" style="position:static">tooltip</div>
+  </div>
+  <div class="hrow">
+    <div class="dijitSlider" style="width:180px">
+      <div class="dijitSliderBottomBar"></div>
+      <div class="dijitSliderImageHandle" style="left:40%"></div>
+      <div class="dijitSliderDecorationHorz"></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
