@@ -7,14 +7,6 @@
 #   fire, but nothing here depends on them beyond db ordering)
 
 services:
-  fix-volume-permissions:
-    image: ${PROXY_REGISTRY}alpine:latest
-    user: "root"
-    volumes: &init_volumes
-      - cache:/var/www/html/tt-rss/cache
-      - plugins_local:/var/www/html/tt-rss/plugins.local
-    command: chown -R ${OWNER_UID:-1000}:${OWNER_GID:-1000} /var/www/html
-
   db:
     image: ${PROXY_REGISTRY}${DB_IMAGE}
     restart: unless-stopped
@@ -44,18 +36,16 @@ services:
     env_file:
       - .env
     volumes: &app_volumes
-      - .:/var/www/html/tt-rss
+      - .:/var/www/html/tt-rss:ro
       - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
       # cache stays a named volume: it is written constantly and must not
       # litter the working tree
       - cache:/var/www/html/tt-rss/cache
       - feed_icons:/var/www/html/tt-rss/feed-icons
-      - ./plugins.local:/var/www/html/tt-rss/plugins.local
+      - ./plugins.local:/var/www/html/tt-rss/plugins.local:ro
     depends_on:
       db:
         condition: service_healthy
-      fix-volume-permissions:
-        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "sh -c ':> /dev/tcp/127.0.0.1/9000' || exit 1"]
       interval: 5s
@@ -82,6 +72,7 @@ services:
       - no-new-privileges=true
     cap_drop:
       - ALL
+    command: /opt/tt-rss/updater.sh
     # background feed updates run by default; `compose stop updater` if you
     # don't need them
 
