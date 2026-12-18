@@ -61,7 +61,7 @@ class LoginForm {
 <script type="text/javascript">
     const UtilityApp = {
         previousLogin: "",
-        init: function() { /* invoked by UtilityJS */
+        init: function() {
             require(['dojo/parser', "dojo/ready", 'dijit/form/Button','dijit/form/CheckBox', 'dijit/form/Form',
                 'dijit/form/Select','dijit/form/TextBox','dijit/form/ValidationTextBox'],function(parser, ready){
                 ready(function() {
@@ -83,7 +83,7 @@ class LoginForm {
         }
     };
 
-
+    UtilityApp.init();
 </script>
 
 <div class="container">

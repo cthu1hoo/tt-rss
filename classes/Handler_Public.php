@@ -619,6 +619,8 @@ class Handler_Public extends Handler {
                     }
                 }
 
+                UtilityApp.init();
+
                 function confirmDbUpdate() {
                     return confirm(__("Proceed with update?"));
                 }
