@@ -93,7 +93,7 @@ async function buildJS() {
         stdin: { contents: utilityContent, resolveDir: process.cwd(), loader: 'js' },
         bundle: false,
         minify: true,
-        outfile: 'js/utility.min.js',
+        outfile: 'js/common.min.js',
         charset: 'utf8',
         define: {
             'BUILD_CACHE_VERSION': JSON.stringify(CACHE_VERSION),

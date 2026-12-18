@@ -601,7 +601,7 @@ class Feeds extends Handler {
                     ]
                 };
             </script>
-            <?= javascript_tag("js/utility.min.js") ?>
+            <?= javascript_tag("js/common.min.js") ?>
             <?= javascript_tag("lib/dojo/dojo.js") ?>
             <?= javascript_tag("lib/dojo/tt-rss-layer.js") ?>
             <?= stylesheet_tag(get_theme_path("unified.css")) ?>

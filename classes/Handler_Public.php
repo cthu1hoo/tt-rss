@@ -584,7 +584,7 @@ class Handler_Public extends Handler {
             <?php
             foreach (["lib/dojo/dojo.js",
                         "lib/dojo/tt-rss-layer.js",
-                        "js/utility.min.js"] as $jsfile) {
+                        "js/common.min.js"] as $jsfile) {
 
                 echo javascript_tag($jsfile);
 
