@@ -330,8 +330,35 @@ function parseCssRules(css) {
     return out;
 }
 
+// split declarations on semicolons outside quotes/parens (data URIs and
+// strings may contain them)
 function cssDecls(body) {
-    return body.split(';').map((d) => d.trim()).filter(Boolean);
+    const out = [];
+    let cur = '';
+    let depth = 0;
+    let quote = '';
+    for (const ch of body) {
+        if (quote) {
+            cur += ch;
+            if (ch === quote) quote = '';
+            continue;
+        }
+        if (ch === '"' || ch === "'") {
+            quote = ch;
+            cur += ch;
+            continue;
+        }
+        if (ch === '(' || ch === '[') depth++;
+        if (ch === ')' || ch === ']') depth--;
+        if (ch === ';' && depth === 0) {
+            out.push(cur.trim());
+            cur = '';
+            continue;
+        }
+        cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out.filter(Boolean);
 }
 
 async function buildUnifiedCss(failures) {
@@ -339,7 +366,11 @@ async function buildUnifiedCss(failures) {
         const light = await readFile('themes/light.css', 'utf-8');
         const dark = await readFile('themes/night.css', 'utf-8');
         const lr = parseCssRules(light);
-        const dr = Object.fromEntries(parseCssRules(dark).map((r) => [r.sel, r]));
+        // selectors may repeat; pair light and dark occurrences in order
+        const drQueues = {};
+        for (const r of parseCssRules(dark)) {
+            (drQueues[r.sel] = drQueues[r.sel] || []).push(r);
+        }
 
         const rootVars = [];
         const mediaVars = [];
@@ -347,18 +378,22 @@ async function buildUnifiedCss(failures) {
         let out = light;
         // rewrite right-to-left so earlier offsets stay valid
         for (const r of [...lr].reverse()) {
-            const d = dr[r.sel];
+            const queue = drQueues[r.sel];
+            const d = queue && queue.length ? queue.pop() : null;
             if (!d || r.sel.startsWith('@font-face')) continue;
-            const dm = Object.fromEntries(cssDecls(d.body).map((x) => {
+            const dm = {};
+            for (const x of cssDecls(d.body)) {
                 const i = x.indexOf(':');
-                return [x.slice(0, i).trim(), x.slice(i + 1).trim().replace(/!important$/, '').trimEnd()];
-            }));
+                if (i < 0) continue;
+                dm[x.slice(0, i).trim()] = x.slice(i + 1).trim().replace(/!important$/i, '').trimEnd();
+            }
             const newDecls = cssDecls(r.body).map((x) => {
                 const i = x.indexOf(':');
+                if (i < 0) return x;
                 const prop = x.slice(0, i).trim();
                 const val = x.slice(i + 1).trim();
-                const imp = val.endsWith('!important');
-                const bare = imp ? val.slice(0, -'!important'.length).trimEnd() : val;
+                const imp = /!important$/i.test(val);
+                const bare = imp ? val.replace(/!important$/i, '').trimEnd() : val;
                 if (dm[prop] !== undefined && dm[prop] !== bare) {
                     n += 1;
                     rootVars.push(`--u${n}:${bare}`);
@@ -367,14 +402,16 @@ async function buildUnifiedCss(failures) {
                 }
                 return x;
             });
-            out = out.slice(0, r.start + r.sel.length + 1) + newDecls.join(';') + ';' + out.slice(r.end - 1);
+            const bodyStart = out.indexOf('{', r.start) + 1;
+            const bodyEnd = out.lastIndexOf('}', r.end - 1);
+            out = out.slice(0, bodyStart) + newDecls.join(';') + ';' + out.slice(bodyEnd);
         }
 
         const unified =
             out +
             `\n:root{${rootVars.join(';')}}` +
             `\n@media (prefers-color-scheme:dark){:root{${mediaVars.join(';')}}}` +
-            `\ncolor-scheme:light dark`;
+            `\n:root{color-scheme:light dark}`;
         await writeFile('themes/unified.css', unified);
         console.log(`unified css: ${n} custom properties from ${lr.length} rules.`);
     } catch (e) {

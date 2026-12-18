@@ -10,6 +10,7 @@ services:
       - ./js:/var/www/html/tt-rss/js
   web-nginx:
     volumes:
+      - ./docker/nginx.conf:/etc/nginx/templates/nginx.conf.template:ro
       - ./themes:/var/www/html/tt-rss/themes
       - ./lib/flat-ttrss:/var/www/html/tt-rss/lib/flat-ttrss
       - ./js:/var/www/html/tt-rss/js
