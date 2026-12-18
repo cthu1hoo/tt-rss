@@ -226,12 +226,12 @@ final class PrefPrefsTest extends HandlerTestCase {
 
     // ── saveconfig() — need_reload flag ──
 
-    public function test_saveconfig_returns_reload_for_user_css_theme_change(): void {
-        // Changing USER_CSS_THEME should trigger PREFS_NEED_RELOAD.
+    public function test_saveconfig_returns_reload_for_user_stylesheet_change(): void {
+        // Changing USER_STYLESHEET should trigger PREFS_NEED_RELOAD.
         $this->setPostData([
             "op"              => "Pref_Prefs",
             "method"          => "saveconfig",
-            Prefs::USER_CSS_THEME => "dark",
+            Prefs::USER_STYLESHEET => "body { background: #101010; }",
         ]);
 
         $handler = new Pref_Prefs($_REQUEST);
@@ -240,7 +240,7 @@ final class PrefPrefsTest extends HandlerTestCase {
         $body = ob_get_clean();
 
         $this->assertStringContainsString("PREFS_NEED_RELOAD", $body);
-        $this->assertSame("dark", $this->getRawPref(Prefs::USER_CSS_THEME));
+        $this->assertSame("body { background: #101010; }", $this->getRawPref(Prefs::USER_STYLESHEET));
     }
 
     public function test_saveconfig_returns_reload_for_user_language_change(): void {
@@ -383,7 +383,7 @@ final class PrefPrefsTest extends HandlerTestCase {
             "method"          => "saveconfig",
             "boolean_prefs"   => [Prefs::REVERSE_HEADLINES],
             Prefs::REVERSE_HEADLINES => "true",
-            Prefs::USER_CSS_THEME => "custom-theme",
+            Prefs::USER_STYLESHEET => "body { background: #101010; }",
             Prefs::PURGE_OLD_DAYS => "120",
         ]);
 
@@ -392,7 +392,7 @@ final class PrefPrefsTest extends HandlerTestCase {
         $handler->saveconfig();
         $body = ob_get_clean();
 
-        // Should trigger reload because USER_CSS_THEME changed
+        // Should trigger reload because USER_STYLESHEET changed
         $this->assertStringContainsString("PREFS_NEED_RELOAD", $body);
     }
 

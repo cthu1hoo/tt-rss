@@ -277,7 +277,7 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                             <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
                             <?php foreach (["lib/dojo/dojo.js",
                                 "lib/dojo/tt-rss-layer.js",
-                                "js/utility.min.js"] as $jsfile) {
+                                "js/common.min.js"] as $jsfile) {
                                     echo javascript_tag($jsfile);
                                 } ?>
                                 <style type="text/css">
@@ -307,9 +307,9 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                                         },
                                     };
                                 </script>
-                                <?= Config::getOverrideLinks() ?>
+                                <?= stylesheet_tag(get_theme_path("unified.css")) ?>
                             </head>
-                            <body class="flat ttrss_utility otp css_loading">
+                            <body class="flat ttrss_utility otp">
                                 <h1><?= __("Authentication") ?></h1>
                                 <div class="content">
                                     <form dojoType="dijit.form.Form" action="public.php?return=<?= $return ?>" method="post" class="otpform">

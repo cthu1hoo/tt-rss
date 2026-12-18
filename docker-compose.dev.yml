@@ -9,7 +9,11 @@ services:
       - ./lib/flat-ttrss:/var/www/html/tt-rss/lib/flat-ttrss
       - ./js:/var/www/html/tt-rss/js
   web-nginx:
+    environment:
+      # sandbox podman DNS; override per host
+      - TTRSS_NGINX_RESOLVER=10.89.2.1
     volumes:
+      - ./docker/nginx.conf:/etc/nginx/templates/nginx.conf.template:ro
       - ./themes:/var/www/html/tt-rss/themes
       - ./lib/flat-ttrss:/var/www/html/tt-rss/lib/flat-ttrss
       - ./js:/var/www/html/tt-rss/js

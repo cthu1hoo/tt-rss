@@ -171,7 +171,7 @@ class Share extends Plugin {
                 <head>
                     <meta http-equiv='Content-Type' content='text/html; charset=utf-8'/>
                     <title><?= $line["title"] ?></title>
-                    <?= javascript_tag("js/utility.min.js") ?>
+                    <?= javascript_tag("js/common.min.js") ?>
                     <style type='text/css'>
                         @media (prefers-color-scheme: dark) {
                         body {
@@ -194,7 +194,7 @@ class Share extends Plugin {
                             )
                         ), 500, "...")) ?>">
                     <meta property='og:image' content="<?= htmlspecialchars($og_image) ?>">
-                    <?= Config::getOverrideLinks() ?>
+                    <?= stylesheet_tag(get_theme_path("unified.css")) ?>
                 </head>
 
                 <body class='flat ttrss_utility ttrss_zoom css_loading'>
