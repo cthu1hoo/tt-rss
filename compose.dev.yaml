@@ -72,6 +72,7 @@ services:
       - no-new-privileges=true
     cap_drop:
       - ALL
+    entrypoint: /opt/tt-rss/updater.sh
     # background feed updates run by default; `compose stop updater` if you
     # don't need them
 
