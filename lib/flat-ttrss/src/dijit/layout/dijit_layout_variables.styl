@@ -60,10 +60,14 @@ $tab-border-color = transparent;
 $tab-spacing = 0; // space between tabs
 
 // hover
-$tab-hover-background-color = darken($theme-base-color-lit, 5%);
+$tab-hover-background-color-lit = darken($theme-base-color-lit, 5%);
+$tab-hover-background-color-dark = darken($theme-base-color-dark, 5%);
+$tab-hover-background-color = var(--u-tab-hover-background-color);
 
 // active
-$tab-active-background-color = darken($theme-base-color-lit, 10%);
+$tab-active-background-color-lit = darken($theme-base-color-lit, 10%);
+$tab-active-background-color-dark = darken($theme-base-color-dark, 10%);
+$tab-active-background-color = var(--u-tab-active-background-color);
 
 // checked
 $tab-checked-border-color-lit = $tab-wrapper-border-color-lit;

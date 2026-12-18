@@ -23,6 +23,20 @@ $theme-base = var(--u-theme-base);
 $theme-base-color-lit = #ffffff;
 $theme-base-color-dark = #333;
 $theme-base-color = var(--u-theme-base-color);
+// hover/active tints of the default button family; computed per scheme so the
+// dark theme doesn't inherit the light #f2f2f2 bake
+$button-hover-background-color-lit = darken($theme-base-color-lit, 5%);
+$button-hover-background-color-dark = darken($theme-base-color-dark, 5%);
+$button-hover-background-color = var(--u-button-hover-background-color);
+$button-hover-border-color-lit = darken($theme-base-color-lit, 15%);
+$button-hover-border-color-dark = darken($theme-base-color-dark, 15%);
+$button-hover-border-color = var(--u-button-hover-border-color);
+$button-active-background-color-lit = darken($theme-base-color-lit, 12%);
+$button-active-background-color-dark = darken($theme-base-color-dark, 12%);
+$button-active-background-color = var(--u-button-active-background-color);
+$button-active-border-color-lit = darken($theme-base-color-lit, 30%);
+$button-active-border-color-dark = darken($theme-base-color-dark, 30%);
+$button-active-border-color = var(--u-button-active-border-color);
 // gray colors
 $white = $white;
 $black = $black;

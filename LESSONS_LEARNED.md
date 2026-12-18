@@ -127,7 +127,9 @@ swallows the rule's.
   lines already carry `https://` and a `/alpine/` path: pass the bare host+prefix
   (`nexus.fakecake.org/repository`), not a full URL and not the proxy path
   (`.../repository/alpine` doubles the segment).
-- Theme css files under `themes/*.css` are gitignored build artifacts; for
+- Theme css files under `themes/*.css` and `lib/flat-ttrss/build/*.css` are
+  gitignored build artifacts (the build dir feeds the less `@import (inline)`);
+  for
   pixel parity references use `git archive HEAD themes lib/flat-ttrss/build`
   and recompile the old less entries there.
 - Less variable scope inside `@media` follows plain source order: a re-import
@@ -144,3 +146,9 @@ swallows the rule's.
   envsubst'd at start); docker/nginx.conf was a hardcoded dev-only duplicate.
   Keep one template; per-host values (RESOLVER) go in .env, not compose env
   overrides, or they leak into every docker-based deployment.
+- Stylus `darken($theme-base-color-lit, 5%)` bakes the light literal into the
+  compiled css for every scheme - that is how the dark theme grew bright-gray
+  (#f2f2f2) hover states on buttons, tree rows, accordion titles, tabs and
+  calendar cells. Any color derived by stylus math from a `-lit` variable needs
+  a matching `-dark` computation and a `var()` passthrough registered in the
+  `:root` and dark media blocks of flat.styl/flat_rtl.styl, not a bare literal.
