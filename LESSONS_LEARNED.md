@@ -103,3 +103,15 @@ swallows the rule's.
   declaration.
 - `lib/flat-ttrss/build/` artifacts are checked in; rebuild them in the same
   commit as the source change.
+
+## less: compiling day and night from one entry (phase C)
+
+- `@import` of the same file twice in one stylesheet is deduped; the second
+  import is silently skipped. Re-emitting the app tree inside the media scope
+  needs `@import (multiple)`.
+- less variables are late-bound per scope, so redefining `@color-accent` etc.
+  inside the `@media` block and re-importing the tree there compiles every
+  rule dark; the light copy above keeps the light values.
+- unified.css is now ~2x light.css by construction (every rule emitted twice).
+  That is the price of one file with no JS theme machinery; the diff-derived
+  converter that used to produce it is gone.
