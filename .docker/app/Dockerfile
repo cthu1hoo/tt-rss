@@ -48,7 +48,7 @@ RUN \
 	mkdir -p ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
 	chown -R app:app ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
 	chmod -R u=rwX,go=rX /var/www/html && \
-	git config --system --add safe.directory /var/www/html/tt-rss
+	git config --system --add safe.directory '*'
 
 ARG CI_COMMIT_BRANCH
 ENV CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH}
