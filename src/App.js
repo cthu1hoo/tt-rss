@@ -2,6 +2,8 @@
 
 'use strict';
 
+/* global rebaseThemeCssUrls */
+
 class Hash {
      static get() {
           return dojo.queryToObject(window.location.hash.substring(1));
@@ -522,7 +524,6 @@ class App {
       * @param {HTMLStyleElement} style
       */
     static nightModeChanged(is_night, style) {
-        console.log("nightModeChanged: night mode changed to", is_night, "style", style);
 
         if (document.getElementById("theme_css")) {
             // explicit theme choice in settings wins over the OS color scheme;
@@ -536,7 +537,10 @@ class App {
             return; // no-op if the same CSS is already applied
         }
         this._current_applied_css = theme_css;
-        style.textContent = theme_css;
+        // theme css is authored relative to themes/ for the <link> case; here it
+        // is inlined as a <style> in the page, where ../ would escape the app
+        // root - rebase to the page directory (the app root under any subpath)
+        style.textContent = rebaseThemeCssUrls(theme_css);
     }
 
     static async setupNightModeDetection() {
@@ -563,7 +567,6 @@ class App {
         this.setInitParam("dark_theme_css", await darkResp.text());
         this.setInitParam("light_theme_css", await lightResp.text());
 
-        console.log(darkResp, lightResp);
 
         try {
             mql.addEventListener("change", () => {
