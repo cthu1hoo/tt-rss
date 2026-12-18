@@ -178,9 +178,6 @@ class Share extends Plugin {
                             background : #222;
                         }
                     }
-                    body.css_loading * {
-                        display : none;
-                    }
                     </style>
                     <link rel='shortcut icon' type='image/png' href='images/favicon.png'>
                     <link rel='icon' type='image/png' sizes='72x72' href='images/favicon-72px.png'>
@@ -197,7 +194,7 @@ class Share extends Plugin {
                     <?= stylesheet_tag(get_theme_path("unified.css")) ?>
                 </head>
 
-                <body class='flat ttrss_utility ttrss_zoom css_loading'>
+                <body class='flat ttrss_utility ttrss_zoom'>
                     <div class='container'>
 
                     <div class='content post'>
