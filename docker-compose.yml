@@ -5,7 +5,6 @@ services:
     volumes: &shared_volumes
       - cache:/var/www/html/tt-rss/cache
       - plugins_local:/var/www/html/tt-rss/plugins.local
-      - themes_local:/var/www/html/tt-rss/themes.local
     command: chown -R 1000:1000 /var/www/html
 
   db:
@@ -90,4 +89,3 @@ volumes:
   db:
   cache:
   plugins_local:
-  themes_local:

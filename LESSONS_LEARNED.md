@@ -140,3 +140,7 @@ swallows the rule's.
 - The dev nginx container bakes most of the repo into its image and mounts
   only nginx.conf, themes/, js/, lib/flat-ttrss (now worker.js too). After a
   build, anything outside those mounts needs an image rebuild to be served.
+- The nginx template lives in the image (.docker/web-nginx/nginx.conf,
+  envsubst'd at start); docker/nginx.conf was a hardcoded dev-only duplicate.
+  Keep one template; per-host values (RESOLVER) go in .env, not compose env
+  overrides, or they leak into every docker-based deployment.
