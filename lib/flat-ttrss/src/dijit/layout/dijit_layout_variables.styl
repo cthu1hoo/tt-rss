@@ -1,0 +1,174 @@
+/* dijit/layout/* variables */
+
+@import '../../variables';
+
+/* BorderContainer*/
+
+$bordercontainer-padding = $padding;
+$bordercontainer-border-color-lit = $border-color-lit;
+$bordercontainer-border-color-dark = #666;
+$bordercontainer-border-color = var(--u-bordercontainer-border-color);
+// splitter
+$splitter-size = isEven($bordercontainer-padding) ? $bordercontainer-padding + 1 : $bordercontainer-padding; // the width of the splitter, will always be an odd number since the splitter bar's width is always 1px 
+$splitter-color-lit = $border-color-lit;
+$splitter-color-dark = #666;
+$splitter-color = var(--u-splitter-color); // color of the splitter thumb (the 1px wide bar)
+$splitter-hovered-color-lit = darken($splitter-color-lit, 25%);
+$splitter-hovered-color-dark = darken(#666, 25%);
+$splitter-hovered-color = var(--u-splitter-hovered-color);
+$splitter-dragged-color-lit = $splitter-hovered-color-lit;
+$splitter-dragged-color-dark = darken(#666, 25%);
+$splitter-dragged-color = var(--u-splitter-dragged-color);
+$splitter-background-color = none;
+$splitter-hovered-background-color = darken(#fff, 5%);
+$splitter-dragged-background-color = darken(#fff, 5%);
+ 
+/* ContentPane */
+
+$contentpane-padding = $padding * 2;
+$contentpane-background-color-lit = $theme-base-color-lit;
+$contentpane-background-color-dark = #333;
+$contentpane-background-color = var(--u-contentpane-background-color);
+// contentpane in other layout widgets (accordion and tab container)
+$contentpane-nested-padding = $padding * 2;
+$contentpane-nested-background-color-lit = $theme-base-color-lit;
+$contentpane-nested-background-color-dark = #333;
+$contentpane-nested-background-color = var(--u-contentpane-nested-background-color);
+/* TabContainer */
+
+$tab-highlight-color-lit = $theme-base-lit;
+$tab-highlight-color-dark = #b87d2c;
+$tab-highlight-color = var(--u-tab-highlight-color);
+$tab-padding = $padding;
+$tab-checked-has-highlight-border = true; // whether to have a highlight bar on the edge of the tab
+
+// TabContainer: wrapper
+// (the outer container)
+$tab-wrapper-background-color-lit = $theme-base-color-lit;
+$tab-wrapper-background-color-dark = #333;
+$tab-wrapper-background-color = var(--u-tab-wrapper-background-color);
+$tab-wrapper-border-color-lit = $border-color-lit;
+$tab-wrapper-border-color-dark = #666;
+$tab-wrapper-border-color = var(--u-tab-wrapper-border-color);
+$tab-wrapper-border-radius = $border-radius;
+
+// tabs
+$tab-background-color-lit = $tab-wrapper-background-color-lit;
+$tab-background-color-dark = #333;
+$tab-background-color = var(--u-tab-background-color);
+$tab-border-color = transparent;
+$tab-spacing = 0; // space between tabs
+
+// hover
+$tab-hover-background-color = darken($theme-base-color-lit, 5%);
+
+// active
+$tab-active-background-color = darken($theme-base-color-lit, 10%);
+
+// checked
+$tab-checked-border-color-lit = $tab-wrapper-border-color-lit;
+$tab-checked-border-color-dark = #666;
+$tab-checked-border-color = var(--u-tab-checked-border-color);
+$tab-checked-background-color-lit = $tab-wrapper-background-color-lit;
+$tab-checked-background-color-dark = #333;
+$tab-checked-background-color = var(--u-tab-checked-background-color);
+$tab-checked-text-color = $grey-dark;
+
+// icons
+$tab-left-icon = "\f004";
+$tab-right-icon = "\f005";
+$tab-menu-icon = "\f006";
+
+// close button
+$tab-close-button-icon = "\f00e";
+$tab-close-button-opacity = .35;
+
+// hover
+$tab-close-button-hover-opacity = .75;
+
+// active
+$tab-close-button-active-opacity = 1;
+
+// tab dtrip button
+$tab-strip-button-background-color-lit = $tab-background-color-lit;
+$tab-strip-button-background-color-dark = #333;
+$tab-strip-button-background-color = var(--u-tab-strip-button-background-color);
+$tab-strip-button-border-color = $tab-border-color;
+
+// hover
+$tab-strip-button-hover-background-color = $tab-hover-background-color;
+
+// active
+$tab-strip-button-active-background-color = $tab-active-background-color;
+
+// arrow
+$tab-strip-button-arrow-color-lit = $theme-base-lit;
+$tab-strip-button-arrow-color-dark = #b87d2c;
+$tab-strip-button-arrow-color = var(--u-tab-strip-button-arrow-color);
+// tabs: top
+$tab-top-padding = $tab-padding * 1.5 $tab-padding * 4;
+
+// tabs: bottom
+$tab-bottom-padding = $tab-top-padding;
+
+// tabs: left
+$tab-left-padding = $tab-padding * 2 $tab-padding * 3;
+
+// tabs: right
+$tab-right-padding = $tab-left-padding;
+
+// nested tab container
+$nestedtab-spacing = $padding;
+$nestedtab-padding = $tab-padding $tab-padding * 2;
+$nestedtab-border-color = transparent;
+$nestedtab-border-radius = $border-radius;
+
+// normal
+$nestedtab-text-color-lit = $theme-base-lit;
+$nestedtab-text-color-dark = #b87d2c;
+$nestedtab-text-color = var(--u-nestedtab-text-color);
+// hover
+$nestedtab-hover-background-color = $tab-hover-background-color;
+
+// active
+$nestedtab-active-text-color-lit = $theme-base-lit;
+$nestedtab-active-text-color-dark = #b87d2c;
+$nestedtab-active-text-color = var(--u-nestedtab-active-text-color);
+$nestedtab-active-background-color = $tab-active-background-color;
+
+// checked
+$nestedtab-checked-background-color-lit = $theme-base-lit;
+$nestedtab-checked-background-color-dark = #b87d2c;
+$nestedtab-checked-background-color = var(--u-nestedtab-checked-background-color);
+$nestedtab-checked-text-color-lit = $theme-base-color-lit;
+$nestedtab-checked-text-color-dark = #333;
+$nestedtab-checked-text-color = var(--u-nestedtab-checked-text-color);
+/* AccordionContainer */
+
+$accordion-spacing = 0; // space between accordion panes; minimum value is 0
+$accordion-border-color-lit = $border-color-lit;
+$accordion-border-color-dark = #666;
+$accordion-border-color = var(--u-accordion-border-color);
+$accordion-border-radius = $border-radius;
+$accordion-background-color-lit = $theme-base-color-lit;
+$accordion-background-color-dark = #333;
+$accordion-background-color = var(--u-accordion-background-color);
+// accordion title bar 
+// normal, hover and active status styles are inherited from "form/Button"
+
+// checked
+$accordion-title-bar-checked-background-color-lit = $theme-base-lit;
+$accordion-title-bar-checked-background-color-dark = #b87d2c;
+$accordion-title-bar-checked-background-color = var(--u-accordion-title-bar-checked-background-color);
+$accordion-title-bar-checked-text-color-lit = $theme-base-color-lit;
+$accordion-title-bar-checked-text-color-dark = #333;
+$accordion-title-bar-checked-text-color = var(--u-accordion-title-bar-checked-text-color);
+// content pane
+$accordion-content-border-color-lit = $accordion-border-color-lit;
+$accordion-content-border-color-dark = #666;
+$accordion-content-border-color = var(--u-accordion-content-border-color);
+$accordion-content-background-color-lit = $theme-base-color-lit;
+$accordion-content-background-color-dark = #333;
+$accordion-content-background-color = var(--u-accordion-content-background-color);
+// icons
+// uses common vars directly

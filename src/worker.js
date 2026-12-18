@@ -27,11 +27,26 @@ sw.addEventListener('install', (event) => {
                     // this is our original URL from manifest (with suffix if set)
                     const networkUrl = new URL(url, location.href);
 
-                    const response = await fetch(networkUrl.toString(), { cache: 'reload' });
+                    let response;
+                    try {
+                        response = await fetch(networkUrl.toString(), { cache: 'reload' });
+                    } catch (err) {
+                        // a rejected fetch (network blip) on an optional asset must not
+                        // wedge the install either
+                        if (networkUrl.pathname.startsWith('/lib/dojo/')) throw err;
+                        console.warn('[worker] precache fetch failed, skipped:', cleanUrl, err);
+                        return null;
+                    }
 
-                    // Emulate cache.addAll behavior: fail if any status is not 200-299
+                    // the dojo layer is fatal if missing; everything else is a nice-to-have
+                    // and a 404 (stale manifest entry, removed asset) must not wedge the
+                    // install: a worker that never activates leaves serviceWorker.ready
+                    // pending forever and App.init hangs on its first await
                     if (!response.ok) {
-                        throw new Error(`Failed to fetch ${cleanUrl} (Status: ${response.status})`);
+                        if (networkUrl.pathname.startsWith('/lib/dojo/'))
+                            throw new Error(`Failed to fetch ${cleanUrl} (Status: ${response.status})`);
+                        console.warn('[worker] precache miss, skipped:', cleanUrl, response.status);
+                        return null;
                     }
 
                     return {
@@ -40,8 +55,7 @@ sw.addEventListener('install', (event) => {
                     };
                 });
 
-                // Atomic check: Wait for ALL downloads to finish successfully, if something fails we'll abort and keep the older worker active
-                const results = await Promise.all(fetchPromises);
+                const results = (await Promise.all(fetchPromises)).filter((item) => item);
 
                 // 2. Write everything to the cache concurrently using clean keys without ?version=...
                 const savePromises = results.map((item) => cache.put(item.cleanUrlStr, item.response));

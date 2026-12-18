@@ -726,3 +726,4 @@ class Notify {
         this.msg(msg, keep, this.KIND_ERROR);
     }
 }
+

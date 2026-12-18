@@ -2,6 +2,7 @@
 
 'use strict';
 
+
 class Hash {
      static get() {
           return dojo.queryToObject(window.location.hash.substring(1));
@@ -370,8 +371,6 @@ class App {
     static global_unread = -1;
     static _widescreen_mode = false;
     static _loading_progress = 0;
-    static _night_mode_retry_timeout = false;
-    static _current_applied_css = null;
     static hotkey_actions = {};
     static is_prefs = false;
     static LABEL_BASE_INDEX = -1024;
@@ -503,74 +502,18 @@ class App {
     }
 
     /**
-      * @param {keyof InitParams | keyof RuntimeInfo | keyof DarkLightThemeParams } k
+      * @param {keyof InitParams | keyof RuntimeInfo } k
       */
     static getInitParam(k) {
         return this._initParams[k];
     }
 
     /**
-      * @param {keyof InitParams | keyof RuntimeInfo | keyof DarkLightThemeParams } k
+      * @param {keyof InitParams | keyof RuntimeInfo } k
       * @param {string | boolean | number | Label[]} v
       */
     static setInitParam(k, v) {
         this._initParams[k] = v;
-    }
-
-    /**
-      * @param {boolean} is_night
-      * @param {HTMLStyleElement} style
-      */
-    static nightModeChanged(is_night, style) {
-        console.log("nightModeChanged: night mode changed to", is_night, "style", style);
-
-        const theme_css = is_night ? this.getInitParam("dark_theme_css") : this.getInitParam("light_theme_css");
-        if (theme_css === this._current_applied_css) {
-            return; // no-op if the same CSS is already applied
-        }
-        this._current_applied_css = theme_css;
-        style.textContent = theme_css;
-    }
-
-    static async setupNightModeDetection() {
-        const mql = window.matchMedia('(prefers-color-scheme: dark)');
-        const ts = new Date().getTime();
-
-        const style = document.createElement("style");
-        style.type = "text/css";
-
-        const darkResp = await fetch(this.getInitParam("default_dark_theme") + "?" + ts);
-
-        if (!darkResp.ok) {
-            alert("Fatal error while fetching application stylesheet: " + darkResp.url);
-            return;
-        }
-
-        const lightResp = await fetch(this.getInitParam("default_light_theme") + "?" + ts);
-
-        if (!lightResp.ok) {
-            alert("Fatal error while fetching application stylesheet: " + lightResp.url);
-            return;
-        }
-
-        this.setInitParam("dark_theme_css", await darkResp.text());
-        this.setInitParam("light_theme_css", await lightResp.text());
-
-        console.log(darkResp, lightResp);
-
-        try {
-            mql.addEventListener("change", () => {
-                this.nightModeChanged(mql.matches, style);
-            });
-        } catch (e) {
-            console.warn("exception while trying to set MQL event listener", e);
-        }
-
-        this.nightModeChanged(mql.matches, style);
-
-        document.querySelector("head").appendChild(style);
-        document.querySelector("body").removeClassName("css_loading");
-
     }
 
     /**
@@ -1022,11 +965,6 @@ class App {
             appVersion.innerText = App.version;
             appVersion.title = (new Date(parseInt(App.cacheVersion.replace('v', '')))).toLocaleString();
         }
-
-        this.setInitParam("default_light_theme", __default_light_theme);
-        this.setInitParam("default_dark_theme", __default_dark_theme);
-
-        await this.setupNightModeDetection();
 
         parser.parse();
 

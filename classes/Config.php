@@ -85,12 +85,6 @@ class Config {
     /** available options: sql (default, event log), syslog, stdout (for debugging) */
     const LOG_DESTINATION = "LOG_DESTINATION";
 
-    /** link this stylesheet on all pages (if it exists), should be placed in themes.local */
-    const LOCAL_OVERRIDE_STYLESHEET = "LOCAL_OVERRIDE_STYLESHEET";
-
-    /** same but this javascript file (you can use that for polyfills), should be placed in themes.local */
-    const LOCAL_OVERRIDE_JS = "LOCAL_OVERRIDE_JS";
-
     /** in seconds, terminate update tasks that ran longer than this interval */
     const DAEMON_MAX_CHILD_RUNTIME = "DAEMON_MAX_CHILD_RUNTIME";
 
@@ -201,12 +195,6 @@ class Config {
     /** scheduled task to cleanup old material views, value should be valid cron expression */
     const SCHEDULE_CLEANUP_MATERIAL_VIEWS = "SCHEDULE_CLEANUP_MATERIAL_VIEWS";
 
-    /** default (fallback) light theme path */
-    const DEFAULT_LIGHT_THEME = "DEFAULT_LIGHT_THEME";
-
-    /** default (fallback) dark (night) theme path */
-    const DEFAULT_DARK_THEME = "DEFAULT_DARK_THEME";
-
     /** optional secret token (?token=...) for prometheus metrics endpoint */
     const METRICS_SECRET_TOKEN = "METRICS_SECRET_TOKEN";
 
@@ -240,10 +228,6 @@ class Config {
         Config::SMTP_FROM_ADDRESS => [ "noreply@localhost",     Config::T_STRING ],
         Config::PLUGINS => [ "auth_internal",                           Config::T_STRING ],
         Config::LOG_DESTINATION => [ Logger::LOG_DEST_SQL,          Config::T_STRING ],
-        Config::LOCAL_OVERRIDE_STYLESHEET => [ "local-overrides.css",
-                                                                                    Config::T_STRING ],
-        Config::LOCAL_OVERRIDE_JS => [ "local-overrides.js",
-                                                                                    Config::T_STRING ],
         Config::DAEMON_MAX_CHILD_RUNTIME => [ 300,                 Config::T_INT ],
         Config::DAEMON_MAX_JOBS => [ 5,                             Config::T_INT ],
         Config::DAEMON_LOG_LEVEL => [ Debug::LOG_NORMAL,            Config::T_INT ],
@@ -280,8 +264,6 @@ class Config {
                                                                     ["@daily",  Config::T_STRING],
         Config::SCHEDULE_EXPIRE_ERROR_LOG => ["@hourly",            Config::T_STRING],
         Config::SCHEDULE_CLEANUP_MATERIAL_VIEWS => ["@hourly",  Config::T_STRING],
-        Config::DEFAULT_LIGHT_THEME => [ "light.css",               Config::T_STRING],
-        Config::DEFAULT_DARK_THEME => [ "night.css",                Config::T_STRING],
         Config::METRICS_SECRET_TOKEN => [ "",                       Config::T_STRING],
         Config::METRICS_ENABLED => [ "true",                        Config::T_BOOL ],
         Config::METRICS_PUSHGATEWAY_HOST => [ "",                   Config::T_STRING ],
@@ -640,7 +622,7 @@ class Config {
                 <head>
                     <title>Startup failed</title>
                     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-                    <link rel="stylesheet" type="text/css" href="themes/light.css">
+                    <link rel="stylesheet" type="text/css" href="themes/unified.css">
                 </head>
                 <body class="sanity_failed flat ttrss_utility">
                     <div class="content">
@@ -668,18 +650,6 @@ class Config {
 
     private static function format_error(string $msg): string {
         return "<div class=\"alert alert-danger\">$msg</div>";
-    }
-
-    static function getOverrideLinks(): string {
-        $rv = "";
-
-        $local_css = get_theme_path(self::get(self::LOCAL_OVERRIDE_STYLESHEET));
-        if ($local_css) $rv .= stylesheet_tag($local_css);
-
-        $local_js = get_theme_path(self::get(self::LOCAL_OVERRIDE_JS));
-        if ($local_js) $rv .= javascript_tag($local_js);
-
-        return $rv;
     }
 
     /** @deprecated shim @see Config::getUserAgent() */

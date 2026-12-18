@@ -297,14 +297,6 @@ final class FunctionsTest extends TestCase {
     }
 
     // ------------------------------------------------------------------------
-    // theme_exists() — theme existence check
-    // ------------------------------------------------------------------------
-
-    public function test_theme_exists_fake(): void {
-        $this->assertFalse(theme_exists("nonexistent-theme-xyz"));
-    }
-
-    // ------------------------------------------------------------------------
     // uniqid_short() — short unique ID generation
     // ------------------------------------------------------------------------
 

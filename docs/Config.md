@@ -42,8 +42,6 @@ All global config options are set via environment variables prefixed with `TTRSS
 | `TTRSS_SESSION_COOKIE_LIFETIME` | `86400` | int | Default session cookie lifetime in seconds (0 = browser close) |
 | `TTRSS_PLUGINS` | `auth_internal` | string | Comma-separated list of system-wide plugins (keep at least one auth module) |
 | `TTRSS_LOG_DESTINATION` | `sql` | string | Log destination: `sql`, `syslog`, or `stdout` |
-| `TTRSS_LOCAL_OVERRIDE_STYLESHEET` | `local-overrides.css` | string | Local stylesheet path (place in `themes.local`) |
-| `TTRSS_LOCAL_OVERRIDE_JS` | `local-overrides.js` | string | Local JavaScript file path (place in `themes.local`) |
 | `TTRSS_FORBID_PASSWORD_CHANGES` | (empty) | bool | Prevent users from changing passwords |
 | `TTRSS_SESSION_NAME` | `ttrss_sid` | string | Default session cookie name |
 | `TTRSS_DISABLE_LOGIN_FORM` | (empty) | bool | Hide login form; only allow SSO via `HOOK_LOGINFORM_ADDITIONAL_BUTTONS` |

@@ -363,14 +363,7 @@
         $check = "themes/$theme";
         if (file_exists($check)) return $check;
 
-        $check = "themes.local/$theme";
-        if (file_exists($check)) return $check;
-
         return $default;
-    }
-
-    function theme_exists(string $theme): bool {
-        return file_exists("themes/$theme") || file_exists("themes.local/$theme");
     }
 
     /**

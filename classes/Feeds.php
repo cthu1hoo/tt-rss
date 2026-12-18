@@ -574,9 +574,6 @@ class Feeds extends Handler {
                         background : #222;
                     }
                 }
-                body.css_loading * {
-                    display : none;
-                }
 
                 .feed-xml {
                     color : green;
@@ -604,12 +601,12 @@ class Feeds extends Handler {
                     ]
                 };
             </script>
-            <?= javascript_tag("js/utility.min.js") ?>
+            <?= javascript_tag("js/common.min.js") ?>
             <?= javascript_tag("lib/dojo/dojo.js") ?>
             <?= javascript_tag("lib/dojo/tt-rss-layer.js") ?>
-            <?= Config::getOverrideLinks() ?>
+            <?= stylesheet_tag(get_theme_path("unified.css")) ?>
         </head>
-        <body class="flat ttrss_utility feed_debugger css_loading">
+        <body class="flat ttrss_utility feed_debugger">
         <script type="text/javascript">
             require(['dojo/parser', "dojo/ready", 'dijit/form/Button','dijit/form/CheckBox', 'fox/form/Select', 'dijit/form/Form',
                 'dijit/form/Select','dijit/form/TextBox','dijit/form/ValidationTextBox'],function(parser, ready){

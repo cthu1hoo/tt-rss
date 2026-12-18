@@ -17,19 +17,9 @@ class Router_Prefs extends Router {
     <title>Tiny Tiny RSS : <?= __("Preferences") ?></title>
     <meta name="viewport" content="initial-scale=1,width=device-width" />
 
-    <?php if ($_SESSION["uid"]) {
-        $theme = Prefs::get(Prefs::USER_CSS_THEME, $_SESSION['uid'], $_SESSION['profile'] ?? null);
-        if ($theme && theme_exists("$theme")) {
-            echo stylesheet_tag(get_theme_path($theme), ['id' => 'theme_css']);
-        }
-    } ?>
+    <?= stylesheet_tag(get_theme_path("unified.css")) ?>
 
-    <?= Config::getOverrideLinks() ?>
 
-    <script type="text/javascript">
-        const __default_light_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_LIGHT_THEME), 'themes/light.css') ?>";
-        const __default_dark_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_DARK_THEME), 'themes/night.css') ?>";
-    </script>
 
     <?= UserHelper::get_user_stylesheet() ?>
 
@@ -174,26 +164,23 @@ class Router_Prefs extends Router {
             }
         }
 
-        body.css_loading * {
-            display : none;
-        }
     </style>
 
     <noscript>
         <style type="text/css">
-            body.css_loading noscript {
+            noscript {
                 display : block;
                 margin : 16px;
             }
         </style>
 
-        <?= stylesheet_tag("themes/light.css") ?>
+        <?= stylesheet_tag(get_theme_path("unified.css")) ?>
     </noscript>
 
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 </head>
 
-<body class="flat ttrss_main ttrss_prefs css_loading">
+<body class="flat ttrss_main ttrss_prefs">
 
 <noscript class="alert alert-error"><?= ('Javascript is disabled. Please enable it.') ?></noscript>
 

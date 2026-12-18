@@ -1,0 +1,342 @@
+/* flat theme entry: mirrors the old flat.css import order (LTR; rtl compiled separately) */
+
+/* dijit base */
+
+/* dijit */
+@import 'dijit/Calendar.styl';
+@import 'dijit/ColorPalette.styl';
+@import 'dijit/Common.styl';
+@import 'dijit/Dialog.styl';
+@import 'dijit/Editor.styl';
+@import 'dijit/InlineEditBox.styl';
+@import 'dijit/Menu.styl';
+@import 'dijit/ProgressBar.styl';
+@import 'dijit/TimePicker.styl';
+@import 'dijit/TitlePane.styl';
+@import 'dijit/Tree.styl';
+
+/* layout */
+@import 'dijit/layout/AccordionContainer.styl';
+@import 'dijit/layout/BorderContainer.styl';
+@import 'dijit/layout/ContentPane.styl';
+@import 'dijit/layout/TabContainer.styl';
+
+/* form */
+@import 'dijit/form/Button.styl';
+@import 'dijit/form/Checkbox.styl';
+@import 'dijit/form/NumberSpinner.styl';
+@import 'dijit/form/RadioButton.styl';
+@import 'dijit/form/Select.styl';
+@import 'dijit/form/Slider.styl';
+@import 'dijit/form/TextBox.styl';
+
+/* toolbar after form: old blob order, toolbar transparent-button rule must
+   win the specificity tie against the alt-* button rules */
+@import 'dijit/Toolbar.styl';
+
+/* icons */
+@import 'icons/flat-icons.styl';
+
+/* rtl (old flat.css imported flat_rtl.css at the end; kept inline for parity) */
+@import 'dijit/Calendar_rtl.styl';
+@import 'dijit/ColorPalette_rtl.styl';
+@import 'dijit/Dialog_rtl.styl';
+@import 'dijit/Editor_rtl.styl';
+@import 'dijit/Menu_rtl.styl';
+@import 'dijit/TitlePane_rtl.styl';
+@import 'dijit/Toolbar_rtl.styl';
+@import 'dijit/Tree_rtl.styl';
+@import 'dijit/layout/AccordionContainer_rtl.styl';
+@import 'dijit/layout/TabContainer_rtl.styl';
+@import 'dijit/form/Button_rtl.styl';
+@import 'dijit/form/NumberSpinner_rtl.styl';
+@import 'dijit/form/Select_rtl.styl';
+@import 'dijit/form/Slider_rtl.styl';
+@import 'dijit/form/TextBox_rtl.styl';
+
+// day/night switch: light values on :root, dark overrides in the media block
+:root
+    --u-editor-background-color: $editor-background-color-lit
+    --u-checkbox-border-color: $checkbox-border-color-lit
+    --u-toolbar-active-border-color: $toolbar-active-border-color-lit
+    --u-calendar-background-color: $calendar-background-color-lit
+    --u-tab-wrapper-background-color: $tab-wrapper-background-color-lit
+    --u-input-disabled-border-color: $input-disabled-border-color-lit
+    --u-nestedtab-checked-text-color: $nestedtab-checked-text-color-lit
+    --u-checkbox-checked-icon-color: $checkbox-checked-icon-color-lit
+    --u-toolbar-hover-border-color: $toolbar-hover-border-color-lit
+    --u-dialog-background-color: $dialog-background-color-lit
+    --u-calendar-year-prev-current-year-text-color: $calendar-year-prev-current-year-text-color-lit
+    --u-progress-bar-text-color: $progress-bar-text-color-lit
+    --u-tooltip-text-color: $tooltip-text-color-lit
+    --u-accordion-content-background-color: $accordion-content-background-color-lit
+    --u-grey: $grey-lit
+    --u-slider-progressbar-verticalr-background-color: $slider-progressbar-verticalr-background-color-lit
+    --u-menubar-item-hover-background-color: $menubar-item-hover-background-color-lit
+    --u-editor-iframe-hover-border-color: $editor-iframe-hover-border-color-lit
+    --u-splitter-dragged-color: $splitter-dragged-color-lit
+    --u-titlepane-content-border-color: $titlepane-content-border-color-lit
+    --u-accordion-title-bar-checked-text-color: $accordion-title-bar-checked-text-color-lit
+    --u-calendar-date-cell-selected-text-color: $calendar-date-cell-selected-text-color-lit
+    --u-tree-row-selected-background-color: $tree-row-selected-background-color-lit
+    --u-radio-disabled-background-color: $radio-disabled-background-color-lit
+    --u-checkbox-disabled-background-color: $checkbox-disabled-background-color-lit
+    --u-menu-item-disabled-text-color: $menu-item-disabled-text-color-lit
+    --u-input-background: $input-background-lit
+    --u-menu-item-hovered-background-color: $menu-item-hovered-background-color-lit
+    --u-dnd-anchor-border-color: $dnd-anchor-border-color-lit
+    --u-timepicker-background-color: $timepicker-background-color-lit
+    --u-primary: $primary-lit
+    --u-editor-iframe-focused-border-color: $editor-iframe-focused-border-color-lit
+    --u-checkbox-background-color: $checkbox-background-color-lit
+    --u-menubar-background-color: $menubar-background-color-lit
+    --u-tab-highlight-color: $tab-highlight-color-lit
+    --u-info: $info-lit
+    --u-button-default-color: $button-default-color-lit
+    --u-menubar-item-active-background-color: $menubar-item-active-background-color-lit
+    --u-titlepane-content-background-color: $titlepane-content-background-color-lit
+    --u-theme-base-color: $theme-base-color-lit
+    --u-menu-item-selected-text-color: $menu-item-selected-text-color-lit
+    --u-select-border: $select-border-lit
+    --u-radio-background-color: $radio-background-color-lit
+    --u-timepicker-tick-text-color: $timepicker-tick-text-color-lit
+    --u-tab-wrapper-border-color: $tab-wrapper-border-color-lit
+    --u-toolbar-separator-color: $toolbar-separator-color-lit
+    --u-button-default-border-color: $button-default-border-color-lit
+    --u-menubar-item-active-color: $menubar-item-active-color-lit
+    --u-checkbox-checked-background-color: $checkbox-checked-background-color-lit
+    --u-dialog-titlebar-border-color: $dialog-titlebar-border-color-lit
+    --u-checkbox-disabled-border-color: $checkbox-disabled-border-color-lit
+    --u-border-color: $border-color-lit
+    --u-timepicker-border-color: $timepicker-border-color-lit
+    --u-button-disabled-border-color: $button-disabled-border-color-lit
+    --u-nestedtab-text-color: $nestedtab-text-color-lit
+    --u-radio-checked-color: $radio-checked-color-lit
+    --u-slider-button-text-color: $slider-button-text-color-lit
+    --u-accordion-border-color: $accordion-border-color-lit
+    --u-dnd-avatar-item-insert-indicator-color: $dnd-avatar-item-insert-indicator-color-lit
+    --u-bordercontainer-border-color: $bordercontainer-border-color-lit
+    --u-radio-border-color: $radio-border-color-lit
+    --u-colorpalette-swatch-hover-border-color: $colorpalette-swatch-hover-border-color-lit
+    --u-calendar-date-cell-current-border-color: $calendar-date-cell-current-border-color-lit
+    --u-button-disabled-background-color: $button-disabled-background-color-lit
+    --u-toolbar-background-color: $toolbar-background-color-lit
+    --u-menu-item-separator-top-color: $menu-item-separator-top-color-lit
+    --u-input-disabled-color: $input-disabled-color-lit
+    --u-button-disabled-color: $button-disabled-color-lit
+    --u-checkbox-hover-unchecked-border-color: $checkbox-hover-unchecked-border-color-lit
+    --u-colorpalette-border-color: $colorpalette-border-color-lit
+    --u-menu-item-active-background-color: $menu-item-active-background-color-lit
+    --u-dnd-avatar-item-background-color: $dnd-avatar-item-background-color-lit
+    --u-checkbox-checked-border-color: $checkbox-checked-border-color-lit
+    --u-colorpalette-swatch-selected-border-color: $colorpalette-swatch-selected-border-color-lit
+    --u-accordion-title-bar-checked-background-color: $accordion-title-bar-checked-background-color-lit
+    --u-progress-bar-color: $progress-bar-color-lit
+    --u-checkbox-icon-checked-icon-color: $checkbox-icon-checked-icon-color-lit
+    --u-button-alternative-text-color: $button-alternative-text-color-lit
+    --u-menubar-item-hover-color: $menubar-item-hover-color-lit
+    --u-accordion-background-color: $accordion-background-color-lit
+    --u-dialog-arrow-border-color: $dialog-arrow-border-color-lit
+    --u-splitter-hovered-color: $splitter-hovered-color-lit
+    --u-tree-row-selected-text-color: $tree-row-selected-text-color-lit
+    --u-grey-lighter: $grey-lighter-lit
+    --u-menu-border-color: $menu-border-color-lit
+    --u-titlepane-highlight-color: $titlepane-highlight-color-lit
+    --u-menu-item-hovered-text-color: $menu-item-hovered-text-color-lit
+    --u-slider-thumb-background-color: $slider-thumb-background-color-lit
+    --u-menu-background-color: $menu-background-color-lit
+    --u-slider-thumb-border-color: $slider-thumb-border-color-lit
+    --u-tab-strip-button-arrow-color: $tab-strip-button-arrow-color-lit
+    --u-nestedtab-checked-background-color: $nestedtab-checked-background-color-lit
+    --u-toolbar-disabled-border-bottom-color: $toolbar-disabled-border-bottom-color-lit
+    --u-editor-border-color: $editor-border-color-lit
+    --u-disabled-background-color: $disabled-background-color-lit
+    --u-input-disabled-background-color: $input-disabled-background-color-lit
+    --u-dialog-content-bg-color: $dialog-content-bg-color-lit
+    --u-checkbox-disabled-color: $checkbox-disabled-color-lit
+    --u-numberspinner-button-border: $numberspinner-button-border-lit
+    --u-editor-iframe-disabled-background-color: $editor-iframe-disabled-background-color-lit
+    --u-slider-thumb-inner-background-color: $slider-thumb-inner-background-color-lit
+    --u-dialog-border-color: $dialog-border-color-lit
+    --u-input-border-color: $input-border-color-lit
+    --u-input-focused-border-color: $input-focused-border-color-lit
+    --u-splitter-color: $splitter-color-lit
+    --u-inlineeditbox-hover-border-color: $inlineeditbox-hover-border-color-lit
+    --u-disabled-border-color: $disabled-border-color-lit
+    --u-radio-disabled-border-color: $radio-disabled-border-color-lit
+    --u-theme-base: $theme-base-lit
+    --u-colorpalette-background-color: $colorpalette-background-color-lit
+    --u-tree-expando-icon-color: $tree-expando-icon-color-lit
+    --u-menu-item-selected-background-color: $menu-item-selected-background-color-lit
+    --u-contentpane-background-color: $contentpane-background-color-lit
+    --u-toolbar-disabled-background-color: $toolbar-disabled-background-color-lit
+    --u-progress-bar-empty-color: $progress-bar-empty-color-lit
+    --u-menubar-item-selected-text-color: $menubar-item-selected-text-color-lit
+    --u-contentpane-nested-background-color: $contentpane-nested-background-color-lit
+    --u-calendar-border-color: $calendar-border-color-lit
+    --u-disabled-color: $disabled-color-lit
+    --u-editor-disabled-border-color: $editor-disabled-border-color-lit
+    --u-calendar-date-cell-selected-background-color: $calendar-date-cell-selected-background-color-lit
+    --u-menubar-item-selected-background-color: $menubar-item-selected-background-color-lit
+    --u-menu-item-active-text-color: $menu-item-active-text-color-lit
+    --u-dnd-hover-background-color: $dnd-hover-background-color-lit
+    --u-nestedtab-active-text-color: $nestedtab-active-text-color-lit
+    --u-input-hover-border-color: $input-hover-border-color-lit
+    --u-tree-expando-icon-selected-color: $tree-expando-icon-selected-color-lit
+    --u-slider-ruler-color: $slider-ruler-color-lit
+    --u-grey-light: $grey-light-lit
+    --u-dialog-arrow-background-color: $dialog-arrow-background-color-lit
+    --u-calendar-year-prev-next-year-text-color: $calendar-year-prev-next-year-text-color-lit
+    --u-calendar-month-dropdown-menu-item-hovered-text-color: $calendar-month-dropdown-menu-item-hovered-text-color-lit
+    --u-calendar-month-dropdown-menu-item-hovered-background-color: $calendar-month-dropdown-menu-item-hovered-background-color-lit
+    --u-checkbox-hover-unchecked-background-color: $checkbox-hover-unchecked-background-color-lit
+    --u-checkbox-hover-checked-border-color: $checkbox-hover-checked-border-color-lit
+    --u-select-focus-border: $select-focus-border-lit
+    --u-tab-background-color: $tab-background-color-lit
+    --u-tab-checked-border-color: $tab-checked-border-color-lit
+    --u-tab-checked-background-color: $tab-checked-background-color-lit
+    --u-tab-strip-button-background-color: $tab-strip-button-background-color-lit
+    --u-accordion-content-border-color: $accordion-content-border-color-lit
+@media (prefers-color-scheme: dark)
+    :root
+        --u-editor-background-color: $editor-background-color-dark
+        --u-checkbox-border-color: $checkbox-border-color-dark
+        --u-toolbar-active-border-color: $toolbar-active-border-color-dark
+        --u-calendar-background-color: $calendar-background-color-dark
+        --u-tab-wrapper-background-color: $tab-wrapper-background-color-dark
+        --u-input-disabled-border-color: $input-disabled-border-color-dark
+        --u-nestedtab-checked-text-color: $nestedtab-checked-text-color-dark
+        --u-checkbox-checked-icon-color: $checkbox-checked-icon-color-dark
+        --u-toolbar-hover-border-color: $toolbar-hover-border-color-dark
+        --u-dialog-background-color: $dialog-background-color-dark
+        --u-calendar-year-prev-current-year-text-color: $calendar-year-prev-current-year-text-color-dark
+        --u-progress-bar-text-color: $progress-bar-text-color-dark
+        --u-tooltip-text-color: $tooltip-text-color-dark
+        --u-accordion-content-background-color: $accordion-content-background-color-dark
+        --u-grey: $grey-dark
+        --u-slider-progressbar-verticalr-background-color: $slider-progressbar-verticalr-background-color-dark
+        --u-menubar-item-hover-background-color: $menubar-item-hover-background-color-dark
+        --u-editor-iframe-hover-border-color: $editor-iframe-hover-border-color-dark
+        --u-splitter-dragged-color: $splitter-dragged-color-dark
+        --u-titlepane-content-border-color: $titlepane-content-border-color-dark
+        --u-accordion-title-bar-checked-text-color: $accordion-title-bar-checked-text-color-dark
+        --u-calendar-date-cell-selected-text-color: $calendar-date-cell-selected-text-color-dark
+        --u-tree-row-selected-background-color: $tree-row-selected-background-color-dark
+        --u-radio-disabled-background-color: $radio-disabled-background-color-dark
+        --u-checkbox-disabled-background-color: $checkbox-disabled-background-color-dark
+        --u-menu-item-disabled-text-color: $menu-item-disabled-text-color-dark
+        --u-input-background: $input-background-dark
+        --u-menu-item-hovered-background-color: $menu-item-hovered-background-color-dark
+        --u-dnd-anchor-border-color: $dnd-anchor-border-color-dark
+        --u-timepicker-background-color: $timepicker-background-color-dark
+        --u-primary: $primary-dark
+        --u-editor-iframe-focused-border-color: $editor-iframe-focused-border-color-dark
+        --u-checkbox-background-color: $checkbox-background-color-dark
+        --u-menubar-background-color: $menubar-background-color-dark
+        --u-tab-highlight-color: $tab-highlight-color-dark
+        --u-info: $info-dark
+        --u-button-default-color: $button-default-color-dark
+        --u-menubar-item-active-background-color: $menubar-item-active-background-color-dark
+        --u-titlepane-content-background-color: $titlepane-content-background-color-dark
+        --u-theme-base-color: $theme-base-color-dark
+        --u-menu-item-selected-text-color: $menu-item-selected-text-color-dark
+        --u-select-border: $select-border-dark
+        --u-radio-background-color: $radio-background-color-dark
+        --u-timepicker-tick-text-color: $timepicker-tick-text-color-dark
+        --u-tab-wrapper-border-color: $tab-wrapper-border-color-dark
+        --u-toolbar-separator-color: $toolbar-separator-color-dark
+        --u-button-default-border-color: $button-default-border-color-dark
+        --u-menubar-item-active-color: $menubar-item-active-color-dark
+        --u-checkbox-checked-background-color: $checkbox-checked-background-color-dark
+        --u-dialog-titlebar-border-color: $dialog-titlebar-border-color-dark
+        --u-checkbox-disabled-border-color: $checkbox-disabled-border-color-dark
+        --u-border-color: $border-color-dark
+        --u-timepicker-border-color: $timepicker-border-color-dark
+        --u-button-disabled-border-color: $button-disabled-border-color-dark
+        --u-nestedtab-text-color: $nestedtab-text-color-dark
+        --u-radio-checked-color: $radio-checked-color-dark
+        --u-slider-button-text-color: $slider-button-text-color-dark
+        --u-accordion-border-color: $accordion-border-color-dark
+        --u-dnd-avatar-item-insert-indicator-color: $dnd-avatar-item-insert-indicator-color-dark
+        --u-bordercontainer-border-color: $bordercontainer-border-color-dark
+        --u-radio-border-color: $radio-border-color-dark
+        --u-colorpalette-swatch-hover-border-color: $colorpalette-swatch-hover-border-color-dark
+        --u-calendar-date-cell-current-border-color: $calendar-date-cell-current-border-color-dark
+        --u-button-disabled-background-color: $button-disabled-background-color-dark
+        --u-toolbar-background-color: $toolbar-background-color-dark
+        --u-menu-item-separator-top-color: $menu-item-separator-top-color-dark
+        --u-input-disabled-color: $input-disabled-color-dark
+        --u-button-disabled-color: $button-disabled-color-dark
+        --u-checkbox-hover-unchecked-border-color: $checkbox-hover-unchecked-border-color-dark
+        --u-colorpalette-border-color: $colorpalette-border-color-dark
+        --u-menu-item-active-background-color: $menu-item-active-background-color-dark
+        --u-dnd-avatar-item-background-color: $dnd-avatar-item-background-color-dark
+        --u-checkbox-checked-border-color: $checkbox-checked-border-color-dark
+        --u-colorpalette-swatch-selected-border-color: $colorpalette-swatch-selected-border-color-dark
+        --u-accordion-title-bar-checked-background-color: $accordion-title-bar-checked-background-color-dark
+        --u-progress-bar-color: $progress-bar-color-dark
+        --u-checkbox-icon-checked-icon-color: $checkbox-icon-checked-icon-color-dark
+        --u-button-alternative-text-color: $button-alternative-text-color-dark
+        --u-menubar-item-hover-color: $menubar-item-hover-color-dark
+        --u-accordion-background-color: $accordion-background-color-dark
+        --u-dialog-arrow-border-color: $dialog-arrow-border-color-dark
+        --u-splitter-hovered-color: $splitter-hovered-color-dark
+        --u-tree-row-selected-text-color: $tree-row-selected-text-color-dark
+        --u-grey-lighter: $grey-lighter-dark
+        --u-menu-border-color: $menu-border-color-dark
+        --u-titlepane-highlight-color: $titlepane-highlight-color-dark
+        --u-menu-item-hovered-text-color: $menu-item-hovered-text-color-dark
+        --u-slider-thumb-background-color: $slider-thumb-background-color-dark
+        --u-menu-background-color: $menu-background-color-dark
+        --u-slider-thumb-border-color: $slider-thumb-border-color-dark
+        --u-tab-strip-button-arrow-color: $tab-strip-button-arrow-color-dark
+        --u-nestedtab-checked-background-color: $nestedtab-checked-background-color-dark
+        --u-toolbar-disabled-border-bottom-color: $toolbar-disabled-border-bottom-color-dark
+        --u-editor-border-color: $editor-border-color-dark
+        --u-disabled-background-color: $disabled-background-color-dark
+        --u-input-disabled-background-color: $input-disabled-background-color-dark
+        --u-dialog-content-bg-color: $dialog-content-bg-color-dark
+        --u-checkbox-disabled-color: $checkbox-disabled-color-dark
+        --u-numberspinner-button-border: $numberspinner-button-border-dark
+        --u-editor-iframe-disabled-background-color: $editor-iframe-disabled-background-color-dark
+        --u-slider-thumb-inner-background-color: $slider-thumb-inner-background-color-dark
+        --u-dialog-border-color: $dialog-border-color-dark
+        --u-input-border-color: $input-border-color-dark
+        --u-input-focused-border-color: $input-focused-border-color-dark
+        --u-splitter-color: $splitter-color-dark
+        --u-inlineeditbox-hover-border-color: $inlineeditbox-hover-border-color-dark
+        --u-disabled-border-color: $disabled-border-color-dark
+        --u-radio-disabled-border-color: $radio-disabled-border-color-dark
+        --u-theme-base: $theme-base-dark
+        --u-colorpalette-background-color: $colorpalette-background-color-dark
+        --u-tree-expando-icon-color: $tree-expando-icon-color-dark
+        --u-menu-item-selected-background-color: $menu-item-selected-background-color-dark
+        --u-contentpane-background-color: $contentpane-background-color-dark
+        --u-toolbar-disabled-background-color: $toolbar-disabled-background-color-dark
+        --u-progress-bar-empty-color: $progress-bar-empty-color-dark
+        --u-menubar-item-selected-text-color: $menubar-item-selected-text-color-dark
+        --u-contentpane-nested-background-color: $contentpane-nested-background-color-dark
+        --u-calendar-border-color: $calendar-border-color-dark
+        --u-disabled-color: $disabled-color-dark
+        --u-editor-disabled-border-color: $editor-disabled-border-color-dark
+        --u-calendar-date-cell-selected-background-color: $calendar-date-cell-selected-background-color-dark
+        --u-menubar-item-selected-background-color: $menubar-item-selected-background-color-dark
+        --u-menu-item-active-text-color: $menu-item-active-text-color-dark
+        --u-dnd-hover-background-color: $dnd-hover-background-color-dark
+        --u-nestedtab-active-text-color: $nestedtab-active-text-color-dark
+        --u-input-hover-border-color: $input-hover-border-color-dark
+        --u-tree-expando-icon-selected-color: $tree-expando-icon-selected-color-dark
+        --u-slider-ruler-color: $slider-ruler-color-dark
+        --u-grey-light: $grey-light-dark
+        --u-dialog-arrow-background-color: $dialog-arrow-background-color-dark
+        --u-calendar-year-prev-next-year-text-color: $calendar-year-prev-next-year-text-color-dark
+        --u-calendar-month-dropdown-menu-item-hovered-text-color: $calendar-month-dropdown-menu-item-hovered-text-color-dark
+        --u-calendar-month-dropdown-menu-item-hovered-background-color: $calendar-month-dropdown-menu-item-hovered-background-color-dark
+        --u-checkbox-hover-unchecked-background-color: $checkbox-hover-unchecked-background-color-dark
+        --u-checkbox-hover-checked-border-color: $checkbox-hover-checked-border-color-dark
+        --u-select-focus-border: $select-focus-border-dark
+        --u-tab-background-color: $tab-background-color-dark
+        --u-tab-checked-border-color: $tab-checked-border-color-dark
+        --u-tab-checked-background-color: $tab-checked-background-color-dark
+        --u-tab-strip-button-background-color: $tab-strip-button-background-color-dark
+        --u-accordion-content-border-color: $accordion-content-border-color-dark
