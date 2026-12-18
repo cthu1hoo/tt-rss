@@ -64,3 +64,12 @@
   the feeds init path drives; on prefs it stays until progress moves. In a
   sandbox with stalled backend RPCs it covers the whole page - hide it in
   probes before judging theme renders.
+
+## tt-rss dev stack: prefs live in ttrss_user_prefs2
+
+The app reads user prefs from `ttrss_user_prefs2`, not the legacy
+`ttrss_user_prefs` table (see classes/Prefs.php queries). Direct DB surgery
+on the old table silently does nothing: the page keeps rendering the old
+values and the prefs select shows defaults. Check `ttrss_user_prefs2` when
+seeding prefs by hand. Also: dijit select widgets in prefs get generated ids
+(`fox_form_Select_N`), not the `CB_<PREF>` id the label's `for` points at.

@@ -315,12 +315,84 @@ async function buildFlatCSS(failures) {
     }
 }
 
+// unified day/night stylesheet: derived from the light/night LESS compiles by
+// turning every declaration that differs between the two into a custom
+// property; :root carries the light value, a prefers-color-scheme media block
+// the dark one. !important stays inside the rule, so vendored-base specificity
+// is never contested. @font-face rules are left literal (fonts do not vary).
+function parseCssRules(css) {
+    const out = [];
+    const re = /([^{}]+)\{([^{}]*)\}/g;
+    let m;
+    while ((m = re.exec(css))) {
+        out.push({ sel: m[1].trim(), body: m[2], start: m.index, end: m.index + m[0].length });
+    }
+    return out;
+}
+
+function cssDecls(body) {
+    return body.split(';').map((d) => d.trim()).filter(Boolean);
+}
+
+async function buildUnifiedCss(failures) {
+    try {
+        const light = await readFile('themes/light.css', 'utf-8');
+        const dark = await readFile('themes/night.css', 'utf-8');
+        const lr = parseCssRules(light);
+        const dr = Object.fromEntries(parseCssRules(dark).map((r) => [r.sel, r]));
+
+        const rootVars = [];
+        const mediaVars = [];
+        let n = 0;
+        let out = light;
+        // rewrite right-to-left so earlier offsets stay valid
+        for (const r of [...lr].reverse()) {
+            const d = dr[r.sel];
+            if (!d || r.sel.startsWith('@font-face')) continue;
+            const dm = Object.fromEntries(cssDecls(d.body).map((x) => {
+                const i = x.indexOf(':');
+                return [x.slice(0, i).trim(), x.slice(i + 1).trim().replace(/!important$/, '').trimEnd()];
+            }));
+            const newDecls = cssDecls(r.body).map((x) => {
+                const i = x.indexOf(':');
+                const prop = x.slice(0, i).trim();
+                const val = x.slice(i + 1).trim();
+                const imp = val.endsWith('!important');
+                const bare = imp ? val.slice(0, -'!important'.length).trimEnd() : val;
+                if (dm[prop] !== undefined && dm[prop] !== bare) {
+                    n += 1;
+                    rootVars.push(`--u${n}:${bare}`);
+                    mediaVars.push(`--u${n}:${dm[prop]}`);
+                    return `${prop}:var(--u${n})${imp ? '!important' : ''}`;
+                }
+                return x;
+            });
+            out = out.slice(0, r.start + r.sel.length + 1) + newDecls.join(';') + ';' + out.slice(r.end - 1);
+        }
+
+        const unified =
+            out +
+            `\n:root{${rootVars.join(';')}}` +
+            `\n@media (prefers-color-scheme:dark){:root{${mediaVars.join(';')}}}` +
+            `\ncolor-scheme:light dark`;
+        await writeFile('themes/unified.css', unified);
+        console.log(`unified css: ${n} custom properties from ${lr.length} rules.`);
+    } catch (e) {
+        const msg = `unified css build failed: ${e.message || e}`;
+        console.warn(msg);
+        if (failures) {
+            failures.push(msg);
+        }
+    }
+}
+
 async function buildCSS() {
     console.log('building css...');
 
     const failures = [];
     await buildFlatCSS(failures);
     await Promise.all(LESS_FILES.map((file) => buildCSSfile(file, failures)));
+    await buildUnifiedCss(failures);
 
     if (failures.length > 0) {
         throw new Error(`${failures.length} CSS file(s) failed to build:\n${failures.join('\n')}`);
