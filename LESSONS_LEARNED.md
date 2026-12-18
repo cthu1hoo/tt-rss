@@ -87,3 +87,46 @@ Also: the prefs page is prefs.php, not pref.php; and when splicing css rule
 bodies by index, the rule's own closing brace is at r.end - 1 - lastIndexOf
 from r.end finds the enclosing @media's brace for the last inner rule and
 swallows the rule's.
+
+## stylus custom-property theming (phase B)
+
+- `darken(var(--x), 5%)` throws in stylus ("expected rgba or hsla, but got
+  call:var(...)"). Any variable stylus does color math on needs a literal
+  `-lit` sibling; pass-through sites use the `var()`. Derived variables chain,
+  so the -lit/-dark mirror has to cover the whole derivation closure (144
+  names, not the 15 direct overrides).
+- Definition regexes in the flat tree must tolerate trailing `//` comments
+  with no space (`$x = $y;// cmt`); the first pass silently skipped those and
+  left bare `var()` vars feeding `darken()`.
+- Stylus indented syntax: the body of `:root` inside `@media` needs deeper
+  indent than the `:root` line itself, or the parser dies at the first
+  declaration.
+- `lib/flat-ttrss/build/` artifacts are checked in; rebuild them in the same
+  commit as the source change.
+
+## less: compiling day and night from one entry (phase C)
+
+- `@import` of the same file twice in one stylesheet is deduped; the second
+  import is silently skipped. Re-emitting the app tree inside the media scope
+  needs `@import (multiple)`.
+- less variables are late-bound per scope, so redefining `@color-accent` etc.
+  inside the `@media` block and re-importing the tree there compiles every
+  rule dark; the light copy above keeps the light values.
+- unified.css is now ~2x light.css by construction (every rule emitted twice).
+  That is the price of one file with no JS theme machinery; the diff-derived
+  converter that used to produce it is gone.
+
+## theming phase D/E (deletion sweep)
+
+- The dev compose only mounts `themes/`, `lib/flat-ttrss/`, `js/` into the app
+  container; PHP changes need an image rebuild:
+  `podman-compose build --build-arg ALPINE_MIRROR=nexus.fakecake.org/repository app`,
+  then `podman rm -f tt-rss_updater_1 tt-rss_app_1 && podman-compose up -d app updater`
+  (podman-compose won't pass `--replace`, and the updater holds a name dep).
+- `ALPINE_MIRROR` is substituted by sed into `/etc/apk/repositories`, whose
+  lines already carry `https://` and a `/alpine/` path: pass the bare host+prefix
+  (`nexus.fakecake.org/repository`), not a full URL and not the proxy path
+  (`.../repository/alpine` doubles the segment).
+- Theme css files under `themes/*.css` are gitignored build artifacts; for
+  pixel parity references use `git archive HEAD themes lib/flat-ttrss/build`
+  and recompile the old less entries there.

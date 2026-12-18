@@ -10,21 +10,32 @@
 // easily copy flat theme, adjust variables and compile new theme
 $theme-name = flat;
 
-// colors
+// Theme-switchable colors. The bare name is a css custom property passthrough
+// so one compile serves day and night; the -lit literal is what stylus color
+// math consumes. Light values land in :root, dark values in the media block
+// at the end of flat.styl / flat_rtl.styl.
 // base color of the theme
 // default TextBox & CheckBox borders, Menu hover, AccordionPane/TtilePane header, etc 
-$theme-base = #257aa7;
+$theme-base-lit = #257aa7;
+$theme-base-dark = #b87d2c;
+$theme-base = var(--u-theme-base);
 // base color for default Button, text on $theme-base, ContentPane background, etc
-$theme-base-color = $white;
-
+$theme-base-color-lit = #ffffff;
+$theme-base-color-dark = #333;
+$theme-base-color = var(--u-theme-base-color);
 // gray colors
 $white = $white;
 $black = $black;
 $grey-dark = $grey-800;
-$grey = $grey-500;
-$grey-light = $grey-300;
-$grey-lighter = $grey-100;
-
+$grey-lit = $grey-500;
+$grey-dark = #ccc;
+$grey = var(--u-grey);
+$grey-light-lit = $grey-300;
+$grey-light-dark = #2d2d2d;
+$grey-light = var(--u-grey-light);
+$grey-lighter-lit = $grey-100;
+$grey-lighter-dark = #333;
+$grey-lighter = var(--u-grey-lighter);
 // misc colors
 $error = $deep-orange-a700;
 
@@ -32,9 +43,13 @@ $error = $deep-orange-a700;
 // light-theme primary/info recovered from the shipped flat_combined.css blob:
 // the Dec 2018 "update (and minify)" commit re-palettised the compiled blob to a
 // darkened #257aa7-derived ramp; material blue-600/light-blue-500 were not what shipped.
-$primary = #216e96;
+$primary-lit = #216e96;
+$primary-dark = #a67028;
+$primary = var(--u-primary);
 $success = $green-600;
-$info = #379dd3;
+$info-lit = #379dd3;
+$info-dark = #d39949;
+$info = var(--u-info);
 $warning = $orange-600;
 $danger = $red-600;
 $inverse = $grey-700;
@@ -43,15 +58,22 @@ $inverse = $grey-700;
 $disabled-opacity = 0.65;
 
 // default disabled colors
-$disabled-color = $grey;
-$disabled-background-color = $grey-lighter;
-$disabled-border-color = lighten($grey-light, 10%);
-
+$disabled-color-lit = $grey-lit;
+$disabled-color-dark = #ccc;
+$disabled-color = var(--u-disabled-color);
+$disabled-background-color-lit = $grey-lighter-lit;
+$disabled-background-color-dark = #666;
+$disabled-background-color = var(--u-disabled-background-color);
+$disabled-border-color-lit = lighten($grey-light-lit, 10%);
+$disabled-border-color-dark = #757575;
+$disabled-border-color = var(--u-disabled-border-color);
 // typography
 $line-height = 20px;
 
 // box 
-$border-color = #ccc;
+$border-color-lit = #ccc;
+$border-color-dark = #666;
+$border-color = var(--u-border-color);
 $border-radius = 4px;
 $padding = 4px;
 $margin = 4px;

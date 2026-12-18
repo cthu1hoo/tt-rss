@@ -108,20 +108,6 @@ interface RuntimeInfo {
     recent_log_events: number;
 }
 
-// ---- these are added at runtime for theme switch ----
-
-interface DarkLightThemeParams {
-    // filled from global __default_dark_theme at startup
-    default_dark_theme: string;
-
-    // filled from global __default_light_theme at startup
-    default_light_theme: string;
-
-    // fetch()-ed based on above
-    dark_theme_css: string;
-    light_theme_css: string;
-}
-
 // ---- translations ----
 
 interface TranslationEntry {

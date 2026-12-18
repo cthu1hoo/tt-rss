@@ -23,7 +23,7 @@ class Pref_Prefs extends Handler {
                 Prefs::USER_LANGUAGE,
                 Prefs::USER_TIMEZONE,
                 self::BLOCK_SEPARATOR,
-                Prefs::USER_CSS_THEME,
+                Prefs::USER_STYLESHEET,
                 self::BLOCK_SEPARATOR,
                 Prefs::ENABLE_API_ACCESS,
             ],
@@ -93,7 +93,7 @@ class Pref_Prefs extends Handler {
             Prefs::STRIP_IMAGES => array(__("Do not embed media")),
             Prefs::USER_TIMEZONE => array(__("Time zone")),
             Prefs::USER_LANGUAGE => array(__("Language")),
-            Prefs::USER_CSS_THEME => array(__("Theme")),
+            Prefs::USER_STYLESHEET => array(__("Customize")),
             Prefs::HEADLINES_NO_DISTINCT => array(__("Don't enforce DISTINCT headlines"), __("May produce duplicate entries")),
             Prefs::DEBUG_HEADLINE_IDS => array(__("Show article and feed IDs"), __("In the headlines buffer")),
             Prefs::DISABLE_CONDITIONAL_COUNTERS => array(__("Disable conditional counter updates"), __("May increase server load")),
@@ -175,7 +175,7 @@ class Pref_Prefs extends Handler {
             $value = $_POST[$pref_name];
 
             switch ($pref_name) {
-                case Prefs::USER_CSS_THEME:
+                case Prefs::USER_STYLESHEET:
                 case Prefs::USER_LANGUAGE:
                     if (!$need_reload) $need_reload = Prefs::get($pref_name, $_SESSION['uid'], $profile) != $value;
                     break;
@@ -611,28 +611,10 @@ class Pref_Prefs extends Handler {
 
                         print "</div>";
 
-                    } else if ($pref_name == Prefs::USER_CSS_THEME) {
+                    } else if ($pref_name == Prefs::USER_STYLESHEET) {
 
-                        $theme_files = array_map("basename", [
-                            ...glob("themes/*.php") ?: [],
-                            ...glob("themes/*.css") ?: [],
-                            ...glob("themes.local/*.css") ?: [],
-                        ]);
-
-                        asort($theme_files);
-
-                        $themes = [ "" => __("default") ];
-
-                        foreach ($theme_files as $file) {
-                            $themes[$file] = basename($file, ".css");
-                        }
-                        ?>
-
-                        <?= \Controls\select_hash($pref_name, $value, $themes) ?>
-                        <?= \Controls\button_tag("Customize", "", ["icon" => "palette",
-                                                                    "onclick" => "Helpers.Prefs.customizeCSS()"]) ?>
-
-                        <?php
+                        print \Controls\button_tag("Customize", "", ["icon" => "palette",
+                                                                    "onclick" => "Helpers.Prefs.customizeCSS()"]);
 
                     } else if ($pref_name == Prefs::DEFAULT_UPDATE_INTERVAL) {
 

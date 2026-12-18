@@ -318,8 +318,6 @@ class RPC extends Handler {
         $params["is_default_pw"] = UserHelper::is_default_password();
         $params["label_base_index"] = LABEL_BASE_INDEX;
 
-        $theme = Prefs::get(Prefs::USER_CSS_THEME, $_SESSION['uid'], $profile);
-        $params["theme"] = theme_exists($theme) ? $theme : "";
 
         $params["plugins"] = implode(", ", PluginHost::getInstance()->get_plugin_names());
 

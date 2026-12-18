@@ -46,7 +46,7 @@ _button-active(color) {
 _button-disabled(color) {
 	background: lighten(color, 35%);
 	border-color: lighten(color, 22%)
-	color: darken($button-alternative-text-color, 5%);
+	color: darken($button-alternative-text-color-lit, 5%);
 }
 
 // common button style properties
@@ -64,14 +64,14 @@ button-style() {
 
 button-hover-style() {
 	transition: all 0.1s;
-	_button-hover($theme-base-color);
+	_button-hover($theme-base-color-lit);
 }
 
 button-active-style() {
 	transition: none;
 	outline: none;
 	box-shadow: $shadow-inset;
-	_button-active($theme-base-color);
+	_button-active($theme-base-color-lit);
 }
 
 button-disabled-style() {
@@ -95,14 +95,14 @@ create-alternative-buttons(colors) {
 		.dijitSpinner.{class} .dijitArrowButton {
 			background: colors[class];
 			color: $button-alternative-text-color;
-			border-color: darken(colors[class], 18.5%);
+			border-color: darken($button-alternative-colors-lit[class], 18.5%);
 		}
 		// combo button border
 		.dijitComboButton.{class} .dijitStretch {
-			border-right-color: darken(colors[class], 18.5%);
+			border-right-color: darken($button-alternative-colors-lit[class], 18.5%);
 		}
 		.dijitComboButtonRtl.{class} .dijitStretch {
-			border-left-color: darken(colors[class], 18.5%);;
+			border-left-color: darken($button-alternative-colors-lit[class], 18.5%);;
 		}
 	}
 }
@@ -122,7 +122,7 @@ create-alternative-buttons-hover(colors) {
 		.dijitSelect.dijitSelectOpened.{class} .dijitArrowButton,
 		.dijitSpinner.{class} .dijitUpArrowButtonHover, 
 		.dijitSpinner.{class} .dijitDownArrowButtonHover {
-			_button-hover(colors[class]);
+			_button-hover($button-alternative-colors-lit[class]);
 		}
 	}
 }
@@ -139,7 +139,7 @@ create-alternative-buttons-active(colors) {
 		.dijitSelect.dijitSelectOpened.{class} .dijitButtonContents, .dijitSelect.dijitSelectOpened.{class} .dijitArrowButton ,
 		.dijitComboBox.{class} .dijitButtonNode.dijitHasDropDownOpen,
 		.dijitSpinner.{class} .dijitUpArrowButtonActive, .dijitSpinner.{class} .dijitDownArrowButtonActive {
-			_button-active(colors[class]);
+			_button-active($button-alternative-colors-lit[class]);
 		}
 	}
 }
@@ -152,36 +152,36 @@ create-alternative-buttons-disabled(colors) {
 		.dijitComboButtonDisabled.{class},
 		.dijitToggleButtonDisabled.{class} { 
 			.dijitButtonNode {
-				_button-disabled(colors[class]);
+				_button-disabled($button-alternative-colors-lit[class]);
 			}
 		}
 		// combo button border
 		.dijitComboButtonDisabled.{class} .dijitStretch {
-			border-right-color: lighten(colors[class], 22%);
+			border-right-color: lighten($button-alternative-colors-lit[class], 22%);
 		}
 		.dijitComboButtonRtlDisabled.{class} .dijitStretch {
-			border-left-color: lighten(colors[class], 22%);
+			border-left-color: lighten($button-alternative-colors-lit[class], 22%);
 		}
 		// combo box
 		.dijitComboBoxDisabled.{class} .dijitButtonNode {
-			border-left-color: lighten(colors[class], 22%);
+			border-left-color: lighten($button-alternative-colors-lit[class], 22%);
 		}
 		.dijitComboBoxRtlDisabled.{class} .dijitButtonNode {
-			border-right-color: lighten(colors[class], 22%);
+			border-right-color: lighten($button-alternative-colors-lit[class], 22%);
 		}
 		// time textbox
 		.dijitTimeTextBoxDisabled.{class} .dijitButtonNode {
-			border-left-color: lighten(colors[class], 22%);
+			border-left-color: lighten($button-alternative-colors-lit[class], 22%);
 		}
 		.dijitTimeTextBoxRtlDisabled.{class} .dijitButtonNode {
-			border-right-color: lighten(colors[class], 22%);
+			border-right-color: lighten($button-alternative-colors-lit[class], 22%);
 		}
 		// date textbox
 		.dijitDateTextBoxDisabled.{class} .dijitButtonNode {
-			border-left-color: lighten(colors[class], 22%);
+			border-left-color: lighten($button-alternative-colors-lit[class], 22%);
 		}
 		.dijitDateTextBoxRtlDisabled.{class} .dijitButtonNode {
-			border-right-color: lighten(colors[class], 22%);
+			border-right-color: lighten($button-alternative-colors-lit[class], 22%);
 		}
 	}
 }
@@ -206,28 +206,28 @@ create-alternative-textboxes-disabled(colors) {
 		.dijitSpinnerDisabled.{class} {
 			background: $disabled-background-color;
 			color: $disabled-color;
-			border: lighten(colors[class], 35%);
+			border: lighten($button-alternative-colors-lit[class], 35%);
 		}
 		.dijitComboBoxDisabled.{class} .dijitButtonNode,
 		.dijitSpinnerDisabled.{class} .dijitButtonNode {
-			background: lighten(colors[class], 35%);
-			color: darken($button-alternative-text-color, 5%);
+			background: lighten($button-alternative-colors-lit[class], 35%);
+			color: darken($button-alternative-text-color-lit, 5%);
 		}
 		// number spinner border
 		.dijitSpinnerDisabled.{class} .dijitSpinnerButtonContainer {
-			border-left-color: lighten(colors[class], 35%);
+			border-left-color: lighten($button-alternative-colors-lit[class], 35%);
 		}
 		.dijitSpinnerRtlDisabled.{class} .dijitSpinnerButtonContainer {
-			border-right-color: lighten(colors[class], 35%);;
+			border-right-color: lighten($button-alternative-colors-lit[class], 35%);;
 		}
 		// select
 		.dijitSelectDisabled.{class} {
-			border-color: lighten(colors[class], 35%);
+			border-color: lighten($button-alternative-colors-lit[class], 35%);
 		}
 		.dijitSelectDisabled.{class} .dijitStretch,
 		.dijitSelectDisabled.{class} .dijitButtonNode {
-			background: lighten(colors[class], 35%);
-			color: darken($button-alternative-text-color, 5%);
+			background: lighten($button-alternative-colors-lit[class], 35%);
+			color: darken($button-alternative-text-color-lit, 5%);
 		}
 	}
 }

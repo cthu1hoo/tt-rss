@@ -67,10 +67,22 @@ Convert the ~39 `@` variables in `lib/flat-ttrss/src/flat.styl` (and
 move the dark values from `variants/dark.styl` into the media block.
 Single stylus compile; drop `FLAT_VARIANTS`.
 
+Status: done. In practice the switchable set is not ~39 names but 144: every
+variable derived from a switchable one (and those derive from each other) has
+to carry a custom property too, or its dark value stays pinned to light.
+Each gets a `-lit` literal for stylus color math (stylus throws on `darken(var(...))`)
+and a compile-time `-dark` mirror; `:root` and the media block are emitted at
+the end of `flat.styl`/`flat_rtl.styl`.
+
 ### C. app-side LESS consolidation
 
 Merge the `light/` tree and `night_base.less` overrides into one file with
 media-scoped sections; delete the variant LESS entries and bases.
+
+Status: done. `themes/unified.less` is the primary compile: light tree once,
+then the whole tree re-emitted inside the media scope with the night variable
+values plus the night_base rules. `unified.css` is a direct less compile; the
+light/night diff derivation is deleted. The variant LESS entries go in D.
 
 ### D. deletion sweep
 
@@ -86,8 +98,20 @@ media-scoped sections; delete the variant LESS entries and bases.
 
 ### E. build cleanup + verification
 
-`build.js`: single LESS entry + single stylus compile; drop url surgery if
-nothing inlines anymore. Keep the CUSTOMIZE/user-css path working.
+Status: done. `LESS_FILES` is `themes/unified.less` only; `light.less` and
+the variant entries are gone. The flat.css url() surgery stays: it is still
+needed while flat.css is inlined into the compiled theme css.
+
+### D status
+
+Done. Theme JS gone (`utility.js`, App.js night block, `rebaseThemeCssUrls`);
+`USER_CSS_THEME` pref and the prefs select replaced by a Customize button on
+`USER_STYLESHEET`; every page links `themes/unified.css` statically;
+`themes.local` override links, `theme_exists`, `getOverrideLinks` and the
+`css_loading` hide/unhide dance removed; `night*`, `compact*`,
+`light-high-contrast`, `night_blue` LESS entries and `light.less` deleted.
+Pixel-identical (0 diff px) against freshly compiled pre-change references in
+both schemes.
 
 ## Verification per phase
 
