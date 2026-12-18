@@ -79,6 +79,11 @@ the end of `flat.styl`/`flat_rtl.styl`.
 Merge the `light/` tree and `night_base.less` overrides into one file with
 media-scoped sections; delete the variant LESS entries and bases.
 
+Status: done. `themes/unified.less` is the primary compile: light tree once,
+then the whole tree re-emitted inside the media scope with the night variable
+values plus the night_base rules. `unified.css` is a direct less compile; the
+light/night diff derivation is deleted. The variant LESS entries go in D.
+
 ### D. deletion sweep
 
 - `src/App.js` night-mode block + boot fetch + init params;
