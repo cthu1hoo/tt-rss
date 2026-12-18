@@ -1,21 +1,21 @@
-# dev override: mount the dirs that change at runtime (theme css, flat build,
-# compiled js) into the running containers instead of the code baked into the
-# images. Whole-tree mount breaks startup: cache/feed-icons end up owned by the
-# sandbox uid, which the container's app user (1000) cannot chmod.
 services:
+  db:
+    ports:
+      - 127.0.0.1:16432:5432/tcp
+
   app:
-    volumes:
-      - ./themes:/var/www/html/tt-rss/themes
-      - ./lib/flat-ttrss:/var/www/html/tt-rss/lib/flat-ttrss
-      - ./js:/var/www/html/tt-rss/js
+    volumes: &dev_volumes
+      - .:/var/www/html/tt-rss
+      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
+      - cache:/var/www/html/tt-rss/cache
+      - ./plugins.local:/var/www/html/tt-rss/plugins.local
+      - ./themes.local:/var/www/html/tt-rss/themes.local
+
   web-nginx:
-    volumes:
-      - ./themes:/var/www/html/tt-rss/themes
-      - ./lib/flat-ttrss:/var/www/html/tt-rss/lib/flat-ttrss
-      - ./js:/var/www/html/tt-rss/js
-      - ./worker.js:/var/www/html/tt-rss/worker.js:ro
+    volumes: *dev_volumes
+
   updater:
-    volumes:
-      - ./themes:/var/www/html/tt-rss/themes
-      - ./lib/flat-ttrss:/var/www/html/tt-rss/lib/flat-ttrss
-      - ./js:/var/www/html/tt-rss/js
+    volumes: *dev_volumes
+
+    # if you don't need background feed updates
+    command: /bin/sleep infinity
