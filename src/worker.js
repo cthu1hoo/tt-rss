@@ -27,14 +27,23 @@ sw.addEventListener('install', (event) => {
                     // this is our original URL from manifest (with suffix if set)
                     const networkUrl = new URL(url, location.href);
 
-                    const response = await fetch(networkUrl.toString(), { cache: 'reload' });
+                    let response;
+                    try {
+                        response = await fetch(networkUrl.toString(), { cache: 'reload' });
+                    } catch (err) {
+                        // a rejected fetch (network blip) on an optional asset must not
+                        // wedge the install either
+                        if (networkUrl.pathname.startsWith('/lib/dojo/')) throw err;
+                        console.warn('[worker] precache fetch failed, skipped:', cleanUrl, err);
+                        return null;
+                    }
 
                     // the dojo layer is fatal if missing; everything else is a nice-to-have
                     // and a 404 (stale manifest entry, removed asset) must not wedge the
                     // install: a worker that never activates leaves serviceWorker.ready
                     // pending forever and App.init hangs on its first await
                     if (!response.ok) {
-                        if (String(url).startsWith('lib/dojo/'))
+                        if (networkUrl.pathname.startsWith('/lib/dojo/'))
                             throw new Error(`Failed to fetch ${cleanUrl} (Status: ${response.status})`);
                         console.warn('[worker] precache miss, skipped:', cleanUrl, response.status);
                         return null;
