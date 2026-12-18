@@ -24,3 +24,4 @@ Thumbs.db
 /worker.js
 /themes/*.css
 lib/flat-ttrss/build/variants_*/
+/lib/flat-ttrss/build/

@@ -127,7 +127,9 @@ swallows the rule's.
   lines already carry `https://` and a `/alpine/` path: pass the bare host+prefix
   (`nexus.fakecake.org/repository`), not a full URL and not the proxy path
   (`.../repository/alpine` doubles the segment).
-- Theme css files under `themes/*.css` are gitignored build artifacts; for
+- Theme css files under `themes/*.css` and `lib/flat-ttrss/build/*.css` are
+  gitignored build artifacts (the build dir feeds the less `@import (inline)`);
+  for
   pixel parity references use `git archive HEAD themes lib/flat-ttrss/build`
   and recompile the old less entries there.
 - Less variable scope inside `@media` follows plain source order: a re-import
