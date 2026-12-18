@@ -742,5 +742,10 @@ function rebaseThemeCssUrls(css) {
         page + (page.endsWith('/') ? '' : '/') :
         page.slice(0, page.lastIndexOf('/') + 1);
 
-    return css.replace(/url\(\s*(['"]?)\.\.\//g, (_m, q) => `url(${q}${prefix}`);
+    // keep the css-relative prefixes and re-root at the page's themes/ dir;
+    // the browser normalizes the resulting dot segments (../.. and beyond)
+    return css.replace(
+        /url\(\s*(['"]?)(\.\.\/|lib\/|vendor\/|images\/|fonts\/)/g,
+        (_m, q, p) => `url(${q}${prefix}themes/${p}`,
+    );
 }
