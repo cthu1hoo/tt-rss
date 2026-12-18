@@ -64,3 +64,26 @@
   the feeds init path drives; on prefs it stays until progress moves. In a
   sandbox with stalled backend RPCs it covers the whole page - hide it in
   probes before judging theme renders.
+
+## tt-rss dev stack: prefs live in ttrss_user_prefs2
+
+The app reads user prefs from `ttrss_user_prefs2`, not the legacy
+`ttrss_user_prefs` table (see classes/Prefs.php queries). Direct DB surgery
+on the old table silently does nothing: the page keeps rendering the old
+values and the prefs select shows defaults. Check `ttrss_user_prefs2` when
+seeding prefs by hand. Also: dijit select widgets in prefs get generated ids
+(`fox_form_Select_N`), not the `CB_<PREF>` id the label's `for` points at.
+
+## dev stack: nginx redirects carry the internal port (2026-12-18)
+
+The baked web-nginx config emitted absolute redirects with the container-internal
+listen port (8080), so the post-login trailing-slash redirect (`/tt-rss` ->
+`/tt-rss/`) sent the browser to an unpublished port: ERR_CONNECTION_REFUSED on
+every login. `absolute_redirect off` in the inline server makes Location
+relative and the browser keeps the published port. The file is envsubst-ed by
+the entrypoint from /etc/nginx/templates/nginx.conf.template, so mount the
+patched copy as the template (read-only), not over nginx.conf itself.
+Also: the prefs page is prefs.php, not pref.php; and when splicing css rule
+bodies by index, the rule's own closing brace is at r.end - 1 - lastIndexOf
+from r.end finds the enclosing @media's brace for the last inner rule and
+swallows the rule's.
