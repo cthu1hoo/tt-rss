@@ -130,3 +130,13 @@ swallows the rule's.
 - Theme css files under `themes/*.css` are gitignored build artifacts; for
   pixel parity references use `git archive HEAD themes lib/flat-ttrss/build`
   and recompile the old less entries there.
+- Less variable scope inside `@media` follows plain source order: a re-import
+  of `defines.less` after your night overrides redefines them back to light.
+  Import first, override after (the order night_base.less always had).
+- Service worker install is all-or-nothing on manifest fetches: one 404 means
+  no active worker, `navigator.serviceWorker.ready` never resolves, and
+  App.init hangs on its first await - page sits at "Loading 0%" with no
+  console error. Keep install tolerant of missing optional assets.
+- The dev nginx container bakes most of the repo into its image and mounts
+  only nginx.conf, themes/, js/, lib/flat-ttrss (now worker.js too). After a
+  build, anything outside those mounts needs an image rebuild to be served.

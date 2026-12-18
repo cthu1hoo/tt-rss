@@ -3,6 +3,7 @@
 // night look: the app tree is re-emitted inside the media scope with the dark
 // variable values below, so every rule that references them compiles dark twice
 @media (prefers-color-scheme: dark) {
+	@import (multiple) "light/light_base.less";
 	
 	@color-accent: #b87d2c;
 	@color-accent-marked: @color-accent;
@@ -24,7 +25,6 @@
 	
 	@color-tooltip-bg : lighten(@color-accent, 10%);
 	
-	@import (multiple) "light/light_base.less";
 	body.flat.ttrss_main.ttrss_prefs {
 		#main, #footer {
 			background: @color-panel-bg;
