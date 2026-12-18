@@ -67,6 +67,13 @@ Convert the ~39 `@` variables in `lib/flat-ttrss/src/flat.styl` (and
 move the dark values from `variants/dark.styl` into the media block.
 Single stylus compile; drop `FLAT_VARIANTS`.
 
+Status: done. In practice the switchable set is not ~39 names but 144: every
+variable derived from a switchable one (and those derive from each other) has
+to carry a custom property too, or its dark value stays pinned to light.
+Each gets a `-lit` literal for stylus color math (stylus throws on `darken(var(...))`)
+and a compile-time `-dark` mirror; `:root` and the media block are emitted at
+the end of `flat.styl`/`flat_rtl.styl`.
+
 ### C. app-side LESS consolidation
 
 Merge the `light/` tree and `night_base.less` overrides into one file with

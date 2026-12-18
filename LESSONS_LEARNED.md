@@ -87,3 +87,19 @@ Also: the prefs page is prefs.php, not pref.php; and when splicing css rule
 bodies by index, the rule's own closing brace is at r.end - 1 - lastIndexOf
 from r.end finds the enclosing @media's brace for the last inner rule and
 swallows the rule's.
+
+## stylus custom-property theming (phase B)
+
+- `darken(var(--x), 5%)` throws in stylus ("expected rgba or hsla, but got
+  call:var(...)"). Any variable stylus does color math on needs a literal
+  `-lit` sibling; pass-through sites use the `var()`. Derived variables chain,
+  so the -lit/-dark mirror has to cover the whole derivation closure (144
+  names, not the 15 direct overrides).
+- Definition regexes in the flat tree must tolerate trailing `//` comments
+  with no space (`$x = $y;// cmt`); the first pass silently skipped those and
+  left bare `var()` vars feeding `darken()`.
+- Stylus indented syntax: the body of `:root` inside `@media` needs deeper
+  indent than the `:root` line itself, or the parser dies at the first
+  declaration.
+- `lib/flat-ttrss/build/` artifacts are checked in; rebuild them in the same
+  commit as the source change.

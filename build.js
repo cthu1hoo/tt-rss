@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import * as esbuild from 'esbuild';
-import { appendFileSync, copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'fs';
+import { copyFileSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs';
 import { glob, globSync } from 'glob';
 import { readFile, writeFile } from 'fs/promises';
 
@@ -195,13 +195,6 @@ const FLAT_STYLUS_FILES = [
     'lib/flat-ttrss/src/flat_rtl.styl',
 ];
 
-// theme variants: same source, variable overrides appended to the copied tree
-// (variables.styl level and dijit_variables.styl level, split by marker)
-const FLAT_VARIANTS = [
-    { suffix: '', entry: 'flat.styl', variant: null },
-    { suffix: '_dark', entry: 'flat.styl', variant: 'lib/flat-ttrss/src/variants/dark.styl' },
-    { suffix: '_dark_blue', entry: 'flat.styl', variant: 'lib/flat-ttrss/src/variants/dark_blue.styl' },
-];
 
 // plain-css dijit base reset, prepended to each compiled variant (stylus can't
 // parse the old IE hacks in it, and it needs no variables)
@@ -246,7 +239,9 @@ async function buildFlatCSS(failures) {
                 (_m, q) => `url(${q}../vendor/`,
             );
 
-            await writeFile(outputFile, fixed);
+            // the old blobs were minified; keep output size comparable
+            const { code } = await esbuild.transform(fixed, { loader: 'css', minify: true });
+            await writeFile(outputFile, code);
         } catch (e) {
             const msg = `flat theme css build failed for ${file}: ${e.message || e}`;
             console.warn(msg);
@@ -256,63 +251,6 @@ async function buildFlatCSS(failures) {
         }
     }
 
-    for (const { suffix, entry, variant } of FLAT_VARIANTS) {
-        try {
-            console.log(`building flat theme variant${suffix || ' (light)'}...`);
-
-            let srcDir = 'lib/flat-ttrss/src';
-            if (variant) {
-                // copy the tree and append the overrides at the right levels
-                srcDir = `lib/flat-ttrss/build/variants${suffix}`;
-                rmSync(srcDir, { recursive: true, force: true });
-                cpSync('lib/flat-ttrss/src', srcDir, { recursive: true });
-                const variantSrc = readFileSync(variant, 'utf8');
-                const [varOverrides, dijitPart] = variantSrc.split('/* == dijit_variables == */');
-                if (dijitPart === undefined) {
-                    throw new Error(`variant ${variant} is missing the '/* == dijit_variables == */' marker`);
-                }
-                const [dijitOverrides, formOverrides] = dijitPart.split('/* == dijit_form_variables == */');
-                if (formOverrides === undefined) {
-                    throw new Error(`variant ${variant} is missing the '/* == dijit_form_variables == */' marker`);
-                }
-                // append at end of each variables file: later files derive from these
-                // values, and same-file assignments above would win otherwise
-                appendFileSync(path.join(srcDir, 'variables.styl'), '\n' + varOverrides.trim() + '\n');
-                appendFileSync(path.join(srcDir, 'dijit', 'dijit_variables.styl'), '\n' + dijitOverrides.trim() + '\n');
-                if (formOverrides.trim()) {
-                    appendFileSync(path.join(srcDir, 'dijit', 'form', 'dijit_form_variables.styl'), '\n' + formOverrides.trim() + '\n');
-                }
-            }
-
-            const css = await renderStylus(path.join(srcDir, entry));
-
-            let base = FLAT_BASE_CSS['lib/flat-ttrss/src/flat.styl'].map((f) => readFileSync(f, 'utf-8')).join('\n');
-            // the base reset carries the light accent; swap it for the variant's
-            for (const [from, to] of { _dark: [['#257aa7', '#b87d2c']] }[suffix] || []) {
-                base = base.split(from).join(to);
-            }
-            const outputFile = `lib/flat-ttrss/build/flat${suffix}.css`;
-
-            // stylus emits urls quoted or unquoted depending on source; rewrite all forms
-            const fixed = (base + css).replace(
-                /url\(\s*(['"]?)(images|fonts)\//g,
-                (_m, q, dir) => `url(${q}../lib/flat-ttrss/${dir}/`,
-            ).replace(
-                /url\(\s*(['"]?)vendor\//g,
-                (_m, q) => `url(${q}../vendor/`,
-            );
-
-            // the old blobs were minified; keep output size comparable
-            const { code } = await esbuild.transform(fixed, { loader: 'css', minify: true });
-            await writeFile(outputFile, code);
-        } catch (e) {
-            const msg = `flat theme variant build failed (flat${suffix}.css): ${e.message || e}`;
-            console.warn(msg);
-            if (failures) {
-                failures.push(msg);
-            }
-        }
-    }
 }
 
 // unified day/night stylesheet: derived from the light/night LESS compiles by

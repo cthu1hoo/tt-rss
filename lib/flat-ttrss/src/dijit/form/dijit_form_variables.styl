@@ -4,8 +4,12 @@
 
 /* Button (default) */
 
-$button-default-color = $theme-base-color;
-$button-default-border-color = $border-color;
+$button-default-color-lit = $theme-base-color-lit;
+$button-default-color-dark = #333;
+$button-default-color = var(--u-button-default-color);
+$button-default-border-color-lit = $border-color-lit;
+$button-default-border-color-dark = #666;
+$button-default-border-color = var(--u-button-default-border-color);
 $button-padding = $padding $padding * 3;
 $button-border-radius = $border-radius;
 
@@ -14,17 +18,35 @@ $button-arrow-width = $line-height; // The arrow button size will be 30px by 30p
 $button-arrow-padding = $padding;
 
 // disabled
-$button-disabled-color = $disabled-color;
-$button-disabled-background-color = $disabled-background-color;
-$button-disabled-border-color = $disabled-border-color;
-
+$button-disabled-color-lit = $disabled-color-lit;
+$button-disabled-color-dark = #ccc;
+$button-disabled-color = var(--u-button-disabled-color);
+$button-disabled-background-color-lit = $disabled-background-color-lit;
+$button-disabled-background-color-dark = #666;
+$button-disabled-background-color = var(--u-button-disabled-background-color);
+$button-disabled-border-color-lit = $disabled-border-color-lit;
+$button-disabled-border-color-dark = #757575;
+$button-disabled-border-color = var(--u-button-disabled-border-color);
 // alternatice button styles
 
-$button-alternative-text-color = $theme-base-color;
+$button-alternative-text-color-lit = $theme-base-color-lit;
+$button-alternative-text-color-dark = #eee;
+$button-alternative-text-color = var(--u-button-alternative-text-color);
 $button-alternative-colors = {
 	alt-primary: $primary,
 	alt-success: $success,
 	alt-info: $info,
+	alt-warning: $warning,
+	alt-danger: $danger,
+	alt-inverse: $inverse
+};
+
+// literal mirror for stylus color math (darken/lighten); the bare map feeds
+// var() passthroughs into css
+$button-alternative-colors-lit = {
+	alt-primary: $primary-lit,
+	alt-success: $success,
+	alt-info: $info-lit,
 	alt-warning: $warning,
 	alt-danger: $danger,
 	alt-inverse: $inverse
@@ -36,20 +58,30 @@ $input-padding = $padding;
 $input-border-radius = $border-radius;
 
 // normal
-$input-border-color = $border-color;
-$input-background = $theme-base-color;
-
+$input-border-color-lit = $border-color-lit;
+$input-border-color-dark = #666;
+$input-border-color = var(--u-input-border-color);
+$input-background-lit = $theme-base-color-lit;
+$input-background-dark = #333;
+$input-background = var(--u-input-background);
 // hover
-$input-hover-border-color = $theme-base;
-
+$input-hover-border-color-lit = $theme-base-lit;
+$input-hover-border-color-dark = #b87d2c;
+$input-hover-border-color = var(--u-input-hover-border-color);
 // focused
-$input-focused-border-color = $theme-base;
-
+$input-focused-border-color-lit = $theme-base-lit;
+$input-focused-border-color-dark = #b87d2c;
+$input-focused-border-color = var(--u-input-focused-border-color);
 // disabled
-$input-disabled-color = $disabled-color;
-$input-disabled-background-color = $disabled-background-color;
-$input-disabled-border-color = $disabled-border-color;
-
+$input-disabled-color-lit = $disabled-color-lit;
+$input-disabled-color-dark = #ccc;
+$input-disabled-color = var(--u-input-disabled-color);
+$input-disabled-background-color-lit = $disabled-background-color-lit;
+$input-disabled-background-color-dark = #666;
+$input-disabled-background-color = var(--u-input-disabled-background-color);
+$input-disabled-border-color-lit = $disabled-border-color-lit;
+$input-disabled-border-color-dark = #757575;
+$input-disabled-border-color = var(--u-input-disabled-border-color);
 // error
 $input-error-border-color = $error;
 
@@ -70,33 +102,54 @@ $checkbox-icon-size = $icon-size;
 $checkbox-icon = "\f00c";
 
 // normal
-$checkbox-background-color = $theme-base-color;
-$checkbox-border-color = $border-color;
-
+$checkbox-background-color-lit = $theme-base-color-lit;
+$checkbox-background-color-dark = #333;
+$checkbox-background-color = var(--u-checkbox-background-color);
+$checkbox-border-color-lit = $border-color-lit;
+$checkbox-border-color-dark = #666;
+$checkbox-border-color = var(--u-checkbox-border-color);
 // checked
-$checkbox-checked-icon-color = $theme-base-color;
-$checkbox-checked-background-color = $theme-base;
-$checkbox-checked-border-color = $theme-base;
-
+$checkbox-checked-icon-color-lit = $theme-base-color-lit;
+$checkbox-checked-icon-color-dark = #333;
+$checkbox-checked-icon-color = var(--u-checkbox-checked-icon-color);
+$checkbox-checked-background-color-lit = $theme-base-lit;
+$checkbox-checked-background-color-dark = #b87d2c;
+$checkbox-checked-background-color = var(--u-checkbox-checked-background-color);
+$checkbox-checked-border-color-lit = $theme-base-lit;
+$checkbox-checked-border-color-dark = #b87d2c;
+$checkbox-checked-border-color = var(--u-checkbox-checked-border-color);
 // hover
 // hover unchecked
-$checkbox-hover-unchecked-background-color = $checkbox-background-color;
-$checkbox-hover-unchecked-border-color = 1px solid $theme-base;
-
+$checkbox-hover-unchecked-background-color-lit = $checkbox-background-color-lit;
+$checkbox-hover-unchecked-background-color-dark = #333;
+$checkbox-hover-unchecked-background-color = var(--u-checkbox-hover-unchecked-background-color);
+$checkbox-hover-unchecked-border-color-lit = 1px solid $theme-base-lit;
+$checkbox-hover-unchecked-border-color-dark = 1px solid #b87d2c;
+$checkbox-hover-unchecked-border-color = var(--u-checkbox-hover-unchecked-border-color);
 // hover checked
-$checkbox-hover-checked-background-color = lighten($checkbox-checked-background-color, 15%);
-$checkbox-hover-checked-border-color = $checkbox-checked-border-color;
+$checkbox-hover-checked-background-color = lighten($checkbox-checked-background-color-lit, 15%);
+$checkbox-hover-checked-border-color-lit = $checkbox-checked-border-color-lit;
+$checkbox-hover-checked-border-color-dark = #b87d2c;
+$checkbox-hover-checked-border-color = var(--u-checkbox-hover-checked-border-color);
 
 // Checkbox icon (within a widget, e.g. toggle button)
-$checkbox-icon-checked-icon-color = $theme-base;
+$checkbox-icon-checked-icon-color-lit = $theme-base-lit;
+$checkbox-icon-checked-icon-color-dark = #b87d2c;
+$checkbox-icon-checked-icon-color = var(--u-checkbox-icon-checked-icon-color);
 $checkbox-icon-padding = 0;
 
 // disabled
-$checkbox-disabled-color = $disabled-color;
-$checkbox-disabled-background-color = $disabled-background-color;
-$checkbox-disabled-border-color = $disabled-border-color;
-$checkbox-checked-disabled-color = darken($checkbox-checked-icon-color, 35%); // may need a &:before for icon in Checkbox.styl
-$checkbox-checked-disabled-background-color = lighten($checkbox-checked-background-color, 35%);
+$checkbox-disabled-color-lit = $disabled-color-lit;
+$checkbox-disabled-color-dark = #ccc;
+$checkbox-disabled-color = var(--u-checkbox-disabled-color);
+$checkbox-disabled-background-color-lit = $disabled-background-color-lit;
+$checkbox-disabled-background-color-dark = #666;
+$checkbox-disabled-background-color = var(--u-checkbox-disabled-background-color);
+$checkbox-disabled-border-color-lit = $disabled-border-color-lit;
+$checkbox-disabled-border-color-dark = #757575;
+$checkbox-disabled-border-color = var(--u-checkbox-disabled-border-color);
+$checkbox-checked-disabled-color = darken($checkbox-checked-icon-color-lit, 35%); // may need a &:before for icon in Checkbox.styl
+$checkbox-checked-disabled-background-color = lighten($checkbox-checked-background-color-lit, 35%);
 $checkbox-checked-disabled-border-color = $checkbox-checked-disabled-background-color;
 
 /* Radio (and Radio Icon)the styles are using pure CSS */
@@ -106,30 +159,43 @@ $radio-width = 16px;
 $radio-icon-size = 16px;
 
 //  normal
-$radio-background-color = $theme-base-color;
-$radio-border-color = $theme-base;
+$radio-background-color-lit = $theme-base-color-lit;
+$radio-background-color-dark = #333;
+$radio-background-color = var(--u-radio-background-color);
+$radio-border-color-lit = $theme-base-lit;
+$radio-border-color-dark = #b87d2c;
+$radio-border-color = var(--u-radio-border-color);
 $radio-border-radius = 50%;
 
 // checked
-$radio-checked-color = $theme-base;
-
+$radio-checked-color-lit = $theme-base-lit;
+$radio-checked-color-dark = #b87d2c;
+$radio-checked-color = var(--u-radio-checked-color);
 // hover
-$radio-hover-border-color = lighten($radio-checked-color, 25%);
+$radio-hover-border-color = lighten($radio-checked-color-lit, 25%);
 
 // disabled
-$radio-disabled-background-color = $disabled-background-color;
-$radio-disabled-border-color = $disabled-border-color;
-$radio-checked-disabled-color = lighten($radio-checked-color, 35%); // both border and check
+$radio-disabled-background-color-lit = $disabled-background-color-lit;
+$radio-disabled-background-color-dark = #666;
+$radio-disabled-background-color = var(--u-radio-disabled-background-color);
+$radio-disabled-border-color-lit = $disabled-border-color-lit;
+$radio-disabled-border-color-dark = #757575;
+$radio-disabled-border-color = var(--u-radio-disabled-border-color);
+$radio-checked-disabled-color = lighten($radio-checked-color-lit, 35%); // both border and check
 
 /* Select (only for the button part, the styles for the "dropdown" are defined in the "Menu" section) */
 
-$select-border = 1px solid $border-color;
+$select-border-lit = 1px solid $border-color-lit;
+$select-border-dark = 1px solid #666;
+$select-border = var(--u-select-border);
 $select-button-border-radius = $border-radius * (2/3);
 
 // Select's normal, hover, active and disabled styles are the same as "form/Button"
 
 // focus 
-$select-focus-border = $select-border;
+$select-focus-border-lit = $select-border-lit;
+$select-focus-border-dark = 1px solid #666;
+$select-focus-border = var(--u-select-focus-border);
 
 // icons
 $select-date-icon = "\f01e";
@@ -144,19 +210,27 @@ $slider-bar-spacing = $padding;// the spacing between the buttons and the bar
 
 // honrizontal slider
 // normal 
-$slider-progressbar-background-color = $theme-base;// Background color for the progress(highlight) part of slider bar
-$slider-remainingbar-background-color = $border-color;// Background color for the remaining part of slider bar
+$slider-progressbar-background-color-lit = $theme-base-lit;
+$slider-progressbar-background-color-dark = #b87d2c;
+$slider-progressbar-background-color = var(--u-slider-progressbar-background-color);// Background color for the progress(highlight) part of slider bar
+$slider-remainingbar-background-color-lit = $border-color-lit;
+$slider-remainingbar-background-color-dark = #666;
+$slider-remainingbar-background-color = var(--u-slider-remainingbar-background-color);// Background color for the remaining part of slider bar
 
 // hover
-$slider-hovered-progressbar-border-color = darken($theme-base, 25%);
+$slider-hovered-progressbar-border-color = darken($theme-base-lit, 25%);
 
 // focus
 $slider-focused-progressbar-border-color = $slider-progressbar-border-color;
 
 // vertical slider
 // normal 
-$slider-progressbar-verticalr-background-color = $theme-base; 
-$slider-remainingbar-vertical-background-color = $slider-remainingbar-background-color;
+$slider-progressbar-verticalr-background-color-lit = $theme-base-lit;
+$slider-progressbar-verticalr-background-color-dark = #b87d2c;
+$slider-progressbar-verticalr-background-color = var(--u-slider-progressbar-verticalr-background-color);
+$slider-remainingbar-vertical-background-color-lit = $slider-remainingbar-background-color-lit;
+$slider-remainingbar-vertical-background-color-dark = #666;
+$slider-remainingbar-vertical-background-color = var(--u-slider-remainingbar-vertical-background-color);
 
 // hover
 $slider-hovered-progressbar-vertical-border-color = $slider-hovered-progressbar-border-color;
@@ -165,10 +239,14 @@ $slider-hovered-progressbar-vertical-border-color = $slider-hovered-progressbar-
 $slider-focused-progressbar-vertical-border-color = $slider-progressbar-vertical-border-color;
 
 // thumbs
-$slider-thumb-background-color = $theme-base-color;
+$slider-thumb-background-color-lit = $theme-base-color-lit;
+$slider-thumb-background-color-dark = #333;
+$slider-thumb-background-color = var(--u-slider-thumb-background-color);
 $slider-thumb-box-shadow = $shadow-depth1;
 $slider-thumb-border-radius = 50%;
-$slider-thumb-border-color = $theme-base;
+$slider-thumb-border-color-lit = $theme-base-lit;
+$slider-thumb-border-color-dark = #b87d2c;
+$slider-thumb-border-color = var(--u-slider-thumb-border-color);
 $slider-thumb-height = 16px;
 $slider-thumb-width = 16px;
 
@@ -176,8 +254,9 @@ $slider-thumb-width = 16px;
 $slider-thumb-inner-border-radius = 50%;
 $slider-thumb-inner-height = 10px;
 $slider-thumb-inner-width = 10px;
-$slider-thumb-inner-background-color = $theme-base;
-
+$slider-thumb-inner-background-color-lit = $theme-base-lit;
+$slider-thumb-inner-background-color-dark = #b87d2c;
+$slider-thumb-inner-background-color = var(--u-slider-thumb-inner-background-color);
 // hover (& focused)
 $slider-thumb-hover-box-shadow = $shadow-depth2;
 
@@ -185,11 +264,15 @@ $slider-thumb-hover-box-shadow = $shadow-depth2;
 $slider-label-text-color = $grey-dark; // text color for labeling
 
 // ruler
-$slider-ruler-color = $grey-light;
+$slider-ruler-color-lit = $grey-light-lit;
+$slider-ruler-color-dark = #2d2d2d;
+$slider-ruler-color = var(--u-slider-ruler-color);
 $slider-ruler-padding = $padding * 0.5;
 
 // increment and decrement buttons
-$slider-button-text-color = $theme-base;
+$slider-button-text-color-lit = $theme-base-lit;
+$slider-button-text-color-dark = #b87d2c;
+$slider-button-text-color = var(--u-slider-button-text-color);
 $slider-button-width = 20px;
 $slider-button-height = $slider-button-width;
 $slider-icon-increment = "\f011";
@@ -197,7 +280,9 @@ $slider-icon-decrement = "\f012";
 
 /* Number Spinner */
 
-$numberspinner-button-border = 1px solid $border-color;
+$numberspinner-button-border-lit = 1px solid $border-color-lit;
+$numberspinner-button-border-dark = 1px solid #666;
+$numberspinner-button-border = var(--u-numberspinner-button-border);
 $numberspinner-button-inner-padding = $padding;
 $numberspinner-button-width = ($line-height + $numberspinner-button-inner-padding * 2) + 2px; // 30px
 $numberspinner-button-padding = 0;
