@@ -1887,6 +1887,8 @@ class RSSUtils {
     }
 
     static function housekeeping_common(): void {
+        RSSUtils::init_housekeeping_tasks();
+
         Scheduler::getInstance()->run_due_tasks();
 
         $pluginhost = PluginHost::getInstance();
