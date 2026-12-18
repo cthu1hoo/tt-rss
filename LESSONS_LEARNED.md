@@ -144,3 +144,9 @@ swallows the rule's.
   envsubst'd at start); docker/nginx.conf was a hardcoded dev-only duplicate.
   Keep one template; per-host values (RESOLVER) go in .env, not compose env
   overrides, or they leak into every docker-based deployment.
+- Stylus `darken($theme-base-color-lit, 5%)` bakes the light literal into the
+  compiled css for every scheme - that is how the dark theme grew bright-gray
+  (#f2f2f2) hover states on buttons, tree rows, accordion titles, tabs and
+  calendar cells. Any color derived by stylus math from a `-lit` variable needs
+  a matching `-dark` computation and a `var()` passthrough registered in the
+  `:root` and dark media blocks of flat.styl/flat_rtl.styl, not a bare literal.
