@@ -402,6 +402,7 @@ async function buildUnifiedCss(failures) {
                 }
                 return x;
             });
+            if (!newDecls.length) continue;
             const bodyStart = out.indexOf('{', r.start) + 1;
             const bodyEnd = out.lastIndexOf('}', r.end - 1);
             out = out.slice(0, bodyStart) + newDecls.join(';') + ';' + out.slice(bodyEnd);
