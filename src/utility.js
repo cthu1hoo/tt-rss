@@ -1,5 +1,7 @@
 // @ts-check
 
+/* global rebaseThemeCssUrls */
+
 /* TODO: this should probably be something like night_mode.js since it does nothing specific to utility scripts */
 
 window.addEventListener("load", function() {
@@ -7,10 +9,9 @@ window.addEventListener("load", function() {
         light_theme_css: "",
         dark_theme_css: "",
         apply_night_mode: function (is_night, style) {
-            console.log("night mode changed to", is_night);
 
             const theme_css = is_night ? UtilityJS.dark_theme_css : UtilityJS.light_theme_css;
-            style.textContent = theme_css;
+            style.textContent = rebaseThemeCssUrls(theme_css);
         },
         setup_night_mode: async function() {
             const mql = window.matchMedia('(prefers-color-scheme: dark)');
@@ -37,7 +38,6 @@ window.addEventListener("load", function() {
                 return;
             }
 
-            console.log(dark_resp, light_resp);
 
             UtilityJS.dark_theme_css = await dark_resp.text();
             UtilityJS.light_theme_css = await light_resp.text();
