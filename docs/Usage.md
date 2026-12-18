@@ -197,7 +197,6 @@ These variables are applied on **every** container startup:
 | `db` | `/var/lib/postgresql` | PostgreSQL data directory |
 | `cache` | `/var/www/html/tt-rss/cache` | Image cache, uploads, exports |
 | `plugins_local` | `/var/www/html/tt-rss/plugins.local` | Local plugin directory |
-| `themes_local` | `/var/www/html/tt-rss/themes.local` | Local theme directory |
 
 These volumes survive container recreation. Back them up regularly.
 
