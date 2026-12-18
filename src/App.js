@@ -524,6 +524,13 @@ class App {
     static nightModeChanged(is_night, style) {
         console.log("nightModeChanged: night mode changed to", is_night, "style", style);
 
+        if (document.getElementById("theme_css")) {
+            // explicit theme choice in settings wins over the OS color scheme;
+            // the theme link in head is the only stylesheet that applies
+            style.textContent = "";
+            return;
+        }
+
         const theme_css = is_night ? this.getInitParam("dark_theme_css") : this.getInitParam("light_theme_css");
         if (theme_css === this._current_applied_css) {
             return; // no-op if the same CSS is already applied

@@ -44,3 +44,23 @@
 
 - `dev` is a protected branch on gitlab.fakecake.org/tt-rss/tt-rss: use topic
   branches + MRs into dev.
+## Dark theme: explicit choice vs OS scheme (phase 1 follow-up, MR !409)
+
+- The night-mode mechanism injects default light/dark css as a trailing <style>
+  and only follows prefers-color-scheme. USER_CSS_THEME renders as a <link>
+  earlier in head, so an explicit dark theme on an OS-light browser got light
+  content (injection wins ties) over dark chrome (night_base app selectors are
+  stronger). Explicit theme now skips the injection entirely.
+- LESS rewrites url() in inlined imports relative to the importing file:
+  build css urls written for app-root serving (lib/...) resolved to
+  themes/lib/... once inlined into themes/*.css. Asset urls in theme css must
+  be themes/-relative (../lib/..., ../vendor/...).
+- Rootless podman: nginx container resolver 127.0.0.11 does not exist; set
+  RESOLVER to the pasta gateway (10.89.2.1 here). Dev override must mount only
+  runtime-changed dirs: a whole-tree mount leaves cache/ and feed-icons owned
+  by the sandbox uid, which the container app user (1000) cannot chmod, and
+  startup.sh dies.
+- The #overlay loading splash hides via setLoadingProgress(>=90), which only
+  the feeds init path drives; on prefs it stays until progress moves. In a
+  sandbox with stalled backend RPCs it covers the whole page - hide it in
+  probes before judging theme renders.
