@@ -64,29 +64,14 @@ It comes with multiple improvements and several important caveats.
 
 ## Development
 
-In order to serve files from current directory instead of baking them into the image, use the following (or similar)
-override for `docker-compose.override.yml`:
+`compose.dev.yaml` is the dev stack: the working tree is bind-mounted into the
+app containers, so code edits are live without an image rebuild. `compose.prod.yaml`
+is the prebaked production layout (code baked into the image).
 
-```yaml
-services:
-  db:
-    ports:
-      - 127.0.0.1:16432:5432/tcp
-
-  app:
-    volumes: !override
-      - .:/var/www/html/tt-rss
-
-  web-nginx:
-    volumes: !override
-      - .:/var/www/html/tt-rss:ro
-
-  updater:
-    volumes: !override
-      - .:/var/www/html/tt-rss
-
-    # if you don't need background feed updates
-    command: /bin/sleep infinity
+```bash
+docker compose -f compose.dev.yaml up -d --build
+# or, via npm scripts:
+npm run dev up -d --build
 ```
 
 ## License

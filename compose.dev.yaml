@@ -1,0 +1,110 @@
+# Dev stack: the working tree is bind-mounted into the app containers, so
+# PHP/JS/theme edits are live on reload without an image rebuild. The
+# prebaked production layout lives in compose.prod.yaml.
+#
+#   docker compose -f compose.dev.yaml up -d --build
+#   podman-compose -f compose.dev.yaml up -d   (podman: healthchecks never
+#   fire, but nothing here depends on them beyond db ordering)
+
+services:
+  fix-volume-permissions:
+    image: ${PROXY_REGISTRY}alpine:latest
+    user: "root"
+    volumes: &init_volumes
+      - cache:/var/www/html/tt-rss/cache
+      - plugins_local:/var/www/html/tt-rss/plugins.local
+    command: chown -R ${OWNER_UID:-1000}:${OWNER_GID:-1000} /var/www/html
+
+  db:
+    image: ${PROXY_REGISTRY}${DB_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_USER=${TTRSS_DB_USER}
+      - POSTGRES_PASSWORD=${TTRSS_DB_PASS}
+      - POSTGRES_DB=${TTRSS_DB_NAME}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dev_user -d dev_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      dockerfile: .docker/app/Dockerfile
+      context: .
+      args: &build_args
+        PROXY_REGISTRY: nexus.fakecake.org/docker.io/
+        ALPINE_MIRROR: nexus.fakecake.org/repository
+    restart: unless-stopped
+    user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
+    env_file:
+      - .env
+    volumes: &app_volumes
+      - .:/var/www/html/tt-rss
+      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
+      # cache stays a named volume: it is written constantly and must not
+      # litter the working tree
+      - cache:/var/www/html/tt-rss/cache
+      - feed_icons:/var/www/html/tt-rss/feed-icons
+      - ./plugins.local:/var/www/html/tt-rss/plugins.local
+    depends_on:
+      db:
+        condition: service_healthy
+      fix-volume-permissions:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "sh -c ':> /dev/tcp/127.0.0.1/9000' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+  updater:
+    build:
+      dockerfile: .docker/app/Dockerfile
+      context: .
+      args: *build_args
+    restart: unless-stopped
+    user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
+    env_file:
+      - .env
+    volumes: *app_volumes
+    depends_on:
+      - app
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+    # background feed updates run by default; `compose stop updater` if you
+    # don't need them
+
+  web-nginx:
+    build:
+      dockerfile: .docker/web-nginx/Dockerfile
+      context: .
+      args: *build_args
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - ${HTTP_PORT}:8080
+    volumes: *app_volumes
+    depends_on:
+      - app
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+volumes:
+  db:
+  cache:
+  feed_icons:
+  plugins_local:
