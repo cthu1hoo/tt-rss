@@ -74,9 +74,6 @@ docker compose -f compose.dev.yaml up -d --build
 npm run dev up -d --build
 ```
 
-The database is exposed on `127.0.0.1:16432`. Background feed updates run in the
-`updater` service; `npm run dev stop updater` disables them if you don't need them.
-
 ## License
 
 This program is free software: you can redistribute it and/or modify
