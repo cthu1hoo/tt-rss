@@ -17,6 +17,7 @@ services:
       - ./themes:/var/www/html/tt-rss/themes
       - ./lib/flat-ttrss:/var/www/html/tt-rss/lib/flat-ttrss
       - ./js:/var/www/html/tt-rss/js
+      - ./worker.js:/var/www/html/tt-rss/worker.js:ro
   updater:
     volumes:
       - ./themes:/var/www/html/tt-rss/themes
