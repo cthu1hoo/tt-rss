@@ -39,8 +39,14 @@ phases 0-1 stay as history; phase 2's classification rule still applies).
   so form controls, scrollbars and canvas follow natively.
 - Head: one unconditional static `<link rel=stylesheet>`. No `theme_css` id,
   no noscript twin, no init params, no boot fetch.
-- Theme JS: zero. Custom css (`user_css_style`) stays — it is user content,
-  orthogonal to day/night. RTL variant stays.
+- Theme JS: zero. Per-user custom css (`USER_STYLESHEET` pref, Customize
+  dialog, `user_css_style` element) stays — it is user content, orthogonal to
+  day/night. RTL variant stays.
+- `themes.local/` goes away entirely: the override dir, the `theme_exists`
+  fallback in `include/functions.php`, the themes.local glob in the prefs
+  select, and the always-linked stylesheet/js from `classes/Config.php`.
+  Instance-level css overrides die with the variant machinery; per-user
+  Customize survives.
 
 ## Phases
 
@@ -74,7 +80,9 @@ media-scoped sections; delete the variant LESS entries and bases.
 - `Prefs::USER_CSS_THEME`, prefs select entry, `RPC.php` reload trigger,
   `Router_Index` theme block → one static link;
 - variant files: `night*`, `compact*`, `light-high-contrast`,
-  `night_blue`; update `tests_integration/PrefPrefsTest.php` expectations.
+  `night_blue`; update `tests_integration/PrefPrefsTest.php` expectations;
+- `themes.local` mechanism: `theme_exists` fallback, prefs select glob,
+  `Config.php` per-page stylesheet/js links.
 
 ### E. build cleanup + verification
 
@@ -99,5 +107,8 @@ nothing inlines anymore. Keep the CUSTOMIZE/user-css path working.
   just `:root`.
 - Losing variants is permanent: compact, high-contrast, dark_blue and manual
   choice all go. Accepted by design.
-- `themes.local/*.css` overrides and the Customize dialog must keep working
-  against the new single file.
+- The Customize dialog and `user_css_style` injection must keep working
+  against the new single file (they append after it, so ordering matters).
+- Dropping `themes.local` removes the only instance-level escape hatch; sites
+  that customized via it lose their overrides with no migration path. Accepted
+  by design.
