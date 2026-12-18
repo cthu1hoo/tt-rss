@@ -152,3 +152,8 @@ swallows the rule's.
   calendar cells. Any color derived by stylus math from a `-lit` variable needs
   a matching `-dark` computation and a `var()` passthrough registered in the
   `:root` and dark media blocks of flat.styl/flat_rtl.styl, not a bare literal.
+- Deleting a loader means chasing its callbacks: phase D+E removed
+  src/utility.js, whose only remaining job was calling UtilityApp.init() on
+  the utility pages. Login, auth_internal OTP and the DB updater kept
+  defining init() and silently stopped instantiating their dijit widgets.
+  When removing a script, grep for every entry point it invoked.
