@@ -15,9 +15,6 @@ ENV PHP_SUFFIX=84
 ENV OWNER_UID=1000
 ENV OWNER_GID=1000
 
-COPY . ${DST_DIR}
-COPY .docker/app/index.php /var/www/html
-
 RUN [ ! -z ${ALPINE_MIRROR} ] && \
 	sed -i.bak -E 's#https?://[^/]*alpinelinux\.org(/alpine)?#https://nexus.fakecake.org/repository/alpine#' /etc/apk/repositories ; \
 	addgroup -g $OWNER_GID app && \
@@ -38,9 +35,14 @@ RUN [ ! -z ${ALPINE_MIRROR} ] && \
 		-e 's/;\(php_admin_value\[error_log\]\) = .*/\1 = \/tmp\/error.log/' \
 		-e 's/;\(php_admin_flag\[log_errors\]\) = .*/\1 = on/' \
 			/etc/php${PHP_SUFFIX}/php-fpm.d/www.conf && \
-	mkdir -p /var/www/html ${SCRIPT_ROOT} && \
+	mkdir -p /var/www/html ${SCRIPT_ROOT}
+
+
+COPY . ${DST_DIR}
+COPY .docker/app/index.php /var/www/html
+
+RUN \
 	chown app:app $DST_DIR && \
-	su app -c "git config --global safe.directory \"$DST_DIR/plugins.local/*\"" && \
 	chown -R app:app /etc/php${PHP_SUFFIX} /root /var/log/php${PHP_SUFFIX} && \
 	chown -R root:root /var/www/html && \
 	mkdir -p ${DST_DIR}/cache ${DST_DIR}/feed-icons && \
