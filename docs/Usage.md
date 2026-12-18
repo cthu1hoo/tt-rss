@@ -30,10 +30,12 @@ cp .env-dist .env
 vi .env
 
 # 4. Build and launch
-docker compose up -d --build
+docker compose -f compose.prod.yaml up -d --build
 ```
 
 On first startup, the schema is migrated automatically and an admin user is created. If `ADMIN_USER_PASS` is not set in `.env`, a random 16-character password is generated and printed to the `app` container logs:
+
+For development, use `compose.dev.yaml` instead: it bind-mounts the working tree into the app containers so code edits are live without a rebuild (`docker compose -f compose.dev.yaml up -d --build`). The commands in this document work with either file — substitute `-f compose.dev.yaml` where noted for dev-only tweaks such as the exposed database port (`127.0.0.1:16432`).
 
 ```
 *****************************************************************************
@@ -47,7 +49,7 @@ On first startup, the schema is migrated automatically and an admin user is crea
 You can use proxy servers (i.e. Harbor / Nexus) for building in isolated environments where direct internet access is blocked:
 
 ```bash
-docker compose build --build-arg PROXY_REGISTRY=harbor.example.com/docker.io/ --build-arg ALPINE_MIRROR=nexus.example.com/repository/alpine
+docker compose -f compose.prod.yaml build --build-arg PROXY_REGISTRY=harbor.example.com/docker.io/ --build-arg ALPINE_MIRROR=nexus.example.com/repository/alpine
 ```
 
 ## Configuration
@@ -228,68 +230,68 @@ One-shot initialisation container that sets ownership of persistent volumes to U
 
 ```bash
 # All services
-docker compose logs -f
+docker compose -f compose.prod.yaml logs -f
 
 # Specific service
-docker compose logs -f app
-docker compose logs -f updater
-docker compose logs -f web-nginx
+docker compose -f compose.prod.yaml logs -f app
+docker compose -f compose.prod.yaml logs -f updater
+docker compose -f compose.prod.yaml logs -f web-nginx
 ```
 
 ### Access the application shell
 
 ```bash
-docker compose exec app sh
-docker compose exec app php -v
-docker compose exec app php update.php --help
+docker compose -f compose.prod.yaml exec app sh
+docker compose -f compose.prod.yaml exec app php -v
+docker compose -f compose.prod.yaml exec app php update.php --help
 ```
 
 ### Run update.php commands
 
 ```bash
 # Update database schema
-docker compose exec app php update.php --update-schema
+docker compose -f compose.prod.yaml exec app php update.php --update-schema
 
 # Set admin password
-docker compose exec app php update.php --user-set-password "admin:newpassword"
+docker compose -f compose.prod.yaml exec app php update.php --user-set-password "admin:newpassword"
 
 # Generate encryption key
-docker compose exec app php update.php --gen-encryption-key
+docker compose -f compose.prod.yaml exec app php update.php --gen-encryption-key
 
 # Force feed update (all feeds)
-docker compose exec app php update_daemon.php --force-update
+docker compose -f compose.prod.yaml exec app php update_daemon.php --force-update
 
 # Single feed update (replace FEED_ID)
-docker compose exec app php update_daemon.php --feed-update FEED_ID
+docker compose -f compose.prod.yaml exec app php update_daemon.php --feed-update FEED_ID
 ```
 
 ### Rebuild and restart
 
 ```bash
 # Rebuild all images and restart
-docker compose up -d --build
+docker compose -f compose.prod.yaml up -d --build
 
 # Rebuild a specific service
-docker compose up -d --build app
+docker compose -f compose.prod.yaml up -d --build app
 
 # Full rebuild (no cache)
-docker compose up -d --build --no-cache
+docker compose -f compose.prod.yaml up -d --build --no-cache
 ```
 
 ### Stop and tear down
 
 ```bash
 # Stop all containers (volumes preserved)
-docker compose down
+docker compose -f compose.prod.yaml down
 
 # Stop and remove volumes (data loss)
-docker compose down -v
+docker compose -f compose.prod.yaml down -v
 ```
 
 ### Restart updater only
 
 ```bash
-docker compose restart updater
+docker compose -f compose.prod.yaml restart updater
 ```
 
 ## Development Mode
@@ -348,7 +350,7 @@ All services define health checks:
 Check health status:
 
 ```bash
-docker compose ps
+docker compose -f compose.prod.yaml ps
 ```
 
 ## Security Notes
@@ -387,12 +389,12 @@ docker compose ps
 Run manually:
 
 ```bash
-docker compose exec app php update.php --update-schema=force-yes
+docker compose -f compose.prod.yaml exec app php update.php --update-schema=force-yes
 ```
 
 ### Reset everything (will destroy all data)
 
 ```bash
-docker compose down -v
-docker compose up -d --build
+docker compose -f compose.prod.yaml down -v
+docker compose -f compose.prod.yaml up -d --build
 ```
