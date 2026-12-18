@@ -286,10 +286,6 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                                             background : #303030;
                                         }
                                     }
-
-                                    body.css_loading * {
-                                        display : none;
-                                    }
                                 </style>
 
                                 <script type="text/javascript">
@@ -306,6 +302,8 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                                             });
                                         },
                                     };
+
+                                    UtilityApp.init();
                                 </script>
                                 <?= stylesheet_tag(get_theme_path("unified.css")) ?>
                             </head>
