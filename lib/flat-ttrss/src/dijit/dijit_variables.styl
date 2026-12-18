@@ -173,7 +173,9 @@ $calendar-date-cell-current-border-color-lit = $theme-base-lit;
 $calendar-date-cell-current-border-color-dark = #b87d2c;
 $calendar-date-cell-current-border-color = var(--u-calendar-date-cell-current-border-color);
 // hover 
-$calendar-date-cell-hovered-background-color = darken($theme-base-color-lit, 5%);
+$calendar-date-cell-hovered-background-color-lit = darken($theme-base-color-lit, 5%);
+$calendar-date-cell-hovered-background-color-dark = darken($theme-base-color-dark, 5%);
+$calendar-date-cell-hovered-background-color = var(--u-calendar-date-cell-hovered-background-color);
 
 // active 
 $calendar-date-cell-active-background-color = darken($theme-base-color-lit, 10%);
@@ -351,12 +353,16 @@ $tree-row-border-color = transparent;
 $tree-row-line-height = $line-height;
 
 // hover
-$tree-row-hover-background-color = darken($theme-base-color-lit, 5%);
+$tree-row-hover-background-color-lit = darken($theme-base-color-lit, 5%);
+$tree-row-hover-background-color-dark = darken($theme-base-color-dark, 5%);
+$tree-row-hover-background-color = var(--u-tree-row-hover-background-color);
 $tree-row-hover-border-color = $tree-row-border-color;
 
 // active
 $tree-row-active-padding = $tree-row-padding;
-$tree-row-active-background-color = darken($theme-base-color-lit, 5%);
+$tree-row-active-background-color-lit = darken($theme-base-color-lit, 5%);
+$tree-row-active-background-color-dark = darken($theme-base-color-dark, 5%);
+$tree-row-active-background-color = var(--u-tree-row-active-background-color);
 $tree-row-active-border-color = $tree-row-border-color;
 
 // selected
