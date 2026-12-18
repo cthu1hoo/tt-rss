@@ -13,12 +13,6 @@ import path from 'path';
 
 // top level theme files
 const LESS_FILES = [
-    'themes/compact.less',
-    'themes/compact_night.less',
-    'themes/light.less',
-    'themes/light-high-contrast.less',
-    'themes/night_blue.less',
-    'themes/night.less',
     'themes/unified.less',
 ];
 
@@ -45,7 +39,6 @@ const JS_FILES_PREFS = [
 
 const JS_FILES_UTILITY = [
     "src/common.js",
-    "src/utility.js",
 ];
 
 function getBuildVersion() {

@@ -115,3 +115,18 @@ swallows the rule's.
 - unified.css is now ~2x light.css by construction (every rule emitted twice).
   That is the price of one file with no JS theme machinery; the diff-derived
   converter that used to produce it is gone.
+
+## theming phase D/E (deletion sweep)
+
+- The dev compose only mounts `themes/`, `lib/flat-ttrss/`, `js/` into the app
+  container; PHP changes need an image rebuild:
+  `podman-compose build --build-arg ALPINE_MIRROR=nexus.fakecake.org/repository app`,
+  then `podman rm -f tt-rss_updater_1 tt-rss_app_1 && podman-compose up -d app updater`
+  (podman-compose won't pass `--replace`, and the updater holds a name dep).
+- `ALPINE_MIRROR` is substituted by sed into `/etc/apk/repositories`, whose
+  lines already carry `https://` and a `/alpine/` path: pass the bare host+prefix
+  (`nexus.fakecake.org/repository`), not a full URL and not the proxy path
+  (`.../repository/alpine` doubles the segment).
+- Theme css files under `themes/*.css` are gitignored build artifacts; for
+  pixel parity references use `git archive HEAD themes lib/flat-ttrss/build`
+  and recompile the old less entries there.

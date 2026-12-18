@@ -21,7 +21,6 @@ class LoginForm {
 
     } ?>
 
-    <?= Config::getOverrideLinks() ?>
 
     <style type="text/css">
         @media (prefers-color-scheme: dark) {
@@ -30,19 +29,13 @@ class LoginForm {
             }
         }
 
-        body.css_loading * {
-            display : none;
-        }
     </style>
 
     <script type="text/javascript">
         require({cache:{}});
     </script>
 
-    <script type="text/javascript">
-        const __default_light_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_LIGHT_THEME), 'themes/light.css') ?>";
-        const __default_dark_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_DARK_THEME), 'themes/night.css') ?>";
-    </script>
+    <?= stylesheet_tag(get_theme_path("unified.css")) ?>
 
     <script type="text/javascript">
     const Plugins = {};
@@ -63,7 +56,7 @@ class LoginForm {
     </script>
 </head>
 
-<body class="flat ttrss_utility ttrss_login css_loading">
+<body class="flat ttrss_utility ttrss_login">
 
 <script type="text/javascript">
     const UtilityApp = {

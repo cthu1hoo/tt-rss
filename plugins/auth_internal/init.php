@@ -307,9 +307,9 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
                                         },
                                     };
                                 </script>
-                                <?= Config::getOverrideLinks() ?>
+                                <?= stylesheet_tag(get_theme_path("unified.css")) ?>
                             </head>
-                            <body class="flat ttrss_utility otp css_loading">
+                            <body class="flat ttrss_utility otp">
                                 <h1><?= __("Authentication") ?></h1>
                                 <div class="content">
                                     <form dojoType="dijit.form.Form" action="public.php?return=<?= $return ?>" method="post" class="otpform">

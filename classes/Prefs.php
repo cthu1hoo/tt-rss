@@ -47,7 +47,6 @@ class Prefs {
     //const AUTO_ASSIGN_LABELS = "AUTO_ASSIGN_LABELS";
     const _ENABLED_PLUGINS = "_ENABLED_PLUGINS";
     //const _MOBILE_REVERSE_HEADLINES = "_MOBILE_REVERSE_HEADLINES";
-    const USER_CSS_THEME = "USER_CSS_THEME";
     const USER_LANGUAGE = "USER_LANGUAGE";
     const DEFAULT_SEARCH_LANGUAGE = "DEFAULT_SEARCH_LANGUAGE";
     const _PREFS_MIGRATED = "_PREFS_MIGRATED";
@@ -104,7 +103,6 @@ class Prefs {
         //Prefs::AUTO_ASSIGN_LABELS => [ false, Config::T_BOOL ],
         Prefs::_ENABLED_PLUGINS => [ "", Config::T_STRING ],
         //Prefs::_MOBILE_REVERSE_HEADLINES => [ false, Config::T_BOOL ],
-        Prefs::USER_CSS_THEME => [ "" , Config::T_STRING ],
         Prefs::USER_LANGUAGE => [ "" , Config::T_STRING ],
         Prefs::DEFAULT_SEARCH_LANGUAGE => [ "" , Config::T_STRING ],
         Prefs::_PREFS_MIGRATED => [ false, Config::T_BOOL ],

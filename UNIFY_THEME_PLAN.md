@@ -98,8 +98,20 @@ light/night diff derivation is deleted. The variant LESS entries go in D.
 
 ### E. build cleanup + verification
 
-`build.js`: single LESS entry + single stylus compile; drop url surgery if
-nothing inlines anymore. Keep the CUSTOMIZE/user-css path working.
+Status: done. `LESS_FILES` is `themes/unified.less` only; `light.less` and
+the variant entries are gone. The flat.css url() surgery stays: it is still
+needed while flat.css is inlined into the compiled theme css.
+
+### D status
+
+Done. Theme JS gone (`utility.js`, App.js night block, `rebaseThemeCssUrls`);
+`USER_CSS_THEME` pref and the prefs select replaced by a Customize button on
+`USER_STYLESHEET`; every page links `themes/unified.css` statically;
+`themes.local` override links, `theme_exists`, `getOverrideLinks` and the
+`css_loading` hide/unhide dance removed; `night*`, `compact*`,
+`light-high-contrast`, `night_blue` LESS entries and `light.less` deleted.
+Pixel-identical (0 diff px) against freshly compiled pre-change references in
+both schemes.
 
 ## Verification per phase
 

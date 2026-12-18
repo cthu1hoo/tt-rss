@@ -389,17 +389,12 @@ class Handler_Public extends Handler {
             <?php
                 echo javascript_tag("lib/dojo/dojo.js");
                 echo javascript_tag("lib/dojo/tt-rss-layer.js");
-                echo javascript_tag("js/utility.min.js");
             ?>
-            <?= Config::getOverrideLinks() ?>
+            <?= stylesheet_tag(get_theme_path("unified.css")) ?>
         </head>
-        <body class='flat ttrss_utility css_loading'>
+        <body class='flat ttrss_utility'>
         <div class='container'>
 
-        <script type="text/javascript">
-            const __default_light_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_LIGHT_THEME), 'themes/light.css') ?>";
-            const __default_dark_theme = "<?= get_theme_path(Config::get(Config::DEFAULT_DARK_THEME), 'themes/night.css') ?>";
-        </script>
 
         <script type="text/javascript">
         require(['dojo/parser', "dojo/ready", 'dijit/form/Button','dijit/form/CheckBox', 'dijit/form/Form',
@@ -417,9 +412,6 @@ class Handler_Public extends Handler {
                 }
             }
 
-            body.css_loading * {
-                display : none;
-            }
         </style>
 
         <?php
@@ -598,7 +590,7 @@ class Handler_Public extends Handler {
 
             } ?>
 
-            <?= Config::getOverrideLinks() ?>
+            <?= stylesheet_tag(get_theme_path("unified.css")) ?>
 
             <style type="text/css">
                 @media (prefers-color-scheme: dark) {
@@ -607,16 +599,13 @@ class Handler_Public extends Handler {
                     }
                 }
 
-                body.css_loading * {
-                    display : none;
-                }
             </style>
 
             <script type="text/javascript">
                 require({cache:{}});
             </script>
         </head>
-        <body class="flat ttrss_utility css_loading">
+        <body class="flat ttrss_utility">
 
             <script type="text/javascript">
                 const UtilityApp = {

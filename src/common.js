@@ -727,25 +727,3 @@ class Notify {
     }
 }
 
-/**
- * Theme css is authored relative to themes/ for the <link> case; when it is
- * inlined as a <style> in a page, ../ would escape the app root, so rebase
- * relative asset urls to the page directory (the app root under any subpath).
- *
- * @param {string} css
- * @returns {string}
- */
-function rebaseThemeCssUrls(css) {
-    const page = location.pathname;
-    const segment = page.slice(page.lastIndexOf('/') + 1);
-    const prefix = page.endsWith('/') || !segment.includes('.') ?
-        page + (page.endsWith('/') ? '' : '/') :
-        page.slice(0, page.lastIndexOf('/') + 1);
-
-    // keep the css-relative prefixes and re-root at the page's themes/ dir;
-    // the browser normalizes the resulting dot segments (../.. and beyond)
-    return css.replace(
-        /url\(\s*(['"]?)(\.\.\/|lib\/|vendor\/|images\/|fonts\/)/g,
-        (_m, q, p) => `url(${q}${prefix}themes/${p}`,
-    );
-}
