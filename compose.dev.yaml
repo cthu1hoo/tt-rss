@@ -3,8 +3,8 @@
 # prebaked production layout lives in compose.prod.yaml.
 #
 #   docker compose -f compose.dev.yaml up -d --build
-#   podman-compose -f compose.dev.yaml up -d   (podman: healthchecks never
-#   fire, but nothing here depends on them beyond db ordering)
+#   podman-compose -f compose.dev.yaml up -d   (podman runs the healthchecks
+#   on this host, so the db service_healthy ordering works there too)
 
 services:
   db:
@@ -19,7 +19,8 @@ services:
     volumes:
       - db:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dev_user -d dev_db"]
+      # shell-expanded so it tracks .env, not a hardcoded pair
+      test: ["CMD-SHELL", "pg_isready -U $TTRSS_DB_USER -d $TTRSS_DB_NAME"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -84,6 +85,11 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # blank RESOLVER -> the entrypoint drops the resolver directive; nginx
+      # falls back to /etc/resolv.conf, which is the runtime's own DNS under
+      # both docker and podman. .env carries the k8s cluster DNS for prod.
+      - RESOLVER=
     ports:
       - ${HTTP_PORT}:8080
     volumes: *app_volumes
@@ -98,4 +104,3 @@ volumes:
   db:
   cache:
   feed_icons:
-  plugins_local:

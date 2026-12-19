@@ -6,14 +6,16 @@ HEALTHCHECK CMD curl --fail "http://localhost${APP_BASE}/public.php?op=healthche
 ENV DST_DIR=/var/www/html/tt-rss
 
 COPY .docker/web-nginx/nginx.conf /etc/nginx/templates/nginx.conf.template
+COPY .docker/web-nginx/docker-entrypoint.d/ /docker-entrypoint.d/
 COPY . ${DST_DIR}
 COPY .docker/app/index.php /var/www/html
 
 USER 0
 
-# Ensure r/o
+# Ensure r/o, and make the entrypoint hooks executable
 RUN chown -R root:root /var/www/html && \
-	chmod -R u=rwX,go=rX /var/www/html
+	chmod -R u=rwX,go=rX /var/www/html && \
+	chmod +x /docker-entrypoint.d/*.sh
 
 USER 101
 
@@ -28,7 +30,9 @@ ENV APP_WEB_ROOT=${APP_WEB_ROOT:-/var/www/html}
 # Base location for tt-rss (defaults to /tt-rss)
 ENV APP_BASE=${APP_BASE:-/tt-rss}
 
-# Resolver for nginx (kube-dns.kube-system.svc.cluster.local for k8s)
+# Resolver for nginx (kube-dns.kube-system.svc.cluster.local for k8s).
+# Set to an empty value to omit the resolver directive entirely; nginx then
+# uses /etc/resolv.conf (the compose embedded DNS in dev).
 ENV RESOLVER=${RESOLVER:-127.0.0.11}
 
 # In order to make tt-rss appear on website root without /tt-rss/ set above as follows in .env:
