@@ -48,7 +48,6 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      # busybox ash has no /dev/tcp; nc is in the image
       test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
       interval: 5s
       timeout: 3s
