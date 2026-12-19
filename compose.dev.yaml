@@ -87,10 +87,10 @@ services:
     env_file:
       - .env
     environment:
-      # .env carries the k8s cluster DNS for prod; under compose the runtime's
-      # own DNS must answer first (docker: 127.0.0.11, podman: falls through to
-      # the gateway/aardvark listed after it). nginx tries resolvers in order.
-      - RESOLVER=127.0.0.11 ${RESOLVER}
+      # blank RESOLVER -> the entrypoint drops the resolver directive; nginx
+      # falls back to /etc/resolv.conf, which is the runtime's own DNS under
+      # both docker and podman. .env carries the k8s cluster DNS for prod.
+      - RESOLVER=
     ports:
       - ${HTTP_PORT}:8080
     volumes: *app_volumes
