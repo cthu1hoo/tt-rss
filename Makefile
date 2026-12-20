@@ -1,14 +1,94 @@
-PSQL = docker compose -f compose.dev.yaml exec --no-tty --user 70 db psql
+# tt-rss dev-stack Makefile — follows the house pattern
+# (~/Projects/house-patterns/templates/Makefile).
+#
+# Contract: every compose-stack project exposes at least
+#   help env dev up down logs ps shell build test clean
+# and `make` with no arguments prints the help.
+#
+# Deviations from the house template, deliberate:
+# - compose variables live in `.env` (template: `.env-dist`), the name this
+#   project has always used — compose.dev.yaml reads it via env_file too.
+# - the frontend asset build (`node build.js`, formerly `npm run build`) is
+#   `make assets`, not `make build`; `build` stays the image build.
 
-.PHONY: help prod-to-dev dev up
+-include config.mk  # optional, per-machine, gitignored: set DC = ... to skip detection
 
-help:
-	@echo prod-to-dev - migrate prod dump to dev (DUMP=filename.sql.gz)
+ifeq ($(origin DC), undefined)
+# Driver detection, evaluated once per make run. Prefer `docker compose` when
+# a daemon is actually reachable (docker CLI present AND socket readable —
+# presence alone is not enough), else fall back to podman-compose.
+# Escape hatches, in precedence order:
+#   make DC="podman-compose -f compose.dev.yaml" dev   (one-off)
+#   config.mk with a DC line                           (per-machine, permanent)
+# Both drivers take -p/-f/--env-file as GLOBAL flags, before the subcommand.
+DC := $(shell if docker compose version >/dev/null 2>&1 && { test -r /var/run/docker.sock || test -n "$$DOCKER_HOST" || test -r "$$XDG_RUNTIME_DIR/docker.sock"; }; then echo "docker compose"; else echo "podman-compose"; fi) -p $(notdir $(CURDIR)) -f compose.dev.yaml --env-file .env
+endif
 
-prod-to-dev:
-	@if [ ! -e "$(DUMP)" ]; then echo make prod-to-dev DUMP=dump.sql.gz; exit 1; fi
+PSQL = $(DC) exec -T --user 70 db psql
 
-	${PSQL} -c "DROP SCHEMA public CASCADE ; CREATE SCHEMA public"
-	zcat $(DUMP) | ${PSQL} postgres
-	${PSQL} -c "update ttrss_feeds set update_interval = -1 where random() <= 0.8"
+.PHONY: help env dev up down logs ps shell build assets watch lint tsc phpstan test test-integration autoload prod-to-dev clean
 
+.DEFAULT_GOAL := help
+
+help:  ## Show available commands
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
+
+env:  ## Guard: .env exists (cp .env-dist .env)
+	@test -f .env || { echo "missing .env — cp .env-dist .env"; exit 1; }
+
+dev: env  ## Build + start the stack, follow app logs
+	$(DC) up --build -d
+	$(DC) logs -f app
+
+up: env  ## Build + start the stack, detached
+	$(DC) up --build -d
+
+down: env  ## Stop the stack; dev volumes are KEPT
+	$(DC) down
+
+logs: env  ## Follow app logs
+	$(DC) logs -f app
+
+ps: env  ## Show stack state (plain `ps`: podman-compose rejects `ps -a`)
+	$(DC) ps
+
+shell: env  ## Interactive shell in the app container
+	$(DC) exec $(shell [ -t 0 ] || echo -T) app sh  # -T when stdin is a pipe: podman-compose would otherwise hang allocating a tty
+
+build: env  ## (Re)build the images
+	$(DC) build
+
+# ── npm scripts, transplanted from package.json ─────────────────────────────
+
+assets:  ## Build frontend assets (js/, themes/, worker.js) — was `npm run build`
+	node build.js
+
+watch:  ## Rebuild frontend assets on change — was `npm run watch`
+	node build.js --watch
+
+lint:  ## eslint over src + plugins — was `npm run eslint`
+	npx eslint src plugins
+
+tsc:  ## TypeScript check — was `npx tsc` per AGENTS.md
+	npx tsc
+
+phpstan:  ## Static analysis — was `npm run phpstan`
+	OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .
+
+test:  ## Unit tests with coverage — was `npm run phpunit`
+	XDEBUG_MODE=coverage OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpunit tests/
+
+test-integration:  ## Integration tests — was `npm run phpunit:integration`
+	./tests_integration/run.sh
+
+autoload:  ## Regenerate the composer autoloader — was `npm run autoload`
+	composer dump-autoload --optimize
+
+prod-to-dev: env  ## Migrate prod dump to dev (DUMP=filename.sql.gz)
+	@if [ ! -e "$(DUMP)" ]; then echo "make prod-to-dev DUMP=dump.sql.gz"; exit 1; fi
+	$(PSQL) -c "DROP SCHEMA public CASCADE ; CREATE SCHEMA public"
+	zcat $(DUMP) | $(PSQL) postgres
+	$(PSQL) -c "update ttrss_feeds set update_interval = -1 where random() <= 0.8"
+
+clean: env  ## Stop the stack AND DESTROY dev volumes (down -v)
+	$(DC) down -v
