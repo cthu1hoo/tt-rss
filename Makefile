@@ -26,6 +26,14 @@ endif
 
 PSQL = $(DC) exec -T --user 70 db psql
 
+# Fresh clones need node_modules before any node/npx target runs; the stamp
+# keeps `npm ci` from re-running on every make invocation.
+NODE_STAMP := .node-modules.stamp
+
+$(NODE_STAMP): package.json package-lock.json
+	npm ci
+	touch $(NODE_STAMP)
+
 .PHONY: help env dev up down logs ps shell build assets watch lint tsc phpstan test test-integration autoload prod-to-dev clean
 
 .DEFAULT_GOAL := help
@@ -60,16 +68,16 @@ build: env  ## (Re)build the images
 
 # ── npm scripts, transplanted from package.json ─────────────────────────────
 
-assets:  ## Build frontend assets (js/, themes/, worker.js) — was `npm run build`
+assets: $(NODE_STAMP)  ## Build frontend assets (js/, themes/, worker.js) — was `npm run build`
 	node build.js
 
-watch:  ## Rebuild frontend assets on change — was `npm run watch`
+watch: $(NODE_STAMP)  ## Rebuild frontend assets on change — was `npm run watch`
 	node build.js --watch
 
-lint:  ## eslint over src + plugins — was `npm run eslint`
+lint: $(NODE_STAMP)  ## eslint over src + plugins — was `npm run eslint`
 	npx eslint src plugins
 
-tsc:  ## TypeScript check — was `npx tsc` per AGENTS.md
+tsc: $(NODE_STAMP)  ## TypeScript check — was `npx tsc` per AGENTS.md
 	npx tsc
 
 phpstan:  ## Static analysis — was `npm run phpstan`

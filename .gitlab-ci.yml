@@ -67,7 +67,7 @@ build:
     - git config --global safe.directory "*"
     - sed -i.bak 's#registry.npmjs.org#nexus.fakecake.org/repository/npm#' package-lock.json
     - npm config set registry https://nexus.fakecake.org/repository/npm
-    - npm install
+    - npm ci
     - node build.js
   artifacts:
     when: always
