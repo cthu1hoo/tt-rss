@@ -1,6 +1,6 @@
 #!/bin/sh
 
-npm run phpstan
+make phpstan
 
 echo All done, RC=$?.
 
@@ -9,7 +9,7 @@ while true; do
         (
             MODIFIED=$(git ls-files -m | grep .php)
 
-            npm run phpstan
+            make phpstan
 
             echo All done, RC=$?.
         )
