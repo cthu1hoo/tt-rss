@@ -98,13 +98,16 @@ create-alternative-buttons(colors) {
 			background: colors[class];
 			color: $button-alternative-text-color;
 			border-color: darken($button-alternative-colors-lit[class], 18.5%);
+			border-color: 'color-mix(in srgb, %s, black 25%)' % colors[class];
 		}
 		// combo button border
 		.dijitComboButton.{class} .dijitStretch {
 			border-right-color: darken($button-alternative-colors-lit[class], 18.5%);
+			border-right-color: 'color-mix(in srgb, %s, black 25%)' % colors[class];
 		}
 		.dijitComboButtonRtl.{class} .dijitStretch {
-			border-left-color: darken($button-alternative-colors-lit[class], 18.5%);;
+			border-left-color: darken($button-alternative-colors-lit[class], 18.5%);
+			border-left-color: 'color-mix(in srgb, %s, black 25%)' % colors[class];
 		}
 	}
 }
@@ -125,6 +128,8 @@ create-alternative-buttons-hover(colors) {
 		.dijitSpinner.{class} .dijitUpArrowButtonHover, 
 		.dijitSpinner.{class} .dijitDownArrowButtonHover {
 			_button-hover($button-alternative-colors-lit[class]);
+			background: 'color-mix(in srgb, %s, black 10%)' % colors[class];
+			border-color: 'color-mix(in srgb, %s, black 25%)' % colors[class];
 		}
 	}
 }
@@ -142,6 +147,8 @@ create-alternative-buttons-active(colors) {
 		.dijitComboBox.{class} .dijitButtonNode.dijitHasDropDownOpen,
 		.dijitSpinner.{class} .dijitUpArrowButtonActive, .dijitSpinner.{class} .dijitDownArrowButtonActive {
 			_button-active($button-alternative-colors-lit[class]);
+			background: 'color-mix(in srgb, %s, black 20%)' % colors[class];
+			border-color: 'color-mix(in srgb, %s, black 40%)' % colors[class];
 		}
 	}
 }
@@ -155,35 +162,45 @@ create-alternative-buttons-disabled(colors) {
 		.dijitToggleButtonDisabled.{class} { 
 			.dijitButtonNode {
 				_button-disabled($button-alternative-colors-lit[class]);
+				background: 'color-mix(in srgb, %s, white 45%)' % colors[class];
+				border-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 			}
 		}
 		// combo button border
 		.dijitComboButtonDisabled.{class} .dijitStretch {
 			border-right-color: lighten($button-alternative-colors-lit[class], 22%);
+			border-right-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 		}
 		.dijitComboButtonRtlDisabled.{class} .dijitStretch {
 			border-left-color: lighten($button-alternative-colors-lit[class], 22%);
+			border-left-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 		}
 		// combo box
 		.dijitComboBoxDisabled.{class} .dijitButtonNode {
 			border-left-color: lighten($button-alternative-colors-lit[class], 22%);
+			border-left-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 		}
 		.dijitComboBoxRtlDisabled.{class} .dijitButtonNode {
 			border-right-color: lighten($button-alternative-colors-lit[class], 22%);
+			border-right-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 		}
 		// time textbox
 		.dijitTimeTextBoxDisabled.{class} .dijitButtonNode {
 			border-left-color: lighten($button-alternative-colors-lit[class], 22%);
+			border-left-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 		}
 		.dijitTimeTextBoxRtlDisabled.{class} .dijitButtonNode {
 			border-right-color: lighten($button-alternative-colors-lit[class], 22%);
+			border-right-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 		}
 		// date textbox
 		.dijitDateTextBoxDisabled.{class} .dijitButtonNode {
 			border-left-color: lighten($button-alternative-colors-lit[class], 22%);
+			border-left-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 		}
 		.dijitDateTextBoxRtlDisabled.{class} .dijitButtonNode {
 			border-right-color: lighten($button-alternative-colors-lit[class], 22%);
+			border-right-color: 'color-mix(in srgb, %s, white 30%)' % colors[class];
 		}
 	}
 }
@@ -209,26 +226,32 @@ create-alternative-textboxes-disabled(colors) {
 			background: $disabled-background-color;
 			color: $disabled-color;
 			border: lighten($button-alternative-colors-lit[class], 35%);
+			border-color: 'color-mix(in srgb, %s, white 45%)' % colors[class];
 		}
 		.dijitComboBoxDisabled.{class} .dijitButtonNode,
 		.dijitSpinnerDisabled.{class} .dijitButtonNode {
 			background: lighten($button-alternative-colors-lit[class], 35%);
+			background: 'color-mix(in srgb, %s, white 45%)' % colors[class];
 			color: darken($button-alternative-text-color-lit, 5%);
 		}
 		// number spinner border
 		.dijitSpinnerDisabled.{class} .dijitSpinnerButtonContainer {
 			border-left-color: lighten($button-alternative-colors-lit[class], 35%);
+			border-left-color: 'color-mix(in srgb, %s, white 45%)' % colors[class];
 		}
 		.dijitSpinnerRtlDisabled.{class} .dijitSpinnerButtonContainer {
-			border-right-color: lighten($button-alternative-colors-lit[class], 35%);;
+			border-right-color: lighten($button-alternative-colors-lit[class], 35%);
+			border-right-color: 'color-mix(in srgb, %s, white 45%)' % colors[class];
 		}
 		// select
 		.dijitSelectDisabled.{class} {
 			border-color: lighten($button-alternative-colors-lit[class], 35%);
+			border-color: 'color-mix(in srgb, %s, white 45%)' % colors[class];
 		}
 		.dijitSelectDisabled.{class} .dijitStretch,
 		.dijitSelectDisabled.{class} .dijitButtonNode {
 			background: lighten($button-alternative-colors-lit[class], 35%);
+			background: 'color-mix(in srgb, %s, white 45%)' % colors[class];
 			color: darken($button-alternative-text-color-lit, 5%);
 		}
 	}
