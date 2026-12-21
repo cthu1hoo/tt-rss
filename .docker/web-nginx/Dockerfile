@@ -31,8 +31,8 @@ ENV APP_WEB_ROOT=${APP_WEB_ROOT:-/var/www/html}
 ENV APP_BASE=${APP_BASE:-/tt-rss}
 
 # Resolver for nginx (kube-dns.kube-system.svc.cluster.local for k8s).
-# Set to an empty value to omit the resolver directive entirely; nginx then
-# uses /etc/resolv.conf (the compose embedded DNS in dev).
+# Set to an empty value to derive it from the container's /etc/resolv.conf
+# (the compose embedded DNS in dev); see docker-entrypoint.d.
 ENV RESOLVER=${RESOLVER:-127.0.0.11}
 
 # In order to make tt-rss appear on website root without /tt-rss/ set above as follows in .env:

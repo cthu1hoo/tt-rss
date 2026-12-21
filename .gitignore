@@ -4,6 +4,8 @@
 Thumbs.db
 /coverage
 /.env
+/config.mk
+/.node-modules.stamp
 /.app_is_ready
 /messages.mo
 /node_modules

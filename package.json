@@ -2,16 +2,6 @@
   "name": "tt-rss",
   "version": "1.0.0",
   "description": "",
-  "scripts": {
-    "build": "node build.js",
-    "watch": "node build.js --watch",
-    "dev": "docker compose -f compose.dev.yaml",
-    "eslint": "npx eslint src plugins",
-    "autoload": "composer dump-autoload --optimize",
-    "phpstan": "OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpstan --memory-limit=2G --error-format=raw analyze .",
-    "phpunit": "XDEBUG_MODE=coverage OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io ./vendor/bin/phpunit tests/",
-    "phpunit:integration": "./tests_integration/run.sh"
-  },
   "devDependencies": {
     "chokidar": "^3.6.0",
     "cssnano": "^5.1.15",
