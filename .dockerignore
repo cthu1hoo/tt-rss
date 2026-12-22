@@ -2,7 +2,6 @@
 cache/
 plugins.local/
 templates.local/
-themes.local/
 node_modules/
 tests/
 tests_integration/
