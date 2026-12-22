@@ -21,7 +21,7 @@ replicas of this docker setup in parallel - with a load balancer in front, this 
 ```bash
 # 1. Build frontend files and themes
 npm ci
-npm run build
+make assets
 
 # 2. Copy the environment template
 cp .env-dist .env
@@ -323,18 +323,18 @@ Then build and start as normal. The source tree is mounted into the containers, 
 ### Building frontend assets
 
 ```bash
-npm run build        # Build TypeScript/JS assets (esbuild pipeline)
-npm run eslint       # Lint JS/TS
-npm run phpstan      # Static analysis for PHP
-npm run phpunit      # Unit tests
-npm run phpunit:integration  # Integration tests
+make assets      # Build TypeScript/JS assets (esbuild pipeline)
+make lint        # Lint JS/TS
+make phpstan     # Static analysis for PHP
+make test        # Unit tests
+make test-integration  # Integration tests
 ```
 
 Integration tests start a throwaway PostgreSQL cluster on port 55432 and a PHP development
 server, so they need PostgreSQL server binaries (`initdb`, `pg_ctl`) available locally. PostgreSQL
 refuses to run as root, so when the runner is invoked as root it drops the server process to an
 unprivileged system user (`postgres` by default, override with `__TTRSS_PG_OS_USER`). This is what
-makes `npm run phpunit:integration` work inside a devcontainer; CI reaches the same result by
+makes `make test-integration` work inside a devcontainer; CI reaches the same result by
 switching to an unprivileged user before calling the runner.
 
 ## Health Checks

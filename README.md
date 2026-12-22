@@ -70,8 +70,8 @@ is the prebaked production layout (code baked into the image).
 
 ```bash
 docker compose -f compose.dev.yaml up -d --build
-# or, via npm scripts:
-npm run dev up -d --build
+# or, via the Makefile (auto-detects docker/podman):
+make up
 ```
 
 ## License
