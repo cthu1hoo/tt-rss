@@ -1,5 +1,9 @@
 # tt-rss API v2 — RESTful API Reference
 
+> Machine-readable spec: [`openapi.yaml`](../openapi.yaml) at the repository root.
+> GitLab renders it as an interactive Swagger UI page (repository sidebar →
+> **View API documentation**, or directly at `/-/openapi`).
+
 ## Overview
 
 APIv2 is a RESTful wrapper over tt-rss's existing backend logic. It routes through
