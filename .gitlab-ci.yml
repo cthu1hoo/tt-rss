@@ -161,6 +161,7 @@ update-dev:
     - job: ttrss-fpm-pgsql-static:publish-branch
 
 deploy-github:
+  image: ${INFRA_IMAGE}
   stage: publish
   script:
     - git config --global safe.directory "*"
