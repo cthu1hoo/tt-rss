@@ -93,7 +93,7 @@ All global config options are set via environment variables prefixed with `TTRSS
 | Variable | Default | Type | Description |
 |----------|---------|------|-------------|
 | `TTRSS_HTTP_PROXY` | (empty) | string | HTTP proxy URL for outgoing requests |
-| `TTRSS_HTTP_USER_AGENT` | `Tiny Tiny RSS/%s (https://codeberg.org/cthulhoo/tt-rss)` | string | HTTP user agent string (changing not recommended) |
+| `TTRSS_HTTP_USER_AGENT` | `Tiny Tiny RSS/%s` | string | HTTP user agent string (changing not recommended) |
 | `TTRSS_HTTP_429_THROTTLE_INTERVAL` | `3600` | int | Base delay (seconds) when server returns HTTP 429; actual delay ranges from base to base×2 |
 | `TTRSS_AUTH_MIN_INTERVAL` | `5` | int | Minimum seconds required between authentication attempts |
 
