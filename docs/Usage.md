@@ -35,7 +35,7 @@ docker compose -f compose.prod.yaml up -d --build
 
 On first startup, the schema is migrated automatically and an admin user is created. If `ADMIN_USER_PASS` is not set in `.env`, a random 16-character password is generated and printed to the `app` container logs:
 
-For development, use `compose.dev.yaml` instead: it bind-mounts the working tree into the app containers so code edits are live without a rebuild (`docker compose -f compose.dev.yaml up -d --build`). The commands in this document work with either file — substitute `-f compose.dev.yaml` where noted for dev-only tweaks such as the exposed database port (`127.0.0.1:16432`).
+The prod stack bakes the source into the images: rebuild (`up -d --build`) to pick up code changes. The dev stack (`compose.dev.yaml`) bind-mounts the working tree instead, so code edits are live without a rebuild — handy while iterating, but use the prod file for anything long-running. The commands in this document work with either file — swap `-f compose.prod.yaml` for `-f compose.dev.yaml` where noted for dev-only tweaks such as the exposed database port (`127.0.0.1:16432`).
 
 ```
 *****************************************************************************
@@ -46,11 +46,22 @@ For development, use `compose.dev.yaml` instead: it bind-mounts the working tree
 
 ## Building Without Internet Access
 
-You can use proxy servers (i.e. Harbor / Nexus) for building in isolated environments where direct internet access is blocked:
+You can use proxy servers (i.e. Harbor / Nexus) for building in isolated environments where direct internet access is blocked. Set both in `.env` (the compose build args interpolate from it):
+
+```
+PROXY_REGISTRY=harbor.example.com/docker.io/   # prefix for FROM lines and the db image
+ALPINE_MIRROR=nexus.example.com/repository/alpine  # apk repository mirror
+```
+
+Or pass them as build args directly:
 
 ```bash
-docker compose -f compose.prod.yaml build --build-arg PROXY_REGISTRY=harbor.example.com/docker.io/ --build-arg ALPINE_MIRROR=nexus.example.com/repository/alpine
+docker compose -f compose.prod.yaml build \
+  --build-arg PROXY_REGISTRY=harbor.example.com/docker.io/ \
+  --build-arg ALPINE_MIRROR=nexus.example.com/repository/alpine
 ```
+
+Leaving both unset builds against Docker Hub and alpinelinux.org directly.
 
 ## Configuration
 

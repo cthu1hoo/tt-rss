@@ -30,8 +30,10 @@ services:
       dockerfile: .docker/app/Dockerfile
       context: .
       args: &build_args
-        PROXY_REGISTRY: nexus.fakecake.org/docker.io/
-        ALPINE_MIRROR: nexus.fakecake.org/repository
+        # empty defaults so the stack builds against Docker Hub / alpinelinux.org
+        # when no proxy mirror is configured (see .env-dist)
+        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
+        ALPINE_MIRROR: ${ALPINE_MIRROR:-}
     restart: unless-stopped
     user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
     env_file:
