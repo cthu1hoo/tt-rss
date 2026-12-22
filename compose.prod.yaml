@@ -1,0 +1,108 @@
+# Prod stack: source code is baked into the images at build time, so no
+# working-tree bind mounts — rebuild (not reload) to pick up code changes.
+# Writable state (cache, feed icons, local plugins) lives in named volumes.
+#
+#   docker compose -f compose.prod.yaml up -d --build
+#   podman-compose -f compose.prod.yaml up -d
+
+services:
+  db:
+    image: ${PROXY_REGISTRY}${DB_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - POSTGRES_USER=${TTRSS_DB_USER}
+      - POSTGRES_PASSWORD=${TTRSS_DB_PASS}
+      - POSTGRES_DB=${TTRSS_DB_NAME}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # shell-expanded so it tracks .env, not a hardcoded pair
+      test: ["CMD-SHELL", "pg_isready -U $TTRSS_DB_USER -d $TTRSS_DB_NAME"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      dockerfile: .docker/app/Dockerfile
+      context: .
+      args: &build_args
+        # empty defaults so the stack builds against Docker Hub / alpinelinux.org
+        # when no proxy mirror is configured (see .env-dist)
+        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
+        ALPINE_MIRROR: ${ALPINE_MIRROR:-}
+    restart: unless-stopped
+    user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
+    env_file:
+      - .env
+    volumes: &app_volumes
+      # named volumes for mutable runtime state; the image ships read-only
+      # code, so all of it must survive rebuilds
+      - cache:/var/www/html/tt-rss/cache
+      - feed_icons:/var/www/html/tt-rss/feed-icons
+      # user plugins are not baked into the image (.dockerignore excludes
+      # plugins.local/), so bind-mount the host directory like the dev stack
+      - ./plugins.local:/var/www/html/tt-rss/plugins.local:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+  updater:
+    build:
+      dockerfile: .docker/app/Dockerfile
+      context: .
+      args: *build_args
+    restart: unless-stopped
+    user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
+    env_file:
+      - .env
+    volumes: *app_volumes
+    depends_on:
+      - app
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+    command: /opt/tt-rss/updater.sh
+    # background feed updates run by default; `compose stop updater` if you
+    # don't need them
+
+  web-nginx:
+    build:
+      dockerfile: .docker/web-nginx/Dockerfile
+      context: .
+      args: *build_args
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # blank RESOLVER -> the entrypoint derives the resolver from the
+      # container's /etc/resolv.conf, i.e. the runtime's own DNS under both
+      # docker and rootless podman. k8s prod sets RESOLVER to the cluster DNS
+      # and gets the directive verbatim.
+      - RESOLVER=
+    ports:
+      - ${HTTP_PORT}:8080
+    volumes: *app_volumes
+    depends_on:
+      - app
+    security_opt:
+      - no-new-privileges=true
+    cap_drop:
+      - ALL
+
+volumes:
+  db:
+  cache:
+  feed_icons:

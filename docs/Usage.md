@@ -30,12 +30,12 @@ cp .env-dist .env
 vi .env
 
 # 4. Build and launch
-docker compose -f compose.dev.yaml up -d --build
+docker compose -f compose.prod.yaml up -d --build
 ```
 
 On first startup, the schema is migrated automatically and an admin user is created. If `ADMIN_USER_PASS` is not set in `.env`, a random 16-character password is generated and printed to the `app` container logs:
 
-The dev stack bind-mounts the working tree into the app containers, so code edits are live without a rebuild. The commands in this document work as-is — swap `-f compose.dev.yaml` for your own compose file where noted for environment-specific tweaks such as the exposed database port (`127.0.0.1:16432`).
+The prod stack bakes the source into the images: rebuild (`up -d --build`) to pick up code changes. The dev stack (`compose.dev.yaml`) bind-mounts the working tree instead, so code edits are live without a rebuild — handy while iterating, but use the prod file for anything long-running. The commands in this document work with either file — swap `-f compose.prod.yaml` for `-f compose.dev.yaml` where noted for dev-only tweaks such as the exposed database port (`127.0.0.1:16432`).
 
 ```
 *****************************************************************************
@@ -56,7 +56,7 @@ ALPINE_MIRROR=nexus.example.com/repository/alpine  # apk repository mirror
 Or pass them as build args directly:
 
 ```bash
-docker compose -f compose.dev.yaml build \
+docker compose -f compose.prod.yaml build \
   --build-arg PROXY_REGISTRY=harbor.example.com/docker.io/ \
   --build-arg ALPINE_MIRROR=nexus.example.com/repository/alpine
 ```
