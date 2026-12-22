@@ -1,9 +1,12 @@
-# Prod stack: source code is baked into the images at build time, so no
-# working-tree bind mounts — rebuild (not reload) to pick up code changes.
+# Prod stack: pre-built images pulled from GHCR — no local build required.
 # Writable state (cache, feed icons, local plugins) lives in named volumes.
 #
-#   docker compose -f compose.prod.yaml up -d --build
+#   docker compose -f compose.prod.yaml up -d
 #   podman-compose -f compose.prod.yaml up -d
+#
+# Image references can be overridden in .env (APP_IMAGE / WEB_IMAGE) to pin
+# a release tag or point at a mirror; defaults track the `latest` tag built
+# from master by .github/workflows/docker.yml.
 
 services:
   db:
@@ -25,14 +28,7 @@ services:
       retries: 5
 
   app:
-    build:
-      dockerfile: .docker/app/Dockerfile
-      context: .
-      args: &build_args
-        # empty defaults so the stack builds against Docker Hub / alpinelinux.org
-        # when no proxy mirror is configured (see .env-dist)
-        PROXY_REGISTRY: ${PROXY_REGISTRY:-}
-        ALPINE_MIRROR: ${ALPINE_MIRROR:-}
+    image: ${APP_IMAGE:-ghcr.io/cthu1hoo/tt-rss-app:latest}
     restart: unless-stopped
     user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
     env_file:
@@ -59,10 +55,7 @@ services:
       - ALL
 
   updater:
-    build:
-      dockerfile: .docker/app/Dockerfile
-      context: .
-      args: *build_args
+    image: ${APP_IMAGE:-ghcr.io/cthu1hoo/tt-rss-app:latest}
     restart: unless-stopped
     user: ${OWNER_UID:-1000}:${OWNER_GID:-1000}
     env_file:
@@ -79,10 +72,7 @@ services:
     # don't need them
 
   web-nginx:
-    build:
-      dockerfile: .docker/web-nginx/Dockerfile
-      context: .
-      args: *build_args
+    image: ${WEB_IMAGE:-ghcr.io/cthu1hoo/tt-rss-web-nginx:latest}
     restart: unless-stopped
     env_file:
       - .env
