@@ -160,3 +160,16 @@ update-dev:
     - job: ttrss-web-nginx:publish-branch
     - job: ttrss-fpm-pgsql-static:publish-branch
 
+deploy-github:
+  image: ${INFRA_IMAGE}
+  stage: publish
+  script:
+    - git config --global safe.directory "*"
+    - git config --global http.proxy "${INFRA_HTTPS_PROXY}"
+    - git config --global https.proxy "${INFRA_HTTPS_PROXY}"
+    - git remote add github "https://${GITHUB_USER}:${GITHUB_PUSH_TOKEN}@github.com/cthu1hoo/tt-rss.git"
+    - git push github "HEAD:refs/heads/${CI_COMMIT_BRANCH}"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GITHUB_PUSH_TOKEN != null
+    - if: $CI_COMMIT_BRANCH == "dev" && $GITHUB_PUSH_TOKEN != null
+

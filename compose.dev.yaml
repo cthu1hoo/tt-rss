@@ -1,6 +1,6 @@
 # Dev stack: the working tree is bind-mounted into the app containers, so
-# PHP/JS/theme edits are live on reload without an image rebuild. The
-# prebaked production layout lives in compose.prod.yaml.
+# PHP/JS/theme edits are live on reload without an image rebuild. Writable
+# state (cache, feed icons) lives in named volumes to keep the tree clean.
 #
 #   docker compose -f compose.dev.yaml up -d --build
 #   podman-compose -f compose.dev.yaml up -d   (podman runs the healthchecks
