@@ -18,8 +18,9 @@ ENV PHP_SUFFIX=84
 ENV OWNER_UID=1000
 ENV OWNER_GID=1000
 
-RUN [ ! -z ${ALPINE_MIRROR} ] && \
-	sed -i.bak -E "s#https?://[^/]*alpinelinux\.org(/alpine)?#${ALPINE_MIRROR}#" /etc/apk/repositories ; \
+RUN if [ ! -z "$ALPINE_MIRROR" ]; then \
+	sed -i -E "s#https?://[^/]*alpinelinux\.org(/alpine)?#$ALPINE_MIRROR#" /etc/apk/repositories; \
+fi && \
 	addgroup -g $OWNER_GID app && \
 	adduser -D -h /var/www/html -G app -u $OWNER_UID app && \
 	apk add --no-cache ca-certificates git postgresql-client tzdata \
