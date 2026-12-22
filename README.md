@@ -63,7 +63,7 @@ It comes with multiple improvements and several important caveats.
   - [K8S.md](docs/K8S.md)
   - [Config.md](docs/Config.md)
   - [Theming.md](docs/Theming.md)
-  - [Android client](https://codeberg.org/cthulhoo/tt-rss-android)
+  - [Android client](https://github.com/cthu1hoo/tt-rss-android)
 
 ## Installation / usage
 
