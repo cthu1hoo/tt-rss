@@ -1,0 +1,1343 @@
+openapi: 3.0.3
+
+info:
+  title: tt-rss API v2
+  description: |
+    RESTful API for tt-rss. Routes through the `api_v2/*` wildcard of the
+    backend router (`backend.php?op=api_v2/...`, exposed as `/api/v2/...`
+    by the standard nginx rewrite).
+
+    All responses use the envelope format:
+
+    - Success: `{"success": true, "data": <payload>, "error": null}`
+    - Error:   `{"success": false, "data": null, "error": {"code": "...", "message": "..."}}`
+
+    Auth is session-based: log in via `POST /auth/login`, then send the
+    returned session id in the `X-Session-ID` header on every non-public
+    request. Only `auth/login` and `auth/session` are public.
+
+    Full prose reference: [`docs/APIv2.md`](https://gitlab.fakecake.org/git/tt-rss/tt-rss/-/blob/dev/docs/APIv2.md).
+  version: "2.0"
+  license:
+    name: GPL-2.0-or-later
+    url: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+  contact:
+    name: tt-rss
+
+servers:
+  - url: /api/v2
+    description: This tt-rss instance
+
+tags:
+  - name: Auth
+    description: Session lifecycle (login, session check, logout)
+  - name: Feeds
+    description: Feed subscription management
+  - name: Categories
+    description: Feed categories
+  - name: Articles
+    description: Article listing and flags
+  - name: Labels
+    description: Label assignment (label ids use feed format, negative integers)
+  - name: System
+    description: Counts, feed tree, version, config, preferences
+
+security:
+  - SessionAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate and start a session
+      description: No auth required. Accepts JSON or form-encoded body.
+      operationId: authLogin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Session started
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/session:
+    get:
+      tags: [Auth]
+      summary: Check session validity
+      description: No auth required.
+      operationId: authSession
+      security: []
+      responses:
+        '200':
+          description: Session status
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          status:
+                            type: boolean
+                            description: true if the current session is valid
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: End the current session
+      operationId: authLogout
+      responses:
+        '200':
+          description: Session ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /feeds:
+    get:
+      tags: [Feeds]
+      summary: List feeds
+      description: Returns a flat list of all feeds except virtual feeds, unless `cat_id` is specified.
+      operationId: feedsList
+      parameters:
+        - $ref: '#/components/parameters/CatIdFilter'
+        - $ref: '#/components/parameters/UnreadOnly'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/IncludeNested'
+      responses:
+        '200':
+          description: Feed list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Feed'
+    post:
+      tags: [Feeds]
+      summary: Subscribe to a feed
+      operationId: feedsCreate
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedCreateRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedCreateRequest'
+      responses:
+        '200':
+          description: Feed subscribed
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          feed_id:
+                            type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /feeds/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Feeds]
+      summary: Get feed details
+      operationId: feedGet
+      responses:
+        '200':
+          description: Feed details
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Feed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Feeds]
+      summary: Update feed properties
+      description: Only fields present in the request are updated. `feed_url` is validated (http/https with a host); a rejected URL fails the whole request.
+      operationId: feedUpdateProperties
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedUpdateRequest'
+      responses:
+        '200':
+          description: Feed updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          updated:
+                            type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Feeds]
+      summary: Delete a feed
+      operationId: feedDelete
+      responses:
+        '200':
+          description: Feed deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /feeds/{id}/update:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Feeds]
+      summary: Force-refresh a feed
+      description: Triggers a content fetch for the feed.
+      operationId: feedRefresh
+      responses:
+        '200':
+          description: Refresh triggered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /feeds/{id}/catchup:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Feeds]
+      summary: Catch up articles
+      description: Mark articles as read for a feed or category.
+      operationId: feedCatchup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatchupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CatchupRequest'
+      responses:
+        '200':
+          description: Articles caught up
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UpdatedCount'
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List categories
+      description: Includes user-created categories and virtual categories (labels, special, uncategorized).
+      operationId: categoriesList
+      parameters:
+        - $ref: '#/components/parameters/UnreadOnly'
+        - name: include_empty
+          in: query
+          schema:
+            type: boolean
+            default: true
+          description: Include empty categories
+      responses:
+        '200':
+          description: Category list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+    post:
+      tags: [Categories]
+      summary: Create a category
+      operationId: categoryCreate
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+      responses:
+        '200':
+          description: Category created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Categories]
+      summary: Get category details
+      description: An id of `0` returns the Uncategorized category.
+      operationId: categoryGet
+      responses:
+        '200':
+          description: Category details
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Category'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Categories]
+      summary: Update a category
+      operationId: categoryUpdate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+      responses:
+        '200':
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Categories]
+      summary: Delete a category
+      description: Feeds in the category move to uncategorized.
+      operationId: categoryDelete
+      responses:
+        '200':
+          description: Category deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /articles:
+    get:
+      tags: [Articles]
+      summary: List articles
+      description: There is no per-feed or per-category articles sub-path; filter by feed via the `feed_id` parameter.
+      operationId: articlesList
+      parameters:
+        - name: feed_id
+          in: query
+          schema:
+            type: string
+          description: Feed/category/tag ID; empty means all articles
+        - $ref: '#/components/parameters/IsCat'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 200
+            maximum: 200
+          description: Max articles (capped at 200)
+        - $ref: '#/components/parameters/Offset'
+        - name: view_mode
+          in: query
+          schema:
+            type: string
+            enum: [all_articles, unread, adaptive, marked, updated]
+        - name: since_id
+          in: query
+          schema:
+            type: integer
+            default: 0
+          description: Only articles newer than this ID
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Full-text search
+        - name: include_attachments
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/IncludeNested'
+        - name: sanitize
+          in: query
+          schema:
+            type: boolean
+            default: true
+          description: Sanitize content
+        - name: show_excerpt
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: show_content
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: Include full article content
+        - name: order_by
+          in: query
+          schema:
+            type: string
+          description: Sort order
+        - name: has_sandbox
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: excerpt_length
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: include_header
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: If true, data is `[header, articles]`
+      responses:
+        '200':
+          description: Article list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Article'
+    patch:
+      tags: [Articles]
+      summary: Batch update article flags
+      description: Only present keys are applied.
+      operationId: articlesUpdate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticlesUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ArticlesUpdateRequest'
+      responses:
+        '200':
+          description: Articles updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UpdatedCount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /articles/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Article ID(s), comma-separated
+        schema:
+          type: string
+          example: "123,124"
+      - name: sanitize
+        in: query
+        schema:
+          type: boolean
+          default: true
+        description: Sanitize content
+    get:
+      tags: [Articles]
+      summary: Get one or more articles
+      operationId: articleGet
+      responses:
+        '200':
+          description: Article(s)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Article'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /articles/{id}/unread:
+    parameters:
+      - $ref: '#/components/parameters/ArticleId'
+    patch:
+      tags: [Articles]
+      summary: Set unread flag
+      operationId: articleUnread
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlagRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlagRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedCountResponse'
+
+  /articles/{id}/marked:
+    parameters:
+      - $ref: '#/components/parameters/ArticleId'
+    patch:
+      tags: [Articles]
+      summary: Set marked (starred) flag
+      operationId: articleMarked
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlagRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlagRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedCountResponse'
+
+  /articles/{id}/published:
+    parameters:
+      - $ref: '#/components/parameters/ArticleId'
+    patch:
+      tags: [Articles]
+      summary: Set published (shared) flag
+      operationId: articlePublished
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlagRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlagRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedCountResponse'
+
+  /articles/{id}/note:
+    parameters:
+      - $ref: '#/components/parameters/ArticleId'
+    patch:
+      tags: [Articles]
+      summary: Set article note
+      operationId: articleNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedCountResponse'
+
+  /articles/{id}/score:
+    parameters:
+      - $ref: '#/components/parameters/ArticleId'
+    patch:
+      tags: [Articles]
+      summary: Set article score
+      operationId: articleScore
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScoreRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScoreRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedCountResponse'
+
+  /labels:
+    get:
+      tags: [Labels]
+      summary: List labels
+      description: Label IDs use feed format (negative integers).
+      operationId: labelsList
+      parameters:
+        - name: article_id
+          in: query
+          schema:
+            type: integer
+            default: -1
+          description: If set, include a `checked` flag for labels on this article
+      responses:
+        '200':
+          description: Label list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Label'
+
+  /labels/{id}/articles:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Label ID in feed format (negative integer)
+        schema:
+          type: integer
+          example: -5
+    post:
+      tags: [Labels]
+      summary: Assign a label to articles
+      operationId: labelAssign
+      parameters:
+        - $ref: '#/components/parameters/ArticleIds'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedCountResponse'
+    delete:
+      tags: [Labels]
+      summary: Remove a label from articles
+      operationId: labelDelete
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleIdsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ArticleIdsRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedCountResponse'
+
+  /unread:
+    get:
+      tags: [System]
+      summary: Get unread article count
+      operationId: handleUnread
+      parameters:
+        - $ref: '#/components/parameters/FeedIdFilter'
+        - $ref: '#/components/parameters/IsCat'
+      responses:
+        '200':
+          description: Unread count
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          unread:
+                            type: integer
+
+  /counters:
+    get:
+      tags: [System]
+      summary: Get all counters
+      description: Unread/published counters, same as v1 `getCounters`. Includes a `global-unread` entry.
+      operationId: handleCounters
+      responses:
+        '200':
+          description: Counter list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Counter'
+
+  /feed-tree:
+    get:
+      tags: [System]
+      summary: Get the feed category tree
+      operationId: handleFeedTree
+      parameters:
+        - $ref: '#/components/parameters/IncludeEmpty'
+      responses:
+        '200':
+          description: Feed tree
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          categories:
+                            type: object
+                            description: Nested category tree
+
+  /version:
+    get:
+      tags: [System]
+      summary: Get API version
+      operationId: handleVersion
+      security: []
+      responses:
+        '200':
+          description: API version
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          version:
+                            type: string
+
+  /config:
+    get:
+      tags: [System]
+      summary: Get system configuration
+      operationId: handleConfig
+      responses:
+        '200':
+          description: System config
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          custom_sort_types:
+                            type: object
+                          icons_url:
+                            type: string
+                          num_feeds:
+                            type: integer
+
+  /preferences/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: Preference name (case-insensitive, uppercased internally)
+        schema:
+          type: string
+          example: FRESH_ARTICLE_MAX_AGE
+    get:
+      tags: [System]
+      summary: Get a single user preference
+      operationId: handlePreferences
+      responses:
+        '200':
+          description: Preference value
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          value: {}
+
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: header
+      name: X-Session-ID
+      description: Session token returned by `POST /auth/login`. Required on all non-public endpoints.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Resource ID
+      schema:
+        type: integer
+        example: 1
+    ArticleId:
+      name: id
+      in: path
+      required: true
+      description: Article ID
+      schema:
+        type: integer
+    CatIdFilter:
+      name: cat_id
+      in: query
+      schema:
+        type: integer
+      description: Filter by category ID (omit for all feeds)
+    UnreadOnly:
+      name: unread_only
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: Only entries with unread articles
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 0
+      description: Max entries (0 = no limit)
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        default: 0
+      description: Pagination offset
+    IncludeNested:
+      name: include_nested
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: Include nested subcategory/feed data
+    IsCat:
+      name: is_cat
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: If a `feed_id`/`id` parameter refers to a category
+    FeedIdFilter:
+      name: feed_id
+      in: query
+      schema:
+        type: string
+      description: Feed ID (omit for global count)
+    IncludeEmpty:
+      name: include_empty
+      in: query
+      schema:
+        type: boolean
+        default: true
+      description: Include empty categories
+    ArticleIds:
+      name: article_ids
+      in: query
+      required: true
+      description: Article IDs to label. Form-encoded bodies may use `article_ids[]` array syntax.
+      schema:
+        type: array
+        items:
+          type: integer
+
+  responses:
+    BadRequest:
+      description: Bad parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            data: null
+            error:
+              code: INCORRECT_USAGE
+    Unauthorized:
+      description: No valid session
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            data: null
+            error:
+              code: NOT_LOGGED_IN
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            success: false
+            data: null
+            error:
+              code: NOT_FOUND
+    UpdatedCountResponse:
+      description: Operation applied, returns count of updated articles
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiEnvelope'
+              - type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/UpdatedCount'
+
+  schemas:
+    ApiEnvelope:
+      type: object
+      description: Standard response envelope.
+      required:
+        - success
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          nullable: true
+          description: Payload (shape depends on the endpoint)
+        error:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Error'
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        data:
+          type: object
+          nullable: true
+          example: null
+        error:
+          $ref: '#/components/schemas/Error'
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          description: |
+            Error code, e.g. `NOT_LOGGED_IN`, `LOGIN_ERROR`, `INCORRECT_USAGE`,
+            `NOT_FOUND`, `OPERATION_FAILED`, `METHOD_NOT_ALLOWED`, `E_ACCESS_DENIED`.
+          example: NOT_FOUND
+        message:
+          type: string
+          description: Optional human-readable message
+
+    LoginRequest:
+      type: object
+      required:
+        - user
+        - password
+      properties:
+        user:
+          type: string
+          description: Username
+        password:
+          type: string
+          format: password
+
+    Session:
+      type: object
+      properties:
+        session_id:
+          type: string
+          description: Pass this in the X-Session-ID header on subsequent requests
+        config:
+          type: object
+          description: Initial config (custom_sort_types, icons_url, num_feeds, ...)
+        api_level:
+          type: integer
+          description: tt-rss API level
+
+    UpdatedCount:
+      type: object
+      properties:
+        updated:
+          type: integer
+          description: Number of articles updated
+
+    Feed:
+      type: object
+      properties:
+        id:
+          type: integer
+        feed_url:
+          type: string
+          format: uri
+        title:
+          type: string
+        unread:
+          type: integer
+        has_icon:
+          type: boolean
+        cat_id:
+          type: integer
+        last_updated:
+          type: string
+          description: Timestamp of last update
+        order_id:
+          type: integer
+        last_error:
+          type: string
+        update_interval:
+          type: integer
+          description: Update interval in seconds
+
+    FeedCreateRequest:
+      type: object
+      required:
+        - feed_url
+      properties:
+        feed_url:
+          type: string
+          format: uri
+        category_id:
+          type: integer
+          description: Target category ID
+        login:
+          type: string
+          description: Feed username (if auth required)
+        password:
+          type: string
+          format: password
+          description: Feed password (if auth required)
+
+    FeedUpdateRequest:
+      type: object
+      properties:
+        category_id:
+          type: integer
+          description: New category ID (0 for Uncategorized)
+        update_interval:
+          type: integer
+          description: New update interval in seconds
+        title:
+          type: string
+        feed_url:
+          type: string
+          format: uri
+          description: Must be an http/https URL with a host
+        login:
+          type: string
+        password:
+          type: string
+          format: password
+
+    CatchupRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [all, 1day, 1week, 2week]
+          default: all
+        is_cat:
+          type: boolean
+          default: false
+          description: If the path id refers to a category
+        search_query:
+          type: string
+          description: Filter articles before catching up
+        search_lang:
+          type: string
+          description: Language for search query (required if search_query is set)
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        unread:
+          type: integer
+        order_id:
+          type: integer
+
+    CategoryCreateRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+
+    Article:
+      type: object
+      properties:
+        id:
+          type: integer
+        guid:
+          type: string
+          description: Global unique identifier
+        title:
+          type: string
+        link:
+          type: string
+          format: uri
+          description: URL to the full article
+        feed_id:
+          type: integer
+        unread:
+          type: boolean
+        marked:
+          type: boolean
+          description: Starred flag
+        published:
+          type: boolean
+          description: Shared flag
+        tags:
+          type: string
+          description: Comma-separated tags
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+        comments_count:
+          type: integer
+        comments_link:
+          type: string
+          format: uri
+        author:
+          type: string
+        score:
+          type: integer
+        lang:
+          type: string
+          description: Language code
+        site_url:
+          type: string
+          format: uri
+          description: Feed site URL
+        feed_title:
+          type: string
+        updated:
+          type: integer
+          description: Unix timestamp of update time
+        note:
+          type: string
+        content:
+          type: string
+          description: Article content (only with show_content=true)
+        excerpt:
+          type: string
+          description: Article excerpt (only with show_excerpt=true)
+        attachments:
+          type: array
+          items:
+            type: object
+          description: Attachment list (article detail endpoint)
+        enclosures:
+          type: array
+          items:
+            type: object
+          description: Enclosure list (article detail endpoint)
+        flavor_image:
+          type: string
+          format: uri
+        flavor_stream:
+          type: string
+
+    ArticlesUpdateRequest:
+      type: object
+      required:
+        - ids
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+          description: Article IDs to update
+        marked:
+          type: boolean
+        unread:
+          type: boolean
+        published:
+          type: boolean
+        note:
+          type: string
+        score:
+          type: integer
+
+    FlagRequest:
+      type: object
+      properties:
+        value:
+          type: boolean
+          description: Flag value
+
+    NoteRequest:
+      type: object
+      properties:
+        value:
+          type: string
+          description: Note text
+
+    ScoreRequest:
+      type: object
+      properties:
+        value:
+          type: integer
+          description: Score value
+
+    Label:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Label ID in feed format (negative integer)
+        caption:
+          type: string
+        fg_color:
+          type: string
+        bg_color:
+          type: string
+        checked:
+          type: boolean
+          description: Only present when article_id is passed to the list endpoint
+
+    ArticleIdsRequest:
+      type: object
+      properties:
+        article_ids:
+          type: array
+          items:
+            type: integer
+
+    Counter:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Counter ID (feed/category ID or `global-unread`)
+        counter:
+          type: integer
