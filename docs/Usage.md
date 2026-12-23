@@ -19,23 +19,19 @@ replicas of this docker setup in parallel - with a load balancer in front, this 
 ## Quick Start
 
 ```bash
-# 1. Build frontend files and themes
-npm ci
-make assets
-
-# 2. Copy the environment template
+# 1. Copy the environment template
 cp .env-dist .env
 
-# 3. Edit to your liking (see Configuration below)
+# 2. Edit to your liking (see Configuration below)
 vi .env
 
-# 4. Build and launch
-docker compose -f compose.prod.yaml up -d --build
+# 3. Pull the pre-built images and launch
+docker compose -f compose.prod.yaml up -d
 ```
 
 On first startup, the schema is migrated automatically and an admin user is created. If `ADMIN_USER_PASS` is not set in `.env`, a random 16-character password is generated and printed to the `app` container logs:
 
-The prod stack bakes the source into the images: rebuild (`up -d --build`) to pick up code changes. The dev stack (`compose.dev.yaml`) bind-mounts the working tree instead, so code edits are live without a rebuild — handy while iterating, but use the prod file for anything long-running. The commands in this document work with either file — swap `-f compose.prod.yaml` for `-f compose.dev.yaml` where noted for dev-only tweaks such as the exposed database port (`127.0.0.1:16432`).
+The prod stack pulls pre-built images from GHCR (built from `master` by the GitHub Actions workflow in `.github/workflows/docker.yml`); pull again (`docker compose pull && docker compose up -d`) to pick up new releases, or pin a tag via `APP_IMAGE`/`WEB_IMAGE` in `.env`. The dev stack (`compose.dev.yaml`) builds locally and bind-mounts the working tree, so code edits are live without a rebuild — handy while iterating (run `npm ci && make assets` once first, since built frontend files are gitignored), but use the prod file for anything long-running. The commands in this document work with either file — swap `-f compose.prod.yaml` for `-f compose.dev.yaml` where noted for dev-only tweaks such as the exposed database port (`127.0.0.1:16432`).
 
 ```
 *****************************************************************************
@@ -46,7 +42,7 @@ The prod stack bakes the source into the images: rebuild (`up -d --build`) to pi
 
 ## Building Without Internet Access
 
-You can use proxy servers (i.e. Harbor / Nexus) for building in isolated environments where direct internet access is blocked. Set both in `.env` (the compose build args interpolate from it):
+The prod stack pulls pre-built images, so isolated environments only need registry access — point `APP_IMAGE`/`WEB_IMAGE` at a mirror if ghcr.io is blocked. The dev stack builds locally: use proxy servers (i.e. Harbor / Nexus) where direct internet access is blocked. Set both in `.env` (the compose build args interpolate from it):
 
 ```
 PROXY_REGISTRY=harbor.example.com/docker.io/   # prefix for FROM lines and the db image
@@ -276,17 +272,19 @@ docker compose -f compose.prod.yaml exec app php update_daemon.php --force-updat
 docker compose -f compose.prod.yaml exec app php update_daemon.php --feed-update FEED_ID
 ```
 
-### Rebuild and restart
+### Update and restart
 
 ```bash
-# Rebuild all images and restart
-docker compose -f compose.prod.yaml up -d --build
+# Pull new images and restart (prod uses pre-built GHCR images)
+docker compose -f compose.prod.yaml pull
+docker compose -f compose.prod.yaml up -d
 
-# Rebuild a specific service
-docker compose -f compose.prod.yaml up -d --build app
+# Update a specific service
+docker compose -f compose.prod.yaml pull app
+docker compose -f compose.prod.yaml up -d app
 
-# Full rebuild (no cache)
-docker compose -f compose.prod.yaml up -d --build --no-cache
+# Pin to a specific release/sha tag first (see .env-dist), then:
+docker compose -f compose.prod.yaml up -d
 ```
 
 ### Stop and tear down
