@@ -19,6 +19,8 @@ Both mechanisms are gated behind configuration:
 
 > **Note:** The two mechanisms are independent. Enabling `METRICS_ENABLED` does not affect PushGateway metrics, and vice versa.
 
+[Sample dashboard](grafana_dashboard.json).
+
 ---
 
 ## 1. HTTP Request Metrics (APCu-backed)
