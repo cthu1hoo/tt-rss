@@ -396,6 +396,77 @@ final class PrefPrefsTest extends HandlerTestCase {
         $this->assertStringContainsString("PREFS_NEED_RELOAD", $body);
     }
 
+    // ── activateprofile() — default profile persistence ──
+
+    public function test_activateprofile_persists_default_profile(): void {
+        $profileId = $this->createProfile('test_activate_persist');
+
+        $this->setPostData([
+            "op"     => "Pref_Prefs",
+            "method" => "activateprofile",
+            "id"     => $profileId,
+        ]);
+
+        $handler = new Pref_Prefs($_REQUEST);
+        $handler->activateprofile();
+
+        $this->assertSame($profileId, $_SESSION['profile']);
+        $this->assertSame((string) $profileId, $this->getRawPref(Prefs::_DEFAULT_PROFILE));
+    }
+
+    public function test_activateprofile_back_to_default_profile_clears_persisted_value(): void {
+        $profileId = $this->createProfile('test_activate_clear');
+
+        // activate the profile first, so the persisted value is set
+        $this->setPostData([
+            "op"     => "Pref_Prefs",
+            "method" => "activateprofile",
+            "id"     => $profileId,
+        ]);
+        (new Pref_Prefs($_REQUEST))->activateprofile();
+
+        $this->assertSame((string) $profileId, $this->getRawPref(Prefs::_DEFAULT_PROFILE));
+
+        // switching back to the default profile (id=0) must clear the persisted value,
+        // otherwise the profile is re-activated on next login
+        $this->setPostData([
+            "op"     => "Pref_Prefs",
+            "method" => "activateprofile",
+            "id"     => 0,
+        ]);
+        (new Pref_Prefs($_REQUEST))->activateprofile();
+
+        $this->assertNull($_SESSION['profile'] ?? null);
+        $persisted = $this->getRawPref(Prefs::_DEFAULT_PROFILE);
+        $this->assertTrue($persisted === null || $persisted === '',
+            "_DEFAULT_PROFILE should be cleared after switching back to the default profile, got: " . var_export($persisted, true));
+    }
+
+    public function test_activateprofile_nonexistent_profile_id_clears_persisted_value(): void {
+        $profileId = $this->createProfile('test_activate_missing');
+
+        $this->setPostData([
+            "op"     => "Pref_Prefs",
+            "method" => "activateprofile",
+            "id"     => $profileId,
+        ]);
+        (new Pref_Prefs($_REQUEST))->activateprofile();
+
+        // an id that doesn't exist for this user (e.g. deleted profile) hits the same
+        // fallback path as id=0 and must clear the persisted value
+        $this->setPostData([
+            "op"     => "Pref_Prefs",
+            "method" => "activateprofile",
+            "id"     => $profileId + 100000,
+        ]);
+        (new Pref_Prefs($_REQUEST))->activateprofile();
+
+        $this->assertNull($_SESSION['profile'] ?? null);
+        $persisted = $this->getRawPref(Prefs::_DEFAULT_PROFILE);
+        $this->assertTrue($persisted === null || $persisted === '',
+            "_DEFAULT_PROFILE should be cleared for a nonexistent profile id, got: " . var_export($persisted, true));
+    }
+
     // ── otpenable()/otpdisable() — session without a usable auth module ──
 
     public function test_otpenable_without_auth_module_returns_error_instead_of_fatal(): void {
