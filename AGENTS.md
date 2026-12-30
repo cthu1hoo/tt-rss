@@ -1,5 +1,6 @@
 - respect .editorconfig when formatting code;
 - dev workflow goes through the Makefile (`make help` lists targets; docker/podman is auto-detected, no docker required);
-- after making any changes to PHP code, you should invoke phpstan (`make phpstan`), unit tests (`make test`, `make test-integration`);
+- after making any changes to PHP code, you should invoke phpstan (`make phpstan`), unit tests (`make test`);
+- integration tests `make test-integration` take a long time for this project, consider running them selectively (gitlab CI runs all tests anyway);
 - after making changes to JS code, you should run eslint (`make lint`) and tsc (`make tsc`);
 - frontend should be built with `make assets`;
